@@ -26,6 +26,14 @@ import {
   type AdminReleaseCopyChanges
 } from "@/components/admin/admin-release-copy-changes";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
+import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
+
+interface AdminZvonkoLink {
+  url: string;
+  checkedAt: string | null;
+  platforms: string[];
+  error: string | null;
+}
 
 interface AdminReleaseDetailsResponse {
   id: string;
@@ -39,6 +47,8 @@ interface AdminReleaseDetailsResponse {
   commission_basis?: string | null;
   paid_twin?: { id: string; title: string; match: "upc" | "title" } | null;
   payment_transferred_from?: { id: string; title: string } | null;
+  zvonko_link?: AdminZvonkoLink | null;
+  live_platform_links?: Record<string, string>;
   priority: boolean;
   hidden?: boolean;
   resubmission?: { source_release_id?: string; source_release_title?: string } | null;
@@ -292,6 +302,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
   const [editError, setEditError] = React.useState<string | null>(null);
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [upc, setUpc] = React.useState(details.release.upc && details.release.upc !== "-" ? details.release.upc : "");
+  const [zvonkoUrl, setZvonkoUrl] = React.useState(details.zvonko_link?.url ?? "");
   const [reason, setReason] = React.useState("");
   const [releaseTitle, setReleaseTitle] = React.useState(details.release.title);
   const [releaseSubtitle, setReleaseSubtitle] = React.useState(
@@ -420,7 +431,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       const response = await fetch(`/api/admin/releases/${details.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc: normalized })
+        body: JSON.stringify({ upc: normalized, zvonkoUrl: zvonkoUrl.trim() })
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Не удалось принять релиз.");
@@ -953,6 +964,14 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                 ]}
               />
 
+              {!details.hidden && ["approved", "dsp_confirmed"].includes(details.status) ? (
+                <ZvonkoLinkCard
+                  releaseId={details.id}
+                  initial={details.zvonko_link ?? null}
+                  initialLive={details.live_platform_links ?? {}}
+                />
+              ) : null}
+
               <InfoSection
                 title="Персоны и роли"
                 rows={[
@@ -1440,6 +1459,18 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
             placeholder="5063635661195"
           />
+          <label className="mt-4 block text-[13px] text-white/70">
+            Смарт-ссылка Звонко <span className="text-white/40">— необязательно</span>
+          </label>
+          <input
+            value={zvonkoUrl}
+            onChange={(event) => setZvonkoUrl(event.target.value)}
+            className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            placeholder="https://zvonko.link/2D3ECB6"
+          />
+          <p className="mt-1.5 text-[12px] text-white/45">
+            Площадки из неё попадут в смарт-ссылку артиста. Можно добавить и позже в карточке релиза.
+          </p>
         </ModalCard>
       ) : null}
 
@@ -1521,6 +1552,128 @@ function TrackFileIcon({
     >
       {icon}
     </span>
+  );
+}
+
+function formatCheckedAt(value: string | null): string {
+  if (!value) return "ещё не проверяли";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" }).format(date);
+}
+
+/** The release's Zvonko smart link: paste it any time after approval and the store links are pulled right away. */
+function ZvonkoLinkCard({
+  releaseId,
+  initial,
+  initialLive
+}: {
+  releaseId: string;
+  initial: AdminZvonkoLink | null;
+  initialLive: Record<string, string>;
+}) {
+  const router = useRouter();
+  const [link, setLink] = React.useState<AdminZvonkoLink | null>(initial);
+  const [value, setValue] = React.useState(initial?.url ?? "");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [note, setNote] = React.useState<string | null>(null);
+  const live = Object.keys(initialLive);
+
+  const save = async (url: string) => {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      const response = await fetch(`/api/admin/releases/${releaseId}/zvonko-link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { error?: string; zvonko?: AdminZvonkoLink | null; added?: string[]; warning?: string | null }
+        | null;
+      if (!response.ok) throw new Error(payload?.error ?? "Не удалось сохранить ссылку.");
+      setLink(payload?.zvonko ?? null);
+      setValue(payload?.zvonko?.url ?? "");
+      const added = payload?.added ?? [];
+      setNote(
+        payload?.warning ??
+          (!url
+            ? "Ссылка убрана. Уже добавленные площадки остались в смарт-ссылке."
+            : added.length > 0
+              ? `Добавлены: ${added.map(getSmartLinkPlatformLabel).join(", ")}`
+              : "Новых площадок нет: всё, что есть у Звонко, уже в смарт-ссылке.")
+      );
+      router.refresh();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Не удалось сохранить ссылку.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
+      <h3 className="mb-1 text-[14px] font-semibold text-white">Смарт-ссылка Звонко</h3>
+      <p className="mb-3 text-[12px] leading-snug text-white/50">
+        Площадки из неё (VK, Звук, Яндекс и другие) попадут в смарт-ссылку артиста. Ссылки, которые артист поставил сам, не меняются.
+      </p>
+      <div className="flex gap-2">
+        <input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+          placeholder="https://zvonko.link/2D3ECB6"
+        />
+        <button
+          type="button"
+          disabled={busy || !value.trim()}
+          onClick={() => {
+            void save(value.trim());
+          }}
+          className="h-10 shrink-0 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
+        >
+          {busy ? "Подтягиваем..." : link && link.url === value.trim() ? "Обновить" : "Сохранить"}
+        </button>
+      </div>
+      {error ? <p className="mt-2 text-[12.5px] text-rose-300">{error}</p> : null}
+      {note ? <p className="mt-2 text-[12.5px] text-emerald-200/90">{note}</p> : null}
+      <div className="mt-3 space-y-1 text-[12.5px] leading-snug">
+        {link ? (
+          <>
+            <p>
+              <span className="text-white/50">Проверено: </span>
+              <span className="text-white/85">{formatCheckedAt(link.checkedAt)}</span>
+            </p>
+            <p>
+              <span className="text-white/50">У Звонко: </span>
+              <span className="text-white/85">
+                {link.platforms.length > 0 ? link.platforms.map(getSmartLinkPlatformLabel).join(", ") : "пока ни одной площадки"}
+              </span>
+            </p>
+            {link.error ? <p className="text-amber-200/90">{link.error}</p> : null}
+          </>
+        ) : null}
+        <p>
+          <span className="text-white/50">В смарт-ссылке сейчас: </span>
+          <span className="text-white/85">{live.length > 0 ? live.map(getSmartLinkPlatformLabel).join(", ") : "ни одной площадки"}</span>
+        </p>
+        {link ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              void save("");
+            }}
+            className="pt-1 text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline disabled:opacity-40"
+          >
+            Убрать ссылку Звонко
+          </button>
+        ) : null}
+      </div>
+    </section>
   );
 }
 

@@ -42,7 +42,7 @@ import {
   saveDiscoveredPlatformLinks
 } from "@/lib/smart-link-service";
 import { normalizeSmartLinkHref } from "@/lib/smart-link-urls";
-import { toAbsoluteAppUrl } from "@/lib/vk-messages";
+import { announceReleaseLinks, refreshZvonkoLinks } from "@/lib/zvonko-link-service";
 
 /** Columns of the "Найти мои релизы" table, in order. */
 export const RELEASE_LINK_PLATFORMS = [
@@ -1009,27 +1009,6 @@ export async function getReleaseLinksOverview(userId: string): Promise<ReleaseLi
 
 // ---------- Daily job ----------
 
-async function notifyLinksFound(userId: string, result: DiscoveryResult): Promise<void> {
-  if (result.added.length === 0) return;
-  const labels = result.added.map(getSmartLinkPlatformLabel).join(", ");
-  const promo = await prisma.promo_links.findFirst({ where: { releaseId: result.releaseId }, select: { shortName: true } });
-  await deliverUserNotificationSafely(prisma, {
-    id: `release-links-found:${result.releaseId}:${result.added.sort().join(",")}`,
-    userId,
-    kind: "release_links_found",
-    title: "Релиз появился на площадках",
-    // The public smart link itself, ready to share, in every channel (not only a cabinet link).
-    message: promo
-      ? `«${result.title}» теперь есть в: ${labels}. Смарт-ссылка со всеми площадками — делитесь ей: ${toAbsoluteAppUrl(`/l/${promo.shortName}`)}`
-      : `«${result.title}» теперь есть в: ${labels}. Ссылки добавлены в смарт-ссылку.`,
-    href: `/dashboard/releases/${result.releaseId}/smart-link`,
-    // VK and Telegram put the link under the text themselves, so their text does not repeat it.
-    vkMessage: promo ? `«${result.title}» теперь есть в: ${labels}. Смарт-ссылка со всеми площадками — делитесь ей:` : undefined,
-    vkHref: promo ? `/l/${promo.shortName}` : undefined,
-    sendEmail: false
-  });
-}
-
 async function checkSavedLinks(now: Date, limit: number): Promise<{ checked: number; broken: number }> {
   const releases = await prisma.release.findMany({
     where: { upc: { not: null } },
@@ -1147,11 +1126,16 @@ export async function runDailyPlatformLinkJob(now: Date = new Date()): Promise<{
         select: { id: true }
       });
       if (releases.length === 0) continue;
-      const results = await discoverReleaseLinks({ userId, releaseIds: releases.map((release) => release.id), now });
+      const releaseIds = releases.map((release) => release.id);
+      // Zvonko pages first: they bring VK and Звук, which no search finds, and the search then skips what they filled.
+      const addedByRelease = await refreshZvonkoLinks(releaseIds, now);
+      const results = await discoverReleaseLinks({ userId, releaseIds, now });
       for (const result of results) {
-        if (result.added.length === 0) continue;
-        releasesWithNewLinks += 1;
-        await notifyLinksFound(userId, result);
+        addedByRelease.set(result.releaseId, [...(addedByRelease.get(result.releaseId) ?? []), ...result.added]);
+      }
+      // One notice per release a day, whichever source found its stores.
+      for (const [releaseId, added] of addedByRelease) {
+        if (await announceReleaseLinks({ releaseId, added, now })) releasesWithNewLinks += 1;
       }
     } catch (error) {
       console.error("[platform-links] daily job failed for user", userId, error);

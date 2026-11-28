@@ -39,6 +39,8 @@ import {
   readReleaseCopySourceId,
   getReleaseResubmission
 } from "@/lib/release-resubmission";
+import { readReleasePlatformLinks } from "@/lib/smart-link-service";
+import { readZvonkoLinkState, type ZvonkoLinkState } from "@/lib/zvonko-link-service";
 
 interface AdminReleaseDetailsResponse {
   id: string;
@@ -55,6 +57,10 @@ interface AdminReleaseDetailsResponse {
   paid_twin?: { id: string; title: string; match: "upc" | "title" } | null;
   /** The release whose payment was moved here. */
   payment_transferred_from?: { id: string; title: string } | null;
+  /** Zvonko smart link pasted by an admin: its store links fill the smart link. */
+  zvonko_link?: ZvonkoLinkState | null;
+  /** Store links the release's smart link has now (platform code → url). */
+  live_platform_links?: Record<string, string>;
   priority: boolean;
   hidden?: boolean;
   resubmission?: { source_release_id?: string; source_release_title?: string } | null;
@@ -1380,6 +1386,12 @@ export async function getAdminReleaseDetailsById(releaseId: string) {
       title: typeof transfer.title === "string" ? transfer.title : "Без названия"
     };
   }
+  details.zvonko_link = readZvonkoLinkState(release.roles);
+  details.live_platform_links = Object.fromEntries(
+    Object.values(readReleasePlatformLinks(release.roles))
+      .filter((item) => item.url && item.status === "live")
+      .map((item) => [item.code, item.url as string])
+  );
   details.performer_mismatches = findTrackPerformerMismatches(parseSubmissionData(release)).map(
     describeTrackPerformerMismatch
   );

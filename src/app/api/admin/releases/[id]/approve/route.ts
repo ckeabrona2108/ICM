@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { approveReleaseByAdmin, canManageReleasesSession } from "@/lib/admin-release-service";
+import { checkZvonkoLink, setReleaseZvonkoLink } from "@/lib/zvonko-link-service";
 
 export async function POST(
   request: Request,
@@ -33,6 +34,16 @@ export async function POST(
     payload && typeof payload === "object" && "upc" in payload
       ? String((payload as { upc?: unknown }).upc ?? "")
       : "";
+
+  // Optional Zvonko smart link: checked before approving, so a link of another release does not slip in.
+  const zvonkoUrl =
+    payload && typeof payload === "object" && "zvonkoUrl" in payload
+      ? String((payload as { zvonkoUrl?: unknown }).zvonkoUrl ?? "").trim()
+      : "";
+  const zvonko = zvonkoUrl ? await checkZvonkoLink(zvonkoUrl, upc) : null;
+  if (zvonko && !zvonko.ok) {
+    return NextResponse.json({ error: zvonko.error }, { status: 400 });
+  }
 
   const approved = await approveReleaseByAdmin({
     prisma,
@@ -64,6 +75,13 @@ export async function POST(
 
   // Approval means the internal review is complete. Public release posts and
   // follower notices are created only by a future trusted DSP confirmation.
+
+  if (zvonko?.ok) {
+    // The release is approved either way; a page that did not load is read again by the daily job.
+    await setReleaseZvonkoLink({ releaseId: approved.releaseId, url: zvonkoUrl, page: zvonko.page }).catch((error) => {
+      console.error("[zvonko-link] save on approve failed", { releaseId: approved.releaseId, error });
+    });
+  }
 
   const mergedFromReleaseId = "mergedFromReleaseId" in approved ? approved.mergedFromReleaseId : null;
   return NextResponse.json(

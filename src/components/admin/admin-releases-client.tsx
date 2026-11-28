@@ -71,11 +71,13 @@ export function AdminReleasesClient({
     open: boolean;
     release: AdminReleaseDetails | null;
     upc: string;
+    zvonkoUrl: string;
     error: string | null;
   }>({
     open: false,
     release: null,
     upc: "",
+    zvonkoUrl: "",
     error: null
   });
 
@@ -124,7 +126,7 @@ export function AdminReleasesClient({
       const response = await fetch(`/api/admin/releases/${approveModal.release.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc })
+        body: JSON.stringify({ upc, zvonkoUrl: approveModal.zvonkoUrl.trim() })
       });
       const payload = (await response.json().catch(() => null)) as
         | { error?: string; message?: string }
@@ -133,7 +135,7 @@ export function AdminReleasesClient({
         throw new Error(payload?.error ?? "Не удалось принять релиз.");
       }
 
-      setApproveModal({ open: false, release: null, upc: "", error: null });
+      setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", error: null });
       setToast(payload?.message ?? "Релиз принят.");
       await loadReleases(tab);
     } catch (approveError) {
@@ -514,6 +516,7 @@ export function AdminReleasesClient({
                           open: true,
                           release,
                           upc: release.upc || "",
+                          zvonkoUrl: "",
                           error: null
                         });
                       }}
@@ -642,13 +645,27 @@ export function AdminReleasesClient({
               className="mt-3 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
               placeholder="5063635661195"
             />
+            <label className="mt-4 block text-[13px] text-white/70">
+              Смарт-ссылка Звонко <span className="text-white/40">— необязательно</span>
+            </label>
+            <input
+              value={approveModal.zvonkoUrl}
+              onChange={(event) =>
+                setApproveModal((prev) => ({ ...prev, zvonkoUrl: event.target.value, error: null }))
+              }
+              className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              placeholder="https://zvonko.link/2D3ECB6"
+            />
+            <p className="mt-1.5 text-[12px] text-white/45">
+              Площадки из неё попадут в смарт-ссылку артиста. Можно добавить и позже в карточке релиза.
+            </p>
             {approveModal.error ? (
               <p className="mt-2 text-[12.5px] text-rose-300">{approveModal.error}</p>
             ) : null}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setApproveModal({ open: false, release: null, upc: "", error: null })}
+                onClick={() => setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", error: null })}
                 className="rounded-lg border border-white/[0.12] px-3 py-2 text-[13px] text-white/80"
               >
                 Отмена

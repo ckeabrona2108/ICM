@@ -56,6 +56,7 @@ import { StatusBadge } from "@/components/releases/status-badge";
 import { ReleaseChangesNotice } from "./release-changes-notice";
 import { ModerationTimingNotice } from "./moderation-timing-notice";
 import { ReleaseModerationStepper } from "./release-moderation-stepper";
+import { readValidIsrc } from "@/lib/track-isrc";
 
 interface ReleaseRowCardProps {
   release: CabinetRelease;
@@ -281,6 +282,8 @@ function ReleaseRowCardBase({
         num: track.num,
         title: track.title,
         duration: track.duration,
+        // The ISRC Zvonko assigned (written by the admin) wins over what the artist typed in the wizard.
+        isrc: readValidIsrc(track.isrc) ?? undefined,
         submissionTrack: submissionTracks[Math.max(0, track.num - 1)]
       }));
     }
@@ -292,6 +295,7 @@ function ReleaseRowCardBase({
         fallback: "00:00",
         durationSec: track.durationSec
       }),
+      isrc: undefined as string | undefined,
       submissionTrack: track
     }));
   }, [release.tracks, submissionTracks]);
@@ -925,7 +929,7 @@ function ReleaseRowCardBase({
                           title={t.title}
                           subtitle={extra?.subtitle}
                           artists={extra?.artists ?? artist}
-                          isrc={t.submissionTrack?.isrc?.trim() || undefined}
+                          isrc={t.isrc ?? readValidIsrc(t.submissionTrack?.isrc) ?? undefined}
                           duration={extra?.duration ?? t.duration}
                           rightsShare={extra?.rightsShare ?? "100%"}
                           audioUrl={extra?.audioUrl}

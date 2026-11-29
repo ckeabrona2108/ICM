@@ -5,6 +5,7 @@ import {
 } from "@/lib/analytics-period";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
 import { normalizeAnalyticsPlatform } from "@/lib/analytics-platform";
+import { audienceValueLabel, compareAgeBands, type AudienceDimension } from "@/lib/analytics-audience";
 import {
   isPrismaColumnMissingError,
   isPrismaTableMissingError
@@ -1814,5 +1815,163 @@ export async function getAnalyticsCountries(
   return {
     latestReportDate: toDateKey(latestReportDate),
     countriesBreakdown: rows.filter((row) => row.streams > 0 || row.pay_streams > 0)
+  };
+}
+
+export interface AnalyticsAudienceResponse {
+  latestReportDate: string | null;
+  /** Streams per track over the period; empty until a report with an ISRC column is loaded. */
+  tracks: Array<{
+    key: string;
+    track_id: string | null;
+    isrc: string | null;
+    title: string;
+    release_id: string;
+    release_title: string;
+    streams: number;
+    pay_streams: number;
+  }>;
+  /** Listener breakdown per dimension (age, gender, device, os), largest first (age in band order). */
+  audience: Record<AudienceDimension, Array<{ value: string; label: string; streams: number; pay_streams: number }>>;
+}
+
+function emptyAudienceBreakdown(): AnalyticsAudienceResponse["audience"] {
+  return { age: [], gender: [], device: [], os: [] };
+}
+
+function isMissingAudienceTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /analytics_(track|audience)_snapshots/u.test(message) && /does not exist|not exist|P2021/u.test(message);
+}
+
+async function latestDateOf(
+  read: () => Promise<{ _max: { report_date: Date | null } }>
+): Promise<Date | null> {
+  try {
+    return (await read())._max.report_date ?? null;
+  } catch (error) {
+    if (isMissingAudienceTableError(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Tracks and listeners of the artist's releases (or one release) over the selected period,
+ * counted back from the latest day these breakdowns were loaded for.
+ */
+export async function getAnalyticsAudience(
+  prisma: PrismaClient,
+  params: { user_id: string; release_id?: string; platform?: string; days?: number }
+): Promise<AnalyticsAudienceResponse> {
+  const empty: AnalyticsAudienceResponse = { latestReportDate: null, tracks: [], audience: emptyAudienceBreakdown() };
+  const days = clampDays(params.days);
+  const releaseIds = await listAnalyticsAccessibleReleaseIds(prisma, {
+    user_id: params.user_id,
+    ...(params.release_id ? { release_id: params.release_id } : {})
+  });
+  if (releaseIds.length === 0) return empty;
+  const platform = params.platform?.trim() ? normalizeAnalyticsPlatform(params.platform) : null;
+
+  const trackWhere: Prisma.analytics_track_snapshotsWhereInput = {
+    release_id: { in: releaseIds },
+    period_days: days,
+    ...(platform ? { platform } : {})
+  };
+  const audienceWhere: Prisma.analytics_audience_snapshotsWhereInput = { release_id: { in: releaseIds }, period_days: days };
+
+  const [trackLatest, audienceLatest] = await Promise.all([
+    latestDateOf(() => prisma.analytics_track_snapshots.aggregate({ where: trackWhere, _max: { report_date: true } })),
+    latestDateOf(() => prisma.analytics_audience_snapshots.aggregate({ where: audienceWhere, _max: { report_date: true } }))
+  ]);
+  const latest = [trackLatest, audienceLatest]
+    .filter((value): value is Date => Boolean(value))
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+  if (!latest) return empty;
+
+  const range = (value: Date | null) => {
+    if (!value) return null;
+    const end = new Date(`${toDateKey(value)}T00:00:00.000Z`);
+    end.setUTCDate(end.getUTCDate() + 1);
+    return { gte: buildReportRangeFromLatest(value, days), lt: end };
+  };
+
+  const trackRange = range(trackLatest);
+  const trackGroups = trackRange
+    ? await prisma.analytics_track_snapshots.groupBy({
+        by: ["release_id", "isrc"],
+        where: { ...trackWhere, report_date: trackRange },
+        _sum: { streams: true, pay_streams: true },
+        orderBy: { _sum: { streams: "desc" } },
+        take: 200
+      })
+    : [];
+  let tracks: AnalyticsAudienceResponse["tracks"] = [];
+  if (trackGroups.length > 0) {
+    const [releases, trackRows, names] = await Promise.all([
+      prisma.release.findMany({
+        where: { id: { in: Array.from(new Set(trackGroups.map((group) => group.release_id))) } },
+        select: { id: true, title: true }
+      }),
+      prisma.track.findMany({
+        where: { releaseId: { in: Array.from(new Set(trackGroups.map((group) => group.release_id))) } },
+        select: { id: true, title: true, isrc: true, releaseId: true }
+      }),
+      prisma.analytics_track_snapshots.findMany({
+        where: { ...trackWhere, report_date: trackRange ?? undefined },
+        distinct: ["release_id", "isrc"],
+        select: { release_id: true, isrc: true, track_id: true, track_name: true }
+      })
+    ]);
+    const releaseTitle = new Map(releases.map((release) => [release.id, release.title]));
+    tracks = trackGroups.map((group) => {
+      const named = names.find((item) => item.release_id === group.release_id && item.isrc === group.isrc);
+      const track =
+        trackRows.find((item) => item.id === named?.track_id) ??
+        trackRows.find((item) => item.releaseId === group.release_id && (item.isrc ?? "").toUpperCase() === group.isrc);
+      const isrc = group.isrc.startsWith("#") ? null : group.isrc;
+      return {
+        key: `${group.release_id}:${group.isrc}`,
+        track_id: track?.id ?? null,
+        isrc,
+        title: track?.title ?? named?.track_name ?? isrc ?? "Без названия",
+        release_id: group.release_id,
+        release_title: releaseTitle.get(group.release_id) ?? "",
+        streams: group._sum.streams ?? 0,
+        pay_streams: group._sum.pay_streams ?? 0
+      };
+    });
+  }
+
+  const audience = emptyAudienceBreakdown();
+  const audienceRange = range(audienceLatest);
+  if (audienceRange) {
+    const groups = await prisma.analytics_audience_snapshots.groupBy({
+      by: ["dimension", "value"],
+      where: { ...audienceWhere, report_date: audienceRange },
+      _sum: { streams: true, pay_streams: true }
+    });
+    for (const group of groups) {
+      const dimension = group.dimension as AudienceDimension;
+      if (!(dimension in audience)) continue;
+      audience[dimension].push({
+        value: group.value,
+        label: audienceValueLabel(dimension, group.value),
+        streams: group._sum.streams ?? 0,
+        pay_streams: group._sum.pay_streams ?? 0
+      });
+    }
+    for (const dimension of Object.keys(audience) as AudienceDimension[]) {
+      audience[dimension] = audience[dimension]
+        .filter((item) => item.streams > 0 || item.pay_streams > 0)
+        .sort((a, b) =>
+          dimension === "age" ? compareAgeBands(a.value, b.value) : b.streams - a.streams
+        );
+    }
+  }
+
+  return {
+    latestReportDate: toDateKey(latest),
+    tracks: tracks.filter((track) => track.streams > 0 || track.pay_streams > 0),
+    audience
   };
 }

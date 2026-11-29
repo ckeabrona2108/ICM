@@ -40,6 +40,7 @@ const items = [
 	  { href: "/admin/social-moderation", label: "Жалобы и посты", icon: Flag },
 	  { href: "/admin/promo", label: "Промо", icon: Ticket },
   { href: "/admin/analytics", label: "Аналитика CSV", icon: BarChart3 },
+  { href: "/admin/zvonko-catalog", label: "Каталог Звонко", icon: Music2 },
   { href: "/admin/catalog-sync", label: "Smart Catalog Sync", icon: BarChart3 },
   { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
   { href: "/admin/verification", label: "Верификация", icon: Verified },

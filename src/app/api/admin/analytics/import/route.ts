@@ -11,6 +11,7 @@ import {
   storeAnalyticsCsvFile
 } from "@/lib/admin-analytics-service";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
+import { isSpreadsheetFileName, spreadsheetToAnalyticsCsv } from "@/lib/analytics-spreadsheet";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
@@ -46,7 +47,11 @@ export async function POST(request: Request) {
       }
 
       sourceFileName = String(fileName || file.name || "").trim();
-      csvText = await file.text();
+      // Звонко отдаёт выгрузку в .xlsx: переводим первый лист в CSV и дальше работаем как раньше.
+      csvText = isSpreadsheetFileName(file.name)
+        ? spreadsheetToAnalyticsCsv(await file.arrayBuffer())
+        : await file.text();
+      if (isSpreadsheetFileName(sourceFileName)) sourceFileName = sourceFileName.replace(/\.(xlsx|xls|xlsm|ods)$/iu, ".csv");
     } else {
       const payload = (await request.json().catch(() => null)) as
         | {

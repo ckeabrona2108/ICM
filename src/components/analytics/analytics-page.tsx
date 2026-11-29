@@ -13,6 +13,7 @@ import {
 } from "@/components/analytics/analytics-filters";
 import { AnalyticsOverviewCard } from "@/components/analytics/analytics-overview-card";
 import { AnalyticsReleaseTable } from "@/components/analytics/analytics-release-table";
+import { AnalyticsAudienceSection } from "@/components/analytics/analytics-audience-section";
 import {
   ANALYTICS_MINT,
   ANALYTICS_PURPLE,
@@ -23,6 +24,7 @@ import {
   getPlatformColor
 } from "@/components/analytics/analytics-ui";
 import type {
+  AnalyticsAudienceApiResponse,
   AnalyticsCountriesResponse,
   AnalyticsOverviewChartPointResponse,
   AnalyticsOverviewResponse,
@@ -105,6 +107,8 @@ const isOverview = (payload: unknown): payload is AnalyticsOverviewResponse =>
 const isReleaseList = (payload: unknown): payload is AnalyticsReleaseListItemResponse[] => Array.isArray(payload);
 const isCountries = (payload: unknown): payload is AnalyticsCountriesResponse =>
   Boolean(payload && typeof payload === "object" && "countries_breakdown" in payload);
+const isAudience = (payload: unknown): payload is AnalyticsAudienceApiResponse =>
+  Boolean(payload && typeof payload === "object" && "audience" in payload && "tracks" in payload);
 
 export function AnalyticsPage() {
   const [filters, setFilters] = React.useState<AnalyticsFilterState>(DEFAULT_ANALYTICS_FILTERS);
@@ -120,6 +124,11 @@ export function AnalyticsPage() {
   const overviewState = useAnalyticsResource(overviewUrl, isOverview, "Не удалось загрузить аналитику");
   const releasesState = useAnalyticsResource(releasesUrl, isReleaseList, "Не удалось загрузить список релизов");
   const countriesState = useAnalyticsResource(countriesUrl, isCountries, "Не удалось загрузить страны");
+  const audienceUrl = `/api/analytics/audience?${buildQuery(
+    { ...DEFAULT_ANALYTICS_FILTERS, days: filters.days, releaseId: filters.releaseId, platform: filters.platform },
+    { withRelease: true }
+  )}`;
+  const audienceState = useAnalyticsResource(audienceUrl, isAudience, "Не удалось загрузить треки и аудиторию");
 
   const overview = overviewState.data;
   const releases = React.useMemo(() => releasesState.data ?? [], [releasesState.data]);
@@ -292,6 +301,8 @@ export function AnalyticsPage() {
               )}
             </AnalyticsCard>
           </div>
+
+          <AnalyticsAudienceSection data={audienceState.data} loading={audienceState.loading} />
 
           <AnalyticsReleaseTable
             releases={releases}

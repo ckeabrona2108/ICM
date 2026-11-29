@@ -10,6 +10,11 @@ import type { AdminReleaseDetails } from "@/lib/admin-data";
 
 import { AdminReleaseCover } from "./admin-release-cover";
 import { ReleaseCoverUploadButton } from "@/components/admin/release-cover-upload-button";
+import {
+  TrackIsrcFields,
+  findInvalidTrackIsrc,
+  useReleaseTrackIsrcs
+} from "@/components/admin/track-isrc-fields";
 import { formatReleaseChangeAreas } from "@/lib/release-copy-changes";
 
 type AdminReleaseTab =
@@ -80,6 +85,7 @@ export function AdminReleasesClient({
     zvonkoUrl: "",
     error: null
   });
+  const approveIsrcs = useReleaseTrackIsrcs(approveModal.open ? approveModal.release?.id ?? null : null);
 
   const loadReleases = React.useCallback(async (nextTab: AdminReleaseTab) => {
     setLoading(true);
@@ -118,6 +124,11 @@ export function AdminReleasesClient({
       setApproveModal((prev) => ({ ...prev, error: "UPC должен содержать 12-14 цифр." }));
       return;
     }
+    const isrcError = findInvalidTrackIsrc(approveIsrcs.tracks ?? [], approveIsrcs.values);
+    if (isrcError) {
+      setApproveModal((prev) => ({ ...prev, error: isrcError }));
+      return;
+    }
 
     setBusyId(approveModal.release.id);
     setApproveModal((prev) => ({ ...prev, error: null }));
@@ -126,7 +137,7 @@ export function AdminReleasesClient({
       const response = await fetch(`/api/admin/releases/${approveModal.release.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc, zvonkoUrl: approveModal.zvonkoUrl.trim() })
+        body: JSON.stringify({ upc, zvonkoUrl: approveModal.zvonkoUrl.trim(), isrcs: approveIsrcs.values })
       });
       const payload = (await response.json().catch(() => null)) as
         | { error?: string; message?: string }
@@ -632,7 +643,7 @@ export function AdminReleasesClient({
 
       {approveModal.open && approveModal.release ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-xl rounded-2xl border border-white/[0.1] bg-[#14151d] p-5">
+          <div className="max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#14151d] p-5">
             <h2 className="text-[19px] font-semibold text-white">Принять релиз</h2>
             <p className="mt-1 text-[13px] text-white/60">
               Для принятия обязательно укажите UPC (12-14 цифр).
@@ -659,6 +670,24 @@ export function AdminReleasesClient({
             <p className="mt-1.5 text-[12px] text-white/45">
               Площадки из неё попадут в смарт-ссылку артиста. Можно добавить и позже в карточке релиза.
             </p>
+            <div className="mt-4 border-t border-white/[0.08] pt-4">
+              <p className="mb-2 text-[13px] text-white/70">
+                ISRC треков <span className="text-white/40">— из Звонко; можно оставить пустым и дописать позже</span>
+              </p>
+              {approveIsrcs.error ? (
+                <p className="text-[12.5px] text-rose-300">{approveIsrcs.error}</p>
+              ) : approveIsrcs.tracks ? (
+                <TrackIsrcFields
+                  tracks={approveIsrcs.tracks}
+                  values={approveIsrcs.values}
+                  onChange={approveIsrcs.setValues}
+                />
+              ) : (
+                <p className="flex items-center gap-2 text-[12.5px] text-white/50">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Загружаем треки…
+                </p>
+              )}
+            </div>
             {approveModal.error ? (
               <p className="mt-2 text-[12.5px] text-rose-300">{approveModal.error}</p>
             ) : null}

@@ -1,4 +1,5 @@
 import type { CabinetRelease } from "@/lib/cabinet-types";
+import { readValidIsrc } from "@/lib/track-isrc";
 
 interface SubmissionTrackPersonLike {
   name?: string;
@@ -220,9 +221,12 @@ export function buildTrackQuickPreviewData(
       "Данные не указаны",
     subtitle: readStringFromRecords(sources, ["subtitle"]) || "Данные не указаны",
     identification: {
+      // The code Zvonko assigned (stored on the track) first; the release-level ISRC is the first
+      // track's code and would show the wrong code on the other tracks of an album.
       isrc:
+        readValidIsrc(baseTrack.isrc) ||
         readStringFromRecords(sources, ["isrc"]) ||
-        release.isrc?.trim() ||
+        (release.tracks.length <= 1 ? release.isrc?.trim() : "") ||
         "Данные не указаны",
       partnerCode:
         readStringFromRecords(sources, ["partnerCode", "partner_code"]) ||

@@ -20,6 +20,11 @@ import {
 
 import { ReleaseCoverUploadButton } from "@/components/admin/release-cover-upload-button";
 import { ReleaseAudioUploadButton } from "@/components/admin/release-audio-upload-button";
+import {
+  TrackIsrcFields,
+  findInvalidTrackIsrc,
+  initialTrackIsrcs
+} from "@/components/admin/track-isrc-fields";
 import { StatusBadge } from "@/components/releases/status-badge";
 import {
   AdminReleaseCopyChangesBlock,
@@ -303,6 +308,17 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [upc, setUpc] = React.useState(details.release.upc && details.release.upc !== "-" ? details.release.upc : "");
   const [zvonkoUrl, setZvonkoUrl] = React.useState(details.zvonko_link?.url ?? "");
+  const isrcTracks = React.useMemo(
+    () =>
+      details.tracks.map((track) => ({
+        id: track.id,
+        title: track.title,
+        subtitle: track.subtitle && track.subtitle !== "-" ? track.subtitle : undefined,
+        isrc: track.identification.isrc
+      })),
+    [details.tracks]
+  );
+  const [trackIsrcs, setTrackIsrcs] = React.useState<Record<string, string>>(() => initialTrackIsrcs(isrcTracks));
   const [reason, setReason] = React.useState("");
   const [releaseTitle, setReleaseTitle] = React.useState(details.release.title);
   const [releaseSubtitle, setReleaseSubtitle] = React.useState(
@@ -425,13 +441,18 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       setError("UPC обязателен и должен содержать 12-14 цифр.");
       return;
     }
+    const isrcError = findInvalidTrackIsrc(isrcTracks, trackIsrcs);
+    if (isrcError) {
+      setError(isrcError);
+      return;
+    }
     setBusy("approve");
     setError(null);
     try {
       const response = await fetch(`/api/admin/releases/${details.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc: normalized, zvonkoUrl: zvonkoUrl.trim() })
+        body: JSON.stringify({ upc: normalized, zvonkoUrl: zvonkoUrl.trim(), isrcs: trackIsrcs })
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Не удалось принять релиз.");
@@ -965,6 +986,10 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
               />
 
               {!details.hidden && ["approved", "dsp_confirmed"].includes(details.status) ? (
+                <TrackIsrcCard releaseId={details.id} tracks={isrcTracks} />
+              ) : null}
+
+              {!details.hidden && ["approved", "dsp_confirmed"].includes(details.status) ? (
                 <ZvonkoLinkCard
                   releaseId={details.id}
                   initial={details.zvonko_link ?? null}
@@ -1446,7 +1471,10 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
         <ModalCard
           title="Принять релиз"
           subtitle="Укажите UPC-код перед подтверждением."
-          onCancel={() => setApproveOpen(false)}
+          onCancel={() => {
+            setApproveOpen(false);
+            setError(null);
+          }}
           confirmLabel="Подтвердить принятие"
           confirmBusy={busy === "approve"}
           onConfirm={() => {
@@ -1471,6 +1499,13 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
           <p className="mt-1.5 text-[12px] text-white/45">
             Площадки из неё попадут в смарт-ссылку артиста. Можно добавить и позже в карточке релиза.
           </p>
+          <div className="mt-4 border-t border-white/[0.08] pt-4">
+            <p className="mb-2 text-[13px] text-white/70">
+              ISRC треков <span className="text-white/40">— из Звонко; можно оставить пустым и дописать позже</span>
+            </p>
+            <TrackIsrcFields tracks={isrcTracks} values={trackIsrcs} onChange={setTrackIsrcs} />
+          </div>
+          {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
         </ModalCard>
       ) : null}
 
@@ -1561,6 +1596,85 @@ function formatCheckedAt(value: string | null): string {
   return Number.isNaN(date.getTime())
     ? "—"
     : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" }).format(date);
+}
+
+/** ISRC of an approved release's tracks: filled or corrected any time after approval. */
+function TrackIsrcCard({
+  releaseId,
+  tracks
+}: {
+  releaseId: string;
+  tracks: Array<{ id: string; title: string; subtitle?: string; isrc?: string | null }>;
+}) {
+  const router = useRouter();
+  const [values, setValues] = React.useState<Record<string, string>>(() => initialTrackIsrcs(tracks));
+  const [saved, setSaved] = React.useState<Record<string, string>>(() => initialTrackIsrcs(tracks));
+  const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const missing = tracks.filter((track) => !saved[track.id]).length;
+  const dirty = tracks.some((track) => (values[track.id] ?? "").trim() !== (saved[track.id] ?? ""));
+
+  const save = async () => {
+    const invalid = findInvalidTrackIsrc(tracks, values);
+    if (invalid) {
+      setMessage({ tone: "error", text: invalid });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/admin/releases/${releaseId}/isrc`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isrcs: values })
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { error?: string; isrcs?: Record<string, string> }
+        | null;
+      if (!response.ok) throw new Error(payload?.error ?? "Не удалось сохранить ISRC.");
+      const next = { ...values, ...(payload?.isrcs ?? {}) };
+      setValues(next);
+      setSaved(next);
+      setMessage({ tone: "ok", text: "ISRC сохранены." });
+      router.refresh();
+    } catch (saveError) {
+      setMessage({ tone: "error", text: saveError instanceof Error ? saveError.message : "Не удалось сохранить ISRC." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[14px] font-semibold text-white">ISRC треков</p>
+        {missing > 0 ? (
+          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-0.5 text-[12px] text-amber-200">
+            без ISRC: {missing} из {tracks.length}
+          </span>
+        ) : (
+          <span className="text-[12px] text-emerald-300">у всех треков есть ISRC</span>
+        )}
+      </div>
+      <TrackIsrcFields tracks={tracks} values={values} onChange={setValues} compact />
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={busy || !dirty}
+          className="flex h-9 items-center gap-2 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-40"
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          Сохранить ISRC
+        </button>
+        {message ? (
+          <span className={message.tone === "ok" ? "text-[12px] text-emerald-300" : "text-[12px] text-rose-300"}>
+            {message.text}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 /** The release's Zvonko smart link: paste it any time after approval and the store links are pulled right away. */

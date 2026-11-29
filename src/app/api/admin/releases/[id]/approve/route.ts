@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { approveReleaseByAdmin, canManageReleasesSession } from "@/lib/admin-release-service";
 import { checkZvonkoLink, setReleaseZvonkoLink } from "@/lib/zvonko-link-service";
+import { checkReleaseTrackIsrcs, saveReleaseTrackIsrcs } from "@/lib/track-isrc";
 
 export async function POST(
   request: Request,
@@ -44,6 +45,15 @@ export async function POST(
   if (zvonko && !zvonko.ok) {
     return NextResponse.json({ error: zvonko.error }, { status: 400 });
   }
+
+  // ISRC per track (optional, from Zvonko). Checked before approving and written to this release's
+  // tracks first: an approved copy carries them into the original release when it is merged.
+  const isrcInput = payload && typeof payload === "object" && "isrcs" in payload ? (payload as { isrcs?: unknown }).isrcs : null;
+  const isrcs = await checkReleaseTrackIsrcs({ prisma, releaseId, input: isrcInput });
+  if (!isrcs.ok) {
+    return NextResponse.json({ error: isrcs.error }, { status: 400 });
+  }
+  await saveReleaseTrackIsrcs({ prisma, releaseId, entries: isrcs.entries });
 
   const approved = await approveReleaseByAdmin({
     prisma,

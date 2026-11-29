@@ -312,6 +312,9 @@ async function mergeResubmittedCopyIntoSource(params: {
       };
       const existingTrackId = pairedSourceIds[index];
       if (existingTrackId) {
+        // A copy sent without ISRC must not wipe the code the original track already has.
+        const sourceIsrc = source.track.find((item) => item.id === existingTrackId)?.isrc ?? null;
+        if (!(track.isrc ?? "").trim() && sourceIsrc) data.isrc = sourceIsrc;
         await tx.track.update({ where: { id: existingTrackId }, data });
       } else {
         await tx.track.create({ data: { ...data, releaseId: source.id } });

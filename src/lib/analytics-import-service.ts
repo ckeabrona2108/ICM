@@ -7,6 +7,8 @@ import {
   normalizeAnalyticsPlatform,
   normalizeAnalyticsPlatformHeader
 } from "@/lib/analytics-platform";
+import { AUDIENCE_DIMENSIONS, normalizeAudienceValue, type AudienceDimension } from "@/lib/analytics-audience";
+import { normalizeIsrc, readValidIsrc } from "@/lib/track-isrc";
 
 interface ParsedAnalyticsCsvRow {
   track: string;
@@ -18,6 +20,12 @@ interface ParsedAnalyticsCsvRow {
   report_date: Date;
   pay_streams: number;
   streams: number;
+  /** Filled only when the export has these columns (Звонко: ISRC, Возраст, Пол, Тип устройства, ОС). */
+  isrc?: string;
+  age?: string;
+  gender?: string;
+  device?: string;
+  os?: string;
 }
 
 interface GroupedAnalyticsRow {
@@ -45,6 +53,13 @@ export interface AnalyticsImportResult {
   platforms_count: number;
   rows_with_unknown_platform: number;
   topPlatform: string | null;
+  /** Per-track rows written (export with an ISRC column). */
+  track_rows?: number;
+  /** Listener rows written per dimension (age, gender, device, os). */
+  audience_rows?: Record<string, number>;
+  /** Set when the file carried only ISRC/audience columns and the main numbers were kept. */
+  base_skipped?: boolean;
+  extended_warning?: string | null;
 }
 
 interface AnalyticsPlatformSummaryRepo {
@@ -560,6 +575,12 @@ const CSV_HEADER_ALIASES: Record<string, string[]> = {
   upc: ["upc", "upc code", "barcode", "код upc", "upc код", "штрихкод"],
   platform: ["platform", "store", "service", "dsp", "площадка", "платформа", "сервис", "магазин"],
   report_date: ["report date", "date", "day", "дата", "дата отчета", "день"],
+  isrc: ["isrc", "isrc code", "код isrc", "track isrc"],
+  age: ["age", "age group", "возраст", "возрастная группа"],
+  gender: ["gender", "sex", "пол"],
+  device: ["device", "device type", "тип устройства", "устройство"],
+  os: ["os", "operating system", "операционная система", "ос"],
+  content_id: ["content id", "contentid"],
   pay_streams: [
     "pay streams",
     "paid streams",
@@ -572,6 +593,8 @@ const CSV_HEADER_ALIASES: Record<string, string[]> = {
     "прослушивания >30 секунд",
     "прослушивания > 30 секунд",
     "прослушивания свыше 30 секунд",
+    "прослушивания больше 30 секунд",
+    "streams over 30 seconds",
     "streams >30 seconds",
     "streams > 30 seconds"
   ],
@@ -775,7 +798,14 @@ export function parseAnalyticsCsv(csvText: string, fallbackReportDate: Date): Pa
     const country = normalizeCountry(read("country"));
     const platform = normalizePlatform(read("platform"));
 
+    const extras: Partial<ParsedAnalyticsCsvRow> = {};
+    if (indexMap.has("isrc")) extras.isrc = normalizeIsrc(read("isrc"));
+    for (const dimension of AUDIENCE_DIMENSIONS) {
+      if (indexMap.has(dimension)) extras[dimension] = normalizeAudienceValue(dimension, read(dimension));
+    }
+
     rows.push({
+      ...extras,
       track: read("track"),
       artist: read("artist"),
       album: read("album"),
@@ -799,6 +829,132 @@ export function parseAnalyticsCsv(csvText: string, fallbackReportDate: Date): Pa
   }
 
   return rows;
+}
+
+/** Which known columns the export has (after header aliases), to decide what the import replaces. */
+export function readAnalyticsCsvColumns(csvText: string): Set<string> {
+  const firstLine = csvText.replace(/^\uFEFF/, "").split(/\r?\n/).find((line) => line.trim()) ?? "";
+  if (!firstLine) return new Set();
+  return new Set(parseCsvLine(firstLine.trim(), detectCsvDelimiter(firstLine)).map(normalizeHeader).filter(Boolean));
+}
+
+/**
+ * What one export replaces for its report days. A file with country or platform is the full report
+ * (as before). A file of only ISRC / audience columns (a second export with other columns ticked)
+ * replaces just those breakdowns and leaves the main numbers alone.
+ */
+export function describeAnalyticsCsvScope(columns: Set<string>) {
+  const audience = AUDIENCE_DIMENSIONS.filter((dimension) => columns.has(dimension));
+  const tracks = columns.has("isrc");
+  const base = columns.has("country") || columns.has("platform") || (!tracks && audience.length === 0);
+  return { base, tracks, audience };
+}
+
+type TrackSnapshotRow = {
+  user_id: string;
+  release_id: string;
+  track_id: string | null;
+  isrc: string;
+  track_name: string | null;
+  report_date: Date;
+  period_days: number;
+  platform: string;
+  streams: number;
+  pay_streams: number;
+};
+
+type AudienceSnapshotRow = {
+  user_id: string;
+  release_id: string;
+  report_date: Date;
+  period_days: number;
+  dimension: AudienceDimension;
+  value: string;
+  streams: number;
+  pay_streams: number;
+};
+
+const trackTitleKey = (value: string | null | undefined) =>
+  String(value ?? "").normalize("NFKC").toLowerCase().replace(/ё/gu, "е").replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Sums the export rows per track and per listener group of each matched release. */
+export function buildExtendedAnalyticsRows(params: {
+  rows: ParsedAnalyticsCsvRow[];
+  releaseFor: (upc: string) => { id: string; userId: string } | undefined;
+  tracksByRelease: Map<string, Array<{ id: string; title: string; isrc: string | null }>>;
+  periodDays: number;
+  scope: { tracks: boolean; audience: AudienceDimension[] };
+}): { tracks: TrackSnapshotRow[]; audience: AudienceSnapshotRow[] } {
+  const tracks = new Map<string, TrackSnapshotRow>();
+  const audience = new Map<string, AudienceSnapshotRow>();
+  for (const row of params.rows) {
+    if (!row.upc) continue;
+    const release = params.releaseFor(normalizeUpc(row.upc));
+    if (!release) continue;
+    const date = row.report_date.toISOString();
+
+    if (params.scope.tracks) {
+      const isrc = readValidIsrc(row.isrc) ?? "";
+      if (isrc || row.track) {
+        const releaseTracks = params.tracksByRelease.get(release.id) ?? [];
+        const track =
+          (isrc ? releaseTracks.find((item) => readValidIsrc(item.isrc) === isrc) : undefined) ??
+          (row.track ? releaseTracks.filter((item) => trackTitleKey(item.title) === trackTitleKey(row.track)) : []).find(
+            (item, _index, list) => list.length === 1
+          ) ??
+          (releaseTracks.length === 1 ? releaseTracks[0] : undefined);
+        // Rows without a code are kept under the title, so the track table still adds up.
+        const code = isrc || readValidIsrc(track?.isrc) || `#${trackTitleKey(row.track).slice(0, 14)}`;
+        const key = [release.id, date, code, row.platform].join("|");
+        const current = tracks.get(key);
+        if (current) {
+          current.streams += row.streams;
+          current.pay_streams += row.pay_streams;
+        } else {
+          tracks.set(key, {
+            user_id: release.userId,
+            release_id: release.id,
+            track_id: track?.id ?? null,
+            isrc: code.slice(0, 16),
+            track_name: row.track || track?.title || null,
+            report_date: row.report_date,
+            period_days: params.periodDays,
+            platform: row.platform,
+            streams: row.streams,
+            pay_streams: row.pay_streams
+          });
+        }
+      }
+    }
+
+    for (const dimension of params.scope.audience) {
+      const value = row[dimension] || "unknown";
+      const key = [release.id, date, dimension, value].join("|");
+      const current = audience.get(key);
+      if (current) {
+        current.streams += row.streams;
+        current.pay_streams += row.pay_streams;
+      } else {
+        audience.set(key, {
+          user_id: release.userId,
+          release_id: release.id,
+          report_date: row.report_date,
+          period_days: params.periodDays,
+          dimension,
+          value,
+          streams: row.streams,
+          pay_streams: row.pay_streams
+        });
+      }
+    }
+  }
+  return { tracks: Array.from(tracks.values()), audience: Array.from(audience.values()) };
+}
+
+/** True when the new tables are not on this database yet (migration not applied). */
+function isMissingExtendedTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /analytics_(track|audience)_snapshots/u.test(message) && /does not exist|not exist|P2021/u.test(message);
 }
 
 function groupAnalyticsRows(rows: ParsedAnalyticsCsvRow[]): GroupedAnalyticsRow[] {
@@ -1347,6 +1503,7 @@ export async function importAnalyticsCsvReport(params: {
     ...row,
     report_date: applyAnalyticsPeriodVariant(row.report_date, periodDays)
   }));
+  const scope = describeAnalyticsCsvScope(readAnalyticsCsvColumns(params.csvText));
   const groupedRows = groupAnalyticsRows(parsedRows);
   const reportTimestamps = Array.from(new Set(groupedRows.map((row) => row.report_date.toISOString())));
   const reportDates = reportTimestamps.map((value) => new Date(value));
@@ -1424,7 +1581,7 @@ export async function importAnalyticsCsvReport(params: {
   };
 
   reportProgress(12, "Записываем строки отчёта");
-  await params.prisma.$transaction(
+  if (scope.base) await params.prisma.$transaction(
     async (tx) => {
       // Импорты по одним и тем же датам удаляют и пишут одни и те же строки:
       // выполняем их строго по очереди, иначе второй падает на уникальном индексе.
@@ -1573,7 +1730,86 @@ export async function importAnalyticsCsvReport(params: {
     }
   );
 
-  if (touchedByDate.size > 0) {
+  // Треки (ISRC) и аудитория (возраст, пол, устройство, ОС) — отдельные таблицы, отдельная транзакция:
+  // если таблиц ещё нет на базе, основной отчёт всё равно загружается.
+  let trackRowsWritten = 0;
+  const audienceRowsWritten: Record<string, number> = {};
+  let extendedWarning: string | null = null;
+  if (scope.tracks || scope.audience.length > 0) {
+    reportProgress(26, "Записываем треки и аудиторию");
+    const releaseFor = (upc: string) => releasesByNormalizedUpc.get(upc);
+    const matchedReleaseIds = Array.from(
+      new Set(parsedRows.map((row) => releaseFor(normalizeUpc(row.upc))?.id).filter((id): id is string => Boolean(id)))
+    );
+    const tracks = scope.tracks && matchedReleaseIds.length > 0
+      ? await params.prisma.track.findMany({
+          where: { releaseId: { in: matchedReleaseIds } },
+          select: { id: true, title: true, isrc: true, releaseId: true }
+        })
+      : [];
+    const tracksByRelease = new Map<string, Array<{ id: string; title: string; isrc: string | null }>>();
+    for (const track of tracks) {
+      const list = tracksByRelease.get(track.releaseId) ?? [];
+      list.push(track);
+      tracksByRelease.set(track.releaseId, list);
+    }
+    const extended = buildExtendedAnalyticsRows({
+      rows: parsedRows,
+      releaseFor,
+      tracksByRelease,
+      periodDays,
+      scope
+    });
+    try {
+      await params.prisma.$transaction(
+        async (tx) => {
+          if (scope.tracks && reportDates.length > 0) {
+            await tx.analytics_track_snapshots.deleteMany({ where: { report_date: { in: reportDates } } });
+            for (let index = 0; index < extended.tracks.length; index += SNAPSHOT_INSERT_CHUNK_SIZE) {
+              await tx.analytics_track_snapshots.createMany({
+                data: extended.tracks.slice(index, index + SNAPSHOT_INSERT_CHUNK_SIZE)
+              });
+            }
+            trackRowsWritten = extended.tracks.length;
+          }
+          if (scope.audience.length > 0 && reportDates.length > 0) {
+            await tx.analytics_audience_snapshots.deleteMany({
+              where: { report_date: { in: reportDates }, dimension: { in: scope.audience } }
+            });
+            for (let index = 0; index < extended.audience.length; index += SNAPSHOT_INSERT_CHUNK_SIZE) {
+              await tx.analytics_audience_snapshots.createMany({
+                data: extended.audience.slice(index, index + SNAPSHOT_INSERT_CHUNK_SIZE)
+              });
+            }
+            for (const row of extended.audience) {
+              audienceRowsWritten[row.dimension] = (audienceRowsWritten[row.dimension] ?? 0) + 1;
+            }
+          }
+        },
+        { maxWait: 10_000, timeout: ANALYTICS_IMPORT_TRANSACTION_TIMEOUT_MS }
+      );
+    } catch (error) {
+      if (!isMissingExtendedTableError(error)) throw error;
+      trackRowsWritten = 0;
+      extendedWarning = "Таблицы треков и аудитории ещё не созданы на базе: загружены только основные цифры.";
+    }
+    if (!scope.base) {
+      // Only the breakdowns were in this file: count matched rows for the import summary.
+      for (const row of groupedRows) {
+        const release = releaseFor(normalizeUpc(row.upc));
+        if (release) {
+          matched_rows += 1;
+          touchedUserIds.add(release.userId);
+          touchedReleaseIds.add(release.id);
+          platformsSet.add(row.platform);
+        } else {
+          unmatched_rows += 1;
+        }
+      }
+    }
+  }
+
+  if (scope.base && touchedByDate.size > 0) {
     // Запись строк — быстрая часть; основное время уходит на итоги по датам.
     reportProgress(30, `Пересчитываем итоги · 0 из ${touchedByDate.size} дат`);
     await recomputeSummariesForReportDates({
@@ -1609,7 +1845,11 @@ export async function importAnalyticsCsvReport(params: {
     touchedReleasesCount: touchedReleaseIds.size,
     platforms_count: platformsSet.size,
     rows_with_unknown_platform,
-    topPlatform: findTopPlatform(groupedRows)
+    topPlatform: findTopPlatform(groupedRows),
+    track_rows: trackRowsWritten,
+    audience_rows: audienceRowsWritten,
+    base_skipped: !scope.base,
+    extended_warning: extendedWarning
   };
 }
 

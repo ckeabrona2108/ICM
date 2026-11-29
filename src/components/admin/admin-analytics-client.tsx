@@ -276,7 +276,7 @@ function PeriodUploadCard({
         ) : (
           <>
             <CloudUpload className="h-6 w-6 text-white/55" />
-            <span className="text-[13px] font-medium text-white/85">Перетащите CSV сюда</span>
+            <span className="text-[13px] font-medium text-white/85">Перетащите CSV или XLSX сюда</span>
             <span className="text-[12px] text-white/45">или нажмите, чтобы выбрать файл</span>
           </>
         )}
@@ -284,7 +284,7 @@ function PeriodUploadCard({
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,.xlsx,.xls,text/csv"
         className="hidden"
         onChange={(event) => {
           pick(event.target.files?.[0]);

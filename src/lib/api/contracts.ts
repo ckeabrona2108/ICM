@@ -807,6 +807,33 @@ export interface AnalyticsReleaseListItemResponse {
   trend: "up" | "down" | "flat" | "new";
 }
 
+export interface AnalyticsAudienceItemResponse {
+  value: string;
+  label: string;
+  streams: number;
+  pay_streams: number;
+}
+
+export interface AnalyticsAudienceApiResponse {
+  latest_report_date: string | null;
+  tracks: Array<{
+    key: string;
+    track_id: string | null;
+    isrc: string | null;
+    title: string;
+    release_id: string;
+    release_title: string;
+    streams: number;
+    pay_streams: number;
+  }>;
+  audience: {
+    age: AnalyticsAudienceItemResponse[];
+    gender: AnalyticsAudienceItemResponse[];
+    device: AnalyticsAudienceItemResponse[];
+    os: AnalyticsAudienceItemResponse[];
+  };
+}
+
 export interface AnalyticsCountriesResponse {
   latest_report_date: string | null;
   countries_breakdown: Array<{

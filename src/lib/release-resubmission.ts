@@ -60,7 +60,8 @@ const MODERATION_DECISION_KEYS = [
   "moderationComment",
   "moderatorComment",
   "moderationRemarks",
-  "moderationReturnedAt"
+  "moderationReturnedAt",
+  "moderationWithdrawnAt"
 ] as const;
 
 /**

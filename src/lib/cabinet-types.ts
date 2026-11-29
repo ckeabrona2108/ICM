@@ -74,6 +74,8 @@ export interface CabinetRelease {
   moderationStarted?: boolean;
   /** A moderator took the release in work: it cannot be changed or withdrawn until their decision. */
   moderationClaimed?: boolean;
+  /** The artist withdrew it from the moderation queue themselves (not a moderator's return). */
+  moderationWithdrawn?: boolean;
   moderationRemarks?: ModerationRemark[];
   moderationReturnedAt?: string;
   /** ISO time the moderators got the current version (sent, or paid later): late moderation counts from it. */

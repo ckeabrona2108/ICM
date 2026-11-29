@@ -6,7 +6,7 @@ import type { CancelModerationRequest, CancelModerationSuccessResponse } from "@
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canCancelModeration } from "@/lib/release-policy";
-import { isReleaseClaimedByModerator } from "@/lib/release-moderation-claim";
+import { isReleaseClaimedByModerator, RELEASE_MODERATION_WITHDRAWN_KEY } from "@/lib/release-moderation-claim";
 import { getReleaseLifecycleStatus, withReleaseLifecycleState } from "@/lib/release-counts";
 
 export const dynamic = "force-dynamic";
@@ -35,26 +35,26 @@ export async function POST(request: Request) {
         id: payload.releaseId,
         userId: session.user.id
       },
-      select: { id: true, status: true, confirmed: true, roles: true }
+      select: { id: true, status: true, roles: true }
     });
     if (!release) return { kind: "not_found" as const };
 
     const effectiveStatus = getReleaseLifecycleStatus(release.status, release.roles) ?? "draft";
+    // Paid or not, a release in the queue can be withdrawn until a moderator takes it in work.
     const cancelPolicy = canCancelModeration({
       status: effectiveStatus,
-      moderationStarted: effectiveStatus === "moderation" && Boolean(release.confirmed),
       claimedByModerator: isReleaseClaimedByModerator(release.status, release.roles)
     });
     if (!cancelPolicy.allowed) return { kind: "refused" as const, message: cancelPolicy.message };
 
     await tx.release.update({
       where: { id: release.id },
+      // The payment stays: sending the withdrawn release again does not charge the base fee.
       data: {
-        confirmed: false,
-        roles: withReleaseLifecycleState(
-          release.roles,
-          "changes_required"
-        ) as Prisma.InputJsonValue
+        roles: {
+          ...withReleaseLifecycleState(release.roles, "changes_required"),
+          [RELEASE_MODERATION_WITHDRAWN_KEY]: new Date().toISOString()
+        } as Prisma.InputJsonValue
       }
     });
     return { kind: "cancelled" as const, releaseId: release.id };
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
     ok: true,
     releaseId: outcome.releaseId,
     nextStatus: "changes_required",
-    message: "Модерация отменена. Релиз снова открыт для редактирования."
+    message: "Релиз отозван с модерации. Его можно поправить и отправить снова."
   };
 
   return NextResponse.json(response, { status: 200 });

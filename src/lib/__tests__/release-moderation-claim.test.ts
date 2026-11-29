@@ -10,6 +10,7 @@ import {
 import { withReleaseLifecycleState } from "@/lib/release-counts";
 import {
   getActiveReleaseModerationClaim,
+  readReleaseModerationWithdrawnAt,
   isReleaseClaimedByModerator,
   readReleaseModerationClaim,
   RELEASE_MODERATION_CLAIMED_MESSAGE,
@@ -52,6 +53,12 @@ test("a claim from an earlier round does not lock a resubmitted version", () => 
   assert.equal(getActiveReleaseModerationClaim("moderating", roles), null);
 });
 
+test("a withdrawal mark is read only when it is a real time", () => {
+  assert.equal(readReleaseModerationWithdrawnAt({ moderationWithdrawnAt: CLAIMED.toISOString() }), CLAIMED.toISOString());
+  assert.equal(readReleaseModerationWithdrawnAt({ moderationWithdrawnAt: "вчера" }), null);
+  assert.equal(readReleaseModerationWithdrawnAt(null), null);
+});
+
 test("broken claim records are ignored", () => {
   assert.equal(readReleaseModerationClaim({ moderationClaim: { adminId: "", claimedAt: CLAIMED.toISOString() } }), null);
   assert.equal(readReleaseModerationClaim({ moderationClaim: { adminId: "a", claimedAt: "not a date" } }), null);
@@ -67,8 +74,10 @@ test("the artist can neither edit nor cancel a claimed release", () => {
   const cancel = canCancelModeration({ status: "moderation", moderationStarted: false, claimedByModerator: true });
   assert.deepEqual(cancel, { allowed: false, message: RELEASE_MODERATION_CLAIMED_MESSAGE });
 
-  // Without the claim an unpaid release on moderation can still be withdrawn, as before.
+  // Without the claim a release in the queue can be withdrawn, paid or not (the cancel route no
+  // longer treats a paid release as one the moderator started).
   assert.equal(canCancelModeration({ status: "moderation", moderationStarted: false }).allowed, true);
+  assert.equal(canCancelModeration({ status: "moderation" }).allowed, true);
   // A stale flag does not matter once the release left moderation.
   assert.equal(canEditRelease({ status: "changes_required", claimedByModerator: true }).allowed, true);
 });

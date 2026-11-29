@@ -8,9 +8,12 @@ export function ReleaseChangesNotice({
   status = "changes_required",
   reason,
   remarks = [],
-  returnedAt
+  returnedAt,
+  withdrawn = false
 }: {
   status?: "changes_required" | "rejected";
+  /** The artist withdrew the release from moderation themselves: no moderator reason to show. */
+  withdrawn?: boolean;
   reason?: string;
   remarks?: ModerationRemark[];
   returnedAt?: string;
@@ -43,9 +46,11 @@ export function ReleaseChangesNotice({
           >
             {isRejected
               ? "Релиз отклонён."
-              : "Запрошены правки. Исправьте замечания и отправьте релиз повторно на модерацию."}
+              : withdrawn
+                ? "Вы отозвали релиз с модерации. Внесите правки и отправьте его снова."
+                : "Запрошены правки. Исправьте замечания и отправьте релиз повторно на модерацию."}
           </p>
-          {reason ? (
+          {reason && !withdrawn ? (
             <p
               className={
                 isRejected
@@ -56,7 +61,7 @@ export function ReleaseChangesNotice({
               Причина: {reason}
             </p>
           ) : null}
-          {returnedAt ? (
+          {returnedAt && !withdrawn ? (
             <p
               className={
                 isRejected

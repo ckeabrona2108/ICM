@@ -44,11 +44,11 @@ export function ReleaseEditClient({
         ? { allowed: true }
         : canEditRelease({
             status: release.status,
-            moderationStarted: release.moderationStarted,
+            // Only a moderator's «Взять в работу» locks it: until then the artist may withdraw it.
             claimedByModerator: release.moderationClaimed,
             awaitingPayment: !release.paid
           }),
-    [cancelledModeration, release.moderationClaimed, release.moderationStarted, release.paid, release.status]
+    [cancelledModeration, release.moderationClaimed, release.paid, release.status]
   );
   const createsModerationCopy = Boolean(editPermission.createsModerationCopy);
   const submissionMode = createsModerationCopy ? "new" : "edit";
@@ -171,6 +171,7 @@ export function ReleaseEditClient({
             reason={release.rejectionReason || "Причина не указана модератором."}
             remarks={release.moderationRemarks ?? []}
             returnedAt={release.moderationReturnedAt}
+            withdrawn={Boolean(release.moderationWithdrawn)}
           />
           {willResubmitToModeration ? (
             <p className="mt-3 text-[12.5px] leading-relaxed text-amber-100/82">

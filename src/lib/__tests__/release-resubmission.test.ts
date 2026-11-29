@@ -373,6 +373,7 @@ test("withoutModerationDecision drops the old return reason but keeps the artist
     moderatorComment: "По запросу",
     moderationRemarks: null,
     moderationReturnedAt: "2026-11-25T18:44:03.680Z",
+    moderationWithdrawnAt: "2026-11-29T12:00:00.000Z",
     paymentReminders: { stage: 3 },
     submissionData: { title: "LASER SHOT", partnerCode: "CODE" }
   });

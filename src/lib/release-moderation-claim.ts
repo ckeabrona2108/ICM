@@ -10,6 +10,17 @@ export { RELEASE_MODERATION_CLAIMED_MESSAGE };
  */
 export const RELEASE_MODERATION_CLAIM_KEY = "moderationClaim";
 
+/**
+ * The artist withdrew the release from the queue themselves (the round arrow in the cabinet): ISO
+ * time in `roles.moderationWithdrawnAt`. Dropped with the rest of the decision on the next send.
+ */
+export const RELEASE_MODERATION_WITHDRAWN_KEY = "moderationWithdrawnAt";
+
+export function readReleaseModerationWithdrawnAt(roles: unknown): string | null {
+  const value = asRecord(roles)?.[RELEASE_MODERATION_WITHDRAWN_KEY];
+  return asTime(value) === null ? null : (value as string);
+}
+
 export interface ReleaseModerationClaim {
   adminId: string;
   adminName: string | null;

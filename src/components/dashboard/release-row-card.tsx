@@ -27,10 +27,12 @@ import {
   Play,
   Radio,
   Rocket,
+  RotateCcw,
   ScrollText,
   Smartphone,
   Trash2,
   Type,
+  UserCheck,
   Video,
   X
 } from "lucide-react";
@@ -229,6 +231,9 @@ function ReleaseRowCardBase({
   const [deleteComment, setDeleteComment] = React.useState("");
   const [paying, setPaying] = React.useState(false);
   const [payError, setPayError] = React.useState<string | null>(null);
+  const [withdrawDialogOpen, setWithdrawDialogOpen] = React.useState(false);
+  const [withdrawing, setWithdrawing] = React.useState(false);
+  const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
   const [coverBroken, setCoverBroken] = React.useState(false);
   const primaryCoverCandidate =
     release.coverUrlCandidates?.find((candidate) => candidate.trim().length > 0) ?? "";
@@ -237,8 +242,11 @@ function ReleaseRowCardBase({
   const showChangesNotice =
     release.status === "changes_required" || release.status === "rejected";
   const showPendingVerificationNotice = release.status === "pending_verification";
-  // An unpaid release is not in the moderation queue yet: it can still be edited.
-  const editLocked = release.status === "moderation" && (release.paid || Boolean(release.moderationClaimed));
+  // A paid release in the moderation queue: the round arrow withdraws it (yellow) until a moderator
+  // takes it in work (grey). An unpaid one is not in the queue yet and keeps the pencil.
+  const inModerationQueue = release.status === "moderation" && release.paid;
+  const moderationClaimed = Boolean(release.moderationClaimed);
+  const editLocked = release.status === "moderation" && moderationClaimed;
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
   const canRequestReleaseDeletion = release.status !== "draft";
   const activeCoverSrc = !coverBroken
@@ -417,6 +425,31 @@ function ReleaseRowCardBase({
     }
   }, [onDraftDeleted, release.id, release.status]);
 
+  const handleWithdrawFromModeration = React.useCallback(async () => {
+    setWithdrawing(true);
+    setWithdrawError(null);
+    try {
+      const response = await fetch("/api/releases/moderation/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ releaseId: release.id, currentStatus: release.status })
+      });
+      if (!response.ok) {
+        const parsed = (await response.json().catch(() => null)) as
+          | { errors?: Array<{ message?: string }>; error?: string }
+          | null;
+        throw new Error(parsed?.errors?.[0]?.message ?? parsed?.error ?? "Не удалось отозвать релиз.");
+      }
+      setWithdrawDialogOpen(false);
+      window.dispatchEvent(new CustomEvent("dashboard:release-counts-refresh"));
+      router.refresh();
+    } catch (error) {
+      setWithdrawError(error instanceof Error ? error.message : "Не удалось отозвать релиз.");
+    } finally {
+      setWithdrawing(false);
+    }
+  }, [release.id, release.status, router]);
+
   const handleRequestReleaseDeletion = React.useCallback(async () => {
     if (!canRequestReleaseDeletion) return;
 
@@ -588,7 +621,32 @@ function ReleaseRowCardBase({
       <div className="relative p-4">
         {/* action icons */}
         <div className="absolute right-5 top-5 flex items-center gap-1 sm:right-6 sm:top-6">
-          {editLocked ? (
+          {inModerationQueue ? (
+            <button
+              type="button"
+              aria-label={moderationClaimed ? "Модератор взял релиз в работу" : "Отозвать с модерации"}
+              title={
+                moderationClaimed
+                  ? "Модератор взял релиз в работу. Изменить его можно будет после проверки."
+                  : "Отозвать с модерации"
+              }
+              disabled={moderationClaimed}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setWithdrawError(null);
+                setWithdrawDialogOpen(true);
+              }}
+              className={cn(
+                "grid h-9 w-9 place-items-center rounded-full transition-colors",
+                moderationClaimed
+                  ? "cursor-not-allowed bg-white/[0.08] text-white/35"
+                  : "bg-[#fdf1c7] text-[#f0a91c] hover:bg-[#fde8a3]"
+              )}
+            >
+              <RotateCcw className="h-[18px] w-[18px]" strokeWidth={2.2} />
+            </button>
+          ) : editLocked ? (
             <ActionIcon
               ariaLabel="Редактирование недоступно"
               title="Редактирование релиза на модерации недоступно."
@@ -785,6 +843,23 @@ function ReleaseRowCardBase({
           steps={timelineState.steps}
           activeIndex={timelineState.activeIndex}
         />
+        {inModerationQueue ? (
+          <p
+            className={cn(
+              "mt-3 flex items-center gap-1.5 text-[11px] sm:text-[12px]",
+              moderationClaimed ? "text-white/50" : "text-amber-200/85"
+            )}
+          >
+            {moderationClaimed ? (
+              <UserCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+            )}
+            {moderationClaimed
+              ? "Модератор взял релиз в работу"
+              : "В очереди на модерацию. Пока модератор не взял релиз, его можно отозвать"}
+          </p>
+        ) : null}
         {release.status === "moderation" && release.moderationStarted ? (
           <ModerationTimingNotice sentAt={release.moderationSentAt} />
         ) : null}
@@ -799,6 +874,7 @@ function ReleaseRowCardBase({
             reason={release.rejectionReason}
             remarks={release.moderationRemarks}
             returnedAt={release.moderationReturnedAt}
+            withdrawn={Boolean(release.moderationWithdrawn)}
           />
         ) : null}
 
@@ -874,6 +950,17 @@ function ReleaseRowCardBase({
         </AnimatePresence>
         </div>
       </div>
+
+      <WithdrawModerationDialog
+        open={withdrawDialogOpen}
+        title={title}
+        withdrawing={withdrawing}
+        error={withdrawError}
+        onClose={() => setWithdrawDialogOpen(false)}
+        onConfirm={() => {
+          void handleWithdrawFromModeration();
+        }}
+      />
 
       <ReleaseDeleteDialog
         open={deleteDialogOpen}
@@ -1138,6 +1225,98 @@ function ActionIcon({
     >
       {children}
     </button>
+  );
+}
+
+function WithdrawModerationDialog({
+  open,
+  title,
+  withdrawing,
+  error,
+  onClose,
+  onConfirm
+}: {
+  open: boolean;
+  title: string;
+  withdrawing: boolean;
+  error: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open ? (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[110] bg-black/65 backdrop-blur-[2px]"
+            onClick={() => {
+              if (withdrawing) return;
+              onClose();
+            }}
+          />
+          <div className="fixed inset-0 z-[120] grid place-items-center p-4">
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="w-[min(92vw,480px)] rounded-[24px] border border-white/10 bg-[#121521] p-6 shadow-2xl"
+            >
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fdf1c7] text-[#f0a91c]">
+                  <RotateCcw className="h-5 w-5" strokeWidth={2.2} />
+                </span>
+                <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-white">Отозвать релиз с модерации?</h3>
+              </div>
+              <p className="mt-4 text-[14px] leading-6 text-white/75">
+                Релиз «{title}» перейдёт в «Требуются изменения»: его можно будет поправить и отправить снова.
+                Оплата сохранится, а место в очереди нет.
+              </p>
+
+              {error ? (
+                <p className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-500/[0.08] px-4 py-3 text-[13px] font-medium text-rose-200">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="mt-6 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={withdrawing}
+                  onClick={onClose}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-white/12 px-5 text-[14px] font-semibold text-white/80 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Оставить
+                </button>
+                <button
+                  type="button"
+                  disabled={withdrawing}
+                  onClick={onConfirm}
+                  className="inline-flex h-11 min-w-[128px] items-center justify-center rounded-xl bg-[#fbbf24] px-5 text-[14px] font-semibold text-[#1a1300] transition hover:bg-[#fcd34d] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {withdrawing ? <Loader2 className="h-5 w-5 animate-spin" /> : "Отозвать"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        </>
+      ) : null}
+    </AnimatePresence>,
+    document.body
   );
 }
 

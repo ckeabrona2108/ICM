@@ -22,12 +22,12 @@ type Claim = {
   status: string;
   consumed_at: Date | null;
 };
-type Release = { id: string; userId: string; confirmed: boolean; status: string; roles: unknown };
+type Release = { id: string; userId: string; confirmed: boolean; status: string; roles: unknown; title?: string };
 type Passport = { id: string; userId: string; passSeries: string; passNum: string };
 
 function createDb(state: {
   claims?: Claim[];
-  vkLinks?: Array<{ user_id: string; vk_user_id: string; is_group_member: boolean }>;
+  vkLinks?: Array<{ user_id: string; vk_user_id: string; is_group_member: boolean; messages_allowed?: boolean }>;
   releases?: Release[];
   passports?: Passport[];
 }) {
@@ -75,7 +75,13 @@ function createDb(state: {
     },
     release: {
       findMany: async ({ where }: { where: { userId: string; id: { notIn: string[] } } }) =>
-        releases.filter((item) => item.userId === where.userId && !where.id.notIn.includes(item.id))
+        releases.filter((item) => item.userId === where.userId && !where.id.notIn.includes(item.id)),
+      findUnique: async ({ where }: { where: { id: string } }) => releases.find((item) => item.id === where.id) ?? null,
+      update: async ({ where, data }: { where: { id: string }; data: Partial<Release> }) => {
+        const release = releases.find((item) => item.id === where.id);
+        if (release) Object.assign(release, data);
+        return release;
+      }
     },
     verification: {
       findMany: async ({ where }: { where: { userId: string } }) => passports.filter((item) => item.userId === where.userId),
@@ -88,7 +94,7 @@ function createDb(state: {
         ) ?? null
     }
   };
-  return { db: db as never, claims };
+  return { db: db as never, claims, releases };
 }
 
 const contractApproved = { readContractState: async () => "approved" as const };
@@ -97,7 +103,7 @@ const contractMissing = { readContractState: async () => "none" as const };
 
 function newArtist(overrides: Partial<Parameters<typeof createDb>[0]> = {}) {
   return createDb({
-    vkLinks: [{ user_id: "u1", vk_user_id: "100", is_group_member: true }],
+    vkLinks: [{ user_id: "u1", vk_user_id: "100", is_group_member: true, messages_allowed: true }],
     releases: [{ id: "draft", userId: "u1", confirmed: false, status: "moderating", roles: { lifecycleState: "draft" } }],
     passports: [{ id: "v1", userId: "u1", passSeries: "4510", passNum: "123456" }],
     ...overrides
@@ -124,14 +130,14 @@ test("a new artist with every step done can use the free release", async () => {
   const { db } = newArtist();
   const status = await getFreeReleaseStatus(db, "u1", contractApproved);
   assert.equal(status.state, "available");
-  assert.deepEqual(status.steps, { contract: true, contractPending: false, vkLinked: true, groupMember: true });
+  assert.deepEqual(status.steps, { contract: true, contractPending: false, vkLinked: true, groupMember: true, notifications: true });
 });
 
 test("missing steps keep the offer locked", async () => {
   const { db } = newArtist({ vkLinks: [] });
   const status = await getFreeReleaseStatus(db, "u1", contractMissing);
   assert.equal(status.state, "locked");
-  assert.deepEqual(status.steps, { contract: false, contractPending: false, vkLinked: false, groupMember: false });
+  assert.deepEqual(status.steps, { contract: false, contractPending: false, vkLinked: false, groupMember: false, notifications: false });
 
   const pending = await getFreeReleaseStatus(createDb({}).db, "u1", contractPending);
   assert.equal(pending.state, "locked");
@@ -139,26 +145,31 @@ test("missing steps keep the offer locked", async () => {
 
   const notMember = newArtist({ vkLinks: [{ user_id: "u1", vk_user_id: "100", is_group_member: false }] });
   assert.equal((await getFreeReleaseStatus(notMember.db, "u1", contractApproved)).state, "locked");
+
+  const noNotifications = newArtist({ vkLinks: [{ user_id: "u1", vk_user_id: "100", is_group_member: true, messages_allowed: false }] });
+  const locked = await getFreeReleaseStatus(noNotifications.db, "u1", contractApproved);
+  assert.equal(locked.state, "locked");
+  assert.equal(locked.steps.notifications, false);
 });
 
-test("artists who already submitted or paid a release are not eligible", async () => {
-  const submitted = newArtist({
+test("artists with earlier releases, paid or not, can still use the free single", async () => {
+  const unpaid = newArtist({
     releases: [{ id: "r1", userId: "u1", confirmed: false, status: "moderating", roles: { lifecycleState: "moderation" } }]
   });
-  assert.equal((await getFreeReleaseStatus(submitted.db, "u1", contractApproved)).state, "not_eligible");
+  assert.equal((await getFreeReleaseStatus(unpaid.db, "u1", contractApproved)).state, "available");
 
   const paid = newArtist({ releases: [{ id: "r1", userId: "u1", confirmed: true, status: "approved", roles: {} }] });
-  assert.equal((await getFreeReleaseStatus(paid.db, "u1", contractApproved)).state, "not_eligible");
+  assert.equal((await getFreeReleaseStatus(paid.db, "u1", contractApproved)).state, "available");
 });
 
-test("a passport already used by another cabinet blocks the offer", async () => {
+test("a passport shared with another cabinet does not block the offer, only a claim there does", async () => {
   const { db } = newArtist({
     passports: [
       { id: "v1", userId: "u1", passSeries: "4510", passNum: "123456" },
       { id: "v2", userId: "u2", passSeries: "4510", passNum: "123456" }
     ]
   });
-  assert.equal((await getFreeReleaseStatus(db, "u1", contractApproved)).state, "not_eligible");
+  assert.equal((await getFreeReleaseStatus(db, "u1", contractApproved)).state, "available");
 });
 
 test("a VK account or passport that already got a free release elsewhere is refused", async () => {
@@ -170,9 +181,10 @@ test("a VK account or passport that already got a free release elsewhere is refu
 });
 
 test("claiming reserves the release, and approval consumes it for good", async () => {
-  const { db, claims } = newArtist();
+  const { db, claims, releases } = newArtist();
   assert.deepEqual(await claimFreeRelease(db, { userId: "u1", releaseId: "draft" }, contractApproved), { ok: true });
   assert.equal(claims[0]?.release_id, "draft");
+  releases[0]!.roles = { lifecycleState: "moderation" }; // the submission sends it to moderation
 
   // Re-sending the same release is fine; a second release is refused while the first is pending.
   assert.deepEqual(await claimFreeRelease(db, { userId: "u1", releaseId: "draft" }, contractApproved), { ok: true });
@@ -183,6 +195,36 @@ test("claiming reserves the release, and approval consumes it for good", async (
   assert.ok(claims[0]?.consumed_at);
   claims[0]!.release_id = null; // the release was deleted after approval
   assert.equal((await getFreeReleaseStatus(db, "u1", contractApproved)).state, "used");
+});
+
+test("a free single returned for changes keeps its status; another single sent instead takes it over", async () => {
+  const key = buildFreeReleaseIdentityKey({ passSeries: "4510", passNum: "123456", secret: "test-secret" })!;
+  const { db, claims, releases } = newArtist({
+    releases: [
+      { id: "free", userId: "u1", confirmed: true, status: "rejected", title: "Первый", roles: { lifecycleState: "changes_required" } },
+      { id: "next", userId: "u1", confirmed: false, status: "moderating", title: "Второй", roles: { lifecycleState: "draft" } }
+    ],
+    claims: [{ id: "c", user_id: "u1", release_id: "free", identity_key: key, vk_user_id: "100", status: "reserved", consumed_at: null }]
+  });
+
+  // Fixing the returned release itself: still its own free release.
+  const own = await getFreeReleaseStatus(db, "u1", { ...contractApproved, forReleaseId: "free" });
+  assert.equal(own.state, "available");
+  assert.equal(own.movableFrom, null);
+
+  const status = await getFreeReleaseStatus(db, "u1", contractApproved);
+  assert.equal(status.state, "available");
+  assert.deepEqual(status.movableFrom, { id: "free", title: "Первый" });
+
+  const result = await claimFreeRelease(db, { userId: "u1", releaseId: "next" }, contractApproved);
+  assert.deepEqual(result, { ok: true, movedFrom: { id: "free", title: "Первый" } });
+  assert.equal(claims[0]?.release_id, "next");
+  const closed = releases.find((item) => item.id === "free")!.roles as Record<string, unknown>;
+  assert.equal(closed.paymentMovedToReleaseId, "next");
+
+  // While the free release waits in the moderation queue, another one cannot take it.
+  releases.find((item) => item.id === "next")!.roles = { lifecycleState: "moderation" };
+  assert.equal((await getFreeReleaseStatus(db, "u1", contractApproved)).state, "reserved");
 });
 
 test("deleting a free release before approval frees the claim again", async () => {
@@ -210,7 +252,7 @@ test("free releases do not use the subscription quota and show their own label",
 
 test("a failing free claim falls back without breaking the submission transaction", async () => {
   const statements: string[] = [];
-  const { db: base } = newArtist();
+  const { db: base, releases } = newArtist();
   const db = Object.assign(base as object, {
     $executeRawUnsafe: async (sql: string) => {
       statements.push(sql);
@@ -220,6 +262,7 @@ test("a failing free claim falls back without breaking the submission transactio
   const ok = await tryClaimFreeRelease(db, { userId: "u1", releaseId: "draft" }, contractApproved);
   assert.deepEqual(ok, { ok: true });
   assert.deepEqual(statements, ["SAVEPOINT free_release_claim", "RELEASE SAVEPOINT free_release_claim"]);
+  releases[0]!.roles = { lifecycleState: "moderation" };
 
   statements.length = 0;
   const refused = await tryClaimFreeRelease(db, { userId: "u1", releaseId: "other" }, contractApproved);

@@ -897,7 +897,9 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
       ok: true,
       releaseId: existing.id,
       nextStatus: "moderation",
-      message: "Бесплатный релиз отправлен на модерацию."
+      message: freeClaim.movedFrom
+        ? `Бесплатный релиз отправлен на модерацию. Бесплатный статус перенесён с релиза «${freeClaim.movedFrom.title}», он закрыт.`
+        : "Бесплатный релиз отправлен на модерацию."
     };
     return NextResponse.json(response, { status: 200 });
   }

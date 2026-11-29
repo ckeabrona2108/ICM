@@ -1849,7 +1849,11 @@ function WizardInner({
                   submitPhase={submitPhase}
                   freeRelease={
                     (submissionMode === "new" && !copyOfReleaseId && !copyOriginal) || unpaidResubmit
-                      ? { enabled: useFreeRelease, onChange: setUseFreeRelease }
+                      ? {
+                          enabled: useFreeRelease,
+                          onChange: setUseFreeRelease,
+                          releaseId: submissionMode === "new" ? draftReleaseIdRef.current : sourceReleaseId
+                        }
                       : undefined
                   }
                   referralBonus={

@@ -8,6 +8,7 @@ import {
   adminUpdateUserSubscription
 } from "@/lib/admin-users-service";
 import { prisma } from "@/lib/prisma";
+import { getUserReleaseQuota } from "@/lib/release-quota";
 import { getUserSubscription } from "@/lib/subscription-service";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,11 @@ export async function GET(_request: Request, context: { params: { id: string } }
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const subscription = await getUserSubscription(prisma, context.params.id);
-  return NextResponse.json({ subscription }, { status: 200 });
+  const [subscription, quota] = await Promise.all([
+    getUserSubscription(prisma, context.params.id),
+    getUserReleaseQuota(context.params.id, prisma)
+  ]);
+  return NextResponse.json({ subscription, quota }, { status: 200 });
 }
 
 export async function PATCH(request: Request, context: { params: { id: string } }) {

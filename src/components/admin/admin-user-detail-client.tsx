@@ -11,6 +11,7 @@ import { UserAvatar } from "@/components/user/user-avatar";
 import type { AdminUserProfileDetails } from "@/lib/admin-user-service";
 import type { UserFinanceView } from "@/lib/finance-service";
 import type { UserReportItem } from "@/lib/report-service";
+import type { UserReleaseQuota } from "@/lib/release-quota";
 import type { UserSubscriptionView } from "@/lib/subscription-service";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { formatAiTokenAmount } from "@/lib/ai-studio";
@@ -47,6 +48,7 @@ type UserReleasesPayload = {
     moderationStartedAt: string | null;
     approvedAt: string | null;
     rejectedAt: string | null;
+    paymentBasis?: { kind: string; label: string };
   }>;
   page: number;
   perPage: number;
@@ -125,6 +127,7 @@ export function AdminUserDetailClient({
   initialFinance,
   initialReports,
   initialSubscription,
+  initialReleaseQuota,
   initialArtistProfiles
 }: {
   initialProfile: AdminUserProfileDetails;
@@ -132,6 +135,7 @@ export function AdminUserDetailClient({
   initialFinance: UserFinanceView;
   initialReports: UserReportItem[];
   initialSubscription: UserSubscriptionView | null;
+  initialReleaseQuota: UserReleaseQuota | null;
   initialArtistProfiles: UserArtistProfileSettings[];
 }) {
   const [profile, setProfile] = React.useState(initialProfile);
@@ -139,6 +143,7 @@ export function AdminUserDetailClient({
   const [finance, setFinance] = React.useState(initialFinance);
   const [reports, setReports] = React.useState(initialReports);
   const [subscriptionView, setSubscriptionView] = React.useState<UserSubscriptionView | null>(initialSubscription);
+  const [releaseQuota, setReleaseQuota] = React.useState<UserReleaseQuota | null>(initialReleaseQuota);
   const [artistProfiles, setArtistProfiles] = React.useState(initialArtistProfiles);
   const [artistVisibilityBusy, setArtistVisibilityBusy] = React.useState<string | null>(null);
 
@@ -209,7 +214,7 @@ export function AdminUserDetailClient({
         | { reports?: UserReportItem[]; error?: string }
         | null;
       const subscriptionPayload = (await subscriptionRes.json().catch(() => null)) as
-        | { subscription?: UserSubscriptionView | null; error?: string }
+        | { subscription?: UserSubscriptionView | null; quota?: UserReleaseQuota | null; error?: string }
         | null;
 
       if (!profileRes.ok || !profilePayload?.user) throw new Error(profilePayload?.error ?? "Не удалось загрузить пользователя.");
@@ -224,6 +229,7 @@ export function AdminUserDetailClient({
       setReports(reportsPayload.reports);
       const nextSub = subscriptionPayload.subscription;
       setSubscriptionView(nextSub ?? null);
+      setReleaseQuota(subscriptionPayload.quota ?? null);
       setPlan((nextSub?.plan as AdminSubscriptionPlan | undefined) ?? "standard");
       setSubscriptionStatus((nextSub?.status as AdminSubscriptionStatus | undefined) ?? "canceled");
       setEndsAt(nextSub?.endsAt?.slice(0, 10) ?? "");
@@ -626,6 +632,23 @@ export function AdminUserDetailClient({
               ? `${subscriptionView.plan} ${subscriptionView.status} · До: ${subscriptionView.endsAt ? new Date(subscriptionView.endsAt).toLocaleDateString("ru-RU") : "—"} · Источник: ${subscriptionView.source === "ADMIN_GRANT" ? "Админ" : "Оплата"}`
               : "Нет активной подписки"}
           </p>
+          {releaseQuota?.isActive ? (
+            <p className="mt-2 text-[14px] text-white">
+              Релизы по подписке:{" "}
+              <span className="font-semibold">
+                {releaseQuota.includedLimit == null
+                  ? `${releaseQuota.used} · без лимита`
+                  : `${releaseQuota.used} из ${releaseQuota.includedLimit}`}
+              </span>
+              {releaseQuota.periodStart && releaseQuota.periodEnd ? (
+                <span className="text-[12px] text-white/50">
+                  {" "}
+                  · период {new Date(releaseQuota.periodStart).toLocaleDateString("ru-RU")}–
+                  {new Date(releaseQuota.periodEnd).toLocaleDateString("ru-RU")}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <select
               value={plan}
@@ -1030,6 +1053,20 @@ export function AdminUserDetailClient({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {release.paymentBasis ? (
+                    <span
+                      className={cn(
+                        "rounded-md border px-2 py-0.5 text-[11.5px] font-medium",
+                        release.paymentBasis.kind === "subscription"
+                          ? "border-[#7b61ff]/40 bg-[#7b61ff]/15 text-[#d7ccff]"
+                          : release.paymentBasis.kind === "unpaid"
+                            ? "border-amber-400/30 bg-amber-500/10 text-amber-100"
+                            : "border-white/[0.12] bg-white/[0.04] text-white/70"
+                      )}
+                    >
+                      {release.paymentBasis.label}
+                    </span>
+                  ) : null}
                   <StatusBadge status={release.status.toLowerCase()} />
                   <Link
                     href={`/admin/releases/${release.id}`}

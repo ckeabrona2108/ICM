@@ -7,10 +7,12 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { state, reason, steps, releaseId } = await getFreeReleaseStatus(prisma, session.user.id);
-  return NextResponse.json({ state, reason, steps, releaseId }, { headers: { "cache-control": "no-store" } });
+  // The wizard passes the release being sent, so re-sending that release itself is never "another" one.
+  const forReleaseId = new URL(request.url).searchParams.get("releaseId")?.trim() || undefined;
+  const { state, reason, steps, releaseId, movableFrom } = await getFreeReleaseStatus(prisma, session.user.id, { forReleaseId });
+  return NextResponse.json({ state, reason, steps, releaseId, movableFrom: movableFrom ?? null }, { headers: { "cache-control": "no-store" } });
 }

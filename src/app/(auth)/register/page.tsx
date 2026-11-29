@@ -165,7 +165,7 @@ export default function RegisterPage() {
           </span>
           <p className="text-[13px] leading-5 text-white/70">
             <span className="font-semibold text-white">Первый сингл — бесплатно.</span> Подпишите договор,
-            привяжите ВКонтакте и подпишитесь на нашу группу — и выпустите трек без оплаты.
+            привяжите ВКонтакте, подпишитесь на нашу группу и включите уведомления — и выпустите трек без оплаты.
           </p>
         </div>
 

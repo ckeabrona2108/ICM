@@ -4,7 +4,8 @@ import { resolveStoredFileUrl } from "@/lib/s3";
 import { hasUserAiTokenBalanceColumn } from "@/lib/ai-token-balance-column";
 import { getAiTokenBalance, getUserAiPendingTokenBalance } from "@/lib/ai-token-service";
 import { getUserBalanceTotals } from "@/lib/finance-service";
-import { shouldTreatReleaseAsApproved } from "@/lib/release-counts";
+import { getReleaseLifecycleStatus, shouldTreatReleaseAsApproved } from "@/lib/release-counts";
+import { getReleasePaymentUsageFromRoles } from "@/lib/release-quota";
 import { isMergedResubmissionCopy, loadReleaseDecisionDates, readReleaseTimeline } from "@/lib/release-timeline";
 
 export type AdminUserAccountStatus = "ACTIVE" | "INACTIVE";
@@ -61,6 +62,44 @@ export interface AdminUserRelease {
   moderationStartedAt: string | null;
   approvedAt: string | null;
   rejectedAt: string | null;
+  /** Admin-only: what covered the release (subscription slot, payment, free single...). */
+  paymentBasis: AdminReleasePaymentBasis;
+}
+
+export interface AdminReleasePaymentBasis {
+  kind: "subscription" | "paid" | "free_first_release" | "referral_bonus" | "partner_code" | "unpaid" | "draft";
+  label: string;
+}
+
+/** Admin-only label of what covered a release, e.g. «Подписка PRO · 4 из 6». */
+export function describeAdminReleasePaymentBasis(release: {
+  confirmed: boolean | null;
+  status?: string | null;
+  roles: unknown;
+}): AdminReleasePaymentBasis {
+  const usage = getReleasePaymentUsageFromRoles(release.roles);
+  if (usage?.type === "subscription") {
+    const plan = usage.plan ? ` ${usage.plan}` : "";
+    const used = usage.releasesUsedAfterSubmit;
+    const slot =
+      typeof used === "number"
+        ? usage.releasesLimit == null
+          ? ` · ${used}-й, без лимита`
+          : ` · ${used} из ${usage.releasesLimit}`
+        : "";
+    return { kind: "subscription", label: `Подписка${plan}${slot}` };
+  }
+  if (usage?.type === "free_first_release") return { kind: "free_first_release", label: "Бесплатный сингл" };
+  if (usage?.type === "referral_bonus") return { kind: "referral_bonus", label: "Бонус за друзей" };
+  if (usage?.type === "partner_code") {
+    return { kind: "partner_code", label: usage.partnerCode ? `Партнёрский код ${usage.partnerCode}` : "Партнёрский код" };
+  }
+  if (usage?.type === "standalone_payment") {
+    if (release.confirmed) return { kind: "paid", label: "Оплачен отдельно" };
+  }
+  if (release.confirmed) return { kind: "paid", label: "Оплачен" };
+  if (getReleaseLifecycleStatus(release.status as never, release.roles) === "draft") return { kind: "draft", label: "Черновик" };
+  return { kind: "unpaid", label: "Не оплачен" };
 }
 
 export interface AdminUserProfileDetails {
@@ -408,7 +447,8 @@ export async function listUserReleasesForAdmin(
         updatedAt: iso(timeline.updatedAt),
         moderationStartedAt: iso(timeline.submittedAt),
         approvedAt: accepted ? iso(timeline.approvedAt) : null,
-        rejectedAt: release.status === "rejected" ? iso(timeline.rejectedAt ?? timeline.changesRequestedAt) : null
+        rejectedAt: release.status === "rejected" ? iso(timeline.rejectedAt ?? timeline.changesRequestedAt) : null,
+        paymentBasis: describeAdminReleasePaymentBasis(release)
       };
     }),
     page: params.page,

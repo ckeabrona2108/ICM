@@ -9,7 +9,7 @@ export type FreeReleaseState =
   | "reserved"
   // The free release was approved.
   | "used"
-  // Already released before, or the passport belongs to another cabinet.
+  // The free release was already used in another cabinet (same VK account or passport).
   | "not_eligible"
   // Storage or configuration is missing; the offer is hidden.
   | "unavailable";
@@ -20,6 +20,8 @@ export interface FreeReleaseSteps {
   contractPending: boolean;
   vkLinked: boolean;
   groupMember: boolean;
+  // Messages from the VK community are allowed (notifications in VK DMs).
+  notifications: boolean;
 }
 
 export interface FreeReleaseStatus {
@@ -27,6 +29,9 @@ export interface FreeReleaseStatus {
   reason: string | null;
   steps: FreeReleaseSteps;
   releaseId: string | null;
+  // The free release sent back for changes (or withdrawn): it stays free when fixed, and if the
+  // artist sends another single instead, the free status moves there and this one is closed.
+  movableFrom?: { id: string; title: string } | null;
 }
 
 export const FREE_RELEASE_TRACK_LIMIT = 1;

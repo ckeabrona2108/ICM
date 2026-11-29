@@ -11,6 +11,7 @@ import type { FreeReleaseStatus } from "@/lib/free-release-shared";
 import { cn } from "@/lib/utils";
 
 const VK_GROUP_URL = "https://vk.ru/icecreammusicru";
+const VK_COMMUNITY_CHAT_URL = "https://vk.me/icecreammusicru";
 
 const VK_RESULT_MESSAGES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   linked: { tone: "ok", text: "ВКонтакте привязан, подписка на группу подтверждена." },
@@ -31,6 +32,7 @@ export function FreeReleaseCard() {
   const [open, setOpen] = React.useState(false);
   const [checking, setChecking] = React.useState(false);
   const [checkError, setCheckError] = React.useState<string | null>(null);
+  const [checkingMessages, setCheckingMessages] = React.useState(false);
   const [contractStatus, setContractStatus] = React.useState<ContractStatusPayload | null>(null);
 
   const vkResultKey = searchParams.get("vk") ?? searchParams.get("vk_error");
@@ -50,15 +52,52 @@ export function FreeReleaseCard() {
   const autoCheckedRef = React.useRef(false);
   React.useEffect(() => {
     if (autoCheckedRef.current || status?.state !== "locked") return;
-    if (!status.steps.vkLinked || status.steps.groupMember) return;
+    if (!status.steps.vkLinked || (status.steps.groupMember && status.steps.notifications)) return;
     autoCheckedRef.current = true;
-    void fetch("/api/vk/membership", { method: "POST" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { isMember?: boolean } | null) => {
-        if (payload?.isMember) void load();
-      })
-      .catch(() => undefined);
+    const quiet = (url: string, key: "isMember" | "allowed") =>
+      fetch(url, { method: "POST" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((payload: Record<string, unknown> | null) => Boolean(payload?.[key]))
+        .catch(() => false);
+    void Promise.all([
+      status.steps.groupMember ? false : quiet("/api/vk/membership", "isMember"),
+      status.steps.notifications ? false : quiet("/api/vk/messages", "allowed")
+    ]).then(([member, allowed]) => {
+      if (member || allowed) void load();
+    });
   }, [status, load]);
+
+  // Back from the VK chat after allowing messages: check again once the tab is in focus.
+  const awaitingMessagesRef = React.useRef(false);
+  const checkMessages = React.useCallback(
+    async (quiet: boolean) => {
+      setCheckingMessages(true);
+      if (!quiet) setCheckError(null);
+      try {
+        const response = await fetch("/api/vk/messages", { method: "POST" });
+        const payload = (await response.json().catch(() => null)) as { allowed?: boolean; error?: string } | null;
+        if (!quiet) {
+          if (!response.ok) setCheckError(payload?.error ?? "Не удалось проверить уведомления.");
+          else if (!payload?.allowed) {
+            setCheckError("Уведомления пока не включены. Откройте чат с сообществом и нажмите «Разрешить сообщения».");
+          }
+        }
+        if (payload?.allowed) await load();
+      } finally {
+        setCheckingMessages(false);
+      }
+    },
+    [load]
+  );
+  React.useEffect(() => {
+    const onFocus = () => {
+      if (!awaitingMessagesRef.current) return;
+      awaitingMessagesRef.current = false;
+      void checkMessages(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [checkMessages]);
 
   React.useEffect(() => {
     if (vkResult) setOpen(true);
@@ -130,6 +169,33 @@ export function FreeReleaseCard() {
       ) : (
         <span className="text-[12px] text-white/40">Сначала привяжите ВКонтакте</span>
       )
+    },
+    {
+      done: steps.notifications,
+      pending: false,
+      title: "Уведомления",
+      hint: "Откройте чат с сообществом, нажмите «Разрешить сообщения» и вернитесь сюда.",
+      action: steps.vkLinked ? (
+        <span className="flex flex-wrap gap-2">
+          <a
+            href={VK_COMMUNITY_CHAT_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => {
+              awaitingMessagesRef.current = true;
+            }}
+            className={ACTION}
+          >
+            Открыть чат
+          </a>
+          <button type="button" onClick={() => void checkMessages(false)} disabled={checkingMessages} className={ACTION}>
+            {checkingMessages ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            Проверить
+          </button>
+        </span>
+      ) : (
+        <span className="text-[12px] text-white/40">Сначала привяжите ВКонтакте</span>
+      )
     }
   ];
   const doneCount = items.filter((item) => item.done).length;
@@ -147,14 +213,16 @@ export function FreeReleaseCard() {
 
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-white">
-            Первый релиз — бесплатно
+            Сингл — бесплатно
           </p>
           <p className="text-[12.5px] text-white/55">
             {reserved
               ? "Ваш бесплатный сингл на модерации."
-              : available
+              : available && status.movableFrom
+                ? `Бесплатный сингл «${status.movableFrom.title}» вернулся на исправление: исправьте его или выпустите другой — бесплатно.`
+                : available
                 ? "Всё готово: выпустите сингл с одним треком без оплаты."
-                : "Пройдите 3 шага и выпустите сингл без подписки и оплаты."}
+                : `Пройдите ${items.length} шага и выпустите сингл без подписки и оплаты.`}
           </p>
         </div>
 
@@ -170,7 +238,7 @@ export function FreeReleaseCard() {
           </Link>
         ) : (
           <>
-            <div className="flex items-center gap-1.5" aria-label={`Выполнено ${doneCount} из 3`}>
+            <div className="flex items-center gap-1.5" aria-label={`Выполнено ${doneCount} из ${items.length}`}>
               {items.map((item) => (
                 <span
                   key={item.title}
@@ -181,7 +249,7 @@ export function FreeReleaseCard() {
                   )}
                 />
               ))}
-              <span className="ml-1 text-[12px] font-medium text-white/55">{doneCount}/3</span>
+              <span className="ml-1 text-[12px] font-medium text-white/55">{doneCount}/{items.length}</span>
             </div>
             <button
               type="button"
@@ -211,7 +279,7 @@ export function FreeReleaseCard() {
 
       {open && status.state === "locked" ? (
         <div className="relative border-t border-white/[0.06] px-4 pb-4 pt-3 sm:px-5">
-          <ol className="grid gap-2 md:grid-cols-3">
+          <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {items.map((item, index) => (
               <li
                 key={item.title}

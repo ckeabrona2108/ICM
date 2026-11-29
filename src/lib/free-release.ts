@@ -5,25 +5,27 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { getUserContractStatus } from "@/lib/contract-verification";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
+import { getReleaseDeletionState } from "@/lib/release-deletion-state";
+import { withPaymentMovedAway } from "@/lib/release-payment-transfer";
 import type { FreeReleaseStatus, FreeReleaseSteps } from "@/lib/free-release-shared";
 
 export { isFreeReleaseSubmissionAllowed } from "@/lib/free-release-shared";
 export type { FreeReleaseState, FreeReleaseStatus, FreeReleaseSteps } from "@/lib/free-release-shared";
 
-// The free first single: a new artist with an approved contract, a linked VK account and a
-// subscription to the VK group may release one single with one track for free. One claim per
-// cabinet, per VK account and per passport; artists who already released anything are excluded.
+// The free single: any artist with an approved contract, a linked VK account, a subscription
+// to the VK group and messages from the community allowed (VK notifications) may release one single with one track for free, however many releases they
+// already have. One claim per cabinet, per VK account and per passport.
 
 type FreeReleaseDb = Prisma.TransactionClient | PrismaClient;
 
 export type FreeReleaseClaimResult =
-  | { ok: true }
+  // movedFrom: the returned free release whose status moved here; it is closed as replaced.
+  | { ok: true; movedFrom?: { id: string; title: string } | null }
   | { ok: false; code: string; message: string };
 
 const FREE_RELEASE_TABLES = ["free_release_claims", "icecream.free_release_claims", "vk_links", "icecream.vk_links"];
-const SUBMITTED_LIFECYCLES = new Set(["pending_verification", "moderation", "changes_required", "approved", "dsp_confirmed", "archived"]);
 const APPROVED_LIFECYCLES = new Set(["approved", "dsp_confirmed"]);
-const NO_STEPS: FreeReleaseSteps = { contract: false, contractPending: false, vkLinked: false, groupMember: false };
+const NO_STEPS: FreeReleaseSteps = { contract: false, contractPending: false, vkLinked: false, groupMember: false, notifications: false };
 
 function readIdentitySecret(): string {
   return process.env.FREE_RELEASE_IDENTITY_SECRET?.trim() ?? "";
@@ -67,28 +69,16 @@ async function readLatestPassport(db: FreeReleaseDb, userId: string) {
   return rows.find((row) => /[1-9]/u.test(`${row.passSeries}${row.passNum}`)) ?? null;
 }
 
-async function isPassportUsedByAnotherUser(
-  db: FreeReleaseDb,
-  userId: string,
-  passport: { passSeries: string; passNum: string }
-): Promise<boolean> {
-  const other = await db.verification.findFirst({
-    where: { userId: { not: userId }, passSeries: passport.passSeries, passNum: passport.passNum },
-    select: { id: true }
-  });
-  return Boolean(other);
-}
-
-async function hasEarlierRelease(db: FreeReleaseDb, userId: string, ignoreReleaseIds: string[]): Promise<boolean> {
-  const releases = await db.release.findMany({
-    where: { userId, id: { notIn: ignoreReleaseIds } },
-    select: { confirmed: true, status: true, roles: true }
-  });
-  return releases.some((release) => {
-    if (release.confirmed) return true;
-    const lifecycle = getReleaseLifecycleStatus(release.status, release.roles);
-    return lifecycle !== null && SUBMITTED_LIFECYCLES.has(lifecycle);
-  });
+// A free release that is not waiting in the moderation queue: returned for changes, rejected,
+// withdrawn by the artist or deleted. It stays free when fixed; if the artist sends another
+// single instead, the free status moves to that one.
+function isClaimedReleaseMovable(release: { status: string | null; roles: unknown } | null | undefined): boolean {
+  if (!release) return true;
+  const roles = release.roles && typeof release.roles === "object" && !Array.isArray(release.roles) ? (release.roles as Record<string, unknown>) : null;
+  if (getReleaseDeletionState(roles)?.status === "deleted") return true;
+  if (typeof roles?.paymentMovedToReleaseId === "string" || typeof roles?.mergedIntoReleaseId === "string") return true;
+  const lifecycle = getReleaseLifecycleStatus(release.status as never, release.roles);
+  return lifecycle === "changes_required" || lifecycle === "draft" || release.status === "rejected";
 }
 
 export async function getFreeReleaseStatus(
@@ -111,12 +101,12 @@ export async function getFreeReleaseStatus(
         select: {
           release_id: true,
           consumed_at: true,
-          release: { select: { status: true, roles: true } }
+          release: { select: { status: true, roles: true, title: true } }
         }
       }),
       db.vk_links.findUnique({
         where: { user_id: userId },
-        select: { vk_user_id: true, is_group_member: true }
+        select: { vk_user_id: true, is_group_member: true, messages_allowed: true }
       })
     ]);
   } catch (error) {
@@ -131,7 +121,8 @@ export async function getFreeReleaseStatus(
     contract: contract === "approved",
     contractPending: contract === "pending",
     vkLinked: Boolean(vkLink),
-    groupMember: Boolean(vkLink?.is_group_member)
+    groupMember: Boolean(vkLink?.is_group_member),
+    notifications: Boolean(vkLink?.messages_allowed)
   };
   const vkUserId = vkLink?.vk_user_id ?? null;
   const base = { steps, identityKey: null, vkUserId };
@@ -145,7 +136,7 @@ export async function getFreeReleaseStatus(
       await markFreeReleaseConsumed(db, claim.release_id);
       return { ...base, state: "used", reason: "Бесплатный релиз уже использован.", releaseId: claim.release_id };
     }
-    if (claim.release_id !== options.forReleaseId) {
+    if (claim.release_id !== options.forReleaseId && !isClaimedReleaseMovable(claim.release)) {
       return {
         ...base,
         state: "reserved",
@@ -154,11 +145,10 @@ export async function getFreeReleaseStatus(
       };
     }
   }
-
-  const ignore = [options.forReleaseId, claim?.release_id].filter((id): id is string => Boolean(id));
-  if (await hasEarlierRelease(db, userId, ignore)) {
-    return { ...base, state: "not_eligible", reason: "Бесплатный релиз доступен только для первого релиза.", releaseId: null };
-  }
+  const movableFrom =
+    claim?.release_id && claim.release_id !== options.forReleaseId
+      ? { id: claim.release_id, title: claim.release?.title?.trim() || "Без названия" }
+      : null;
 
   let identityKey: string | null = null;
   if (steps.contract) {
@@ -166,9 +156,6 @@ export async function getFreeReleaseStatus(
     identityKey = passport ? buildFreeReleaseIdentityKey({ ...passport, secret }) : null;
     if (!passport || !identityKey) {
       return { ...base, state: "locked", reason: "В договоре не указаны паспортные данные.", releaseId: null };
-    }
-    if (await isPassportUsedByAnotherUser(db, userId, passport)) {
-      return { ...base, state: "not_eligible", reason: "По этим паспортным данным уже есть другой кабинет.", releaseId: null };
     }
   }
 
@@ -184,10 +171,10 @@ export async function getFreeReleaseStatus(
     return { ...base, state: "not_eligible", reason: "Бесплатный релиз уже получен в другом кабинете.", releaseId: null };
   }
 
-  if (!steps.contract || !steps.vkLinked || !steps.groupMember) {
+  if (!steps.contract || !steps.vkLinked || !steps.groupMember || !steps.notifications) {
     return { ...base, identityKey, state: "locked", reason: null, releaseId: null };
   }
-  return { ...base, identityKey, state: "available", reason: null, releaseId: claim?.release_id ?? null };
+  return { ...base, identityKey, state: "available", reason: null, releaseId: claim?.release_id ?? null, movableFrom };
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -232,7 +219,23 @@ export async function claimFreeRelease(
     }
     throw error;
   }
-  return { ok: true };
+
+  const movedFrom = status.movableFrom ?? null;
+  if (movedFrom) {
+    const old = await db.release.findUnique({ where: { id: movedFrom.id }, select: { roles: true, userId: true } });
+    const oldRoles = old?.roles && typeof old.roles === "object" && !Array.isArray(old.roles) ? (old.roles as Record<string, unknown>) : null;
+    if (old && old.userId === params.userId && getReleaseDeletionState(oldRoles)?.status !== "deleted" && typeof oldRoles?.paymentMovedToReleaseId !== "string") {
+      const target = await db.release.findUnique({ where: { id: params.releaseId }, select: { title: true } });
+      const targetTitle = target?.title?.trim() || "Без названия";
+      const closed = withPaymentMovedAway(old.roles, { id: params.releaseId, title: targetTitle }, { adminId: null });
+      closed.deletionRequest = {
+        ...((closed.deletionRequest as Record<string, unknown> | undefined) ?? {}),
+        comment: `Бесплатный статус перенесён в новый релиз «${targetTitle}»: артист отправил другой сингл вместо исправления.`
+      };
+      await db.release.update({ where: { id: movedFrom.id }, data: { roles: closed as Prisma.InputJsonValue } });
+    }
+  }
+  return movedFrom ? { ok: true, movedFrom } : { ok: true };
 }
 
 // The free release is a bonus, never a gate: any failure (VK, storage, a bug) comes back as

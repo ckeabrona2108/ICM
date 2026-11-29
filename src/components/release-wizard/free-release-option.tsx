@@ -9,20 +9,24 @@ import { cn } from "@/lib/utils";
 
 import { useWizard } from "./wizard-context";
 
-// The free first single on the review step: shown only to artists who can still use it.
+// The free single on the review step: shown only to artists who can still use it.
 export function FreeReleaseOption({
   enabled,
-  onChange
+  onChange,
+  releaseId
 }: {
   enabled: boolean;
   onChange: (value: boolean) => void;
+  /** The release being sent: re-sending it is never "another" release. */
+  releaseId?: string;
 }) {
   const { data, setStep } = useWizard();
   const [status, setStatus] = React.useState<FreeReleaseStatus | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
-    fetch("/api/free-release", { cache: "no-store" })
+    const query = releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : "";
+    fetch(`/api/free-release${query}`, { cache: "no-store" })
       .then((response) => (response.ok ? (response.json() as Promise<FreeReleaseStatus>) : null))
       .then((payload) => {
         if (!cancelled) setStatus(payload);
@@ -33,7 +37,7 @@ export function FreeReleaseOption({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [releaseId]);
 
   const available = status?.state === "available";
   const shape = isFreeReleaseSubmissionAllowed({
@@ -58,7 +62,7 @@ export function FreeReleaseOption({
           <Gift className="h-4.5 w-4.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white">Первый сингл — бесплатно</h3>
+          <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white">Сингл — бесплатно</h3>
           <p className="mt-1 text-[13px] leading-6 text-white/60">
             Один сингл с одним треком, караоке-текст включён. Подписка и оплата не понадобятся.
           </p>
@@ -85,6 +89,11 @@ export function FreeReleaseOption({
               className="h-5 w-5 accent-[#7b61ff]"
             />
           </label>
+          {status.movableFrom ? (
+            <p className="mt-3 rounded-[16px] border border-white/[0.08] bg-black/20 px-3 py-2.5 text-[12.5px] leading-6 text-white/65">
+              Бесплатный статус перейдёт с релиза «{status.movableFrom.title}», который вернулся на исправление. Тот релиз закроется.
+            </p>
+          ) : null}
           {!shape.ok ? (
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[16px] border border-amber-400/20 bg-amber-500/[0.06] px-3 py-2.5 text-[12.5px] text-amber-100/90">
               <span>{shape.message}</span>
@@ -100,7 +109,7 @@ export function FreeReleaseOption({
         </>
       ) : (
         <p className="mt-4 rounded-[16px] border border-white/[0.08] bg-black/20 px-4 py-3 text-[12.5px] leading-6 text-white/70">
-          {status.reason ?? "Подпишите договор, привяжите ВКонтакте и подпишитесь на нашу группу."}{" "}
+          {status.reason ?? "Подпишите договор, привяжите ВКонтакте, подпишитесь на нашу группу и включите уведомления от сообщества."}{" "}
           <Link href="/dashboard" className="font-medium text-[#b8a8ff] transition hover:text-white">
             Что осталось сделать
           </Link>

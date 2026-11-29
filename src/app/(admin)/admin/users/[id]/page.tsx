@@ -9,6 +9,7 @@ import {
 import { getUserFinanceView } from "@/lib/finance-service";
 import { prisma } from "@/lib/prisma";
 import { listUserReports } from "@/lib/report-service";
+import { getUserReleaseQuota } from "@/lib/release-quota";
 import { getUserSubscription } from "@/lib/subscription-service";
 import { getUserArtistProfileSettings } from "@/lib/artist-profile-service";
 import { requireAdminPage } from "@/lib/admin-page-guard";
@@ -26,12 +27,13 @@ export default async function AdminUserDetailsPage({ params }: { params: { id: s
     adminUserReleasesQuerySchema.parse({ page: 1, perPage: 20 })
   );
 
-  const [finance, reports, subscription, artistProfiles] =
+  const [finance, reports, subscription, artistProfiles, releaseQuota] =
     await Promise.all([
       getUserFinanceView(prisma, params.id),
       listUserReports(prisma, params.id),
       getUserSubscription(prisma, params.id),
-      getUserArtistProfileSettings(prisma, params.id)
+      getUserArtistProfileSettings(prisma, params.id),
+      getUserReleaseQuota(params.id, prisma)
     ]);
 
   return (
@@ -41,6 +43,7 @@ export default async function AdminUserDetailsPage({ params }: { params: { id: s
       initialFinance={finance}
       initialReports={reports}
       initialSubscription={subscription}
+      initialReleaseQuota={releaseQuota}
       initialArtistProfiles={artistProfiles?.profiles ?? []}
     />
   );

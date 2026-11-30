@@ -35,7 +35,6 @@ export default async function SmartLinksDashboardPage() {
   if (!session) redirect("/login");
 
   const smartLinks = await getSmartLinksByUser(session.user.id);
-  const sparkKeys = lastDayKeys(14);
   const monthKeys = lastDayKeys(30);
   const previousMonthKeys = lastDayKeys(30, 30);
 
@@ -46,12 +45,12 @@ export default async function SmartLinksDashboardPage() {
     slug: item.publicSlug,
     publicUrl: item.publicUrl,
     coverUrl: item.coverUrl,
+    releaseDate: item.releaseDate,
     livePlatformCodes: item.platforms
       .filter((platform) => platform.status === "live" && safeSmartLinkHref(platform.url))
       .map((platform) => platform.code),
     views: item.analytics.totalViews,
-    clicks: item.analytics.totalClicks,
-    dailyClicks: sparkKeys.map((key) => item.analytics.daily[key]?.clicks ?? 0)
+    clicks: item.analytics.totalClicks
   }));
 
   const totalViews = smartLinks.reduce((sum, item) => sum + item.analytics.totalViews, 0);
@@ -127,8 +126,8 @@ export default async function SmartLinksDashboardPage() {
               </div>
             ))}
           </div>
-          <ReleaseLinksFinder />
           <SmartLinksTable items={items} />
+          <ReleaseLinksFinder />
         </>
       )}
     </DashboardShell>

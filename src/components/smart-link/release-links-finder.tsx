@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, ExternalLink, Link2, Loader2, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ExternalLink, Link2, Loader2, Plus, Search, X } from "lucide-react";
 
 import { SmartLinkPlatformIcon } from "@/components/smart-link/platform-icon";
 import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
@@ -541,6 +541,12 @@ export function ReleaseLinksFinder() {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [profileDialog, setProfileDialog] = React.useState<{ profileKey: string; platform: string } | null>(null);
   const [matchDialog, setMatchDialog] = React.useState<{ releaseId: string; platform: string } | null>(null);
+  // Folded by default: the release list comes first. A notice link (#release-links) opens it.
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (window.location.hash === "#release-links") setOpen(true);
+  }, []);
 
   React.useEffect(() => {
     fetch("/api/platform-links", { cache: "no-store" })
@@ -554,8 +560,8 @@ export function ReleaseLinksFinder() {
   if (loadError) return <p className="text-sm text-rose-300">{loadError}</p>;
   if (!overview) {
     return (
-      <div className="flex items-center gap-2 rounded-[14px] border border-zinc-800 bg-zinc-950/60 px-4 py-5 text-sm text-zinc-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> Загружаем карточки артистов…
+      <div className="flex items-center gap-2 rounded-[16px] border border-zinc-800 bg-zinc-950/60 px-4 py-5 text-sm text-zinc-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> Загружаем ссылки на площадки…
       </div>
     );
   }
@@ -594,110 +600,124 @@ export function ReleaseLinksFinder() {
   };
 
   return (
-    <section id="release-links" className="space-y-4 scroll-mt-24">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[18px] font-semibold text-white">Ваши релизы на площадках</h2>
-          <p className="mt-1 text-[13px] text-zinc-400">
-            Привяжите профиль артиста один раз — дальше ссылки на все релизы находятся сами.
-          </p>
-        </div>
+    <section id="release-links" className="scroll-mt-24 rounded-[16px] border border-zinc-800 bg-zinc-950/60">
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-900 text-zinc-300">
+            <Link2 className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[15px] font-medium text-white">Ссылки на площадки</span>
+            <span className="block text-[13px] text-zinc-400">
+              {overview.rows.length > 0 ? `Найдены у ${foundRows} из ${overview.rows.length} релизов` : "Ищем сами каждый день"}
+              {reviewCount > 0 ? <span className="text-amber-300"> · проверьте {reviewCount}</span> : null}
+            </span>
+          </span>
+          <ChevronDown className={`ml-auto h-5 w-5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
         <button
           type="button"
           onClick={findReleases}
           disabled={searching}
-          className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black transition hover:bg-zinc-200 disabled:opacity-70"
+          className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-zinc-700 px-4 text-[14px] font-medium text-zinc-100 transition hover:bg-zinc-900 disabled:opacity-70"
         >
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           {searching ? "Ищем на площадках…" : "Найти мои релизы"}
         </button>
       </div>
 
-      {notice ? <p className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-[13px] text-zinc-300">{notice}</p> : null}
+      {notice ? <p className="mx-4 mb-4 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-[13px] text-zinc-300">{notice}</p> : null}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {overview.cards.map((card) => (
-          <div key={card.profileKey} className="rounded-[14px] border border-zinc-800 bg-zinc-950/60 p-4">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-200">
-                {initials(card.name)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium text-white">{card.name}</p>
-                <p className="text-xs text-zinc-500">{card.releaseCount} релизов в кабинете</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => suggest(card.profileKey)}
-                disabled={suggesting !== null}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-700 px-2.5 text-[12.5px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-60"
-              >
-                {suggesting === card.profileKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Найти профили
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {CARD_PLATFORMS.map((platform) => (
-                <ProfileChip
-                  key={platform}
-                  card={card}
-                  platform={platform}
-                  onOpen={() => setProfileDialog({ profileKey: card.profileKey, platform })}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {open ? (
+        <div className="space-y-4 border-t border-zinc-800/80 p-4">
+          <p className="text-[13px] text-zinc-400">Привяжите профиль артиста один раз — дальше ссылки на все релизы находятся сами.</p>
 
-      {overview.rows.length > 0 ? (
-        <div className="overflow-x-auto rounded-[14px] border border-zinc-800 bg-zinc-950/60">
-          <div className="flex items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3 text-[13px]">
-            <span className="text-zinc-300">Ссылки есть у {foundRows} из {overview.rows.length} релизов</span>
-            {reviewCount > 0 ? <span className="text-amber-300">Проверьте: {reviewCount}</span> : null}
+          <div className="grid gap-3 lg:grid-cols-2">
+            {overview.cards.map((card) => (
+              <div key={card.profileKey} className="rounded-[14px] border border-zinc-800 bg-zinc-950/60 p-4">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="grid h-10 w-10 place-items-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-200">
+                    {initials(card.name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium text-white">{card.name}</p>
+                    <p className="text-xs text-zinc-500">{card.releaseCount} релизов в кабинете</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => suggest(card.profileKey)}
+                    disabled={suggesting !== null}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-700 px-2.5 text-[12.5px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-60"
+                  >
+                    {suggesting === card.profileKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                    Найти профили
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {CARD_PLATFORMS.map((platform) => (
+                    <ProfileChip
+                      key={platform}
+                      card={card}
+                      platform={platform}
+                      onOpen={() => setProfileDialog({ profileKey: card.profileKey, platform })}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-          <table className="w-full min-w-[860px] table-fixed text-left">
-            <colgroup>
-              <col />
-              {TABLE_PLATFORMS.map((platform) => <col key={platform} className="w-[96px]" />)}
-            </colgroup>
-            <thead>
-              <tr className="border-b border-zinc-800/80 text-xs text-zinc-500">
-                <th className="px-4 py-2.5 font-normal">Релиз</th>
-                {TABLE_PLATFORMS.map((platform) => (
-                  <th key={platform} className="px-2 py-2.5 font-normal" title={getSmartLinkPlatformLabel(platform)}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <SmartLinkPlatformIcon code={platform} size={18} />
-                      <span className="truncate">{getSmartLinkPlatformLabel(platform).split(" ")[0]}</span>
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/80">
-              {overview.rows.map((row) => (
-                <tr key={row.releaseId} className="hover:bg-zinc-900/40">
-                  <td className="px-4 py-2.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Cover src={row.coverUrl} label={row.title} size={36} />
-                      <div className="min-w-0">
-                        <p className="truncate text-[13.5px] text-white">{row.title}</p>
-                        <p className="truncate text-xs text-zinc-500">{row.artist} · {formatDate(row.releaseDate)}</p>
-                      </div>
-                    </div>
-                  </td>
-                  {TABLE_PLATFORMS.map((platform) => {
-                    const cell = row.cells.find((item) => item.platform === platform);
-                    return (
-                      <td key={platform} className="px-2 py-2.5">
-                        {cell ? <CellButton cell={cell} onOpen={() => setMatchDialog({ releaseId: row.releaseId, platform })} /> : null}
+
+          {overview.rows.length > 0 ? (
+            <div className="overflow-x-auto rounded-[14px] border border-zinc-800 bg-zinc-950/60">
+              <table className="w-full min-w-[860px] table-fixed text-left">
+                <colgroup>
+                  <col />
+                  {TABLE_PLATFORMS.map((platform) => <col key={platform} className="w-[96px]" />)}
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-zinc-800/80 text-xs text-zinc-500">
+                    <th className="px-4 py-2.5 font-normal">Релиз</th>
+                    {TABLE_PLATFORMS.map((platform) => (
+                      <th key={platform} className="px-2 py-2.5 font-normal" title={getSmartLinkPlatformLabel(platform)}>
+                        <span className="inline-flex items-center gap-1.5">
+                          <SmartLinkPlatformIcon code={platform} size={18} />
+                          <span className="truncate">{getSmartLinkPlatformLabel(platform).split(" ")[0]}</span>
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/80">
+                  {overview.rows.map((row) => (
+                    <tr key={row.releaseId} className="hover:bg-zinc-900/40">
+                      <td className="px-4 py-2.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Cover src={row.coverUrl} label={row.title} size={36} />
+                          <div className="min-w-0">
+                            <p className="truncate text-[13.5px] text-white">{row.title}</p>
+                            <p className="truncate text-xs text-zinc-500">{row.artist} · {formatDate(row.releaseDate)}</p>
+                          </div>
+                        </div>
                       </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      {TABLE_PLATFORMS.map((platform) => {
+                        const cell = row.cells.find((item) => item.platform === platform);
+                        return (
+                          <td key={platform} className="px-2 py-2.5">
+                            {cell ? <CellButton cell={cell} onOpen={() => setMatchDialog({ releaseId: row.releaseId, platform })} /> : null}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

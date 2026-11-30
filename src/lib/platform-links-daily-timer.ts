@@ -1,10 +1,13 @@
 import { runDailyPlatformLinkJob } from "@/lib/platform-link-discovery-service";
 import { prisma } from "@/lib/prisma";
 import { runReleaseTipsJob } from "@/lib/release-tips";
+import { runZvonkoLinkJob } from "@/lib/zvonko-link-service";
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 /** Moscow hour the daily search runs at (quiet time for the site). */
 const RUN_AT_MOSCOW_HOUR = 6;
+/** Moscow hour the distributor's smart links are re-read: right as releases go live at 00:00. */
+const ZVONKO_AT_MOSCOW_HOUR = 0;
 /** Moscow hour the post-release tips go out (daytime, not at night). */
 const TIPS_AT_MOSCOW_HOUR = 12;
 
@@ -12,6 +15,8 @@ const globalForTimer = globalThis as unknown as { platformLinksDailyTimer?: Node
 
 let running = false;
 let lastRunDay: string | null = null;
+let zvonkoRunning = false;
+let lastZvonkoDay: string | null = null;
 let tipsRunning = false;
 let lastTipsDay: string | null = null;
 
@@ -28,6 +33,19 @@ async function tickTips(day: string, hour: number) {
   }
 }
 
+async function tickZvonko(day: string, hour: number) {
+  if (zvonkoRunning || hour !== ZVONKO_AT_MOSCOW_HOUR || lastZvonkoDay === day) return;
+  zvonkoRunning = true;
+  lastZvonkoDay = day;
+  try {
+    console.info("[zvonko-links-nightly]", await runZvonkoLinkJob());
+  } catch (error) {
+    console.error("[zvonko-links-nightly] run failed", error);
+  } finally {
+    zvonkoRunning = false;
+  }
+}
+
 function moscowParts(date: Date): { day: string; hour: number } {
   const shifted = new Date(date.getTime() + 3 * 60 * 60 * 1000);
   return { day: shifted.toISOString().slice(0, 10), hour: shifted.getUTCHours() };
@@ -35,6 +53,7 @@ function moscowParts(date: Date): { day: string; hour: number } {
 
 async function tick() {
   const { day, hour } = moscowParts(new Date());
+  void tickZvonko(day, hour);
   void tickTips(day, hour);
   if (running || hour !== RUN_AT_MOSCOW_HOUR || lastRunDay === day) return;
   running = true;
@@ -56,6 +75,6 @@ export function startPlatformLinksDailyTimer() {
   timer.unref?.();
   globalForTimer.platformLinksDailyTimer = timer;
   console.info(
-    `[platform-links-daily] in-app schedule started, daily at ${RUN_AT_MOSCOW_HOUR}:00 Moscow (release tips at ${TIPS_AT_MOSCOW_HOUR}:00)`
+    `[platform-links-daily] in-app schedule started, daily at ${RUN_AT_MOSCOW_HOUR}:00 Moscow (distributor links at ${ZVONKO_AT_MOSCOW_HOUR}:00, release tips at ${TIPS_AT_MOSCOW_HOUR}:00)`
   );
 }

@@ -1,6 +1,8 @@
 /**
  * The Zvonko smart link an admin pastes on approval (or later): its store links fill the release's smart link,
- * the daily job re-reads it while stores keep appearing, and the artist hears about the release once it is out.
+ * the nightly job re-reads it for a week after the release date (or after the link was added, if later) until the
+ * main stores are filled, and the artist hears about the release once it is out. After that week only a manual
+ * refresh («Обновить ссылки», «Найти мои релизы») reads it again.
  * Stored in release.roles.zvonkoLink, no table of its own. Links the artist set or hid are never touched.
  */
 import { Prisma } from "@prisma/client";
@@ -9,11 +11,19 @@ import { prisma } from "@/lib/prisma";
 import { retryPrismaSerializationConflict } from "@/lib/prisma-errors";
 import { sendReleaseLinksNotice } from "@/lib/release-links-notice";
 import { normalizeSmartLinkUpc } from "@/lib/smart-link-autofill";
-import { isSmartLinkPrerelease } from "@/lib/smart-link-release-date";
+import { SMART_LINK_PRIMARY_PLATFORM_CATALOG } from "@/lib/smart-link-platforms";
+import { getSmartLinkReleaseMoment, isSmartLinkPrerelease } from "@/lib/smart-link-release-date";
 import { readReleasePlatformLinks, saveDiscoveredPlatformLinks } from "@/lib/smart-link-service";
 import { fetchZvonkoSmartLink, parseZvonkoLinkUrl, type ZvonkoSmartLinkPage } from "@/lib/zvonko-smart-link";
 
 const ROLES_KEY = "zvonkoLink";
+/** How long the nightly job keeps re-reading a Zvonko page after the release date (or the day it was added). */
+export const ZVONKO_RECHECK_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Pages read at once by the nightly job and a manual refresh of many releases. */
+const READ_CONCURRENCY = 3;
+/** A manual refresh of the whole discography reads at most this many pages (the route has 120 s). */
+const MANUAL_REFRESH_LIMIT = 30;
 
 export interface ZvonkoLinkState {
   url: string;
@@ -31,7 +41,7 @@ export interface ZvonkoLinkState {
 export type ZvonkoImportResult = { ok: true; added: string[]; found: string[] } | { ok: false; error: string };
 
 export const ZVONKO_LINK_FORMAT_ERROR = "Это не ссылка Звонко. Нужна ссылка вида https://zvonko.link/2D3ECB6";
-const ZVONKO_UNREADABLE_ERROR = "Страница Звонко не открылась или не читается, попробуем ещё раз утром";
+const ZVONKO_UNREADABLE_ERROR = "Страница Звонко не открылась или не читается, попробуем ещё раз ночью";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
@@ -215,15 +225,111 @@ export async function setReleaseZvonkoLink(params: {
   return { ok: true, state: readZvonkoLinkState(fresh?.roles), import: result };
 }
 
-/** Daily job: re-reads the Zvonko pages of these releases; returns the platforms added per release with a link. */
-export async function refreshZvonkoLinks(releaseIds: string[], now: Date = new Date()): Promise<Map<string, string[]>> {
+async function forEachLimited<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const item = items[next++];
+        await worker(item);
+      }
+    })
+  );
+}
+
+/** The main stores (Яндекс, VK, Звук, Spotify, Apple Music) all have a link or were hidden by the artist. */
+export function hasAllPrimaryPlatformLinks(roles: unknown): boolean {
+  const links = readReleasePlatformLinks(roles);
+  return SMART_LINK_PRIMARY_PLATFORM_CATALOG.every(({ code }) => {
+    const item = links[code];
+    return !item || Boolean(item.url) || item.status === "hidden";
+  });
+}
+
+/** Last moment the nightly job reads this link: a week after the release date or after the link was added. */
+export function zvonkoRecheckUntil(state: ZvonkoLinkState, releaseDate: Date): Date {
+  const releaseMoment = getSmartLinkReleaseMoment(toIsoDate(releaseDate)).getTime();
+  const added = Date.parse(state.addedAt);
+  const start = Number.isFinite(added) ? Math.max(added, releaseMoment) : releaseMoment;
+  return new Date(start + ZVONKO_RECHECK_DAYS * DAY_MS);
+}
+
+/**
+ * Re-reads the Zvonko pages of these releases (manual refresh); returns the platforms added per release with
+ * a link. `skipFull` leaves out releases whose main stores are already filled, `limit` caps the pages read.
+ */
+export async function refreshZvonkoLinks(
+  releaseIds: string[],
+  options: { now?: Date; skipFull?: boolean; limit?: number } = {}
+): Promise<Map<string, string[]>> {
+  const now = options.now ?? new Date();
   const added = new Map<string, string[]>();
   if (releaseIds.length === 0) return added;
-  const releases = await prisma.release.findMany({ where: { id: { in: releaseIds } }, select: { id: true, roles: true } });
-  for (const release of releases) {
-    if (!readZvonkoLinkState(release.roles)) continue;
+  const releases = await prisma.release.findMany({
+    where: { id: { in: releaseIds } },
+    select: { id: true, roles: true },
+    orderBy: { date: "desc" }
+  });
+  const due = releases
+    .filter((release) => readZvonkoLinkState(release.roles))
+    .filter((release) => !options.skipFull || !hasAllPrimaryPlatformLinks(release.roles))
+    .slice(0, options.limit ?? releases.length);
+  await forEachLimited(due, READ_CONCURRENCY, async (release) => {
     const result = await importZvonkoLinks({ releaseId: release.id, now });
     added.set(release.id, result.ok ? result.added : []);
-  }
+  });
   return added;
+}
+
+/** Manual refresh of the whole discography: releases still missing main stores, newest first. */
+export function refreshOwnerZvonkoLinks(releaseIds: string[], now: Date = new Date()): Promise<Map<string, string[]>> {
+  return refreshZvonkoLinks(releaseIds, { now, skipFull: true, limit: MANUAL_REFRESH_LIMIT });
+}
+
+/**
+ * Nightly job (00:00 Moscow): every release with a Zvonko link, no matter whose. A page is read while its week
+ * lasts and the main stores are not all filled; the artist is told once the release is out.
+ */
+export async function runZvonkoLinkJob(now: Date = new Date()): Promise<{
+  linked: number;
+  read: number;
+  releasesWithNewLinks: number;
+  announced: number;
+}> {
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM icecream."release" WHERE roles -> 'zvonkoLink' IS NOT NULL
+  `;
+  if (rows.length === 0) return { linked: 0, read: 0, releasesWithNewLinks: 0, announced: 0 };
+  const releases = await prisma.release.findMany({
+    where: { id: { in: rows.map((row) => row.id) } },
+    select: { id: true, date: true, roles: true }
+  });
+
+  // Within the week: announce even when nothing is read (links found on approval, release date came today).
+  const inWindow = releases.filter((release) => {
+    const state = readZvonkoLinkState(release.roles);
+    return state && now.getTime() <= zvonkoRecheckUntil(state, release.date).getTime();
+  });
+  const toRead = inWindow.filter((release) => !hasAllPrimaryPlatformLinks(release.roles));
+
+  const added = new Map<string, string[]>();
+  await forEachLimited(toRead, READ_CONCURRENCY, async (release) => {
+    try {
+      const result = await importZvonkoLinks({ releaseId: release.id, now });
+      added.set(release.id, result.ok ? result.added : []);
+    } catch (error) {
+      console.error("[zvonko-links] read failed for release", release.id, error);
+    }
+  });
+
+  let announced = 0;
+  for (const release of inWindow) {
+    try {
+      if (await announceReleaseLinks({ releaseId: release.id, added: added.get(release.id) ?? [], now })) announced += 1;
+    } catch (error) {
+      console.error("[zvonko-links] notice failed for release", release.id, error);
+    }
+  }
+  const releasesWithNewLinks = Array.from(added.values()).filter((list) => list.length > 0).length;
+  return { linked: releases.length, read: toRead.length, releasesWithNewLinks, announced };
 }

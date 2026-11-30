@@ -883,6 +883,8 @@ export async function findReleaseLinksForOwner(params: {
     }
   }
 
+  // The artist asked to refresh this release: read its Zvonko page too, whatever its week says.
+  await refreshZvonkoLinks([release.id]).catch((error) => console.error("[platform-links] zvonko refresh failed", error));
   await discoverReleaseLinks({ userId: params.userId, releaseIds: [release.id] });
 
   const fresh = await prisma.release.findUnique({ where: { id: release.id }, select: { roles: true } });
@@ -1127,8 +1129,8 @@ export async function runDailyPlatformLinkJob(now: Date = new Date()): Promise<{
       });
       if (releases.length === 0) continue;
       const releaseIds = releases.map((release) => release.id);
-      // Zvonko pages first: they bring VK and Звук, which no search finds, and the search then skips what they filled.
-      const addedByRelease = await refreshZvonkoLinks(releaseIds, now);
+      // Zvonko pages are read by their own nightly job (00:00), so the search here skips what they filled.
+      const addedByRelease = new Map<string, string[]>();
       const results = await discoverReleaseLinks({ userId, releaseIds, now });
       for (const result of results) {
         addedByRelease.set(result.releaseId, [...(addedByRelease.get(result.releaseId) ?? []), ...result.added]);

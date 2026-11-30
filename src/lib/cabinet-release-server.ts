@@ -20,6 +20,7 @@ import { getSceneShowcaseState } from "@/lib/scene-showcase-state";
 import { getReleaseDeletionState } from "@/lib/release-deletion-state";
 import { readReleaseTimeline } from "@/lib/release-timeline";
 import { isReleaseClaimedByModerator, readReleaseModerationWithdrawnAt } from "@/lib/release-moderation-claim";
+import { getReleaseResubmission, readReleaseCopySourceId } from "@/lib/release-resubmission";
 
 export interface CabinetReleaseSource {
   id: string;
@@ -437,6 +438,10 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
       (Boolean(release.moderationStartedAt) || Boolean(release.confirmed)),
     moderationClaimed: cabinetStatus === "moderation" && isReleaseClaimedByModerator(release.status, release.roles),
     moderationWithdrawn: cabinetStatus === "changes_required" && readReleaseModerationWithdrawnAt(release.roles) !== null,
+    remoderation:
+      deletionState?.status !== "deleted" &&
+      (cabinetStatus === "moderation" || cabinetStatus === "pending_verification") &&
+      Boolean(readReleaseCopySourceId(release.roles) || getReleaseResubmission(release.roles)),
     moderationRemarks: moderationRemarks.length > 0 ? moderationRemarks : undefined,
     moderationReturnedAt: resolveModerationReturnedAt(release),
     moderationSentAt:

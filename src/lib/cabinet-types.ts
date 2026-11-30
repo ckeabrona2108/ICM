@@ -76,6 +76,8 @@ export interface CabinetRelease {
   moderationClaimed?: boolean;
   /** The artist withdrew it from the moderation queue themselves (not a moderator's return). */
   moderationWithdrawn?: boolean;
+  /** Edits of a release already in the stores sent to re-moderation; gone once moderation is over. */
+  remoderation?: boolean;
   moderationRemarks?: ModerationRemark[];
   moderationReturnedAt?: string;
   /** ISO time the moderators got the current version (sent, or paid later): late moderation counts from it. */

@@ -22,6 +22,7 @@ import {
   Hash,
   Music2,
   Loader2,
+  PackageCheck,
   Pause,
   Pencil,
   Play,
@@ -625,6 +626,9 @@ function ReleaseRowCardBase({
       <div className="relative p-4">
         {/* action icons */}
         <div className="absolute right-5 top-5 flex items-center gap-1 sm:right-6 sm:top-6">
+          {release.remoderation ? (
+            <OnPlatformsBadge text="Релиз уже на площадках, изменения проходят повторную модерацию" />
+          ) : null}
           {inModerationQueue ? (
             <button
               type="button"
@@ -1190,6 +1194,32 @@ function ActionLink({
     >
       {children}
     </Link>
+  );
+}
+
+/** Blue box while edits of a release already in the stores are on re-moderation. */
+function OnPlatformsBadge({ text }: { text: string }) {
+  return (
+    <span className="group/platforms relative">
+      <button
+        type="button"
+        aria-label={text}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        className="grid h-9 w-9 place-items-center rounded-full bg-[#dfe3ff] text-[#4f5bd5] transition-colors hover:bg-[#d2d8ff]"
+      >
+        <PackageCheck className="h-[18px] w-[18px]" strokeWidth={2.1} />
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-[-6px] top-[calc(100%+10px)] z-20 w-[260px] rounded-xl bg-[#6f6f73] px-3.5 py-2.5 text-[13px] leading-[1.4] text-white opacity-0 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-opacity duration-150 group-hover/platforms:opacity-100 group-focus-within/platforms:opacity-100"
+      >
+        <span className="absolute -top-[6px] right-[18px] h-3 w-3 rotate-45 rounded-[2px] bg-[#6f6f73]" />
+        <span className="relative">{text}</span>
+      </span>
+    </span>
   );
 }
 

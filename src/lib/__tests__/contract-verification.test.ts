@@ -415,7 +415,7 @@ test("contract signing creates downloadable signed document with signer data", a
   assert.match(html, /\/Иван И\.\//u);
   assert.match(html, /Иван Иванов/u);
   assert.match(html, /data-contract-format="text-v2"/u);
-  assert.match(html, /12\.7\. Адреса, банковские реквизиты и подписи сторон/iu);
+  assert.match(html, /12\.8\. Адреса, банковские реквизиты и подписи сторон/iu);
   assert.match(html, /12\.6\./u);
   assert.doesNotMatch(html, /12\.7\. Реквизиты Сторон при бумажном подписании/iu);
   assert.doesNotMatch(html, /ICECREAMMUSIC\s*\|\s*ЛИЦЕНЗИОННЫЙ\s+ДОГОВОР\s+Страница\s+\d+/iu);
@@ -928,7 +928,7 @@ test("legacy contract download asset generates signed document instead of static
   assert.match(html, /Подписанный договор ICECREAMMUSIC/u);
   assert.match(html, /Иван Иванов/u);
   assert.match(html, /data-contract-format="text-v2"/u);
-  assert.match(html, /12\.7\. Адреса, банковские реквизиты и подписи сторон/iu);
+  assert.match(html, /12\.8\. Адреса, банковские реквизиты и подписи сторон/iu);
   assert.match(html, /data:image\/png;base64/u);
 });
 

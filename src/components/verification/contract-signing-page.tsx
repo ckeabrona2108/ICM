@@ -1,6 +1,6 @@
 "use client";
 
-import type { ContractSignerFormData } from "@/lib/contract-verification-shared";
+import { getContractSigningClauseNumber, type ContractSignerFormData } from "@/lib/contract-verification-shared";
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
@@ -32,7 +32,7 @@ export function ContractSigningPage({
 }) {
   return (
     <section className="rounded-sm border border-slate-200 bg-white px-5 py-7 text-slate-900 shadow-[0_24px_70px_-42px_rgba(0,0,0,0.8)] sm:px-9">
-      <p className="text-center text-[15px] font-bold uppercase tracking-[0.08em]">12. Адреса, банковские реквизиты и подписи сторон</p>
+      <p className="text-center text-[15px] font-bold uppercase tracking-[0.08em]">{getContractSigningClauseNumber()}. Адреса, банковские реквизиты и подписи сторон</p>
       <div className="mt-7 grid gap-8 border-t border-slate-300 pt-6 md:grid-cols-2">
         <div className="space-y-2 text-[13px] leading-relaxed">
           <p className="font-bold">Лицензиар</p>

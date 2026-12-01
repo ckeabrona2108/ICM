@@ -1,7 +1,18 @@
-export const CONTRACT_VERSION = "2026-05";
+// 2026-12 is the same PDF as 2026-05. The version was raised because 2026-05 copies were
+// shown and signed without page 10 (clauses 9.6–11.7), so those artists sign again.
+export const CONTRACT_VERSION = "2026-12";
 export const CONTRACT_FILE_NAME = "contract-2026-05.pdf";
 export const CONTRACT_FILE_URL = "/docs/contract-2026-05.pdf";
 export const CONTRACT_NUMBER_START = 1534;
+
+export function isCurrentContractVersion(version?: string | null): boolean {
+  return !version || version === CONTRACT_VERSION;
+}
+
+/** Clause number of the parties' details and signatures block in a given contract version. */
+export function getContractSigningClauseNumber(version?: string | null): string {
+  return isCurrentContractVersion(version) ? "12.8" : "12.7";
+}
 
 export type ContractSignatureStatus =
   | "unavailable"

@@ -23,6 +23,7 @@ import {
   CONTRACT_NUMBER_START,
   CONTRACT_VERSION,
   getContractBirthDateIssue,
+  getContractSigningClauseNumber,
   type ContractSignerFormData,
   type ContractSignerValidationIssue,
   type ContractSignatureStatus,
@@ -692,6 +693,7 @@ function formatContractDate(value: string | null | undefined): string {
 }
 
 function buildContractSigningSection(params: {
+  contractVersion: string;
   signerData: ContractSignerFormData;
   pseudonym?: string | null;
   signatureDataUrl: string;
@@ -706,7 +708,7 @@ function buildContractSigningSection(params: {
   const field = (value: string | null | undefined) => escapeContractHtml(normalizeNullable(value) ?? "—");
 
   return `<section class="contract-page signing-page">
-      <h2>12.7. Адреса, банковские реквизиты и подписи сторон</h2>
+      <h2>${getContractSigningClauseNumber(params.contractVersion)}. Адреса, банковские реквизиты и подписи сторон</h2>
       <div class="parties">
         <section>
           <h3>Лицензиар</h3>
@@ -779,7 +781,7 @@ async function buildSignedContractHtml(params: {
       return `<div class="row"><dt>${escapeContractHtml(label)}</dt><dd>${escapeContractHtml(normalized)}</dd></div>`;
     })
     .join("");
-  const contractTextPages = await renderContractTextPagesHtml();
+  const contractTextPages = await renderContractTextPagesHtml(params.contractVersion);
   const licenseeSignatureDataUrl = await readLicenseeSignatureDataUrl();
   const signingSection = buildContractSigningSection({
     ...params,

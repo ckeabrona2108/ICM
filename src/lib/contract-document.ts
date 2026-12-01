@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { CONTRACT_FILE_NAME } from "@/lib/contract-verification-shared";
+import { CONTRACT_FILE_NAME, isCurrentContractVersion } from "@/lib/contract-verification-shared";
 
 export type ContractTextPage = {
   number: number;
@@ -106,9 +106,26 @@ async function extractContractTextPages(): Promise<ContractTextPage[]> {
   return pages;
 }
 
-export function getContractTextPages(): Promise<ContractTextPage[]> {
+function presentPayoutOrderAsClause(text: string): string {
+  // The source PDF ends with "ПРИЛОЖЕНИЕ № 1. ПОРЯДОК ПОДАЧИ ЗАЯВКИ НА ВЫПЛАТУ". The paragraph
+  // splitter reads its "1. " as a clause number and tears the title in two, so the current
+  // version presents it as clause 12.7 (the parties' details follow as 12.8), one item per line.
+  return text
+    .replace(/ПРИЛОЖЕНИЕ\s*№\s*1\.\s*ПОРЯДОК ПОДАЧИ ЗАЯВКИ НА ВЫПЛАТУ\s*/u, "12.7. Порядок подачи заявки на выплату. ")
+    .replace(/\s*•\s*/gu, "\n• ");
+}
+
+export async function getContractTextPages(contractVersion?: string | null): Promise<ContractTextPage[]> {
   contractTextPagesPromise ??= extractContractTextPages();
-  return contractTextPagesPromise;
+  const pages = await contractTextPagesPromise;
+
+  if (isCurrentContractVersion(contractVersion)) {
+    return pages.map((page) => ({ ...page, text: presentPayoutOrderAsClause(page.text) }));
+  }
+
+  // Contracts signed before 2026-12 were shown without page 10 and with the appendix title
+  // as is. Their copies are rebuilt exactly as the artist saw them when signing.
+  return pages.filter((page) => page.number !== 10);
 }
 
 export function escapeContractHtml(value: string | null | undefined): string {
@@ -132,11 +149,9 @@ function isContractSectionHeading(paragraph: string): boolean {
   return /^\d{1,2}\.\s+[А-ЯЁ0-9 ,;:«»"'()\-–—]+$/u.test(paragraph);
 }
 
-export async function renderContractTextPagesHtml(): Promise<string> {
-  const pages = await getContractTextPages();
-  // The tenth page is rendered separately because it contains the parties' details and signatures.
+export async function renderContractTextPagesHtml(contractVersion?: string | null): Promise<string> {
+  const pages = await getContractTextPages(contractVersion);
   return pages
-    .filter((page) => page.number !== 10)
     .map((page) => {
       const paragraphs = splitContractParagraphs(page.text)
         .map((paragraph) => {

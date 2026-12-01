@@ -174,7 +174,7 @@ export function ContractViewer({
 
           {ready && !loadError ? (
             <>
-              {pages.filter((page) => page.number !== 10).map((page) => <ContractPage key={`contract-page-${page.number}`} page={page} contractNumber={contractNumber} />)}
+              {pages.map((page) => <ContractPage key={`contract-page-${page.number}`} page={page} contractNumber={contractNumber} />)}
               <ContractSigningPage signerData={signerData} signatureDataUrl={signatureDataUrl} pseudonym={pseudonym} />
             </>
           ) : null}

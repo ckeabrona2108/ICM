@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getContractTextPages, renderContractTextPagesHtml } from "@/lib/contract-document";
-import { CONTRACT_VERSION } from "@/lib/contract-verification-shared";
+import { CONTRACT_VERSION, getContractSigningClauseNumber } from "@/lib/contract-verification-shared";
 
 export async function GET(request: Request) {
   try {
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 <body><main>
   <h1>Договор ICECREAMMUSIC</h1>
   ${pages}
-  <section class="signing-note"><h2>12. Адреса, банковские реквизиты и подписи сторон</h2><p>Реквизиты Лицензиара и его подпись заполняются в финальной версии при подписании договора.</p></section>
+  <section class="signing-note"><h2>${getContractSigningClauseNumber()}. Адреса, банковские реквизиты и подписи сторон</h2><p>Реквизиты Лицензиара и его подпись заполняются в финальной версии при подписании договора.</p></section>
 </main></body></html>`;
 
     return new NextResponse(html, {

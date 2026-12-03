@@ -7,6 +7,7 @@ import {
   createAiStudioGeneration
 } from "@/lib/ai-generation-service";
 import { getAiStudioSystemStatus } from "@/lib/ai-studio-activation";
+import { AI_GENERATION_FALLBACK_ERROR, toPublicAiError } from "@/lib/ai-public-error";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      return NextResponse.json({ error: toPublicAiError(result.error, AI_GENERATION_FALLBACK_ERROR) }, { status: 400 });
     }
 
     return NextResponse.json(
@@ -79,11 +80,7 @@ export async function POST(request: Request) {
       }
     );
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Не удалось запустить генерацию."
-      },
-      { status: 500 }
-    );
+    console.error("[ai-generate] failed", { error: error instanceof Error ? error.message : String(error ?? "unknown") });
+    return NextResponse.json({ error: toPublicAiError(error, AI_GENERATION_FALLBACK_ERROR) }, { status: 500 });
   }
 }

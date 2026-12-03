@@ -131,7 +131,7 @@ const SECTION_PROMPTS: Record<AiStudioSection, string> = {
 const MODEL_FALLBACKS: Record<AiStudioSection, string[]> = {
   chat: ["GPT-4o", "Native", "Priority"],
   image: ["Ideogram v4", "FLUX Ultra", "GPT Image 1.5", "Gemini 3 Pro Image"],
-  video: ["Grok Imagine Video", "Seedance 2.0", "Kling 3 Pro", "Veo 3"],
+  video: ["Grok Imagine Video", "Kling 4.0", "Gemini Omni Flash", "PixVerse V6 Max"],
   audio: ["MiniMax Music", "Lyria 2", "ElevenLabs Music", "Stable Audio 2.5"]
 };
 
@@ -311,6 +311,10 @@ interface AiStudioMediaConversationItem {
   resultUrl: string | null;
 }
 
+function isQueuedGenerationStatus(status: string | null | undefined): boolean {
+  return status === "processing" || status === "saving";
+}
+
 export function AiStudioPage({
   activeTab: activeTabProp,
   userName,
@@ -438,6 +442,13 @@ export function AiStudioPage({
   const [mediaConversationBySection, setMediaConversationBySection] = React.useState<
     Partial<Record<AiStudioSection, AiStudioMediaConversationItem[]>>
   >({});
+  // Videos run in the fal.ai queue: ids still being made, and results that arrived on this page.
+  const [queuedGenerationIds, setQueuedGenerationIds] = React.useState<string[]>(() =>
+    history.filter((item) => !item.resultUrl && isQueuedGenerationStatus(item.status)).map((item) => item.id)
+  );
+  const [queuedResults, setQueuedResults] = React.useState<Record<string, string | null>>({});
+  const [failedQueuedIds, setFailedQueuedIds] = React.useState<string[]>([]);
+  const queuePollBusyRef = React.useRef(false);
 
   React.useEffect(() => {
     setAiTokenBalanceValue(aiTokenBalance);
@@ -728,9 +739,13 @@ export function AiStudioPage({
     if (!modelWorkspaceSection) return [];
     const sessionIds = new Set(currentMediaConversation.map((item) => item.id));
     return history.filter(
-      (item) => item.section === modelWorkspaceSection && item.resultUrl && !sessionIds.has(item.id)
+      (item) =>
+        item.section === modelWorkspaceSection &&
+        (item.resultUrl || queuedGenerationIds.includes(item.id) || queuedResults[item.id]) &&
+        !sessionIds.has(item.id) &&
+        !failedQueuedIds.includes(item.id)
     );
-  }, [currentMediaConversation, history, modelWorkspaceSection]);
+  }, [currentMediaConversation, failedQueuedIds, history, modelWorkspaceSection, queuedGenerationIds, queuedResults]);
   // Newest first: this session's generations (including ones still running), then saved works.
   const mediaResultRows = React.useMemo<MediaResultRow[]>(
     () => [
@@ -749,12 +764,74 @@ export function AiStudioPage({
         prompt: item.prompt,
         modelCode: item.modelCode,
         createdAt: item.createdAt,
-        resultUrl: item.resultUrl,
-        pending: false
+        resultUrl: queuedResults[item.id] ?? item.resultUrl,
+        pending: queuedGenerationIds.includes(item.id)
       }))
     ],
-    [currentMediaConversation, recentWorks]
+    [currentMediaConversation, queuedGenerationIds, queuedResults, recentWorks]
   );
+
+  React.useEffect(() => {
+    if (queuedGenerationIds.length === 0) return;
+    let cancelled = false;
+
+    const poll = async () => {
+      if (queuePollBusyRef.current) return;
+      queuePollBusyRef.current = true;
+      try {
+        for (const id of queuedGenerationIds) {
+          const response = await fetch(`/api/ai/generations/${id}/status`, { cache: "no-store" }).catch(() => null);
+          if (!response || cancelled) continue;
+          const state = (await response.json().catch(() => null)) as
+            | { status: "processing" }
+            | { status: "completed"; resultUrl: string | null }
+            | { status: "failed"; error?: string; newBalance?: number | null }
+            | { status: "missing" }
+            | null;
+          // Only a real answer settles it; 401, 429 or a network hiccup means "ask again".
+          if (!state || cancelled || !["completed", "failed", "missing"].includes(state.status)) continue;
+
+          setQueuedGenerationIds((current) => current.filter((item) => item !== id));
+          if (state.status === "completed") {
+            setQueuedResults((current) => ({ ...current, [id]: state.resultUrl }));
+            setMediaConversationBySection((current) =>
+              Object.fromEntries(
+                Object.entries(current).map(([section, items]) => [
+                  section,
+                  (items ?? []).map((item) =>
+                    item.id === id ? { ...item, status: "ready" as const, resultUrl: state.resultUrl } : item
+                  )
+                ])
+              )
+            );
+            showToast("Видео готово");
+          } else {
+            setFailedQueuedIds((current) => [...current, id]);
+            setMediaConversationBySection((current) =>
+              Object.fromEntries(
+                Object.entries(current).map(([section, items]) => [section, (items ?? []).filter((item) => item.id !== id)])
+              )
+            );
+            if (state.status === "failed") {
+              showToast(state.error ?? "Генерация не удалась. Токены вернули на баланс.");
+              if (typeof state.newBalance === "number") setAiTokenBalanceValue(state.newBalance);
+              void refreshUser(true);
+            }
+          }
+        }
+      } finally {
+        queuePollBusyRef.current = false;
+      }
+    };
+
+    const first = window.setTimeout(() => void poll(), 3000);
+    const timer = window.setInterval(() => void poll(), 6000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [queuedGenerationIds, refreshUser, showToast]);
   const repeatPrompt = (prompt: string) =>
     setPromptBySection((current) => ({
       ...current,
@@ -827,6 +904,20 @@ export function AiStudioPage({
 
       setAiTokenBalanceValue(result.newBalance ?? aiTokenBalanceValue);
       setGenerationProgress(100);
+      const queuedGeneration = result.generation;
+      if (queuedGeneration && isQueuedGenerationStatus(queuedGeneration.status) && !result.previewUrl) {
+        // Video: paid and queued; the result arrives through the status polling below.
+        setMediaConversationBySection((current) => ({
+          ...current,
+          [activeSection]: (current[activeSection] ?? []).map((item) =>
+            item.id === requestId ? { ...item, id: queuedGeneration.id, createdAt: queuedGeneration.createdAt } : item
+          )
+        }));
+        setQueuedGenerationIds((current) => [...current, queuedGeneration.id]);
+        setPromptBySection((current) => ({ ...current, [activeSection]: "" }));
+        showToast("Видео в работе, обычно 1–5 минут. Можно уйти со страницы: готовое появится в архиве.");
+        return;
+      }
       if (result.previewUrl || result.generation?.resultUrl) {
         const nextGeneration =
           result.generation
@@ -2117,8 +2208,11 @@ function MediaWorksGrid({
         return (
           <figure key={item.id} className="group relative m-0 overflow-hidden rounded-2xl bg-white/[0.04]">
             {item.pending ? (
-              <div className="grid aspect-square place-items-center">
-                <Loader2 className="h-6 w-6 animate-spin text-white/50" />
+              <div className="grid aspect-square place-items-center content-center gap-2 px-3 text-center">
+                <Loader2 className="mx-auto h-6 w-6 animate-spin text-white/50" />
+                {item.section === "video" ? (
+                  <span className="text-[11px] leading-4 text-white/45">Видео в работе, обычно 1–5 минут</span>
+                ) : null}
               </div>
             ) : kind === "image" && item.resultUrl ? (
               <img src={item.resultUrl} alt={item.prompt} loading="lazy" className="aspect-square w-full object-cover" />
@@ -3648,7 +3742,13 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
                 <div className="mt-1 text-[18px] font-semibold text-white">{item.modelCode}</div>
               </div>
               <Badge variant={item.status === "completed" ? "success" : "muted"}>
-                {item.status === "completed" ? "Успешно" : item.status}
+                {item.status === "completed"
+                  ? "Успешно"
+                  : isQueuedGenerationStatus(item.status)
+                    ? "В работе"
+                    : item.status === "failed"
+                      ? "Не удалась"
+                      : item.status}
               </Badge>
             </div>
             {item.resultUrl ? (

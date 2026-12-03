@@ -29,6 +29,8 @@ function formatTransactionType(type: string) {
       return "Пополнение";
     case "generation":
       return "Генерация";
+    case "generation_refund":
+      return "Возврат за генерацию";
     case "chat":
       return "Чат";
     case "admin_adjustment":

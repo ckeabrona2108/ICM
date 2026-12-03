@@ -2,12 +2,13 @@ import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 import { getAiStudioModelCatalog } from "@/lib/ai-studio-model-service";
-import { callFalEndpoint } from "@/lib/fal";
+import { callFalEndpoint, submitFalQueueRequest } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
-import { getAiTokenBalance, spendAiTokensForGeneration } from "@/lib/ai-token-service";
+import { getAiTokenBalance, refundAiTokensForGeneration, spendAiTokensForGeneration } from "@/lib/ai-token-service";
 import { resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
 import { buildStudioModelInput } from "@/lib/ai-studio-fal-models";
 import { buildAiResultFileUrl, copyAiResultToStorage } from "@/lib/ai-result-storage";
+import { AI_QUEUE_STATUS_PROCESSING, type StoredFalQueue } from "@/lib/ai-generation-queue";
 
 export const aiStudioReferenceFileSchema = z.object({
   name: z.string().trim().min(1, "Reference file name is required."),
@@ -223,14 +224,13 @@ export function buildChatAssistantText(prompt: string): string {
   ].join(" ");
 }
 
-async function buildMediaPreview(params: {
+function buildFalRequest(params: {
   section: "image" | "video" | "audio";
   prompt: string;
   modelName: string;
   modelId: string;
   parameters?: Record<string, string>;
-}): Promise<{ resultUrl: string; assistantText: string | null }> {
-  // Catalog models get an input built for their own schema; anything else keeps the generic mapping.
+}): { falInput: Record<string, unknown>; endpointId: string } {
   const catalogRequest = buildStudioModelInput({
     modelId: params.modelId,
     prompt: params.prompt,
@@ -244,7 +244,18 @@ async function buildMediaPreview(params: {
       modelName: params.modelName,
       parameters: params.parameters
     });
-  const endpointId = catalogRequest?.endpointId ?? params.modelId;
+  return { falInput, endpointId: catalogRequest?.endpointId ?? params.modelId };
+}
+
+async function buildMediaPreview(params: {
+  section: "image" | "video" | "audio";
+  prompt: string;
+  modelName: string;
+  modelId: string;
+  parameters?: Record<string, string>;
+}): Promise<{ resultUrl: string; assistantText: string | null }> {
+  // Catalog models get an input built for their own schema; anything else keeps the generic mapping.
+  const { falInput, endpointId } = buildFalRequest(params);
   // New video/music models often take minutes; images with high quality up to a minute.
   const timeoutMs = params.section === "video" ? 240_000 : params.section === "audio" ? 150_000 : 90_000;
 
@@ -313,6 +324,19 @@ export async function createAiStudioGeneration(params: {
   }
 
   await ensureAiGenerationStorageSchema(params.prisma);
+
+  if (params.request.section === "video") {
+    const queued = await startQueuedVideoGeneration({
+      prisma: params.prisma,
+      userId: params.userId,
+      request: params.request,
+      modelId: selectedModel.id,
+      modelName: selectedModel.label,
+      costTokens
+    });
+    // null: the generations table is unavailable, so fall back to waiting for fal in the request.
+    if (queued) return queued;
+  }
 
   const preview =
     params.request.section === "chat"
@@ -440,5 +464,137 @@ export async function createAiStudioGeneration(params: {
           createdAt: generationRecord.created_at.toISOString()
         }
       : null
+  };
+}
+
+function toGenerationResponse(record: AiGenerationRecord): AiStudioGenerateGeneration {
+  return {
+    id: record.id,
+    section: record.section,
+    modelCode: record.model_code,
+    prompt: record.prompt,
+    status: record.status,
+    costTokens: record.cost_tokens,
+    resultUrl: record.result_url,
+    createdAt: record.created_at.toISOString()
+  };
+}
+
+/**
+ * Video: pay, put the request in the fal.ai queue and answer at once with a "processing" generation.
+ * The result is picked up by GET /api/ai/generations/<id>/status or by the in-app timer.
+ */
+async function startQueuedVideoGeneration(params: {
+  prisma: PrismaClient;
+  userId: string;
+  request: AiStudioGenerateRequest;
+  modelId: string;
+  modelName: string;
+  costTokens: number;
+}): Promise<AiStudioGenerateSuccess | AiStudioGenerateFailure | null> {
+  const storedParameters = {
+    ...params.request.parameters,
+    mode: params.request.mode ?? null,
+    priority: params.request.priority ?? null,
+    earlyAccess: params.request.earlyAccess
+  };
+
+  let record: AiGenerationRecord;
+  try {
+    record = await params.prisma.ai_generations.create({
+      data: {
+        user_id: params.userId,
+        ai_model_id: null,
+        section: "video",
+        model_code: params.modelId,
+        prompt: params.request.prompt,
+        input_files: params.request.referenceFiles.length > 0 ? params.request.referenceFiles : undefined,
+        parameters: storedParameters,
+        cost_tokens: params.costTokens,
+        status: "queued"
+      }
+    });
+  } catch (error) {
+    if (isGenerationStorageError(error)) return null;
+    throw error;
+  }
+
+  const spendResult = await spendAiTokensForGeneration({
+    prisma: params.prisma,
+    userId: params.userId,
+    amount: params.costTokens,
+    generationId: record.id,
+    section: "video",
+    modelCode: params.modelId,
+    modelName: params.modelName,
+    prompt: params.request.prompt,
+    metadata: {
+      parameters: params.request.parameters,
+      referenceFiles: params.request.referenceFiles,
+      mode: params.request.mode ?? null,
+      priority: params.request.priority ?? null,
+      earlyAccess: params.request.earlyAccess,
+      queued: true
+    }
+  });
+  if (!spendResult.ok) {
+    await params.prisma.ai_generations.delete({ where: { id: record.id } }).catch(() => null);
+    return { ok: false as const, error: spendResult.error };
+  }
+
+  const { falInput, endpointId } = buildFalRequest({
+    section: "video",
+    prompt: params.request.prompt,
+    modelName: params.modelName,
+    modelId: params.modelId,
+    parameters: params.request.parameters
+  });
+
+  let falQueue: StoredFalQueue;
+  try {
+    const submission = await submitFalQueueRequest({ modelId: endpointId, input: falInput });
+    falQueue = { ...submission, endpointId, submittedAt: new Date().toISOString() };
+  } catch (error) {
+    console.error("[ai-generation] fal_queue_submit_error", {
+      modelId: params.modelId,
+      error: error instanceof Error ? error.message : String(error ?? "unknown")
+    });
+    await params.prisma.ai_generations
+      .update({ where: { id: record.id }, data: { status: "failed", error_message: "Не удалось запустить генерацию." } })
+      .catch(() => null);
+    const refund = await refundAiTokensForGeneration({
+      prisma: params.prisma,
+      userId: params.userId,
+      amount: params.costTokens,
+      generationId: record.id,
+      modelCode: params.modelId,
+      reason: "queue_submit_failed"
+    });
+    if (!refund.ok) {
+      console.error("[ai-generation] queue_refund_error", { generationId: record.id, error: refund.error });
+    }
+    return {
+      ok: false as const,
+      error: refund.ok
+        ? "Не удалось запустить генерацию видео. Токены вернули на баланс, попробуйте ещё раз."
+        : "Не удалось запустить генерацию видео. Напишите в поддержку, вернём токены."
+    };
+  }
+
+  const processing = await params.prisma.ai_generations.update({
+    where: { id: record.id },
+    data: {
+      status: AI_QUEUE_STATUS_PROCESSING,
+      parameters: { ...storedParameters, falQueue }
+    }
+  });
+
+  return {
+    ok: true as const,
+    newBalance: spendResult.newBalance,
+    transactionId: spendResult.transactionId,
+    previewUrl: null,
+    assistantText: null,
+    generation: toGenerationResponse(processing)
   };
 }

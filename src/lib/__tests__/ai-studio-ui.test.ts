@@ -64,8 +64,9 @@ test("catalog models get inputs in their own fal.ai format", async () => {
   });
   assert.deepEqual(gemini?.input, { prompt: "x", duration: 8, resolution: "720p", aspect_ratio: "16:9" });
 
+  // Seedance 2.5 is hidden: one 10-second 1080p clip costs about $11.6.
   const seedance = buildStudioModelInput({ modelId: "bytedance/seedance-2.5/us/text-to-video", prompt: "x", parameters: { Duration: "10 sec" } });
-  assert.equal(seedance?.input.duration, "10");
+  assert.equal(seedance, null);
 
   const mureka = buildStudioModelInput({ modelId: "mureka/v9.5/generate/song", prompt: "про лето", parameters: { Style: "поп", Type: "Инструментал" } });
   assert.equal(mureka?.endpointId, "mureka/v9.5/generate/instrumental");

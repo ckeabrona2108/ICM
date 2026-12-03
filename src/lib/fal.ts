@@ -109,7 +109,7 @@ async function requestJson(params: {
   url: string;
   apiKey: string;
   body: unknown;
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   timeoutMs?: number;
 }): Promise<{ ok: boolean; status: number; payload: unknown; rawText: string }> {
   const controller = new AbortController();
@@ -124,7 +124,7 @@ async function requestJson(params: {
         "Content-Type": "application/json",
         Authorization: `Key ${params.apiKey}`
       },
-      body: params.method === "GET" ? undefined : JSON.stringify(params.body),
+      body: params.method === "GET" || params.method === "PUT" ? undefined : JSON.stringify(params.body),
       signal: controller.signal
     });
 
@@ -140,23 +140,33 @@ async function requestJson(params: {
   }
 }
 
+/** fal.ai queue: `…/requests/<id>` is the result, `…/requests/<id>/status` the status. */
+function toFalStatusUrl(url: string): string {
+  return /\/status(?:\?|$)/u.test(url) ? url : `${url.replace(/\/+$/u, "")}/status`;
+}
+
+function toFalResultUrl(url: string): string {
+  return url.replace(/\/status(?:\?.*)?$/u, "");
+}
+
 async function pollFalRequest(params: {
   statusUrl: string;
   apiKey: string;
   timeoutMs?: number;
 }): Promise<unknown> {
   const deadline = Date.now() + (params.timeoutMs ?? 90_000);
+  const statusUrl = toFalStatusUrl(params.statusUrl);
 
   while (Date.now() < deadline) {
     const response = await requestJson({
-      url: params.statusUrl,
+      url: statusUrl,
       apiKey: params.apiKey,
       body: {},
       method: "GET",
       timeoutMs: Math.min(20_000, deadline - Date.now())
     });
 
-    if (!response.ok) {
+    if (!response.ok && response.status !== 202) {
       if (response.status === 404) {
         throw new Error("fal.ai request status was not found.");
       }
@@ -166,27 +176,109 @@ async function pollFalRequest(params: {
       throw new Error(`fal.ai queue request failed (${response.status}).`);
     }
 
-    const payload = response.payload;
-    const status = extractFalStatus(payload);
-    const output = extractFalOutput(payload);
-    const resultUrl = extractUrlFromValue(output);
-
-    if (resultUrl) {
-      return output;
-    }
-
-    if (status && ["COMPLETED", "COMPLETED_SUCCESS", "DONE", "SUCCESS", "SUCCEEDED", "FINISHED"].includes(status)) {
-      return output;
-    }
-
-    if (status && ["FAILED", "ERROR", "CANCELLED", "CANCELED"].includes(status)) {
-      throw new Error("fal.ai generation failed.");
+    // A failed request is also COMPLETED, with `error` set.
+    const status = extractFalStatus(response.payload);
+    if (status === "COMPLETED") {
+      if (isRecord(response.payload) && response.payload.error) {
+        throw new Error("fal.ai generation failed.");
+      }
+      const result = await requestJson({
+        url: toFalResultUrl(statusUrl),
+        apiKey: params.apiKey,
+        body: {},
+        method: "GET",
+        timeoutMs: 20_000
+      });
+      if (!result.ok) {
+        throw new Error(`fal.ai result request failed (${result.status}).`);
+      }
+      return extractFalOutput(result.payload);
     }
 
     await new Promise((resolve) => setTimeout(resolve, 1500));
   }
 
   throw new Error("fal.ai request timed out.");
+}
+
+export type FalQueueSubmission = { requestId: string; statusUrl: string; responseUrl: string };
+
+/** Puts a request in the fal.ai queue and returns at once; fal bills only when it finishes. */
+export async function submitFalQueueRequest(params: {
+  modelId: string;
+  input: Record<string, unknown>;
+}): Promise<FalQueueSubmission> {
+  const apiKey = getFalApiKey();
+  const queueBaseUrl = normalizeBaseUrl(process.env.FAL_QUEUE_BASE_URL, "https://queue.fal.run");
+  const modelId = params.modelId.trim().replace(/^\/+|\/+$/gu, "");
+  const response = await requestJson({
+    url: `${queueBaseUrl}/${normalizeFalModelPath(modelId)}`,
+    apiKey,
+    body: params.input,
+    timeoutMs: 30_000
+  });
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("fal.ai authorization failed.");
+    }
+    throw new Error(`fal.ai queue submit failed (${response.status}).`);
+  }
+  const payload = isRecord(response.payload) ? response.payload : {};
+  const requestId = extractFalRequestId(payload);
+  if (!requestId) {
+    throw new Error("fal.ai queue submit returned no request id.");
+  }
+  const responseUrl =
+    typeof payload.response_url === "string" && payload.response_url
+      ? payload.response_url
+      : `${queueBaseUrl}/${normalizeFalModelPath(modelId)}/requests/${encodeURIComponent(requestId)}`;
+  const statusUrl =
+    typeof payload.status_url === "string" && payload.status_url ? payload.status_url : toFalStatusUrl(responseUrl);
+  return { requestId, statusUrl, responseUrl };
+}
+
+/** Asks fal.ai to drop a queued request we no longer wait for (best effort). */
+export async function cancelFalQueueRequest(params: { responseUrl: string }): Promise<boolean> {
+  try {
+    const response = await requestJson({
+      url: `${toFalResultUrl(params.responseUrl).replace(/\/+$/u, "")}/cancel`,
+      apiKey: getFalApiKey(),
+      body: {},
+      method: "PUT",
+      timeoutMs: 15_000
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export type FalQueueCheck =
+  | { state: "pending" }
+  | { state: "completed"; output: unknown; resultUrl: string | null }
+  | { state: "failed"; reason: string };
+
+/** One look at a queued request: still running, finished with a result, or failed. */
+export async function checkFalQueueRequest(params: { statusUrl: string; responseUrl: string }): Promise<FalQueueCheck> {
+  const apiKey = getFalApiKey();
+  const status = await requestJson({ url: toFalStatusUrl(params.statusUrl), apiKey, body: {}, method: "GET", timeoutMs: 20_000 });
+  if (status.status === 404) return { state: "failed", reason: "not_found" };
+  if (!status.ok && status.status !== 202) {
+    // Temporary fal trouble: look again later.
+    return { state: "pending" };
+  }
+  const statusValue = extractFalStatus(status.payload);
+  if (statusValue !== "COMPLETED") return { state: "pending" };
+  if (isRecord(status.payload) && status.payload.error) {
+    return { state: "failed", reason: String(status.payload.error_type ?? status.payload.error).slice(0, 200) };
+  }
+
+  const result = await requestJson({ url: params.responseUrl, apiKey, body: {}, method: "GET", timeoutMs: 30_000 });
+  if (result.status === 400) return { state: "pending" };
+  if (!result.ok) return { state: "failed", reason: `result_${result.status}` };
+  const output = extractFalOutput(result.payload);
+  const resultUrl = extractUrlFromValue(output);
+  return resultUrl ? { state: "completed", output, resultUrl } : { state: "failed", reason: "no_media_in_result" };
 }
 
 async function invokeFalEndpoint(params: {

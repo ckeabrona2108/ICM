@@ -128,7 +128,7 @@ export async function getAiStudioPageData(
           ? prisma.ai_generations.findMany({
               where: {
                 user_id: userId,
-                ...(isStudioToolTab ? { section: { in: ["image", "video", "audio"] }, status: "completed" } : {}),
+                ...(isStudioToolTab ? { section: { in: ["image", "video", "audio"] }, status: { in: ["completed", "processing", "saving"] } } : {}),
                 created_at: {
                   gte: archiveCutoff
                 }

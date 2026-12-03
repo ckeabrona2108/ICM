@@ -1073,3 +1073,49 @@ export async function spendAiTokensForChat(params: {
     throw error;
   }
 }
+
+/**
+ * Gives back the tokens of a generation that did not produce a result (a queued video that failed).
+ * Refunds a generation at most once.
+ */
+export async function refundAiTokensForGeneration(params: {
+  prisma: PrismaClient;
+  userId: string;
+  amount: number;
+  generationId: string;
+  modelCode: string;
+  reason: string;
+}): Promise<AiTokenMutationSuccess | AiTokenMutationFailure> {
+  if (params.amount <= 0) {
+    return { ok: false as const, error: "Amount must be positive." };
+  }
+  try {
+    const existing = await params.prisma.$queryRaw<Array<{ id: string; balance_after: number }>>`
+      SELECT "id", "balance_after"
+      FROM "icecream"."ai_token_transactions"
+      WHERE "generation_id" = ${params.generationId}::uuid AND "type" = 'generation_refund'
+      LIMIT 1
+    `;
+    if (existing[0]) {
+      return { ok: true, newBalance: toInteger(existing[0].balance_after), transactionId: existing[0].id };
+    }
+    return await runAiTokenMutationWithFallback({
+      prisma: params.prisma,
+      userId: params.userId,
+      delta: params.amount,
+      transactionData: {
+        user_id: params.userId,
+        package_code: null,
+        type: "generation_refund",
+        amount_tokens: params.amount,
+        amount_rub: null,
+        balance_after: 0,
+        generation_id: params.generationId,
+        description: `Возврат токенов: генерация не удалась (${params.modelCode})`,
+        metadata: { modelCode: params.modelCode, reason: params.reason }
+      }
+    });
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "Не удалось вернуть токены." };
+  }
+}

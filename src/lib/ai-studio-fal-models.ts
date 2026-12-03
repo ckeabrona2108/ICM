@@ -70,13 +70,13 @@ type VideoModelInput = Omit<VideoModelSpec, "priceTokens">;
 
 // Prices checked on the fal.ai model pages on 2026-12-03. The pricing API returns only the lowest
 // resolution, so these per-resolution figures are the ones to trust. FLUX 3 Max uses its regular
-// rates: the 35% discount ends on 2026-12-08.
+// rates: the 35% discount ends on 2026-12-08. Seedance 2.5 is left out on purpose: one 10-second
+// 1080p clip costs about $11.6, and Seedance took most of the June 2026 test spend.
 const VIDEO_MODEL_INPUTS: VideoModelInput[] = [
   { section: "video", id: "google/gemini-omni-flash/v1.2/text-to-video", label: "Gemini Omni Flash 1.2", priceVerified: true, usdPerSecondByResolution: { "360p": 0.0273, "720p": 0.0819, "1080p": 0.1229 }, aspectRatios: ["16:9", "9:16"] },
   { section: "video", id: "kling/v4/text-to-video", label: "Kling 4.0", priceVerified: true, usdPerSecondByResolution: { "720p": 0.157, "1080p": 0.235 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
   { section: "video", id: "kling/v4/flash/text-to-video", label: "Kling 4.0 Flash", priceVerified: true, usdPerSecondByResolution: { "720p": 0.094 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
   { section: "video", id: "blackforestlabs/flux-3-max/text-to-video", label: "FLUX 3 Max Video", priceVerified: true, usdPerSecondByResolution: { "720p": 0.17, "1080p": 0.29 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
-  { section: "video", id: "bytedance/seedance-2.5/us/text-to-video", label: "Seedance 2.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.2205, "720p": 0.473, "1080p": 1.164 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], durationAsString: true },
   { section: "video", id: "xai/grok-imagine-video/v1.5/text-to-video", label: "Grok Imagine 1.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.08, "720p": 0.14, "1080p": 0.25 }, aspectRatios: ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"] },
   { section: "video", id: "pixverse/v6/max/text-to-video", label: "PixVerse V6 Max", priceVerified: true, usdPerSecondByResolution: { "360p": 0.081, "540p": 0.099, "720p": 0.135, "1080p": 0.252 }, aspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"] }
 ];

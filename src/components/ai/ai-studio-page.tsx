@@ -1794,11 +1794,11 @@ function AiStudioActivationBanner({
 }) {
   return (
     <section
-      aria-label="Студия ещё не активна"
+      aria-label="Нет AI-токенов"
       className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#8f7bff]/30 bg-[#151327] px-4 py-2.5"
     >
       <span className="inline-flex shrink-0 rounded-full bg-amber-300/[0.14] px-2.5 py-1 text-[12px] font-semibold text-amber-200">
-        Студия не активна
+        Нет токенов
       </span>
       <p className="min-w-0 flex-[1_1_260px] text-[13.5px] leading-5 text-white/75">
         <span className="font-semibold text-white">{ACTIVATION_BANNER_TEXT[section]}.</span>{" "}

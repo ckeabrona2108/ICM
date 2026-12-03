@@ -8,10 +8,13 @@ import { streamStoredObject } from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
 
-function buildFileName(params: { modelCode: string; createdAt: Date; extension: string }): string {
-  const model = params.modelCode.split("/").filter(Boolean).slice(0, 2).join("-").replace(/[^a-z0-9.-]+/giu, "-");
+const FILE_KIND_BY_SECTION: Record<string, string> = { image: "cover", video: "video", audio: "track" };
+
+// No model or vendor in the name: artists see our brand only.
+function buildFileName(params: { section: string; createdAt: Date; extension: string }): string {
+  const kind = FILE_KIND_BY_SECTION[params.section] ?? "ai";
   const date = params.createdAt.toISOString().slice(0, 10);
-  return `icecreammusic-${model || "ai"}-${date}.${params.extension}`;
+  return `icecreammusic-${kind}-${date}.${params.extension}`;
 }
 
 function contentDisposition(download: boolean, fileName: string): string {
@@ -87,7 +90,7 @@ export async function GET(request: Request, context: { params: { generationId: s
     "Content-Type": fileType.contentType,
     "Content-Disposition": contentDisposition(
       download,
-      buildFileName({ modelCode: generation.model_code, createdAt: generation.created_at, extension: fileType.extension })
+      buildFileName({ section: generation.section, createdAt: generation.created_at, extension: fileType.extension })
     ),
     "Cache-Control": "private, max-age=3600",
     "Accept-Ranges": "bytes"

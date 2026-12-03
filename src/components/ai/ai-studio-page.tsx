@@ -11,6 +11,7 @@ import {
   ChevronDown,
   CheckCircle2,
   CircleAlert,
+  Download,
   ImagePlus,
   ArrowUp,
   Loader2,
@@ -46,11 +47,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { getAiStudioVideoDurationTokenCost, resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
 import { cn } from "@/lib/utils";
+import { ChipMenu, FormatChips, ModelPicker, type ModelPickerOption } from "@/components/ai/ai-studio-menus";
 import {
   getAiStudioModelHint,
   getAiStudioParamGroupLabel,
   getAiStudioParamOptionHint,
-  getAiStudioParamOptionLabel
+  getAiStudioParamOptionLabel,
+  parseAiStudioAspect
 } from "@/lib/ai-studio-ui";
 
 const WORKSPACE_TABS: Array<{
@@ -128,11 +131,18 @@ const SECTION_PROMPTS: Record<AiStudioSection, string> = {
   audio: "Опишите стиль, BPM, настроение и референсы..."
 };
 
-const MODEL_FALLBACKS: Record<AiStudioSection, string[]> = {
-  chat: ["GPT-4o", "Native", "Priority"],
-  image: ["Ideogram v4", "FLUX Ultra", "GPT Image 1.5", "Gemini 3 Pro Image"],
-  video: ["Grok Imagine Video", "Kling 4.0", "Gemini Omni Flash", "PixVerse V6 Max"],
-  audio: ["MiniMax Music", "Lyria 2", "ElevenLabs Music", "Stable Audio 2.5"]
+const MODEL_PICKER_TITLES: Record<AiStudioSection, string> = {
+  chat: "Модель для чата",
+  image: "Модель для обложек",
+  video: "Модель для видео",
+  audio: "Модель для музыки"
+};
+
+const MODEL_PRICE_NOTES: Record<AiStudioSection, string> = {
+  chat: "Цена за одно сообщение",
+  image: "Цена за одну картинку",
+  video: "Цена за 5 секунд в 480p, длина и качество меняют цену",
+  audio: "Цена за один трек"
 };
 
 const SECTION_COST_LABELS: Record<AiStudioSection, string> = {
@@ -1329,70 +1339,84 @@ export function AiStudioPage({
     openPurchaseModal();
   }, [openPurchaseModal]);
 
-  const modelMenuItems = (models: AiStudioModelOptionResponse[]): ChipMenuItem[] =>
+  const modelPickerOptions = (models: AiStudioModelOptionResponse[]): ModelPickerOption[] =>
     models.map((model) => ({
       id: model.id,
       label: model.label,
       description: getAiStudioModelHint(model.label),
-      meta: model.priceTokens != null ? `${formatAiTokenAmount(model.priceTokens)} ток.` : null
+      price: model.priceTokens != null ? `${formatAiTokenAmount(model.priceTokens)} ток.` : null
     }));
   const setSectionParam = (section: AiStudioSection, key: string, value: string) =>
     setSelectedParamsBySection((current) => ({
       ...current,
       [section]: { ...current[section], [key]: value }
     }));
-  const modelChipFor = (placement: "up" | "down", align: "left" | "right" = "right") =>
+  const modelChipFor = (placement: "up" | "down") =>
     modelWorkspaceSection ? (
-      <ChipMenu
-        title="Модель"
-        label={selectedModel?.label ?? MODEL_FALLBACKS[modelWorkspaceSection][0]}
-        items={modelMenuItems(visibleModels)}
+      <ModelPicker
+        title={MODEL_PICKER_TITLES[modelWorkspaceSection]}
+        priceNote={MODEL_PRICE_NOTES[modelWorkspaceSection]}
+        options={modelPickerOptions(visibleModels)}
         value={selectedModel?.id ?? null}
         onSelect={(id) =>
           setSelectedModelBySection((current) => ({ ...current, [modelWorkspaceSection]: id }))
         }
-        accent
         placement={placement}
-        align={align}
       />
     ) : null;
   const modelChip = modelChipFor("up");
+  const formatParam = toolbarParams.find((param) => param.label === "Format") ?? null;
+  const formatChips =
+    modelWorkspaceSection && formatParam ? (
+      <FormatChips
+        label={getAiStudioParamGroupLabel(modelWorkspaceSection, "Format")}
+        options={formatParam.options.map((option) => ({
+          id: option,
+          label: formatComposerParamChip("Format", option),
+          aspect: parseAiStudioAspect(option)
+        }))}
+        value={selectedParamsBySection[modelWorkspaceSection].Format ?? null}
+        onSelect={(value) => setSectionParam(modelWorkspaceSection, "Format", value)}
+      />
+    ) : null;
   const paramChips = modelWorkspaceSection ? (
       <>
-        {toolbarParams.map((param) => (
-          <ChipMenu
-            key={param.label}
-            title={getAiStudioParamGroupLabel(modelWorkspaceSection, param.label)}
-            label={formatComposerParamChip(
-              param.label,
-              selectedParamsBySection[modelWorkspaceSection][param.label] ?? param.label
-            )}
-            items={param.options.map((option) => {
-              const videoParams = selectedParamsBySection.video;
-              const durationCost =
-                modelWorkspaceSection === "video" && selectedModel && (param.label === "Duration" || param.label === "Quality")
-                  ? param.label === "Duration"
-                    ? getAiStudioVideoDurationTokenCost(selectedModel.id, option, videoParams.Quality)
-                    : getAiStudioVideoDurationTokenCost(selectedModel.id, videoParams.Duration ?? "5 sec", option)
-                  : null;
-              return {
-                id: option,
-                label: formatComposerParamChip(param.label, option),
-                description: param.label === "Format" ? null : getAiStudioParamOptionHint(param.label, option),
-                meta: durationCost != null ? `${formatAiTokenAmount(durationCost)} ток.` : null
-              };
-            })}
-            value={selectedParamsBySection[modelWorkspaceSection][param.label] ?? null}
-            onSelect={(value) => setSectionParam(modelWorkspaceSection, param.label, value)}
-          />
-        ))}
+        {toolbarParams
+          .filter((param) => param.label !== "Format")
+          .map((param) => {
+            const groupLabel = getAiStudioParamGroupLabel(modelWorkspaceSection, param.label);
+            const current = selectedParamsBySection[modelWorkspaceSection][param.label] ?? null;
+            return (
+              <ChipMenu
+                key={param.label}
+                title={groupLabel}
+                label={current ? `${groupLabel}: ${getAiStudioParamOptionLabel(param.label, current)}` : groupLabel}
+                items={param.options.map((option) => {
+                  const videoParams = selectedParamsBySection.video;
+                  const durationCost =
+                    modelWorkspaceSection === "video" && selectedModel && (param.label === "Duration" || param.label === "Quality")
+                      ? param.label === "Duration"
+                        ? getAiStudioVideoDurationTokenCost(selectedModel.id, option, videoParams.Quality)
+                        : getAiStudioVideoDurationTokenCost(selectedModel.id, videoParams.Duration ?? "5 sec", option)
+                      : null;
+                  return {
+                    id: option,
+                    label: getAiStudioParamOptionLabel(param.label, option),
+                    description: getAiStudioParamOptionHint(param.label, option),
+                    meta: durationCost != null ? `итого ${formatAiTokenAmount(durationCost)} ток.` : null
+                  };
+                })}
+                value={current}
+                onSelect={(value) => setSectionParam(modelWorkspaceSection, param.label, value)}
+              />
+            );
+          })}
       </>
     ) : null;
   const composerControls = (
     <>
-      {paramChips}
-      <span className="ml-auto" />
       {modelChip}
+      {paramChips}
     </>
   );
   const mediaComposer = (
@@ -1409,11 +1433,12 @@ export function AiStudioPage({
       canSubmit={canGenerateMedia}
       busy={generationBusy}
       chips={composerControls}
+      topChips={formatChips}
       onAttach={modelWorkspaceSection !== "video" ? onPickReferenceFiles : undefined}
       attachBusy={uploadingReferenceCount > 0}
       referenceFiles={referenceFiles}
       onRemoveReference={onRemoveReferenceFile}
-      priceLabel={mediaComposerPrice > 0 ? formatTokenCost(mediaComposerPrice) : null}
+      priceLabel={mediaComposerPrice > 0 ? `Итого: ${formatTokenCost(mediaComposerPrice)}` : null}
       blockedAction={mediaBlockedAction}
       progress={generationProgress}
       hint={generationBusy || mediaBlockedAction ? null : mediaDisabledHint}
@@ -1424,7 +1449,7 @@ export function AiStudioPage({
       {/* Desktop: the studio fits the viewport and only its inner areas scroll, so nothing jumps. */}
       <div className="flex flex-col gap-4 pb-28 motion-safe:animate-[aiStudioEnter_160ms_cubic-bezier(0.22,1,0.36,1)] xl:h-[calc(100dvh-136px)] xl:pb-0">
         <div className="flex min-h-0 flex-1 flex-col gap-4 xl:overflow-y-auto">
-          <section className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 rounded-[24px] border border-white/[0.08] bg-[#11131b] px-4 py-3 sm:px-5">
+          <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 rounded-[24px] border border-white/[0.08] bg-[#11131b] px-4 py-3">
             <div className="min-w-0">
               <h1 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-white">AI Студия</h1>
               <p className="text-[12px] font-medium text-white/50">Обложки, клипы и музыка для релиза</p>
@@ -1539,13 +1564,12 @@ export function AiStudioPage({
                 modelPrice={chatModelPrice}
                 aiTokenBalance={aiTokenBalanceValue}
                 modelMenu={
-                  <ChipMenu
-                    title="Модель"
-                    label={selectedChatModel?.label ?? "GPT-4o"}
-                    items={modelMenuItems(chatModels)}
+                  <ModelPicker
+                    title={MODEL_PICKER_TITLES.chat}
+                    priceNote={MODEL_PRICE_NOTES.chat}
+                    options={modelPickerOptions(chatModels)}
                     value={selectedChatModel?.id ?? null}
                     onSelect={setChatModelId}
-                    accent
                   />
                 }
                 onOpenModelSelector={() => {
@@ -1608,12 +1632,10 @@ export function AiStudioPage({
           ) : null}
 
           {showModelWorkspace && !shouldShowPreparingState && modelWorkspaceSection !== "audio" ? (
-            <section className="flex min-h-[640px] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] xl:min-h-0">
+            <section className="flex min-h-[72vh] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] xl:min-h-0">
               {mediaResultRows.length > 0 ? (
                 <>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-                    <MediaWorksGrid items={mediaResultRows} onRepeat={repeatPrompt} />
-                  </div>
+                  <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} />
                   <div className="flex shrink-0 justify-center px-4 pb-4 pt-2 sm:px-6">{mediaComposer}</div>
                 </>
               ) : (
@@ -1622,7 +1644,7 @@ export function AiStudioPage({
                     <h2 className="text-center font-display text-[34px] font-extrabold uppercase tracking-[-0.02em] text-white/90 sm:text-[44px]">
                       С чего начнём?
                     </h2>
-                    <div className="mt-8 flex max-w-[760px] flex-wrap justify-center gap-2">
+                    <div className="mt-8 flex max-w-[920px] flex-wrap justify-center gap-2">
                       {SECTION_EXAMPLE_PROMPTS[modelWorkspaceSection ?? "image"].map((example) => (
                         <button
                           key={example}
@@ -1799,8 +1821,7 @@ function AiStudioActivationBanner({
         Нет токенов
       </span>
       <p className="min-w-0 flex-[1_1_260px] text-[13.5px] leading-5 text-white/75">
-        <span className="font-semibold text-white">{ACTIVATION_BANNER_TEXT[section]}.</span>{" "}
-        <span className="hidden md:inline">Цена каждого действия видна на кнопке заранее.</span>
+        <span className="font-semibold text-white">{ACTIVATION_BANNER_TEXT[section]}.</span>
       </p>
       <div className="flex shrink-0 gap-2">
         <button
@@ -2038,6 +2059,7 @@ function GptComposer({
   canSubmit,
   busy,
   chips,
+  topChips,
   onAttach,
   attachBusy = false,
   referenceFiles = [],
@@ -2055,6 +2077,8 @@ function GptComposer({
   canSubmit: boolean;
   busy: boolean;
   chips?: React.ReactNode;
+  /** A row above the controls, e.g. the format buttons. */
+  topChips?: React.ReactNode;
   onAttach?: (files: FileList | File[]) => void;
   attachBusy?: boolean;
   referenceFiles?: AiStudioReferenceFile[];
@@ -2066,10 +2090,68 @@ function GptComposer({
   submitOnEnter?: boolean;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // Folds into one line (21st.dev «Ai chat input») and opens with the settings on focus or text.
+  const [active, setActive] = React.useState(false);
+  const expanded = active || value.trim().length > 0 || referenceFiles.length > 0 || busy;
+  React.useEffect(() => {
+    if (!active) return;
+    const insideComposer = (target: EventTarget | null) =>
+      target instanceof Node &&
+      (rootRef.current?.contains(target) ||
+        (target instanceof Element && target.closest("[data-composer-portal]") !== null) ||
+        (target.parentElement?.closest("[data-composer-portal]") ?? null) !== null);
+    const onPointer = (event: MouseEvent) => {
+      if (!insideComposer(event.target)) setActive(false);
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!insideComposer(event.target)) setActive(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [active]);
+
+  const actionButton = blockedAction ? (
+    <button
+      type="button"
+      onClick={blockedAction.onClick}
+      aria-label={blockedAction.label}
+      className={cn(
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white text-[13.5px] font-semibold text-[#111218] transition hover:bg-white/85",
+        expanded ? "px-4" : "px-2.5 sm:px-4"
+      )}
+    >
+      <Zap className="h-4 w-4" aria-hidden="true" />
+      <span className={expanded ? undefined : "hidden sm:inline"}>{blockedAction.label}</span>
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={onSubmit}
+      disabled={!canSubmit || busy}
+      aria-label="Отправить"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7b3df5] text-white transition hover:bg-[#8b55ff] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
+    >
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} />}
+    </button>
+  );
+
   return (
-    <div className="w-full max-w-[760px]">
+    <div className="w-full max-w-[820px]">
       <div
-        className="rounded-[28px] bg-[#23252f] px-3 pb-2.5 pt-3 shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_12px_40px_-20px_rgba(0,0,0,0.8)] transition-shadow focus-within:shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_12px_40px_-20px_rgba(0,0,0,0.8)]"
+        ref={rootRef}
+        onFocusCapture={() => setActive(true)}
+        onMouseDown={() => setActive(true)}
+        className={cn(
+          "bg-[#1c1e28] px-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_12px_40px_-20px_rgba(0,0,0,0.8)] transition-[border-radius,padding,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+          expanded
+            ? "rounded-[22px] pb-2.5 pt-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_12px_40px_-20px_rgba(0,0,0,0.8)]"
+            : "rounded-[26px] py-1.5"
+        )}
         onDragOver={onAttach ? (event) => event.preventDefault() : undefined}
         onDrop={
           onAttach
@@ -2115,55 +2197,57 @@ function GptComposer({
             ))}
           </div>
         ) : null}
-        <Textarea
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (!submitOnEnter) return;
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              if (canSubmit && !busy) onSubmit();
-            }
-          }}
-          placeholder={placeholder}
-          className="max-h-[200px] min-h-[52px] resize-none border-0 bg-transparent px-2 text-[15.5px] leading-6 text-white shadow-none placeholder:text-white/40 focus-visible:ring-0"
-        />
-        <div className="mt-1 flex items-center gap-1">
-          {onAttach ? (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label="Добавить референс"
-              title="Добавить референс"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/70 transition hover:bg-white/[0.08] hover:text-white"
-            >
-              {attachBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-5 w-5" />}
-            </button>
-          ) : null}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">{chips}</div>
-          {priceLabel && !blockedAction ? (
-            <span className="hidden shrink-0 px-1 text-[12px] text-white/45 sm:inline">{priceLabel}</span>
-          ) : null}
-          {blockedAction ? (
-            <button
-              type="button"
-              onClick={blockedAction.onClick}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#111218] transition hover:bg-white/85"
-            >
-              <Zap className="h-4 w-4" aria-hidden="true" />
-              {blockedAction.label}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onSubmit}
-              disabled={!canSubmit || busy}
-              aria-label="Создать"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#111218] transition hover:bg-white/85 disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/50"
-            >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} />}
-            </button>
+        <div className="flex items-end gap-2">
+          <Textarea
+            value={value}
+            rows={1}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (!submitOnEnter) return;
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                if (canSubmit && !busy) onSubmit();
+              }
+            }}
+            placeholder={placeholder}
+            className={cn(
+              "max-h-[220px] flex-1 resize-none border-0 bg-transparent px-2.5 text-[15.5px] leading-6 text-white shadow-none transition-[min-height] duration-200 ease-out placeholder:text-white/40 focus-visible:ring-0 motion-reduce:transition-none",
+              expanded ? "min-h-[64px] py-1.5" : "min-h-[40px] py-2"
+            )}
+          />
+          {expanded ? null : <div className="pb-0.5">{actionButton}</div>}
+        </div>
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+            expanded ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
           )}
+          aria-hidden={expanded ? undefined : true}
+        >
+          <div className="min-h-0 overflow-hidden">
+            {topChips ? <div className="mt-1.5 px-1">{topChips}</div> : null}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              {onAttach ? (
+                <button
+                  type="button"
+                  tabIndex={expanded ? undefined : -1}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Добавить референс"
+                  title="Добавить референс"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/70 transition hover:bg-white/[0.08] hover:text-white"
+                >
+                  {attachBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-5 w-5" />}
+                </button>
+              ) : null}
+              <div className="order-first flex w-full min-w-0 flex-wrap items-center gap-1 sm:order-none sm:w-auto sm:flex-[1_1_240px]">{chips}</div>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {priceLabel ? (
+                  <span className="px-1 text-[12.5px] text-white/60">{priceLabel}</span>
+                ) : null}
+                {expanded ? actionButton : null}
+              </div>
+            </div>
+          </div>
         </div>
         {busy || progress > 0 ? (
           <div className="mx-2 mt-2 h-0.5 overflow-hidden rounded-full bg-white/[0.08]">
@@ -2189,68 +2273,127 @@ interface MediaResultRow {
   pending: boolean;
 }
 
-/** Image / video: a grid of works above the centered composer. */
-function MediaWorksGrid({
+/** «Generating» card from 21st.dev «Image Generation»: a dot grid with a soft glow and a size badge. */
+function GeneratingCard({ section }: { section: string }) {
+  const isVideo = section === "video";
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-[18px] border border-white/[0.06] bg-[#15171f]",
+          isVideo ? "aspect-video max-w-[640px]" : "aspect-square max-w-[420px]"
+        )}
+        style={{
+          backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.16) 1px, transparent 1.6px)",
+          backgroundSize: "16px 16px"
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="absolute left-1/2 top-[45%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#a78bfa]/35 blur-[50px] motion-safe:animate-pulse"
+        />
+        <span className="absolute right-3 top-3 rounded-lg bg-black/45 px-2 py-1 font-mono text-[12px] text-white/85">
+          {getResultKindLabel(section)}
+        </span>
+      </div>
+      <div role="status" className="text-[14px] font-semibold text-white/85">
+        {isVideo ? "Создаём видео… обычно 1–5 минут" : "Создаём изображение…"}
+      </div>
+      {isVideo ? (
+        <div className="text-[13px] text-white/50">Можно уйти со страницы: видео появится здесь и в «Моих работах».</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Image / video as a chat: the request on the right, the result under it with «Скачать» and «Повторить». */
+function MediaChatFeed({
   items,
   onRepeat
 }: {
   items: MediaResultRow[];
   onRepeat: (prompt: string) => void;
 }) {
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  // Oldest at the top, newest right above the composer, like a chat.
+  const ordered = React.useMemo(() => [...items].reverse(), [items]);
+  const pendingCount = items.filter((item) => item.pending).length;
+  React.useEffect(() => {
+    const node = scrollRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [items.length, pendingCount]);
+
   return (
-    <div className="mx-auto grid w-full max-w-[1040px] grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-      {items.map((item) => {
-        const kind = getResultPreviewKind(item.resultUrl, item.section);
-        return (
-          <figure key={item.id} className="group relative m-0 overflow-hidden rounded-2xl bg-white/[0.04]">
-            {item.pending ? (
-              <div className="grid aspect-square place-items-center content-center gap-2 px-3 text-center">
-                <Loader2 className="mx-auto h-6 w-6 animate-spin text-white/50" />
-                {item.section === "video" ? (
-                  <span className="text-[11px] leading-4 text-white/45">Видео в работе, обычно 1–5 минут</span>
-                ) : null}
-              </div>
-            ) : kind === "image" && item.resultUrl ? (
-              <img src={item.resultUrl} alt={item.prompt} loading="lazy" className="aspect-square w-full object-cover" />
-            ) : kind === "video" && item.resultUrl ? (
-              <video src={item.resultUrl} controls playsInline preload="metadata" className="aspect-square w-full bg-black object-contain" />
-            ) : (
-              <div className="grid aspect-square place-items-center text-[12px] text-white/40">Нет предпросмотра</div>
-            )}
-            <figcaption
-              className={
-                kind === "video" && !item.pending
-                  ? "flex items-center justify-between gap-2 px-3 py-2"
-                  : "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-              }
-            >
-              {kind === "video" && !item.pending ? (
-                <span className="text-[12px] font-medium text-white/60">{getResultKindLabel(item.section)}</span>
-              ) : null}
-              {!item.pending ? (
-                <div className={kind === "video" ? "flex gap-1.5" : "pointer-events-auto flex gap-1.5"}>
-                  {item.resultUrl ? (
-                    <a
-                      href={getResultDownloadHref(item.id, item.resultUrl)}
-                      download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
-                      className="inline-flex h-7 items-center rounded-full bg-white px-3 text-[12px] font-semibold text-[#111218]"
-                    >
-                      Скачать
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => onRepeat(item.prompt)}
-                    className="inline-flex h-7 items-center rounded-full bg-white/15 px-3 text-[12px] font-semibold text-white backdrop-blur"
-                  >
-                    Повторить
-                  </button>
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[920px] flex-col gap-7">
+        {ordered.map((item) => {
+          const kind = getResultPreviewKind(item.resultUrl, item.section);
+          return (
+            <div key={item.id} className="flex flex-col gap-3">
+              {item.prompt ? (
+                <div className="flex justify-end">
+                  <div className="max-w-[80%] whitespace-pre-wrap rounded-[20px] rounded-br-md bg-white/[0.08] px-4 py-2.5 text-[15px] leading-6 text-white">
+                    {item.prompt}
+                  </div>
                 </div>
               ) : null}
-            </figcaption>
-          </figure>
-        );
-      })}
+              {item.pending ? (
+                <GeneratingCard section={item.section} />
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {kind === "image" && item.resultUrl ? (
+                    <a href={item.resultUrl} target="_blank" rel="noreferrer" className="block w-full max-w-[420px]">
+                      <img
+                        src={item.resultUrl}
+                        alt={getResultKindLabel(item.section)}
+                        loading="lazy"
+                        className="w-full rounded-[18px] border border-white/[0.06] object-cover"
+                      />
+                    </a>
+                  ) : kind === "video" && item.resultUrl ? (
+                    <video
+                      src={item.resultUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="aspect-video w-full max-w-[640px] rounded-[18px] bg-black object-contain"
+                    />
+                  ) : (
+                    <div className="grid aspect-square w-full max-w-[260px] place-items-center rounded-[18px] bg-white/[0.04] text-[12px] text-white/45">
+                      Нет предпросмотра
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1.5 text-[13px] text-white/55">
+                      {getResultKindLabel(item.section)} · {formatResultTime(item.createdAt)}
+                    </span>
+                    {item.resultUrl ? (
+                      <a
+                        href={getResultDownloadHref(item.id, item.resultUrl)}
+                        download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-[13px] font-medium text-white transition hover:bg-white/[0.08]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Скачать
+                      </a>
+                    ) : null}
+                    {item.prompt ? (
+                      <button
+                        type="button"
+                        onClick={() => onRepeat(item.prompt)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-[13px] font-medium text-white transition hover:bg-white/[0.08]"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Повторить
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -2566,115 +2709,6 @@ function TrackList({
           </ul>
         )}
       </div>
-    </div>
-  );
-}
-
-interface ChipMenuItem {
-  id: string;
-  label: string;
-  description?: string | null;
-  meta?: string | null;
-}
-
-/** GPT-style dropdown: a chip that opens a small anchored menu instead of a modal. */
-function ChipMenu({
-  label,
-  items,
-  value,
-  onSelect,
-  accent = false,
-  placement = "up",
-  align = "left",
-  title
-}: {
-  label: string;
-  items: ChipMenuItem[];
-  value: string | null;
-  onSelect: (id: string) => void;
-  accent?: boolean;
-  placement?: "up" | "down";
-  align?: "left" | "right";
-  title?: string;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const rootRef = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className={cn(
-          "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium transition-colors hover:bg-white/[0.08]",
-          open ? "bg-white/[0.08]" : "",
-          accent ? "text-white" : "text-white/65 hover:text-white"
-        )}
-      >
-        <span className="max-w-[180px] truncate">{label}</span>
-        <ChevronDown className={cn("h-3.5 w-3.5 text-white/45 transition-transform", open ? "rotate-180" : "")} />
-      </button>
-      {open ? (
-        <div
-          role="menu"
-          className={cn(
-            "absolute z-50 max-h-[360px] w-[300px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#22242e] p-1.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]",
-            placement === "up" ? "bottom-full mb-2" : "top-full mt-2",
-            align === "right" ? "right-0" : "left-0"
-          )}
-        >
-          {title ? <div className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium text-white/45">{title}</div> : null}
-          {items.map((item) => {
-            const selected = item.id === value;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={selected}
-                onClick={() => {
-                  onSelect(item.id);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06]",
-                  selected ? "bg-white/[0.05]" : ""
-                )}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-[13.5px] font-medium text-white">{item.label}</span>
-                    {item.meta ? <span className="shrink-0 text-[11.5px] text-white/45">{item.meta}</span> : null}
-                  </span>
-                  {item.description ? (
-                    <span className="mt-0.5 block text-[12px] leading-4 text-white/50">{item.description}</span>
-                  ) : null}
-                </span>
-                <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center">
-                  {selected ? <CheckCircle2 className="h-4 w-4 text-white" /> : null}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -3385,7 +3419,7 @@ function ChatWorkspace({
   );
 
   return (
-    <section className="grid min-h-[640px] flex-1 overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] lg:grid-cols-[260px_minmax(0,1fr)] xl:min-h-0">
+    <section className="grid min-h-[72vh] flex-1 overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] lg:grid-cols-[240px_minmax(0,1fr)] xl:min-h-0">
       <ChatHistoryPanel
         chatThreads={chatThreads}
         loadingThreadId={loadingThreadId}
@@ -3397,12 +3431,12 @@ function ChatWorkspace({
       <div className="flex min-h-0 min-w-0 flex-col">
         {messages.length === 0 ? (
           // Empty chat: greeting, centered composer and suggestions (21st.dev "Prompt Input with Suggestions").
-          <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
+          <div className="flex flex-1 flex-col items-center justify-center px-4 pb-10 pt-[22vh]">
             <h2 className="text-center font-display text-[34px] font-extrabold uppercase tracking-[-0.02em] text-white/90 sm:text-[44px]">
               Чем помочь{firstName ? `, ${firstName}` : ""}?
             </h2>
             <div className="mt-6 flex w-full justify-center">{composer}</div>
-            <div className="mt-4 flex max-w-[760px] flex-wrap justify-center gap-2">
+            <div className="mt-4 flex max-w-[920px] flex-wrap justify-center gap-2">
               {CHAT_EXAMPLE_PROMPTS.map((example) => (
                 <button
                   key={example}
@@ -3419,18 +3453,18 @@ function ChatWorkspace({
           <>
             {/* Message thread (21st.dev "Message Thread"): assistant without bubbles, user in purple. */}
             <div ref={messagesRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-              <div className="mx-auto flex max-w-[760px] flex-col gap-6">
+              <div className="mx-auto flex max-w-[920px] flex-col gap-7">
                 {messages.map((message) =>
                   message.role === "user" ? (
                     <div key={message.id} className="flex justify-end">
-                      <div className="max-w-[80%] whitespace-pre-wrap rounded-[22px] bg-[#2a2c38] px-4 py-2.5 text-[14.5px] leading-6 text-white">
+                      <div className="max-w-[80%] whitespace-pre-wrap rounded-[20px] rounded-br-md bg-[#2a2c38] px-4 py-3 text-[15.5px] leading-7 text-white">
                         {message.content}
                       </div>
                     </div>
                   ) : (
                     <div key={message.id} className="min-w-0">
                       <div className="min-w-0">
-                        <div className="whitespace-pre-wrap text-[15px] leading-7 text-white/90">{message.content}</div>
+                        <div className="whitespace-pre-wrap text-[16px] leading-[1.75] text-white/90">{message.content}</div>
                         <button
                           type="button"
                           onClick={() => {
@@ -3439,7 +3473,7 @@ function ChatWorkspace({
                               window.setTimeout(() => setCopiedId((current) => (current === message.id ? null : current)), 1500);
                             });
                           }}
-                          className="mt-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-white/45 transition hover:bg-white/[0.06] hover:text-white"
+                          className="mt-2 inline-flex h-8 items-center rounded-lg border border-white/[0.1] px-2.5 text-[12.5px] font-medium text-white/60 transition hover:bg-white/[0.06] hover:text-white"
                         >
                           {copiedId === message.id ? "Скопировано" : "Копировать"}
                         </button>
@@ -3718,7 +3752,66 @@ function UploadsSection({
   );
 }
 
-function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
+const ARCHIVE_KIND_TABS: Array<{ id: "all" | AiStudioSection; label: string }> = [
+  { id: "all", label: "Все" },
+  { id: "video", label: "Видео" },
+  { id: "audio", label: "Аудио" },
+  { id: "image", label: "Изображения" },
+  { id: "chat", label: "Тексты" }
+];
+
+function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[] }) {
+  const [kind, setKind] = React.useState<"all" | AiStudioSection>("all");
+  const counts = React.useMemo(() => {
+    const result: Record<string, number> = { all: allHistory.length };
+    for (const item of allHistory) result[item.section] = (result[item.section] ?? 0) + 1;
+    return result;
+  }, [allHistory]);
+  // Text works only get a tab when there are some; the three media tabs always show.
+  const tabs = ARCHIVE_KIND_TABS.filter((tab) => tab.id !== "chat" || (counts.chat ?? 0) > 0);
+  const history = kind === "all" ? allHistory : allHistory.filter((item) => item.section === kind);
+  const kindTabs =
+    allHistory.length > 0 ? (
+      <div role="tablist" aria-label="Тип работ" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {tabs.map((tab) => {
+          const selected = kind === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setKind(tab.id)}
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-4 text-[13.5px] font-semibold transition-colors",
+                selected
+                  ? "border-white bg-white text-[#111218]"
+                  : "border-white/[0.1] bg-white/[0.03] text-white/75 hover:bg-white/[0.06] hover:text-white"
+              )}
+            >
+              {tab.label}
+              <span className={cn("text-[12px] tabular-nums", selected ? "text-[#111218]/60" : "text-white/40")}>
+                {counts[tab.id] ?? 0}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
+  if (allHistory.length > 0 && history.length === 0) {
+    const label = ARCHIVE_KIND_TABS.find((tab) => tab.id === kind)?.label.toLowerCase() ?? "";
+    return (
+      <div className="flex flex-col gap-4">
+        {kindTabs}
+        <DashboardEmptyState
+          title={`Здесь пока пусто: ${label}`}
+          description="Созданные работы этого типа появятся здесь автоматически."
+        />
+      </div>
+    );
+  }
+
   if (history.length === 0) {
     return (
       <DashboardEmptyState
@@ -3729,6 +3822,8 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
   }
 
   return (
+    <div className="flex flex-col gap-4">
+    {kindTabs}
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {history.map((item) => (
         <Card key={item.id} className="p-0">
@@ -3800,6 +3895,7 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
           </CardContent>
         </Card>
       ))}
+    </div>
     </div>
   );
 }

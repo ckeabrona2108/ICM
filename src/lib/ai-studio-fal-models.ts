@@ -6,7 +6,7 @@ import type { AiStudioSection } from "@/lib/ai-studio";
  * Prices follow the studio rule: 1 token ≈ $0.001 of provider cost (see AI_TOKEN_USD_RATE).
  * Models whose fal.ai price is not a flat per-image/per-second figure are estimates and must be
  * checked with a real test generation before relying on the margin (marked `priceVerified: false`).
- * Catalog checked against the fal.ai models API on 2026-11-12.
+ * Catalog checked against the fal.ai pricing API on 2026-12-03 (unit prices and average cost per call).
  */
 
 type ImageSizeMode = "aspect_ratio" | "image_size";
@@ -30,9 +30,11 @@ export interface ImageModelSpec extends BaseModelSpec {
 
 export interface VideoModelSpec extends BaseModelSpec {
   section: "video";
-  /** USD per second at the default resolution; tokens per duration are derived from it. */
-  usdPerSecond: number;
-  resolutions: string[];
+  /**
+   * USD per second of output for each resolution the model offers, from the fal.ai model page
+   * (with audio where audio changes the price). The keys are the resolutions shown to the user.
+   */
+  usdPerSecondByResolution: Record<string, number>;
   aspectRatios: string[];
   durationAsString?: boolean;
 }
@@ -56,26 +58,63 @@ export const IMAGE_MODELS: ImageModelSpec[] = [
   { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 150, priceVerified: false, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true },
   { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true },
-  { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 60, priceVerified: false, sizeMode: "image_size", qualityParam: true },
-  { section: "image", id: "minimax/h3-image/text-to-image", label: "MiniMax H3 Image", priceTokens: 40, priceVerified: false, sizeMode: "image_size" },
+  { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 100, priceVerified: true, sizeMode: "image_size", qualityParam: true },
+  { section: "image", id: "minimax/h3-image/text-to-image", label: "MiniMax H3 Image", priceTokens: 60, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "blackforestlabs/flux-3/text-to-image", label: "FLUX 3", priceTokens: 50, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS },
   { section: "image", id: "blackforestlabs/flux-3/klein/text-to-image", label: "FLUX.3 Klein", priceTokens: 10, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "krea/v3/text-to-image", label: "Krea 3", priceTokens: 30, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "fal-ai/flux-pro/v1.1-ultra", label: "FLUX Ultra", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] }
 ];
 
-export const VIDEO_MODELS: VideoModelSpec[] = [
-  { section: "video", id: "google/gemini-omni-flash/v1.2/text-to-video", label: "Gemini Omni Flash 1.2", priceTokens: 140, priceVerified: true, usdPerSecond: 0.0273, resolutions: ["360p", "720p", "1080p"], aspectRatios: ["16:9", "9:16"] },
-  { section: "video", id: "kling/v4/text-to-video", label: "Kling 4.0", priceTokens: 790, priceVerified: true, usdPerSecond: 0.157, resolutions: ["720p", "1080p"], aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
-  { section: "video", id: "kling/v4/flash/text-to-video", label: "Kling 4.0 Flash", priceTokens: 470, priceVerified: true, usdPerSecond: 0.094, resolutions: ["720p"], aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
-  { section: "video", id: "blackforestlabs/flux-3-max/text-to-video", label: "FLUX 3 Max Video", priceTokens: 220, priceVerified: true, usdPerSecond: 0.0425, resolutions: ["720p", "1080p"], aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
-  { section: "video", id: "bytedance/seedance-2.5/us/text-to-video", label: "Seedance 2.5", priceTokens: 2400, priceVerified: false, usdPerSecond: 0.47, resolutions: ["480p", "720p", "1080p"], aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], durationAsString: true },
-  { section: "video", id: "xai/grok-imagine-video/v1.5/text-to-video", label: "Grok Imagine 1.5", priceTokens: 50, priceVerified: true, usdPerSecond: 0.01, resolutions: ["480p", "720p", "1080p"], aspectRatios: ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"] },
-  { section: "video", id: "pixverse/v6/max/text-to-video", label: "PixVerse V6 Max", priceTokens: 50, priceVerified: false, usdPerSecond: 0.009, resolutions: ["360p", "540p", "720p", "1080p"], aspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"] }
+type VideoModelInput = Omit<VideoModelSpec, "priceTokens">;
+
+// Prices checked on the fal.ai model pages on 2026-12-03. The pricing API returns only the lowest
+// resolution, so these per-resolution figures are the ones to trust. FLUX 3 Max uses its regular
+// rates: the 35% discount ends on 2026-12-08.
+const VIDEO_MODEL_INPUTS: VideoModelInput[] = [
+  { section: "video", id: "google/gemini-omni-flash/v1.2/text-to-video", label: "Gemini Omni Flash 1.2", priceVerified: true, usdPerSecondByResolution: { "360p": 0.0273, "720p": 0.0819, "1080p": 0.1229 }, aspectRatios: ["16:9", "9:16"] },
+  { section: "video", id: "kling/v4/text-to-video", label: "Kling 4.0", priceVerified: true, usdPerSecondByResolution: { "720p": 0.157, "1080p": 0.235 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
+  { section: "video", id: "kling/v4/flash/text-to-video", label: "Kling 4.0 Flash", priceVerified: true, usdPerSecondByResolution: { "720p": 0.094 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
+  { section: "video", id: "blackforestlabs/flux-3-max/text-to-video", label: "FLUX 3 Max Video", priceVerified: true, usdPerSecondByResolution: { "720p": 0.17, "1080p": 0.29 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
+  { section: "video", id: "bytedance/seedance-2.5/us/text-to-video", label: "Seedance 2.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.2205, "720p": 0.473, "1080p": 1.164 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], durationAsString: true },
+  { section: "video", id: "xai/grok-imagine-video/v1.5/text-to-video", label: "Grok Imagine 1.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.08, "720p": 0.14, "1080p": 0.25 }, aspectRatios: ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"] },
+  { section: "video", id: "pixverse/v6/max/text-to-video", label: "PixVerse V6 Max", priceVerified: true, usdPerSecondByResolution: { "360p": 0.081, "540p": 0.099, "720p": 0.135, "1080p": 0.252 }, aspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"] }
 ];
 
+export const VIDEO_DEFAULT_QUALITY = "480p";
+
+export function videoResolutions(spec: Pick<VideoModelSpec, "usdPerSecondByResolution">): string[] {
+  return Object.keys(spec.usdPerSecondByResolution);
+}
+
+/** The resolution actually sent to fal.ai for the user's choice (falls back to 720p, then the first one offered). */
+export function resolveVideoResolution(
+  spec: Pick<VideoModelSpec, "usdPerSecondByResolution">,
+  quality: string | undefined
+): string {
+  return pick(quality, videoResolutions(spec), "720p");
+}
+
+/** Tokens for one video: cost per second at the resolution sent × seconds × 1000, rounded up to 10. */
+export function videoDurationTokens(
+  spec: Pick<VideoModelSpec, "usdPerSecondByResolution">,
+  duration: string,
+  quality?: string
+): number {
+  const seconds = durationSeconds(duration) ?? 5;
+  const usdPerSecond = spec.usdPerSecondByResolution[resolveVideoResolution(spec, quality)] ?? 0;
+  // toFixed drops float noise (0.08 × 5 × 100 = 40.000000000000004) before rounding up.
+  return Math.max(10, Math.ceil(Number((usdPerSecond * seconds * 100).toFixed(6))) * 10);
+}
+
+export const VIDEO_MODELS: VideoModelSpec[] = VIDEO_MODEL_INPUTS.map((model) => ({
+  ...model,
+  // Shown in the model list: a 5-second clip at the default quality.
+  priceTokens: videoDurationTokens(model, "5 sec", VIDEO_DEFAULT_QUALITY)
+}));
+
 export const AUDIO_MODELS: AudioModelSpec[] = [
-  { section: "audio", id: "mureka/v9.5/generate/song", label: "Mureka 9.5", priceTokens: 100, priceVerified: false, kind: "mureka", instrumentalId: "mureka/v9.5/generate/instrumental" },
+  { section: "audio", id: "mureka/v9.5/generate/song", label: "Mureka 9.5", priceTokens: 150, priceVerified: true, kind: "mureka", instrumentalId: "mureka/v9.5/generate/instrumental" },
   { section: "audio", id: "elevenlabs/music/v2.5", label: "ElevenLabs Music 2.5", priceTokens: 600, priceVerified: true, kind: "elevenlabs" },
   { section: "audio", id: "google/lyria-3.5", label: "Lyria 3.5", priceTokens: 100, priceVerified: true, kind: "lyria" },
   { section: "audio", id: "minimax/music-3", label: "MiniMax Music 3", priceTokens: 120, priceVerified: true, kind: "minimax" }
@@ -90,7 +129,7 @@ export const CHAT_MODELS: ChatModelSpec[] = [
   { section: "chat", id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", priceTokens: 15, priceVerified: true },
   { section: "chat", id: "openai/gpt-6.1-terra", label: "GPT-6.1 Terra", priceTokens: 8, priceVerified: true },
   { section: "chat", id: "openai/gpt-6-luna", label: "GPT-6 Luna", priceTokens: 3, priceVerified: true },
-  { section: "chat", id: "google/gemini-4-carbon", label: "Gemini 4 Carbon", priceTokens: 15, priceVerified: true },
+  { section: "chat", id: "google/gemini-4-carbon", label: "Gemini 4 Carbon", priceTokens: 30, priceVerified: true },
   { section: "chat", id: "google/gemini-4-hydrogen", label: "Gemini 4 Hydrogen", priceTokens: 12, priceVerified: true },
   { section: "chat", id: "x-ai/grok-4.7", label: "Grok 4.7", priceTokens: 12, priceVerified: true },
   { section: "chat", id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", priceTokens: 3, priceVerified: true },
@@ -128,11 +167,6 @@ function durationSeconds(value: string | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** Tokens for one video of the given duration, from the model's per-second cost. */
-export function videoDurationTokens(spec: VideoModelSpec, duration: string): number {
-  const seconds = durationSeconds(duration) ?? 5;
-  return Math.max(10, Math.round((spec.usdPerSecond * seconds * 1000) / 10) * 10);
-}
 
 const IMAGE_SIZE_BY_FORMAT: Record<string, string> = {
   "1:1": "square_hd",
@@ -195,7 +229,7 @@ export function buildStudioModelInput(params: {
       input: {
         prompt,
         duration: spec.durationAsString ? String(seconds) : seconds,
-        resolution: pick(parameters.Quality, spec.resolutions, "720p"),
+        resolution: resolveVideoResolution(spec, parameters.Quality),
         aspect_ratio: spec.aspectRatios.includes(format) ? format : portrait ? "9:16" : "16:9"
       }
     };

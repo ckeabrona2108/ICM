@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
+import { getAiStudioSubscriptionBonusTokensByTariffId } from "@/lib/ai-studio";
 import * as aiStudioActivation from "@/lib/ai-studio-activation";
 import * as aiTokenService from "@/lib/ai-token-service";
 import {
@@ -217,7 +218,10 @@ export async function grantSubscriptionFromConfirmedPayment(params: {
       plan: subscriptionLimits.mapTariffToPlan(parsed.tariffId)
     });
 
-    if (aiStudioStatus === "preparing") {
+    // Only tariffs that come with tokens wait for the studio launch; STANDARD has none to wait for.
+    const hasBonusTokens =
+      getAiStudioSubscriptionBonusTokensByTariffId(parsed.tariffId, parsed.billingPeriod) > 0;
+    if (aiStudioStatus === "preparing" && hasBonusTokens) {
       const queued = await aiTokenService.queueAiTokensForSubscriptionBonus({
         prisma: tx,
         userId: order.userId,

@@ -174,3 +174,19 @@ test("buildPayoutRequestedTelegramText names the artist, amount, period and admi
   assert.match(text, /Договор № 42/u);
   assert.match(text, /\/admin\/payments$/u);
 });
+
+test("buildAiTokensWaitingTelegramText names the artist, order, tokens and the waiting total", async () => {
+  const { buildAiTokensWaitingTelegramText } = await import("@/lib/telegram-notifier");
+  const text = buildAiTokensWaitingTelegramText({
+    artistName: "Vorontsov",
+    orderTitle: "Подписка PRO",
+    tokens: 1000,
+    waitingArtists: 2,
+    waitingTokens: 3500
+  });
+  assert.match(text, /Артист: Vorontsov/u);
+  assert.match(text, /Заказ: Подписка PRO/u);
+  assert.match(text, /Токенов: 1\s000/u);
+  assert.match(text, /Всего ждут: 3\s500 токенов у 2 артистов/u);
+  assert.match(text, /\/admin\/ai-tokens$/u);
+});

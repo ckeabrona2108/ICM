@@ -6,6 +6,7 @@ import { Clock3, Loader2, MinusCircle, PlusCircle, Search } from "lucide-react";
 import { formatAiTokenAmount } from "@/lib/ai-studio";
 import { formatRubCurrency } from "@/lib/currency-format";
 import type { AdminUsersListResult } from "@/lib/admin-user-service";
+import type { PreparingAiTokenOrderDetails } from "@/lib/ai-studio-activation";
 import type { AiTokenTransactionResponse } from "@/lib/api/contracts";
 
 type AdjustMode = "credit" | "debit";
@@ -13,15 +14,18 @@ type AdjustMode = "credit" | "debit";
 export function AdminAiTokensClient({
   initialData,
   initialAiStudioStatus,
-  initialPreparingOrdersCount
+  initialPreparingOrders
 }: {
   initialData: AdminUsersListResult;
   initialAiStudioStatus: "preparing" | "active";
-  initialPreparingOrdersCount: number;
+  initialPreparingOrders: PreparingAiTokenOrderDetails[];
 }) {
   const [data, setData] = React.useState(initialData);
   const [aiStudioStatus, setAiStudioStatus] = React.useState(initialAiStudioStatus);
-  const [preparingOrdersCount, setPreparingOrdersCount] = React.useState(initialPreparingOrdersCount);
+  const [preparingOrders, setPreparingOrders] = React.useState(initialPreparingOrders);
+  const ordersWithTokens = preparingOrders.filter((order) => order.tokens > 0);
+  const waitingTokens = ordersWithTokens.reduce((sum, order) => sum + order.tokens, 0);
+  const waitingArtists = new Set(ordersWithTokens.map((order) => order.userId)).size;
   const [activationBusy, setActivationBusy] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -87,6 +91,37 @@ export function AdminAiTokensClient({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const [creditingOrderId, setCreditingOrderId] = React.useState<string | null>(null);
+
+  async function creditOrder(order: PreparingAiTokenOrderDetails) {
+    const confirmed = window.confirm(
+      order.tokens > 0
+        ? `Начислить ${formatAiTokenAmount(order.tokens)} токенов артисту ${order.artistName} за «${order.title}»? Заказ уйдёт из списка, при запуске студии повторно не начислится.`
+        : `Закрыть заказ «${order.title}» артиста ${order.artistName}? Токенов в нём нет.`
+    );
+    if (!confirmed) return;
+    setCreditingOrderId(order.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/ai/tokens/orders/${order.id}/credit`, { method: "POST" });
+      const payload = (await response.json().catch(() => null)) as { success?: boolean; tokens?: number; error?: string } | null;
+      if (!response.ok || !payload?.success) {
+        throw new Error(payload?.error ?? "Не удалось начислить токены.");
+      }
+      setPreparingOrders((current) => current.filter((item) => item.id !== order.id));
+      setToast(
+        order.tokens > 0
+          ? `Начислено ${formatAiTokenAmount(payload.tokens ?? order.tokens)} токенов: ${order.artistName}`
+          : `Заказ закрыт: ${order.artistName}`
+      );
+      await load(page);
+    } catch (creditError) {
+      setError(creditError instanceof Error ? creditError.message : "Не удалось начислить токены.");
+    } finally {
+      setCreditingOrderId(null);
+    }
+  }
+
   async function activateStudio() {
     setActivationBusy(true);
     setError(null);
@@ -114,7 +149,7 @@ export function AdminAiTokensClient({
       const resolvedStatus = payload.status === "preparing" ? "preparing" : "active";
       setAiStudioStatus(resolvedStatus);
       if (resolvedStatus === "active") {
-        setPreparingOrdersCount(0);
+        setPreparingOrders([]);
       }
       setToast(
         resolvedStatus === "active"
@@ -221,7 +256,9 @@ export function AdminAiTokensClient({
             <div className="text-[13px] leading-6 text-white/62">
               {aiStudioStatus === "active"
                 ? "Все новые покупки AI-токенов начисляются автоматически сразу после подтверждения оплаты."
-                : `Ожидающих оплаченных заказов: ${preparingOrdersCount}. После активации все pending-токены будут начислены автоматически.`}
+                : ordersWithTokens.length > 0
+                  ? `Оплачено и ждёт запуска: ${formatAiTokenAmount(waitingTokens)} токенов у ${waitingArtists} артистов. Вручную начислять не нужно: после активации токены придут всем автоматически.`
+                  : "Оплаченных токенов, которые ждут запуска, нет."}
             </div>
           </div>
           {aiStudioStatus === "preparing" ? (
@@ -245,6 +282,63 @@ export function AdminAiTokensClient({
           )}
         </div>
       </div>
+
+      {aiStudioStatus === "preparing" && preparingOrders.length > 0 ? (
+        <div className="rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-4">
+          <div className="mb-1 text-[14px] font-semibold text-white">Оплаченные заказы, которые ждут запуска</div>
+          <div className="mb-3 text-[12px] leading-5 text-white/50">
+            Начисляйте здесь кнопкой «Начислить», а не через «±» в таблице пользователей: так заказ закроется и при запуске
+            студии не начислится второй раз.
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[13px]">
+              <thead className="text-white/45">
+                <tr>
+                  <th className="pb-2 pr-3 font-medium">Артист</th>
+                  <th className="pb-2 pr-3 font-medium">Заказ</th>
+                  <th className="pb-2 pr-3 font-medium">Оплачено</th>
+                  <th className="pb-2 pr-3 font-medium">Сумма</th>
+                  <th className="pb-2 pr-3 font-medium">Токенов придёт</th>
+                  <th className="pb-2 font-medium" />
+                </tr>
+              </thead>
+              <tbody className="text-white/80">
+                {preparingOrders.map((order) => (
+                  <tr key={order.id} className="border-t border-white/[0.06]">
+                    <td className="py-2 pr-3">
+                      <div className="text-white">{order.artistName}</div>
+                      {order.userEmail && order.userEmail !== order.artistName ? (
+                        <div className="text-[12px] text-white/45">{order.userEmail}</div>
+                      ) : null}
+                    </td>
+                    <td className="py-2 pr-3">{order.title}</td>
+                    <td className="py-2 pr-3">{new Date(order.createdAt).toLocaleDateString("ru-RU")}</td>
+                    <td className="py-2 pr-3">{order.amountRub != null ? formatRubCurrency(order.amountRub) : "—"}</td>
+                    <td className="py-2 pr-3">
+                      {order.tokens > 0 ? (
+                        <span className="font-semibold text-white">{formatAiTokenAmount(order.tokens)}</span>
+                      ) : (
+                        <span className="text-white/45">0 — в тариф токены не входят</span>
+                      )}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void creditOrder(order)}
+                        disabled={creditingOrderId !== null}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.05] px-3 text-[12px] font-semibold text-white transition hover:bg-white/[0.1] disabled:opacity-50"
+                      >
+                        {creditingOrderId === order.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        {order.tokens > 0 ? "Начислить" : "Закрыть"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_140px]">
         <div className="relative">

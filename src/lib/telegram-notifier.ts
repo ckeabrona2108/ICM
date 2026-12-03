@@ -262,3 +262,37 @@ export async function notifyAdminPayoutRequested(
 ): Promise<boolean> {
   return sendTelegramMessage(buildPayoutRequestedTelegramText(payload));
 }
+
+export interface TelegramAiTokensWaitingNotificationPayload {
+  artistName: string;
+  /** «Подписка PRO», «Пакет Starter». */
+  orderTitle: string;
+  tokens: number;
+  /** All artists with paid tokens waiting, this one included. */
+  waitingArtists: number;
+  waitingTokens: number;
+}
+
+export function buildAiTokensWaitingTelegramText(payload: TelegramAiTokensWaitingNotificationPayload): string {
+  const adminUrl = `${resolveAppUrl().replace(/\/$/, "")}/admin/ai-tokens`;
+  const format = (value: number) => value.toLocaleString("ru-RU");
+  return [
+    "Оплачены AI-токены, ждут запуска AI-студии",
+    "",
+    `Артист: ${payload.artistName}`,
+    `Заказ: ${payload.orderTitle}`,
+    `Токенов: ${format(payload.tokens)}`,
+    "",
+    `Всего ждут: ${format(payload.waitingTokens)} токенов у ${format(payload.waitingArtists)} артистов.`,
+    "Токены начислятся всем автоматически, когда AI-студия будет запущена.",
+    "",
+    "Открыть:",
+    adminUrl
+  ].join("\n");
+}
+
+export async function notifyAdminAiTokensWaiting(
+  payload: TelegramAiTokensWaitingNotificationPayload
+): Promise<boolean> {
+  return sendTelegramMessage(buildAiTokensWaitingTelegramText(payload));
+}

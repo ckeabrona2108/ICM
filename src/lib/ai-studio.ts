@@ -1,5 +1,5 @@
 import type { subscribe_level } from "@prisma/client";
-import { VIDEO_DURATION_OPTIONS, VIDEO_MODELS, videoDurationTokens } from "@/lib/ai-studio-fal-models";
+import { VIDEO_MODELS, videoDurationTokens } from "@/lib/ai-studio-fal-models";
 
 export type AiStudioPlan = "FREE" | "PRO" | "ENTERPRISE";
 export type AiStudioSection = "chat" | "image" | "video" | "audio";
@@ -101,16 +101,17 @@ export const AI_CHAT_TEMPLATES = [
   "Улучшить lyrics"
 ];
 
-export const AI_STUDIO_VIDEO_DURATION_TOKEN_COSTS: Record<string, Record<string, number>> = Object.fromEntries(
-  VIDEO_MODELS.map((model) => [
-    model.id,
-    Object.fromEntries(VIDEO_DURATION_OPTIONS.map((duration) => [duration, videoDurationTokens(model, duration)]))
-  ])
-);
+const VIDEO_MODELS_BY_ID = new Map(VIDEO_MODELS.map((model) => [model.id, model]));
 
-export function getAiStudioVideoDurationTokenCost(modelCode: string, duration: string | null | undefined): number | null {
+/** Tokens for a video of this duration at the chosen quality (resolution); null for unknown models. */
+export function getAiStudioVideoDurationTokenCost(
+  modelCode: string,
+  duration: string | null | undefined,
+  quality?: string | null
+): number | null {
   if (!duration) return null;
-  return AI_STUDIO_VIDEO_DURATION_TOKEN_COSTS[modelCode]?.[duration] ?? null;
+  const model = VIDEO_MODELS_BY_ID.get(modelCode);
+  return model ? videoDurationTokens(model, duration, quality ?? undefined) : null;
 }
 
 export function resolveAiStudioGenerationCostTokens(params: {
@@ -120,8 +121,8 @@ export function resolveAiStudioGenerationCostTokens(params: {
   parameters?: Record<string, string>;
 }): number {
   if (params.section === "video") {
-    const duration = params.parameters?.Duration ?? null;
-    const durationTokens = getAiStudioVideoDurationTokenCost(params.modelCode, duration);
+    const duration = params.parameters?.Duration ?? "5 sec";
+    const durationTokens = getAiStudioVideoDurationTokenCost(params.modelCode, duration, params.parameters?.Quality);
     if (durationTokens != null) {
       return Math.max(0, Math.trunc(durationTokens));
     }

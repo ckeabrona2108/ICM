@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 
 import { getAiStudioModelCatalog } from "@/lib/ai-studio-model-service";
 import { buildChatAssistantText } from "@/lib/ai-generation-service";
-import { generateChatReply } from "@/lib/ai-chat-llm";
+import { ASSISTANT_MODEL_CODE, generateChatReply } from "@/lib/ai-chat-llm";
 import { getAiTokenBalance, spendAiTokensForChat } from "@/lib/ai-token-service";
 import { hasFalApiKey } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
@@ -150,7 +150,7 @@ async function rawListAiChatThreads(prisma: AiChatQueryClient, userId: string): 
       ) AS last_message_preview
     FROM "icecream"."ai_chat_threads" t
     LEFT JOIN "icecream"."ai_chat_messages" m ON m.thread_id = t.id
-    WHERE t.user_id = CAST(${userId} AS uuid)
+    WHERE t.user_id = CAST(${userId} AS uuid) AND t.model_code <> ${ASSISTANT_MODEL_CODE}
     GROUP BY t.id
     ORDER BY t.updated_at DESC
   `);
@@ -290,7 +290,7 @@ export async function listAiChatThreads(
     }
 
     const rows = await (prisma as PrismaClient & Record<string, unknown>).ai_chat_threads.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, NOT: { model_code: ASSISTANT_MODEL_CODE } },
       orderBy: [{ updated_at: "desc" }],
       select: {
         id: true,

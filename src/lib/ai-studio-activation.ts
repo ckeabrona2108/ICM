@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 
+import { getAiStudioSubscriptionBonusTokensByTariffId } from "@/lib/ai-studio";
 import { isAnyPrismaColumnMissingError, isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 
 export type AiStudioSystemStatus = "preparing" | "active";
@@ -92,6 +93,21 @@ export async function zeroAiPendingTokenBalances(prisma: QueryClient, userIds: s
   `;
 }
 
+/** Lowers one artist's waiting tokens after one of their orders was credited by hand. */
+export async function decreaseAiPendingTokenBalance(prisma: QueryClient, userId: string, tokens: number): Promise<void> {
+  if (tokens <= 0) return;
+  try {
+    await prisma.$queryRaw`
+      UPDATE "icecream"."user"
+      SET "aiPendingTokenBalance" = GREATEST(0, COALESCE("aiPendingTokenBalance", 0) - ${Math.trunc(tokens)})
+      WHERE "id" = ${userId}::uuid
+    `;
+  } catch (error) {
+    if (isAnyPrismaColumnMissingError(error, ["user.aiPendingTokenBalance", "aiPendingTokenBalance"])) return;
+    throw error;
+  }
+}
+
 export async function getOrderPaymentStatus(prisma: QueryClient, orderId: string): Promise<AiStudioOrderStatus> {
   try {
     const rows = await prisma.$queryRaw<Array<{ payment_status: string | null }>>`
@@ -159,6 +175,85 @@ export async function listPreparingAiTokenOrders(prisma: QueryClient): Promise<P
   } catch (error) {
     if (isAnyPrismaTableMissingError(error, ["orders"])) {
       return [];
+    }
+    throw error;
+  }
+}
+
+export type PreparingAiTokenOrderDetails = {
+  id: string;
+  userId: string;
+  artistName: string;
+  userEmail: string | null;
+  /** «Подписка PRO», «Пакет Starter». */
+  title: string;
+  tokens: number;
+  amountRub: number | null;
+  createdAt: string;
+};
+
+function describePreparingOrder(order: { type: string; metadata: unknown }): { title: string; tokens: number } {
+  if (order.type === "subscription") {
+    const tariffId = String(readMetadataValue<unknown>(order.metadata, "tariffId", "standard")).trim().toLowerCase();
+    const billingPeriod = readMetadataValue<unknown>(order.metadata, "billingPeriod", "monthly") === "yearly" ? "yearly" : "monthly";
+    return {
+      title: `Подписка ${tariffId.toUpperCase()}${billingPeriod === "yearly" ? " на год" : ""}`,
+      tokens: getAiStudioSubscriptionBonusTokensByTariffId(tariffId, billingPeriod)
+    };
+  }
+  const packageName = String(readMetadataValue<unknown>(order.metadata, "packageName", "")).trim();
+  return {
+    title: packageName ? `Пакет ${packageName}` : "Пакет AI-токенов",
+    tokens: readAiTokenTotalFromOrderMetadata(order.metadata)
+  };
+}
+
+/** Paid orders waiting for the studio launch, with who paid, what and how many tokens they will get. */
+export async function listPreparingAiTokenOrderDetails(prisma: QueryClient): Promise<PreparingAiTokenOrderDetails[]> {
+  try {
+    const rows = await prisma.$queryRaw<
+      Array<{ id: string; userId: string; type: string; metadata: unknown; createdAt: Date; name: string | null; email: string | null }>
+    >`
+      SELECT o."id", o."userId" AS "userId", o."type", o."metadata", o."createdAt" AS "createdAt", u."name", u."email"
+      FROM "icecream"."orders" o
+      LEFT JOIN "icecream"."user" u ON u."id" = o."userId"
+      WHERE o."payment_status" = 'preparing'
+      ORDER BY o."createdAt" ASC
+    `;
+    return rows.map((row) => {
+      const { title, tokens } = describePreparingOrder(row);
+      const amount = Number(readMetadataValue<unknown>(row.metadata, "amountRub", NaN));
+      return {
+        id: row.id,
+        userId: row.userId,
+        artistName: row.name?.trim() || row.email || row.userId,
+        userEmail: row.email,
+        title,
+        tokens,
+        amountRub: Number.isFinite(amount) ? amount : null,
+        createdAt: new Date(row.createdAt).toISOString()
+      };
+    });
+  } catch (error) {
+    if (isAnyPrismaTableMissingError(error, ["orders"])) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/** How many artists have paid tokens waiting, and how many tokens in total. */
+export async function summarizePendingAiTokens(prisma: QueryClient): Promise<{ artists: number; tokens: number }> {
+  try {
+    const rows = await prisma.$queryRaw<Array<{ artists: bigint | number; tokens: bigint | number | null }>>`
+      SELECT COUNT(*) AS artists, COALESCE(SUM("aiPendingTokenBalance"), 0) AS tokens
+      FROM "icecream"."user"
+      WHERE COALESCE("aiPendingTokenBalance", 0) > 0
+    `;
+    return { artists: Number(rows[0]?.artists ?? 0), tokens: Number(rows[0]?.tokens ?? 0) };
+  } catch (error) {
+    if (isAnyPrismaColumnMissingError(error, ["user.aiPendingTokenBalance", "aiPendingTokenBalance"])) {
+      return { artists: 0, tokens: 0 };
     }
     throw error;
   }

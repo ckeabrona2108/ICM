@@ -24,6 +24,8 @@ import { ReportsToConfirmBanner } from "@/components/finance/reports-to-confirm-
 import { HolidayModerationBanner } from "@/components/dashboard/holiday-moderation-banner";
 import { ModerationCalendarProvider } from "@/components/moderation-calendar-provider";
 import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
+import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
+import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -249,6 +251,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </div>
+      {hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? <ArtistAssistant /> : null}
     </div>
     </ModerationCalendarProvider>
   );

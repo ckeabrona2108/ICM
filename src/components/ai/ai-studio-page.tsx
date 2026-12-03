@@ -835,7 +835,8 @@ export function AiStudioPage({
                 resultUrl: result.previewUrl ?? result.generation.resultUrl
               }
             : {
-                id: requestId,
+                // Not saved on the server: a local id, so downloads use the result URL as is.
+                id: `local-${requestId}`,
                 section: activeSection,
                 modelCode: modelId,
                 prompt: requestPrompt,
@@ -1278,9 +1279,12 @@ export function AiStudioPage({
               selectedParamsBySection[modelWorkspaceSection][param.label] ?? param.label
             )}
             items={param.options.map((option) => {
+              const videoParams = selectedParamsBySection.video;
               const durationCost =
-                modelWorkspaceSection === "video" && param.label === "Duration" && selectedModel
-                  ? getAiStudioVideoDurationTokenCost(selectedModel.id, option)
+                modelWorkspaceSection === "video" && selectedModel && (param.label === "Duration" || param.label === "Quality")
+                  ? param.label === "Duration"
+                    ? getAiStudioVideoDurationTokenCost(selectedModel.id, option, videoParams.Quality)
+                    : getAiStudioVideoDurationTokenCost(selectedModel.id, videoParams.Duration ?? "5 sec", option)
                   : null;
               return {
                 id: option,
@@ -1610,6 +1614,7 @@ export function AiStudioPage({
               ? selectedParamsBySection[activeSection ?? "chat"][selectionParamLabel] ?? null
               : null
           }
+          videoParams={selectedParamsBySection.video}
           onChooseValue={onChooseFieldValue}
           onClose={() => setSelectionOpen(false)}
         />
@@ -2129,7 +2134,7 @@ function MediaWorksGrid({
                 <div className="pointer-events-auto mt-2 flex gap-1.5">
                   {item.resultUrl ? (
                     <a
-                      href={item.resultUrl}
+                      href={getResultDownloadHref(item.id, item.resultUrl)}
                       download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
                       className="inline-flex h-7 items-center rounded-full bg-white px-3 text-[12px] font-semibold text-[#111218]"
                     >
@@ -2446,7 +2451,7 @@ function TrackList({
                       ) : null}
                       {item.resultUrl ? (
                         <a
-                          href={item.resultUrl}
+                          href={getResultDownloadHref(item.id, item.resultUrl)}
                           download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
                           className="inline-flex h-7 items-center rounded-full bg-white/[0.06] px-3 text-[12px] text-white/75 hover:bg-white/[0.1] hover:text-white"
                         >
@@ -2639,6 +2644,7 @@ function SelectionPopover({
   models,
   currentModelId,
   currentParamValue,
+  videoParams,
   onChooseValue,
   onClose
 }: {
@@ -2648,6 +2654,7 @@ function SelectionPopover({
   models: AiStudioModelOptionResponse[];
   currentModelId: string;
   currentParamValue: string | null;
+  videoParams: Record<string, string>;
   onChooseValue: (value: string) => void;
   onClose: () => void;
 }) {
@@ -2685,8 +2692,10 @@ function SelectionPopover({
                   label: item,
                   priceTokens:
                     section === "video" && label === "Duration"
-                      ? getAiStudioVideoDurationTokenCost(currentModelId, item)
-                      : null
+                      ? getAiStudioVideoDurationTokenCost(currentModelId, item, videoParams.Quality)
+                      : section === "video" && label === "Quality"
+                        ? getAiStudioVideoDurationTokenCost(currentModelId, videoParams.Duration ?? "5 sec", item)
+                        : null
                 })
               ) satisfies SelectionItem[])
             : [];
@@ -3388,6 +3397,18 @@ function decodeDataTextUrl(resultUrl: string | null): string {
   return decodeURIComponent(resultUrl.slice(commaIndex + 1));
 }
 
+const GENERATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/** Downloads go through our site (our stored copy, or fal's file passed through us for older results). */
+function getResultDownloadHref(generationId: string, resultUrl: string | null): string | undefined {
+  if (!resultUrl) return undefined;
+  if (resultUrl.startsWith("/api/ai/generations/")) return `${resultUrl.split("?")[0]}?download=1`;
+  if (/^https:\/\//iu.test(resultUrl) && GENERATION_ID_PATTERN.test(generationId)) {
+    return `/api/ai/generations/${generationId}/file?download=1`;
+  }
+  return resultUrl;
+}
+
 function getResultDownloadName(generation: { modelCode: string; section: string }, resultUrl: string | null): string {
   const kind = getResultPreviewKind(resultUrl, generation.section);
   const extension =
@@ -3461,7 +3482,7 @@ function GenerationPreviewCard({
               Открыть
             </a>
             <a
-              href={generation.resultUrl}
+              href={getResultDownloadHref(generation.id, generation.resultUrl)}
               download={getResultDownloadName(generation, generation.resultUrl)}
               className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
             >
@@ -3529,7 +3550,7 @@ function GenerationPreviewCard({
                 Открыть
               </a>
               <a
-                href={generation.resultUrl}
+                href={getResultDownloadHref(generation.id, generation.resultUrl)}
                 download={getResultDownloadName(generation, generation.resultUrl)}
                 className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
               >
@@ -3668,7 +3689,7 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
               ) : null}
               {item.resultUrl ? (
                 <a
-                  href={item.resultUrl}
+                  href={getResultDownloadHref(item.id, item.resultUrl)}
                   download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
                   className="inline-flex items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
                 >

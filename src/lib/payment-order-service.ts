@@ -10,7 +10,9 @@ import {
   setAiStudioSystemStatus,
   setOrderPaymentStatus,
   transitionOrderPaymentStatus,
-  zeroAiPendingTokenBalances
+  zeroAiPendingTokenBalances,
+  summarizePendingAiTokens,
+  decreaseAiPendingTokenBalance
 } from "@/lib/ai-studio-activation";
 import {
   grantAiTokensForPaidPackage,
@@ -26,7 +28,7 @@ import {
 import { readPendingExtrasSupplement, withExtrasSupplementPaid } from "@/lib/release-extras-supplement";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
-import { notifyAdminReleaseSubmitted, sendTelegramMessage } from "@/lib/telegram-notifier";
+import { notifyAdminAiTokensWaiting, notifyAdminReleaseSubmitted, sendTelegramMessage } from "@/lib/telegram-notifier";
 import { normalizeSubscriptionBillingPeriod } from "@/lib/subscription-billing";
 import { grantSubscriptionFromConfirmedPayment } from "@/lib/subscription-payment-service";
 import { recordReferralPayment } from "@/lib/referrals";
@@ -192,6 +194,28 @@ function readSubscriptionPaymentSummary(metadata: unknown): PaymentOrderResult["
   };
 }
 
+/** Tells the admin bot that paid tokens wait for the studio launch. Never fails the payment. */
+async function notifyAdminAboutWaitingTokens(params: {
+  prisma: PrismaClient;
+  artistName: string | null | undefined;
+  orderTitle: string;
+  tokens: number;
+}): Promise<void> {
+  if (params.tokens <= 0) return;
+  try {
+    const waiting = await summarizePendingAiTokens(params.prisma);
+    await notifyAdminAiTokensWaiting({
+      artistName: params.artistName?.trim() || "без имени",
+      orderTitle: params.orderTitle,
+      tokens: params.tokens,
+      waitingArtists: waiting.artists,
+      waitingTokens: waiting.tokens
+    });
+  } catch (error) {
+    console.error("[ai-tokens] admin waiting notification failed", { error });
+  }
+}
+
 async function readOrderUserProfile(prisma: PrismaClient, userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },
@@ -329,6 +353,12 @@ async function applyConfirmedOrder(params: {
       const summary = readAiTokenPaymentSummary(params.order.metadata);
       const user = await readOrderUserProfile(params.prisma, params.order.userId);
       if (summary?.totalTokens) {
+        await notifyAdminAboutWaitingTokens({
+          prisma: params.prisma,
+          artistName: user?.name ?? user?.email,
+          orderTitle: `Пакет ${summary.packageName}`,
+          tokens: summary.totalTokens
+        });
         try {
           await sendAiTokensPendingEmail({
             to: user?.email,
@@ -523,6 +553,14 @@ async function applyConfirmedOrder(params: {
 
     const summary = readSubscriptionPaymentSummary(params.order.metadata);
     const user = await readOrderUserProfile(params.prisma, params.order.userId);
+    if (summary?.totalTokens && result.outcome === "queued") {
+      await notifyAdminAboutWaitingTokens({
+        prisma: params.prisma,
+        artistName: user?.name ?? user?.email,
+        orderTitle: summary.packageName,
+        tokens: summary.totalTokens
+      });
+    }
     if (summary?.totalTokens) {
       try {
         if (result.paymentStatus === "preparing") {
@@ -555,6 +593,108 @@ async function applyConfirmedOrder(params: {
   }
 }
 
+type PreparingOrder = Awaited<ReturnType<typeof listPreparingAiTokenOrders>>[number];
+
+/**
+ * Credits one paid order that waited for the studio launch and marks it completed.
+ * Returns the tokens credited, or null when the order was already handled or has nothing to credit.
+ */
+async function creditPreparingOrder(prisma: PrismaClient, order: PreparingOrder): Promise<number | null> {
+  const claimed = await transitionOrderPaymentStatus({
+    prisma,
+    orderId: order.id,
+    fromStatus: "preparing",
+    toStatus: "completed",
+    completedAt: new Date()
+  });
+  if (!claimed) {
+    return null;
+  }
+
+  const metadata = readMetadata(order.metadata);
+  const purpose = typeof metadata.purpose === "string" ? metadata.purpose.trim() : "";
+  const providerPaymentId =
+    typeof metadata.providerPaymentId === "string" ? metadata.providerPaymentId.trim() : "";
+  let tokens: number | null = null;
+
+  if (purpose === "ai_tokens") {
+    const packageCode = typeof metadata.packageCode === "string" ? metadata.packageCode.trim() : "";
+    if (!packageCode) {
+      return null;
+    }
+
+    const result = await grantAiTokensForPaidPackage({
+      prisma,
+      userId: order.userId,
+      packageCode,
+      providerPaymentId: providerPaymentId || null,
+      orderId: order.id
+    });
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    tokens = readAiTokenTotalFromOrderMetadata(order.metadata);
+  } else if (order.type === "subscription") {
+    const tariffId = typeof metadata.tariffId === "string" ? metadata.tariffId.trim().toLowerCase() : "standard";
+    const billingPeriod = normalizeSubscriptionBillingPeriod(metadata.billingPeriod);
+    const result = await grantAiTokensForSubscriptionBonus({
+      prisma,
+      userId: order.userId,
+      tariffId,
+      billingPeriod,
+      providerPaymentId: providerPaymentId || null,
+      orderId: order.id
+    });
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    tokens = readSubscriptionPaymentSummary(order.metadata)?.totalTokens ?? 0;
+  } else {
+    return null;
+  }
+
+  await prisma.orders.update({
+    where: { id: order.id },
+    data: { confirmed: true }
+  });
+  return tokens;
+}
+
+/**
+ * Admin «Начислить» for one waiting order, before the studio launch. Credits exactly this order once:
+ * it leaves the waiting list and the launch will not credit it again.
+ */
+export async function creditPreparingAiTokenOrderNow(params: {
+  prisma: PrismaClient;
+  orderId: string;
+}): Promise<{ ok: true; tokens: number; userId: string } | { ok: false; error: string }> {
+  const order = (await listPreparingAiTokenOrders(params.prisma)).find((item) => item.id === params.orderId);
+  if (!order) {
+    return { ok: false, error: "Заказ уже начислен или не найден." };
+  }
+
+  const tokens = await creditPreparingOrder(params.prisma, order);
+  if (tokens == null) {
+    return { ok: false, error: "Заказ уже начислен или его нельзя начислить." };
+  }
+  await decreaseAiPendingTokenBalance(params.prisma, order.userId, tokens);
+
+  if (tokens > 0) {
+    const user = await readOrderUserProfile(params.prisma, order.userId);
+    try {
+      await sendAiTokensCreditedEmail({
+        to: user?.email,
+        userName: user?.name,
+        packageName: "AI Studio",
+        totalTokens: tokens
+      });
+    } catch (error) {
+      console.error("[ai-token-email] manual order credit notification failed", { orderId: order.id, error });
+    }
+  }
+  return { ok: true, tokens, userId: order.userId };
+}
+
 export async function activateAIStudio(params: { prisma: PrismaClient }) {
   const activation = await activateAiStudioSystemStatus(params.prisma);
   const preparingOrders = await listPreparingAiTokenOrders(params.prisma);
@@ -562,70 +702,13 @@ export async function activateAIStudio(params: { prisma: PrismaClient }) {
   const creditedByUser = new Map<string, number>();
 
   for (const order of preparingOrders) {
-    const claimed = await transitionOrderPaymentStatus({
-      prisma: params.prisma,
-      orderId: order.id,
-      fromStatus: "preparing",
-      toStatus: "completed",
-      completedAt: new Date()
-    });
-    if (!claimed) {
+    const tokens = await creditPreparingOrder(params.prisma, order);
+    if (tokens == null) {
       continue;
     }
-
-    const metadata = readMetadata(order.metadata);
-    const purpose = typeof metadata.purpose === "string" ? metadata.purpose.trim() : "";
-    const providerPaymentId =
-      typeof metadata.providerPaymentId === "string" ? metadata.providerPaymentId.trim() : "";
-
-    if (purpose === "ai_tokens") {
-      const packageCode = typeof metadata.packageCode === "string" ? metadata.packageCode.trim() : "";
-      if (!packageCode) {
-        continue;
-      }
-
-      const result = await grantAiTokensForPaidPackage({
-        prisma: params.prisma,
-        userId: order.userId,
-        packageCode,
-        providerPaymentId: providerPaymentId || null,
-        orderId: order.id
-      });
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      creditedByUser.set(
-        order.userId,
-        (creditedByUser.get(order.userId) ?? 0) + readAiTokenTotalFromOrderMetadata(order.metadata)
-      );
-    } else if (order.type === "subscription") {
-      const tariffId = typeof metadata.tariffId === "string" ? metadata.tariffId.trim().toLowerCase() : "standard";
-      const billingPeriod = normalizeSubscriptionBillingPeriod(metadata.billingPeriod);
-      const result = await grantAiTokensForSubscriptionBonus({
-        prisma: params.prisma,
-        userId: order.userId,
-        tariffId,
-        billingPeriod,
-        providerPaymentId: providerPaymentId || null,
-        orderId: order.id
-      });
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      const summary = readSubscriptionPaymentSummary(order.metadata);
-      if (summary?.totalTokens) {
-        creditedByUser.set(order.userId, (creditedByUser.get(order.userId) ?? 0) + summary.totalTokens);
-      }
-    } else {
-      continue;
+    if (tokens > 0) {
+      creditedByUser.set(order.userId, (creditedByUser.get(order.userId) ?? 0) + tokens);
     }
-
-    await params.prisma.orders.update({
-      where: { id: order.id },
-      data: { confirmed: true }
-    });
   }
 
   await zeroAiPendingTokenBalances(params.prisma, [...creditedByUser.keys()]);

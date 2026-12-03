@@ -4,9 +4,10 @@ import { z } from "zod";
 import { getAiStudioModelCatalog } from "@/lib/ai-studio-model-service";
 import { callFalEndpoint } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
-import { spendAiTokensForGeneration } from "@/lib/ai-token-service";
+import { getAiTokenBalance, spendAiTokensForGeneration } from "@/lib/ai-token-service";
 import { resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
 import { buildStudioModelInput } from "@/lib/ai-studio-fal-models";
+import { buildAiResultFileUrl, copyAiResultToStorage } from "@/lib/ai-result-storage";
 
 export const aiStudioReferenceFileSchema = z.object({
   name: z.string().trim().min(1, "Reference file name is required."),
@@ -302,6 +303,15 @@ export async function createAiStudioGeneration(params: {
     return { ok: false as const, error: "Неверная стоимость модели." };
   }
 
+  // fal.ai bills us as soon as it runs, so a user who cannot pay must never reach it.
+  const balance = await getAiTokenBalance(params.prisma, params.userId).catch(() => null);
+  if (balance === null) {
+    return { ok: false as const, error: "Не удалось проверить баланс токенов. Попробуйте ещё раз." };
+  }
+  if (balance < costTokens) {
+    return { ok: false as const, error: `Недостаточно токенов: нужно ${costTokens}.` };
+  }
+
   await ensureAiGenerationStorageSchema(params.prisma);
 
   const preview =
@@ -318,6 +328,12 @@ export async function createAiStudioGeneration(params: {
           parameters: params.request.parameters
         });
 
+  const storedParameters = {
+    ...params.request.parameters,
+    mode: params.request.mode ?? null,
+    priority: params.request.priority ?? null,
+    earlyAccess: params.request.earlyAccess
+  };
   let generationRecord: AiGenerationRecord | null = null;
 
   try {
@@ -329,19 +345,7 @@ export async function createAiStudioGeneration(params: {
         model_code: selectedModel.id,
         prompt: params.request.prompt,
         input_files: params.request.referenceFiles.length > 0 ? params.request.referenceFiles : undefined,
-        parameters:
-          Object.keys(params.request.parameters).length > 0
-            ? {
-                ...params.request.parameters,
-                mode: params.request.mode ?? null,
-                priority: params.request.priority ?? null,
-                earlyAccess: params.request.earlyAccess
-              }
-            : {
-                mode: params.request.mode ?? null,
-                priority: params.request.priority ?? null,
-                earlyAccess: params.request.earlyAccess
-              },
+        parameters: storedParameters,
         cost_tokens: costTokens,
         status: "queued"
       }
@@ -382,14 +386,33 @@ export async function createAiStudioGeneration(params: {
     return { ok: false as const, error: spendResult.error };
   }
 
+  // Paid for: keep our own copy, so the studio shows and downloads it from our site, not fal's CDN.
+  let resultUrl = preview.resultUrl;
+  let resultStorageKey: string | null = null;
+  if (generationRecord && params.request.section !== "chat") {
+    const copy = await copyAiResultToStorage({
+      userId: params.userId,
+      generationId: generationRecord.id,
+      section: params.request.section,
+      sourceUrl: preview.resultUrl
+    });
+    if (copy) {
+      resultStorageKey = copy.storageKey;
+      resultUrl = buildAiResultFileUrl(generationRecord.id);
+    }
+  }
+
   if (generationRecord) {
     try {
       generationRecord = await params.prisma.ai_generations.update({
         where: { id: generationRecord.id },
         data: {
           status: "completed",
-          result_url: preview.resultUrl,
-          error_message: null
+          result_url: resultUrl,
+          error_message: null,
+          ...(resultStorageKey
+            ? { parameters: { ...storedParameters, resultStorageKey, sourceUrl: preview.resultUrl } }
+            : {})
         }
       });
     } catch (error) {
@@ -403,7 +426,7 @@ export async function createAiStudioGeneration(params: {
     ok: true as const,
     newBalance: spendResult.newBalance,
     transactionId: spendResult.transactionId,
-    previewUrl: preview.resultUrl,
+    previewUrl: resultUrl,
     assistantText: preview.assistantText,
     generation: generationRecord
       ? {

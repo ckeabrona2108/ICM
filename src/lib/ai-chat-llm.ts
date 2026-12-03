@@ -6,6 +6,9 @@ export interface ChatHistoryMessage {
   content: string;
 }
 
+/** Model code of the free artist assistant's thread and messages; kept out of the AI Studio chat. */
+export const ASSISTANT_MODEL_CODE = "icm-assistant";
+
 export const CHAT_SYSTEM_PROMPT = [
   "Ты — AI-ассистент дистрибьютора музыки ICECREAMMUSIC.",
   "Помогаешь артистам: тексты песен, названия, описания релизов для площадок, био, посты и идеи для продвижения, промпты для обложек, видео и музыки.",
@@ -34,7 +37,7 @@ export function buildChatPrompt(history: ChatHistoryMessage[], prompt: string): 
     : prompt.trim();
 }
 
-function extractText(output: unknown): string | null {
+export function extractChatText(output: unknown): string | null {
   if (typeof output === "string") return output.trim() || null;
   if (output && typeof output === "object") {
     const record = output as Record<string, unknown>;
@@ -66,7 +69,7 @@ export async function generateChatReply(params: {
     },
     timeoutMs: 120_000
   });
-  const text = extractText(output);
+  const text = extractChatText(output);
   if (!text) {
     throw new Error("Модель не ответила. Попробуйте ещё раз или выберите другую модель.");
   }

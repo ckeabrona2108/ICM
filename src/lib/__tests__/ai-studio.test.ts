@@ -79,7 +79,7 @@ test("subscription bonus tokens respect billing period for PRO and ENTERPRISE", 
 });
 
 test("video duration pricing matches the AI Studio matrix", () => {
-  // Video price = model cost per second × duration × 1000 tokens per dollar.
+  // Video price = model cost per second at the chosen resolution × duration × 1000 tokens per dollar.
   assert.equal(
     resolveAiStudioGenerationCostTokens({
       section: "video",
@@ -96,7 +96,27 @@ test("video duration pricing matches the AI Studio matrix", () => {
       modelPriceTokens: 140,
       parameters: { Duration: "10 sec" }
     }),
-    270
+    820
+  );
+  // 1080p costs more than 720p: Kling 4.0 is $0.235/s at 1080p.
+  assert.equal(
+    resolveAiStudioGenerationCostTokens({
+      section: "video",
+      modelCode: "kling/v4/text-to-video",
+      modelPriceTokens: 790,
+      parameters: { Duration: "5 sec", Quality: "1080p" }
+    }),
+    1180
+  );
+  // A resolution the model does not offer is priced as the one actually sent (720p).
+  assert.equal(
+    resolveAiStudioGenerationCostTokens({
+      section: "video",
+      modelCode: "kling/v4/flash/text-to-video",
+      modelPriceTokens: 470,
+      parameters: { Duration: "5 sec", Quality: "1080p" }
+    }),
+    470
   );
   assert.equal(
     resolveAiStudioGenerationCostTokens({

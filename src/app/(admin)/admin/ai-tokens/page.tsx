@@ -1,6 +1,6 @@
 import { AdminAiTokensClient } from "@/components/admin/admin-ai-tokens-client";
 import { PageHeader } from "@/components/layout/page-header";
-import { getAiStudioSystemStatus, listPreparingAiTokenOrders } from "@/lib/ai-studio-activation";
+import { getAiStudioSystemStatus, listPreparingAiTokenOrderDetails } from "@/lib/ai-studio-activation";
 import { listAdminUsers } from "@/lib/admin-user-service";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-page-guard";
@@ -18,7 +18,7 @@ export default async function AdminAiTokensPage() {
       perPage: 20
     }),
     getAiStudioSystemStatus(prisma),
-    listPreparingAiTokenOrders(prisma)
+    listPreparingAiTokenOrderDetails(prisma)
   ]);
 
   return (
@@ -31,7 +31,7 @@ export default async function AdminAiTokensPage() {
       <AdminAiTokensClient
         initialData={initial}
         initialAiStudioStatus={aiStudioStatus}
-        initialPreparingOrdersCount={preparingOrders.length}
+        initialPreparingOrders={preparingOrders}
       />
     </div>
   );

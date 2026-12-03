@@ -1,5 +1,6 @@
+// `docker run --env-file` passes quotes literally, so FAL_KEY="…" would reach fal with the quotes.
 function readFalKey(): string {
-  return process.env.FAL_KEY?.trim() ?? "";
+  return (process.env.FAL_KEY?.trim() ?? "").replace(/^(["'])(.*)\1$/u, "$2").trim();
 }
 
 function normalizeBaseUrl(value: string | undefined, fallback: string): string {

@@ -209,3 +209,21 @@ test("the low balance message shows the amount and the top-up link", () => {
   assert.match(text, /Осталось: 3\.46 \$/u);
   assert.match(text, /https:\/\/fal\.ai\/dashboard\/billing/u);
 });
+
+test("a quoted FAL_KEY from an env file is used without the quotes", async () => {
+  const fal = mockFal(() => ({ status: 200, body: { request_id: "r", status_url: `${QUEUE_BASE}/status`, response_url: QUEUE_BASE } }));
+  const seen: string[] = [];
+  const mocked = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    seen.push(String(new Headers(init?.headers).get("Authorization")));
+    return mocked(input, init);
+  }) as typeof fetch;
+  try {
+    process.env.FAL_KEY = '"abc:def"';
+    await submitFalQueueRequest({ modelId: "x/y", input: {} });
+    assert.equal(seen[0], "Key abc:def");
+  } finally {
+    globalThis.fetch = mocked;
+    fal.restore();
+  }
+});

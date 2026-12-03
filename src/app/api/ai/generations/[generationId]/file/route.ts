@@ -1,14 +1,14 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
-import { readAiResultStorageKey, resolveAiResultFileType } from "@/lib/ai-result-storage";
+import { capMediaRange, readAiResultStorageKey, resolveAiResultFileType } from "@/lib/ai-result-storage";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { streamStoredObject } from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
 
-const FILE_KIND_BY_SECTION: Record<string, string> = { image: "cover", video: "video", audio: "track" };
+const FILE_KIND_BY_SECTION: Record<string, string> = { image: "image", video: "video", audio: "audio" };
 
 // No model or vendor in the name: artists see our brand only.
 function buildFileName(params: { section: string; createdAt: Date; extension: string }): string {
@@ -40,7 +40,7 @@ export async function GET(request: Request, context: { params: { generationId: s
 
   const download = new URL(request.url).searchParams.get("download") === "1";
   const storageKey = readAiResultStorageKey(generation.parameters);
-  const range = request.headers.get("range") ?? undefined;
+  const range = capMediaRange(request.headers.get("range"));
 
   let body: ReadableStream | null = null;
   let status = 200;
@@ -50,7 +50,16 @@ export async function GET(request: Request, context: { params: { generationId: s
   let sourceForType = storageKey ?? "";
 
   if (storageKey) {
-    const stored = await streamStoredObject({ key: storageKey, range }).catch(() => null);
+    let rangeNotSatisfiable = false;
+    const stored = await streamStoredObject({ key: storageKey, range }).catch((error: unknown) => {
+      rangeNotSatisfiable =
+        typeof error === "object" && error !== null && "$metadata" in error &&
+        Number((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode) === 416;
+      return null;
+    });
+    if (rangeNotSatisfiable) {
+      return new NextResponse(null, { status: 416 });
+    }
     if (stored) {
       body = stored.body;
       status = stored.contentRange ? 206 : 200;

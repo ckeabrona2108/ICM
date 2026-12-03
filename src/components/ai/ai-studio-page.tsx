@@ -240,18 +240,17 @@ function getModelPrice(model?: AiStudioModelOptionResponse | null) {
   return model?.priceTokens ?? 0;
 }
 
-function buildModelLabelLookup(catalog: AiStudioModelCatalogResponse) {
-  const lookup = new Map<string, string>();
-  for (const section of Object.values(catalog.sections)) {
-    for (const model of section) {
-      lookup.set(model.id, model.label);
-    }
-  }
-  return lookup;
+const RESULT_KIND_LABELS: Record<string, string> = { image: "Изображение", video: "Видео", audio: "Аудио", chat: "Чат" };
+
+/** What artists see as the name of a result: its kind only, never the model or the prompt. */
+function getResultKindLabel(section: string): string {
+  return RESULT_KIND_LABELS[section] ?? "Работа";
 }
 
-function getModelDisplayName(modelCode: string, lookup: Map<string, string>) {
-  return lookup.get(modelCode) ?? modelCode;
+function formatResultTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 function formatTokenCost(value: number) {
@@ -659,7 +658,6 @@ export function AiStudioPage({
     !entitlements.hasAccess &&
     aiTokenBalanceValue <= 0 &&
     pendingAiTokenBalanceValue <= 0;
-  const modelLabelLookup = React.useMemo(() => buildModelLabelLookup(modelCatalog), [modelCatalog]);
   const selectedModel =
     activeSection && activeSection !== "chat"
       ? visibleModels.find((model) => model.id === selectedModelBySection[activeSection]) ?? visibleModels[0] ?? null
@@ -1605,7 +1603,7 @@ export function AiStudioPage({
                 blockedAction={mediaBlockedAction}
                 hint={generationBusy || mediaBlockedAction ? null : mediaDisabledHint}
               />
-              <TrackList items={mediaResultRows} modelLabelLookup={modelLabelLookup} onRepeat={repeatPrompt} />
+              <TrackList items={mediaResultRows} onRepeat={repeatPrompt} />
             </section>
           ) : null}
 
@@ -1614,7 +1612,7 @@ export function AiStudioPage({
               {mediaResultRows.length > 0 ? (
                 <>
                   <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-                    <MediaWorksGrid items={mediaResultRows} modelLabelLookup={modelLabelLookup} onRepeat={repeatPrompt} />
+                    <MediaWorksGrid items={mediaResultRows} onRepeat={repeatPrompt} />
                   </div>
                   <div className="flex shrink-0 justify-center px-4 pb-4 pt-2 sm:px-6">{mediaComposer}</div>
                 </>
@@ -2194,11 +2192,9 @@ interface MediaResultRow {
 /** Image / video: a grid of works above the centered composer. */
 function MediaWorksGrid({
   items,
-  modelLabelLookup,
   onRepeat
 }: {
   items: MediaResultRow[];
-  modelLabelLookup: Map<string, string>;
   onRepeat: (prompt: string) => void;
 }) {
   return (
@@ -2217,15 +2213,22 @@ function MediaWorksGrid({
             ) : kind === "image" && item.resultUrl ? (
               <img src={item.resultUrl} alt={item.prompt} loading="lazy" className="aspect-square w-full object-cover" />
             ) : kind === "video" && item.resultUrl ? (
-              <video src={item.resultUrl} controls playsInline preload="metadata" className="aspect-square w-full bg-black object-cover" />
+              <video src={item.resultUrl} controls playsInline preload="metadata" className="aspect-square w-full bg-black object-contain" />
             ) : (
               <div className="grid aspect-square place-items-center text-[12px] text-white/40">Нет предпросмотра</div>
             )}
-            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-              <p className="line-clamp-2 text-[12px] leading-4 text-white/90">{item.prompt}</p>
-              <p className="mt-1 text-[11px] text-white/50">{getModelDisplayName(item.modelCode, modelLabelLookup)}</p>
+            <figcaption
+              className={
+                kind === "video" && !item.pending
+                  ? "flex items-center justify-between gap-2 px-3 py-2"
+                  : "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+              }
+            >
+              {kind === "video" && !item.pending ? (
+                <span className="text-[12px] font-medium text-white/60">{getResultKindLabel(item.section)}</span>
+              ) : null}
               {!item.pending ? (
-                <div className="pointer-events-auto mt-2 flex gap-1.5">
+                <div className={kind === "video" ? "flex gap-1.5" : "pointer-events-auto flex gap-1.5"}>
                   {item.resultUrl ? (
                     <a
                       href={getResultDownloadHref(item.id, item.resultUrl)}
@@ -2494,11 +2497,9 @@ function MusicCreatePanel({
 /** Music: the track list on the right, with search. */
 function TrackList({
   items,
-  modelLabelLookup,
   onRepeat
 }: {
   items: MediaResultRow[];
-  modelLabelLookup: Map<string, string>;
   onRepeat: (prompt: string) => void;
 }) {
   const [query, setQuery] = React.useState("");
@@ -2531,10 +2532,8 @@ function TrackList({
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[14px] font-medium text-white">{item.prompt}</span>
-                    <span className="shrink-0 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/50">
-                      {getModelDisplayName(item.modelCode, modelLabelLookup)}
-                    </span>
+                    <span className="truncate text-[14px] font-medium text-white">{getResultKindLabel(item.section)}</span>
+                    <span className="shrink-0 text-[12px] text-white/45">{formatResultTime(item.createdAt)}</span>
                   </div>
                   {item.pending ? (
                     <span className="text-[12px] text-white/45">Создаём…</span>
@@ -3233,7 +3232,7 @@ function ChatHistoryPanel({
         {loadingThreadId === thread.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white/50" /> : null}
       </div>
       <div className="mt-0.5 truncate text-[11px] text-white/40">
-        {thread.modelCode} · {formatDate(thread.lastMessageAt ?? thread.createdAt)}
+        {formatDate(thread.lastMessageAt ?? thread.createdAt)}
       </div>
     </button>
   );
@@ -3517,7 +3516,7 @@ function getResultDownloadName(generation: { modelCode: string; section: string 
             : kind === "text"
               ? "txt"
               : "bin";
-  return `${generation.modelCode}-${generation.section}.${extension}`;
+  return `icecreammusic-${generation.section === "audio" ? "audio" : generation.section === "video" ? "video" : "image"}.${extension}`;
 }
 
 function GenerationPreviewCard({
@@ -3735,12 +3734,7 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
         <Card key={item.id} className="p-0">
           <CardContent className="space-y-4 p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">
-                  {item.section}
-                </div>
-                <div className="mt-1 text-[18px] font-semibold text-white">{item.modelCode}</div>
-              </div>
+              <div className="text-[18px] font-semibold text-white">{getResultKindLabel(item.section)}</div>
               <Badge variant={item.status === "completed" ? "success" : "muted"}>
                 {item.status === "completed"
                   ? "Успешно"
@@ -3757,12 +3751,12 @@ function ArchiveSection({ history }: { history: AiStudioHistoryItem[] }) {
                   <img src={item.resultUrl} alt={item.prompt} className="aspect-[16/10] w-full object-cover" />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "audio" ? (
                   <div className="p-4">
-                    <audio controls src={item.resultUrl} className="w-full" />
+                    <audio controls preload="none" src={item.resultUrl} className="w-full" />
                   </div>
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "video" ? (
-                  <video controls playsInline src={item.resultUrl} className="aspect-[16/10] w-full bg-black object-contain" />
+                  <video controls playsInline preload="metadata" src={item.resultUrl} className="aspect-[16/10] w-full bg-black object-contain" />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "html" ? (
-                  <iframe src={item.resultUrl} className="aspect-[16/10] w-full border-0" title={item.modelCode} />
+                  <iframe src={item.resultUrl} className="aspect-[16/10] w-full border-0" title={getResultKindLabel(item.section)} />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "text" ? (
                   <div className="p-4">
                     <pre className="line-clamp-8 whitespace-pre-wrap rounded-[18px] border border-white/[0.08] bg-white/[0.03] p-4 text-[13px] leading-6 text-white/78">

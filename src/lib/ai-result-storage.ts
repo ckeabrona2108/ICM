@@ -139,3 +139,19 @@ export function readAiResultStorageKey(parameters: unknown): string | null {
   const value = (parameters as Record<string, unknown>).resultStorageKey;
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
+
+const MEDIA_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Players ask for "bytes=0-" and stop reading after the first frames, which left the request open.
+ * Six such requests use up the browser's connections to our site, and every other page waits.
+ * Answering at most 1 MB per range request lets each one finish; the player asks for the next part.
+ */
+export function capMediaRange(header: string | null): string | undefined {
+  const match = header?.match(/^bytes=(\d+)-(\d*)$/u);
+  if (!match) return header ?? undefined;
+  const start = Number(match[1]);
+  const requestedEnd = match[2] ? Number(match[2]) : Number.POSITIVE_INFINITY;
+  const end = Math.min(requestedEnd, start + MEDIA_CHUNK_BYTES - 1);
+  return `bytes=${start}-${end}`;
+}

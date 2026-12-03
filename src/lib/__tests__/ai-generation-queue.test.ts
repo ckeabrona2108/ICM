@@ -227,3 +227,12 @@ test("a quoted FAL_KEY from an env file is used without the quotes", async () =>
     fal.restore();
   }
 });
+
+test("media range requests are answered in 1 MB parts so they always finish", async () => {
+  const { capMediaRange } = await import("@/lib/ai-result-storage");
+  assert.equal(capMediaRange("bytes=0-"), "bytes=0-1048575");
+  assert.equal(capMediaRange("bytes=5000000-"), "bytes=5000000-6048575");
+  assert.equal(capMediaRange("bytes=0-99"), "bytes=0-99");
+  assert.equal(capMediaRange(null), undefined);
+  assert.equal(capMediaRange("bytes=-500"), "bytes=-500");
+});

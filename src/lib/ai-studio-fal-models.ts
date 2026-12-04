@@ -56,7 +56,7 @@ const COMMON_ASPECTS = ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "4:5"
 
 export const IMAGE_MODELS: ImageModelSpec[] = [
   { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size" },
-  { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 150, priceVerified: false, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true },
+  { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true },
   { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true },
   { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 100, priceVerified: true, sizeMode: "image_size", qualityParam: true },
   { section: "image", id: "minimax/h3-image/text-to-image", label: "MiniMax H3 Image", priceTokens: 60, priceVerified: true, sizeMode: "image_size" },
@@ -114,18 +114,20 @@ export const VIDEO_MODELS: VideoModelSpec[] = VIDEO_MODEL_INPUTS.map((model) => 
 }));
 
 export const AUDIO_MODELS: AudioModelSpec[] = [
+  // The first model is the default: the cheapest full song.
+  { section: "audio", id: "google/lyria-3.5", label: "Lyria 3.5", priceTokens: 100, priceVerified: true, kind: "lyria" },
   { section: "audio", id: "mureka/v9.5/generate/song", label: "Mureka 9.5", priceTokens: 150, priceVerified: true, kind: "mureka", instrumentalId: "mureka/v9.5/generate/instrumental" },
   { section: "audio", id: "elevenlabs/music/v2.5", label: "ElevenLabs Music 2.5", priceTokens: 600, priceVerified: true, kind: "elevenlabs" },
-  { section: "audio", id: "google/lyria-3.5", label: "Lyria 3.5", priceTokens: 100, priceVerified: true, kind: "lyria" },
   { section: "audio", id: "minimax/music-3", label: "MiniMax Music 3", priceTokens: 120, priceVerified: true, kind: "minimax" }
 ];
 
 /** Chat models are called through fal.ai's OpenRouter endpoint. Flat price per message (answer capped). */
 export const CHAT_MODELS: ChatModelSpec[] = [
+  // The first model is the default: fast and cheap for everyday questions.
+  { section: "chat", id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", priceTokens: 3, priceVerified: true },
   { section: "chat", id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", priceTokens: 15, priceVerified: true },
   { section: "chat", id: "anthropic/claude-opus-5.5", label: "Claude Opus 5.5", priceTokens: 30, priceVerified: true },
   { section: "chat", id: "anthropic/claude-fable-5.2", label: "Claude Fable 5.2", priceTokens: 60, priceVerified: true },
-  { section: "chat", id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", priceTokens: 3, priceVerified: true },
   { section: "chat", id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", priceTokens: 15, priceVerified: true },
   { section: "chat", id: "openai/gpt-6.1-terra", label: "GPT-6.1 Terra", priceTokens: 8, priceVerified: true },
   { section: "chat", id: "openai/gpt-6-luna", label: "GPT-6 Luna", priceTokens: 3, priceVerified: true },

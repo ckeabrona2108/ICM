@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import {
   aiTokenPurchaseRequestSchema,
-  listAiTokenPackages
+  getAiTokenPackage
 } from "@/lib/ai-token-service";
 import { prisma } from "@/lib/prisma";
 import { createYooKassaPayment } from "@/lib/yookassa";
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const packages = await listAiTokenPackages(prisma);
-  const selectedPackage = packages.find((item) => item.code === parsed.data.packageCode);
+  // A fixed package or a top-up of any sum from 500 ₽ («custom:<rub>»).
+  const selectedPackage = await getAiTokenPackage(prisma, parsed.data.packageCode);
   if (!selectedPackage) {
-    return NextResponse.json({ error: "Пакет токенов не найден." }, { status: 404 });
+    return NextResponse.json({ error: "Сумма пополнения — от 500 до 100 000 ₽." }, { status: 404 });
   }
 
   const orderId = randomUUID();
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   try {
     payment = await createYooKassaPayment({
       amountRub: selectedPackage.priceRub,
-      description: `Пополнение AI-токенов: ${selectedPackage.name}`,
+      description: `Пополнение AI-токенов на ${selectedPackage.priceRub} ₽`,
       returnUrl,
       customerEmail: session.user.email,
       idempotenceKey: orderId,

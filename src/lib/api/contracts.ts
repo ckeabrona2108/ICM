@@ -300,7 +300,8 @@ export interface AiStudioModelCatalogResponse {
 
 export interface AiTokenPackageResponse {
   id: string;
-  code: "starter" | "creator" | "pro_creator" | "studio" | "mega_studio" | "ultra_studio";
+  /** A fixed package, or «custom:<rub>» for a top-up of any sum. */
+  code: string;
   name: string;
   tokenAmount: number;
   bonusTokens: number;

@@ -11,7 +11,7 @@ import { hasUserAiTokenBalanceColumn } from "@/lib/ai-token-balance-column";
 import { getUserBalanceTotals } from "@/lib/finance-service";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { resolveStoredFileUrl } from "@/lib/s3";
-import { getAiTokenBalance } from "@/lib/ai-token-service";
+import { getAiTokenBalance, syncSubscriptionTokens, type SubscriptionTokenStatus } from "@/lib/ai-token-service";
 
 export type AiStudioWorkspaceTab =
   | AiStudioSection
@@ -102,6 +102,7 @@ export async function getAiStudioPageData(
   const shouldLoadChats = isStudioToolTab;
   const shouldLoadActiveChat = activeTab === "chat";
 
+  const subscriptionTokens: SubscriptionTokenStatus | null = await syncSubscriptionTokens(prisma, userId);
   const [user, history, uploads, modelCatalog, chatThreads, balanceTotals] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
@@ -216,6 +217,7 @@ export async function getAiStudioPageData(
     hasAccess: hasAiStudioAccess(accessInput),
     aiStudioStatus,
     aiTokenBalance,
+    subscriptionTokens,
     pendingAiTokenBalance,
     royaltyBalance: balanceTotals?.availableToWithdraw ?? Number(user.balance ?? 0),
     entitlements,

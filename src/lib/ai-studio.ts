@@ -44,10 +44,11 @@ export interface AiTokenPackage {
 
 export const AI_TOKEN_USD_RATE = 0.001;
 
+/** Tokens a subscription gives every month (yearly plans too). Unused ones burn at the month's end. */
 export const AI_STUDIO_SUBSCRIPTION_BONUS_TOKENS = {
   standard: 0,
-  pro: 1000,
-  enterprise: 2500
+  pro: 4000,
+  enterprise: 8000
 } as const;
 
 export const AI_STUDIO_SECTIONS: Array<{
@@ -156,12 +157,8 @@ export function getAiStudioSubscriptionBonusTokensByTariffId(
   billingPeriod: "monthly" | "yearly" = "monthly"
 ): number {
   const normalized = typeof tariffId === "string" ? tariffId.trim().toLowerCase() : "standard";
-  if (billingPeriod === "yearly") {
-    if (normalized === "enterprise") return 20_000;
-    if (normalized === "pro") return 5_000;
-    return 0;
-  }
-
+  // Yearly plans get the same monthly allowance, refreshed every month.
+  void billingPeriod;
   if (normalized === "enterprise") return AI_STUDIO_SUBSCRIPTION_BONUS_TOKENS.enterprise;
   if (normalized === "pro") return AI_STUDIO_SUBSCRIPTION_BONUS_TOKENS.pro;
   return AI_STUDIO_SUBSCRIPTION_BONUS_TOKENS.standard;
@@ -230,6 +227,37 @@ export function getAiStudioEntitlements(input: AiStudioAccessInput): AiStudioEnt
     priorityQueue: false,
     earlyModelAccess: false
   };
+}
+
+/** What one token costs the artist in rubles (the base rate of a top-up without bonus). */
+export const AI_TOKEN_RUB_PRICE = 0.5;
+export const AI_TOKEN_TOPUP_MIN_RUB = 500;
+export const AI_TOKEN_TOPUP_MAX_RUB = 100_000;
+export const AI_TOKEN_TOPUP_PRESETS_RUB = [500, 1000, 2500, 5000, 10000] as const;
+/** Bigger top-ups get extra tokens on top, by the first tier the sum reaches. */
+export const AI_TOKEN_TOPUP_BONUS_TIERS = [
+  { fromRub: 10_000, percent: 20 },
+  { fromRub: 5_000, percent: 15 },
+  { fromRub: 2_500, percent: 10 },
+  { fromRub: 1_000, percent: 5 }
+] as const;
+
+export type AiTokenTopup = { rub: number; baseTokens: number; bonusPercent: number; bonusTokens: number; totalTokens: number };
+
+/** Tokens for a top-up of any sum; null when the sum is outside the allowed range. */
+export function getAiTokenTopup(rub: number): AiTokenTopup | null {
+  if (!Number.isInteger(rub) || rub < AI_TOKEN_TOPUP_MIN_RUB || rub > AI_TOKEN_TOPUP_MAX_RUB) return null;
+  const baseTokens = Math.round(rub / AI_TOKEN_RUB_PRICE);
+  const bonusPercent = AI_TOKEN_TOPUP_BONUS_TIERS.find((tier) => rub >= tier.fromRub)?.percent ?? 0;
+  const bonusTokens = Math.round((baseTokens * bonusPercent) / 100);
+  return { rub, baseTokens, bonusPercent, bonusTokens, totalTokens: baseTokens + bonusTokens };
+}
+
+/** «≈ 15 ₽» for a token price, so artists see what an action costs in money. */
+export function formatTokenRub(tokens: number): string {
+  const rub = Math.max(0, tokens) * AI_TOKEN_RUB_PRICE;
+  const rounded = rub >= 10 ? Math.round(rub) : Math.round(rub * 10) / 10;
+  return `≈ ${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(rounded)} ₽`;
 }
 
 export function formatAiTokenAmount(value: number): string {

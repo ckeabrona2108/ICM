@@ -5,7 +5,7 @@ import {
   getAiPendingTokenBalance,
   incrementAiPendingTokenBalance
 } from "@/lib/ai-studio-activation";
-import { getAiStudioSubscriptionBonusTokensByTariffId } from "@/lib/ai-studio";
+import { getAiStudioSubscriptionBonusTokensByTariffId, getAiTokenTopup } from "@/lib/ai-studio";
 import { hasUserAiTokenBalanceColumn } from "@/lib/ai-token-balance-column";
 import { isAnyPrismaColumnMissingError, isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 
@@ -18,8 +18,14 @@ export const aiTokenPackageCodeSchema = z.enum([
   "ultra_studio"
 ]);
 
+/** A top-up of any sum: «custom:1500» is 1500 ₽. */
+export const AI_TOKEN_CUSTOM_PACKAGE_PATTERN = /^custom:(\d{3,6})$/u;
+
 export const aiTokenPurchaseRequestSchema = z.object({
-  packageCode: aiTokenPackageCodeSchema,
+  packageCode: z.union([
+    aiTokenPackageCodeSchema,
+    z.string().regex(AI_TOKEN_CUSTOM_PACKAGE_PATTERN, "Сумма пополнения указана неверно.")
+  ]),
   returnPath: z.string().trim().min(1).max(500).optional()
 });
 
@@ -33,7 +39,8 @@ export type AiTokenPackageCode = z.infer<typeof aiTokenPackageCodeSchema>;
 
 export interface AiTokenPackageRecord {
   id: string;
-  code: AiTokenPackageCode;
+  /** A fixed package code, or «custom:<rub>» for a top-up of any sum. */
+  code: string;
   name: string;
   tokenAmount: number;
   bonusTokens: number;
@@ -194,6 +201,21 @@ export async function getAiTokenPackage(
   prisma: Pick<PrismaClient, "$queryRaw"> & Partial<Pick<PrismaClient, "ai_token_packages">>,
   packageCode: string
 ): Promise<AiTokenPackageRecord | null> {
+  const custom = AI_TOKEN_CUSTOM_PACKAGE_PATTERN.exec(packageCode.trim());
+  if (custom) {
+    const topup = getAiTokenTopup(Number(custom[1]));
+    if (!topup) return null;
+    return {
+      id: `custom:${topup.rub}`,
+      code: `custom:${topup.rub}`,
+      name: `${new Intl.NumberFormat("ru-RU").format(topup.rub)} ₽`,
+      tokenAmount: topup.baseTokens,
+      bonusTokens: topup.bonusTokens,
+      priceRub: topup.rub,
+      active: true
+    };
+  }
+
   const parsedCode = aiTokenPackageCodeSchema.safeParse(packageCode);
   if (!parsedCode.success) return null;
 
@@ -805,6 +827,234 @@ export async function queueAiTokensForSubscriptionBonus(params: {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Monthly subscription tokens.
+// PRO and ENTERPRISE get an allowance every month (yearly plans too). The allowance shares the one
+// balance with bought tokens, is spent first, and what is left of it burns when the month ends, so it
+// never piles up. Months run from the subscription's end date backwards (or by calendar month when the
+// admin granted a plan without an end date). Everything is kept in the ledger: a grant row with
+// mode "subscription_month" per month, and a "subscription_expire" row that burns its leftover.
+// ---------------------------------------------------------------------------
+
+const SUBSCRIPTION_MONTH_MODE = "subscription_month";
+const SUBSCRIPTION_EXPIRE_MODE = "subscription_expire";
+
+function addUtcMonths(date: Date, months: number): Date {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(
+    Date.UTC(
+      year,
+      month,
+      Math.min(date.getUTCDate(), lastDay),
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+      date.getUTCSeconds(),
+      date.getUTCMilliseconds()
+    )
+  );
+}
+
+/** The subscription month that contains `now`. */
+export function getSubscriptionTokenPeriod(expiresAt: Date | null, now = new Date()): { start: Date; end: Date; key: string } {
+  if (!expiresAt || expiresAt.getTime() <= now.getTime()) {
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    return { start, end, key: start.toISOString().slice(0, 10) };
+  }
+  let monthsBack = 0;
+  // A year plan has 12 months; the cap only guards against absurd end dates.
+  while (monthsBack < 600 && addUtcMonths(expiresAt, -(monthsBack + 1)).getTime() > now.getTime()) {
+    monthsBack += 1;
+  }
+  const end = addUtcMonths(expiresAt, -monthsBack);
+  const start = addUtcMonths(expiresAt, -(monthsBack + 1));
+  return { start, end, key: start.toISOString().slice(0, 10) };
+}
+
+function subscriptionAllowanceTariff(user: {
+  isSubscribed: boolean | null;
+  subscribeLevel: string | null;
+  expiresAt: Date | null;
+}, now: Date): "pro" | "enterprise" | null {
+  if (!user.isSubscribed) return null;
+  if (user.expiresAt && user.expiresAt.getTime() <= now.getTime()) return null;
+  if (user.subscribeLevel === "professional") return "pro";
+  if (user.subscribeLevel === "enterprise" || user.subscribeLevel === "premium") return "enterprise";
+  return null;
+}
+
+type SubscriptionMonthGrantRow = {
+  id: string;
+  amount_tokens: number;
+  created_at: Date;
+  period_key: string | null;
+  period_end: string | null;
+  expired: boolean;
+};
+
+async function findLastSubscriptionMonthGrant(client: Pick<PrismaClient, "$queryRaw">, userId: string) {
+  const rows = await client.$queryRaw<SubscriptionMonthGrantRow[]>`
+    SELECT t."id", t."amount_tokens", t."created_at",
+      t."metadata"->>'periodKey' AS "period_key",
+      t."metadata"->>'periodEnd' AS "period_end",
+      EXISTS (
+        SELECT 1 FROM "icecream"."ai_token_transactions" e
+        WHERE e."user_id" = t."user_id"
+          AND e."metadata"->>'mode' = ${SUBSCRIPTION_EXPIRE_MODE}
+          AND e."metadata"->>'grantId' = t."id"::text
+      ) AS "expired"
+    FROM "icecream"."ai_token_transactions" t
+    WHERE t."user_id" = CAST(${userId} AS uuid)
+      AND t."metadata"->>'mode' = ${SUBSCRIPTION_MONTH_MODE}
+    ORDER BY t."created_at" DESC
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+/** What is left of a month's allowance: the allowance minus what was spent since it came in. */
+async function subscriptionGrantRemaining(
+  client: Pick<PrismaClient, "$queryRaw">,
+  userId: string,
+  grant: SubscriptionMonthGrantRow,
+  until: Date | null
+): Promise<number> {
+  const rows = await client.$queryRaw<Array<{ spent: number | null }>>`
+    SELECT COALESCE(SUM(-"amount_tokens"), 0)::int AS "spent"
+    FROM "icecream"."ai_token_transactions"
+    WHERE "user_id" = CAST(${userId} AS uuid)
+      AND "type" IN ('generation', 'chat', 'generation_refund')
+      AND "created_at" > ${grant.created_at}
+      AND (${until}::timestamp IS NULL OR "created_at" < ${until}::timestamp)
+  `;
+  const spent = Math.max(0, Number(rows[0]?.spent ?? 0));
+  return Math.max(0, Math.min(grant.amount_tokens, grant.amount_tokens - spent));
+}
+
+async function lockSubscriptionTokens(client: Pick<PrismaClient, "$queryRaw">, userId: string) {
+  await client.$queryRaw`SELECT 1 AS "locked" FROM (SELECT pg_advisory_xact_lock(hashtext(${`ai-subscription-tokens:${userId}`}))) AS "lock"`;
+}
+
+export type SubscriptionTokenStatus = {
+  /** Monthly allowance of the current plan, 0 without PRO/ENTERPRISE. */
+  allowance: number;
+  /** Allowance tokens still left this month. */
+  remaining: number;
+  /** When the leftover burns and a new allowance comes. */
+  periodEnd: string | null;
+};
+
+/**
+ * Burns last month's leftover and grants this month's allowance when due. Idempotent; must run
+ * inside a transaction (it takes a per-user advisory lock).
+ */
+async function syncSubscriptionTokensInTransaction(
+  client: AiTokenMutationClient,
+  userId: string,
+  options: { now?: Date; orderId?: string | null; providerPaymentId?: string | null } = {}
+): Promise<SubscriptionTokenStatus & { grantedTransactionId: string | null }> {
+  const now = options.now ?? new Date();
+  await lockSubscriptionTokens(client, userId);
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { isSubscribed: true, subscribeLevel: true, expiresAt: true }
+  });
+  if (!user) throw new Error("User not found");
+
+  const tariff = subscriptionAllowanceTariff(user, now);
+  const allowance = tariff ? getAiStudioSubscriptionBonusTokensByTariffId(tariff) : 0;
+  const period = getSubscriptionTokenPeriod(tariff ? user.expiresAt : null, now);
+  let last = await findLastSubscriptionMonthGrant(client, userId);
+
+  // Burn the leftover when its month is over, or when the plan moved to another month or ended.
+  if (last && !last.expired) {
+    const lastEnd = last.period_end ? new Date(last.period_end) : null;
+    const monthOver = !lastEnd || lastEnd.getTime() <= now.getTime();
+    const replaced = Boolean(tariff) && last.period_key !== period.key;
+    if (monthOver || replaced) {
+      const leftover = await subscriptionGrantRemaining(client, userId, last, monthOver ? lastEnd : null);
+      const balance = await getAiTokenBalance(client, userId);
+      const burn = Math.min(leftover, balance);
+      if (burn > 0) {
+        await applyAiTokenMutationInTransaction({
+          client,
+          userId,
+          delta: -burn,
+          transactionData: {
+            user_id: userId,
+            package_code: null,
+            type: SUBSCRIPTION_EXPIRE_MODE,
+            amount_tokens: -burn,
+            amount_rub: null,
+            balance_after: 0,
+            description: "Сгорели неиспользованные токены подписки за прошлый месяц",
+            metadata: { mode: SUBSCRIPTION_EXPIRE_MODE, grantId: last.id, periodKey: last.period_key }
+          }
+        });
+        last = { ...last, expired: true };
+      } else if (monthOver || replaced) {
+        last = { ...last, expired: true };
+      }
+    }
+  }
+
+  let grantedTransactionId: string | null = null;
+  if (tariff && allowance > 0 && (!last || last.period_key !== period.key)) {
+    const granted = await applyAiTokenMutationInTransaction({
+      client,
+      userId,
+      delta: allowance,
+      transactionData: {
+        user_id: userId,
+        package_code: null,
+        type: "topup",
+        amount_tokens: allowance,
+        amount_rub: null,
+        balance_after: 0,
+        description: `Токены подписки ${tariff.toUpperCase()} на месяц`,
+        metadata: {
+          mode: SUBSCRIPTION_MONTH_MODE,
+          source: "subscription",
+          tariffId: tariff,
+          periodKey: period.key,
+          periodEnd: period.end.toISOString(),
+          bonusTokens: allowance,
+          orderId: options.orderId ?? null,
+          providerPaymentId: options.providerPaymentId ?? null
+        }
+      }
+    });
+    grantedTransactionId = granted.transactionId;
+    return { allowance, remaining: allowance, periodEnd: period.end.toISOString(), grantedTransactionId };
+  }
+
+  if (!tariff || !last || last.period_key !== period.key || last.expired) {
+    return { allowance, remaining: 0, periodEnd: tariff ? period.end.toISOString() : null, grantedTransactionId };
+  }
+  const remaining = Math.min(
+    await subscriptionGrantRemaining(client, userId, last, null),
+    await getAiTokenBalance(client, userId)
+  );
+  return { allowance, remaining, periodEnd: period.end.toISOString(), grantedTransactionId };
+}
+
+/** Brings this month's subscription tokens up to date; safe to call on every page load. */
+export async function syncSubscriptionTokens(prisma: PrismaClient, userId: string): Promise<SubscriptionTokenStatus | null> {
+  try {
+    await ensureAiTokenStorageSchema(prisma);
+    const status = await prisma.$transaction((tx) => syncSubscriptionTokensInTransaction(tx, userId));
+    return { allowance: status.allowance, remaining: status.remaining, periodEnd: status.periodEnd };
+  } catch (error) {
+    console.error("[ai-tokens] subscription_sync_failed", {
+      userId,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    return null;
+  }
+}
+
 export async function grantAiTokensForSubscriptionBonus(params: {
   prisma: AiTokenMutationClient;
   userId: string;
@@ -838,51 +1088,23 @@ export async function grantAiTokensForSubscriptionBonus(params: {
       return { ok: false as const, error: "Пользователь не найден." };
     }
 
-    const normalizedTariffId = params.tariffId.trim().toLowerCase();
-    const tariffLabel =
-      normalizedTariffId === "enterprise"
-        ? "ENTERPRISE"
-        : normalizedTariffId === "pro"
-          ? "PRO"
-          : "STANDARD";
-
-    try {
-      return await runAiTokenMutationWithFallback({
-        prisma: params.prisma,
-        userId: params.userId,
-        delta: bonusTokens,
-        transactionData: {
-          user_id: params.userId,
-          package_code: null,
-          type: "topup",
-          amount_tokens: bonusTokens,
-          amount_rub: null,
-          balance_after: 0,
-          description: `Бонус AI-токенов за подписку ${tariffLabel}`,
-          metadata: {
-            mode: "subscription_bonus",
-            source: "subscription",
-            tariffId: normalizedTariffId,
-            billingPeriod: params.billingPeriod ?? "monthly",
-            bonusTokens,
-            providerPaymentId: params.providerPaymentId ?? null,
-            orderId: params.orderId ?? null
-          }
-        }
+    // The payment only starts the subscription month: the same sync later burns the leftover and
+    // grants the next months, so an early renewal never doubles a month.
+    await ensureAiTokenStorageSchema(params.prisma);
+    const sync = (client: AiTokenMutationClient) =>
+      syncSubscriptionTokensInTransaction(client, params.userId, {
+        orderId: params.orderId ?? null,
+        providerPaymentId: params.providerPaymentId ?? null
       });
-    } catch (error) {
-      if (params.orderId && isDuplicateTopupGrantError(error)) {
-        const existing = await findAiTokenTransactionByOrderId(params.prisma, params.orderId);
-        if (existing) {
-          return {
-            ok: true,
-            newBalance: existing.balanceAfter,
-            transactionId: existing.id
-          };
-        }
-      }
-      throw error;
-    }
+    const status =
+      typeof params.prisma.$transaction === "function"
+        ? await params.prisma.$transaction((tx) => sync(tx))
+        : await sync(params.prisma);
+    return {
+      ok: true,
+      newBalance: await getAiTokenBalance(params.prisma, params.userId),
+      transactionId: status.grantedTransactionId ?? "subscription-month-already-granted"
+    };
   } catch (error) {
     if (error instanceof Error && error.message === "User not found") {
       return { ok: false as const, error: "Пользователь не найден." };
@@ -965,6 +1187,9 @@ export async function spendAiTokensForGeneration(params: {
       ? (params.metadata as Record<string, unknown>)
       : {};
 
+  // Start this month's subscription tokens first, so they are spent before bought ones.
+  await syncSubscriptionTokens(params.prisma, params.userId);
+
   try {
     const user = await params.prisma.user.findUnique({
       where: { id: params.userId },
@@ -1028,6 +1253,9 @@ export async function spendAiTokensForChat(params: {
     params.metadata && typeof params.metadata === "object" && !Array.isArray(params.metadata)
       ? (params.metadata as Record<string, unknown>)
       : {};
+
+  // Start this month's subscription tokens first, so they are spent before bought ones.
+  await syncSubscriptionTokens(params.prisma, params.userId);
 
   try {
     const user = await params.prisma.user.findUnique({

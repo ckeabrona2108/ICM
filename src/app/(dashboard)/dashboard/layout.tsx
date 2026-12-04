@@ -17,7 +17,7 @@ import { isPrismaConnectionError, isPrismaPoolTimeoutError, isPrismaTableMissing
 import { getReleaseSidebarCountsForUser } from "@/lib/release-counts";
 import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
 import { getSubscriptionOverview } from "@/lib/subscription-limits";
-import { getAiTokenBalance } from "@/lib/ai-token-service";
+import { getAiTokenBalance, syncSubscriptionTokens } from "@/lib/ai-token-service";
 import { listUserReports } from "@/lib/report-service";
 import { summarizeReportsToConfirm } from "@/lib/report-confirm-reminder";
 import { ReportsToConfirmBanner } from "@/components/finance/reports-to-confirm-banner";
@@ -68,6 +68,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     verificationId: null
   };
 
+  // Monthly subscription tokens: burn last month's leftover and grant this month's before the balance is read.
+  await syncSubscriptionTokens(prisma, session.user.id);
   const [releaseCounts, userProfile, balanceTotals, subscriptionOverview, contractStatus, reportsToConfirm, moderationCalendar] = await Promise.all([
     getReleaseSidebarCountsForUser({
       userId: session.user.id,

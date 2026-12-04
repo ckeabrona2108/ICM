@@ -370,14 +370,17 @@ async function getUserSubscriptionRecord(tx: TxClient, userId: string): Promise<
 
   const now = new Date();
   const effectiveEnd = user.expiresAt ?? null;
-  if (!user.isSubscribed || !effectiveEnd || effectiveEnd.getTime() <= now.getTime()) {
+  // No end date means an open-ended grant (from the admin), as in hasActiveSubscriptionAccess.
+  if (!user.isSubscribed || (effectiveEnd && effectiveEnd.getTime() <= now.getTime())) {
     return null;
   }
 
   const plan = mapSubscribeLevelToPlan(
     typeof user.subscribeLevel === "string" ? user.subscribeLevel : null
   );
-  const startedAt = addMonths(effectiveEnd, -1);
+  const startedAt = effectiveEnd
+    ? addMonths(effectiveEnd, -1)
+    : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   return {
     id: user.id,
     plan,
@@ -574,7 +577,8 @@ async function resolveSubscriptionRuntime(tx: TxClient, userId: string): Promise
   const normalizedPlan = normalizePlan(subscription.plan);
   const now = new Date();
   const effectiveEnd = getSubscriptionEffectiveEndDate(subscription);
-  const hasFutureEnd = Boolean(effectiveEnd && effectiveEnd.getTime() > now.getTime());
+  // A record without an end date is open-ended.
+  const hasFutureEnd = !effectiveEnd || effectiveEnd.getTime() > now.getTime();
   const hasActiveSubscription =
     (subscription.status === "ACTIVE" || subscription.status === "TRIALING") &&
     hasFutureEnd;

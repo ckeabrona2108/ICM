@@ -22,7 +22,7 @@ test("professional subscriber gets PRO access and limits", () => {
   assert.equal(hasAiStudioAccess(input), true);
 
   const entitlements = getAiStudioEntitlements(input);
-  assert.equal(entitlements.monthlyBonusTokens, 1000);
+  assert.equal(entitlements.monthlyBonusTokens, 4000);
   assert.equal(entitlements.dailyLimits.imagesPerDay, 20);
   assert.equal(entitlements.dailyLimits.audioPerDay, 10);
   assert.equal(entitlements.dailyLimits.videoPerDay, 5);
@@ -71,11 +71,12 @@ test("token formatting stays human readable", () => {
   assert.equal(formatTokenUsdValue(10000), "$10.00");
 });
 
-test("subscription bonus tokens respect billing period for PRO and ENTERPRISE", () => {
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "monthly"), 1000);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "monthly"), 2500);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "yearly"), 5000);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "yearly"), 20000);
+test("subscription tokens are a monthly allowance, yearly plans included", () => {
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "monthly"), 4000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "monthly"), 8000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "yearly"), 4000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "yearly"), 8000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("standard", "monthly"), 0);
 });
 
 test("video duration pricing matches the AI Studio matrix", () => {

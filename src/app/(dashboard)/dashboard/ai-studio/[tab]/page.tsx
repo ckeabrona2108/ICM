@@ -55,6 +55,7 @@ export default async function AiStudioTabPage({
         aiStudioStatus={data.aiStudioStatus}
         aiTokenBalance={data.aiTokenBalance}
         pendingAiTokenBalance={data.pendingAiTokenBalance}
+        subscriptionTokens={data.subscriptionTokens}
         royaltyBalance={data.royaltyBalance}
         entitlements={data.entitlements}
         initialModelCatalog={data.initialModelCatalog}

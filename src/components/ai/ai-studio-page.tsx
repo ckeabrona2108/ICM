@@ -37,7 +37,15 @@ import type {
 } from "@/lib/api/contracts";
 import type { AiStudioEntitlements, AiStudioSection } from "@/lib/ai-studio";
 import type { AiChatThreadPayload as AiStudioChatThreadPayload } from "@/lib/ai-chat-service";
-import { formatAiTokenAmount } from "@/lib/ai-studio";
+import {
+  AI_TOKEN_TOPUP_BONUS_TIERS,
+  AI_TOKEN_TOPUP_MAX_RUB,
+  AI_TOKEN_TOPUP_MIN_RUB,
+  AI_TOKEN_TOPUP_PRESETS_RUB,
+  formatAiTokenAmount,
+  formatTokenRub,
+  getAiTokenTopup
+} from "@/lib/ai-studio";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { DashboardEmptyState } from "@/components/layout/dashboard-shell";
 import { useCurrentUser } from "@/components/user/user-provider";
@@ -48,6 +56,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { getAiStudioVideoDurationTokenCost, resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
 import { cn } from "@/lib/utils";
 import { ChipMenu, FormatChips, ModelPicker, type ModelPickerOption } from "@/components/ai/ai-studio-menus";
+import {
+  AI_STUDIO_EFFECT_PRESETS,
+  AI_STUDIO_REFERENCE_TAG,
+  AI_STUDIO_STYLE_PRESETS,
+  buildAiStudioPrompt,
+  findAiStudioPreset
+} from "@/lib/ai-studio-presets";
 import {
   getAiStudioModelHint,
   getAiStudioParamGroupLabel,
@@ -76,8 +91,11 @@ const LIBRARY_TABS: Array<{ id: AiStudioWorkspaceTab; label: string }> = [
 
 const CHAT_EXAMPLE_PROMPTS = [
   "Напиши описание релиза для площадок",
-  "Придумай 5 идей для TikTok под новый трек",
-  "Помоги с припевом о летней ночи"
+  "Помоги дописать текст песни: вот куплет —",
+  "Придумай промпт для обложки под мой трек",
+  "Напиши пост о выходе релиза для VK и Telegram",
+  "Составь питч трека для редакторов плейлистов",
+  "Придумай 5 идей для TikTok под новый трек"
 ];
 
 const SECTION_EXAMPLE_PROMPTS: Record<AiStudioSection, string[]> = {
@@ -180,6 +198,8 @@ export interface AiStudioPageProps {
   aiStudioStatus: "preparing" | "active";
   aiTokenBalance: number;
   pendingAiTokenBalance: number;
+  /** This month's subscription allowance and what is left of it. */
+  subscriptionTokens?: { allowance: number; remaining: number; periodEnd: string | null } | null;
   royaltyBalance: number;
   entitlements: AiStudioEntitlements;
   initialModelCatalog: AiStudioModelCatalogResponse;
@@ -263,8 +283,9 @@ function formatResultTime(value: string): string {
   return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
+/** «2 500 токенов ≈ 1 250 ₽»: tokens with their price in money next to them. */
 function formatTokenCost(value: number) {
-  return `${formatAiTokenAmount(value)} токенов`;
+  return `${formatAiTokenAmount(value)} токенов ${formatTokenRub(value)}`;
 }
 
 function getModelInputs(model: {
@@ -330,6 +351,7 @@ export function AiStudioPage({
   aiStudioStatus,
   aiTokenBalance,
   pendingAiTokenBalance,
+  subscriptionTokens = null,
   entitlements,
   initialModelCatalog,
   chatThreads,
@@ -387,10 +409,11 @@ export function AiStudioPage({
   const [activationModalOpen, setActivationModalOpen] = React.useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = React.useState(searchParams.get("buyTokens") === "1");
   const [purchaseConfirmPackage, setPurchaseConfirmPackage] = React.useState<AiTokenPackageResponse | null>(null);
+  // Free look presets for covers and clips: they only add words to the prompt.
+  const [presetsBySection, setPresetsBySection] = React.useState<
+    Record<"image" | "video", { style: string | null; effect: string | null }>
+  >({ image: { style: null, effect: null }, video: { style: null, effect: null } });
   const [purchaseBusy, setPurchaseBusy] = React.useState(false);
-  const [packagesLoading, setPackagesLoading] = React.useState(false);
-  const [packagesError, setPackagesError] = React.useState<string | null>(null);
-  const [tokenPackages, setTokenPackages] = React.useState<AiTokenPackageResponse[]>([]);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const [paymentBannerVisible, setPaymentBannerVisible] = React.useState(Boolean(paymentStatus));
   const [selectedModelBySection, setSelectedModelBySection] = React.useState<Record<AiStudioSection, string>>(() => ({
@@ -566,55 +589,17 @@ export function AiStudioPage({
     setGenerationProgress(0);
   }, [activeTab]);
 
-  React.useEffect(() => {
-    if (!purchaseModalOpen || tokenPackages.length > 0) return;
-
-    let cancelled = false;
-    const loadPackages = async () => {
-      setPackagesLoading(true);
-      setPackagesError(null);
-      try {
-        const response = await fetch("/api/ai/tokens/packages", {
-          method: "GET",
-          cache: "no-store"
-        });
-        if (!response.ok) {
-          const errorPayload = (await response.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(errorPayload?.error ?? "Не удалось загрузить пакеты токенов.");
-        }
-        const payload = (await response.json()) as { packages: AiTokenPackageResponse[] };
-
-        if (cancelled) return;
-        setTokenPackages(payload.packages);
-      } catch (error) {
-        if (!cancelled) {
-          setPackagesError(error instanceof Error ? error.message : "Не удалось загрузить пакеты токенов.");
-        }
-      } finally {
-        if (!cancelled) setPackagesLoading(false);
-      }
-    };
-
-    void loadPackages();
-    return () => {
-      cancelled = true;
-    };
-  }, [purchaseModalOpen, tokenPackages.length]);
-
   const showToast = React.useCallback((message: string) => {
     setToastMessage(message);
   }, []);
 
   const openPurchaseModal = React.useCallback(() => {
-    setPackagesError(null);
-    setTokenPackages([]);
     setPurchaseModalOpen(true);
   }, []);
 
   const closePurchaseModal = React.useCallback(() => {
     setPurchaseConfirmPackage(null);
     setPurchaseModalOpen(false);
-    setTokenPackages([]);
   }, []);
 
   const handlePurchasePackage = React.useCallback((tokenPackage: AiTokenPackageResponse) => {
@@ -881,9 +866,15 @@ export function AiStudioPage({
     }));
 
     try {
+      const presets = activeSection === "image" || activeSection === "video" ? presetsBySection[activeSection] : null;
       const payload: AiStudioGenerateRequest = {
         section: activeSection,
-        prompt: requestPrompt,
+        prompt: buildAiStudioPrompt({
+          prompt: requestPrompt,
+          styleId: presets?.style ?? null,
+          effectId: presets?.effect ?? null,
+          referenceCount: referenceFiles.length
+        }),
         modelId,
         parameters: activeSection ? selectedParamsBySection[activeSection] : {},
         referenceFiles: referenceFiles.map((file) => ({
@@ -991,6 +982,7 @@ export function AiStudioPage({
     requiresStudioActivation,
     shouldShowPreparingState,
     currentModels,
+    presetsBySection,
     referenceFiles,
     refreshUser,
     router,
@@ -1344,7 +1336,7 @@ export function AiStudioPage({
       id: model.id,
       label: model.label,
       description: getAiStudioModelHint(model.label),
-      price: model.priceTokens != null ? `${formatAiTokenAmount(model.priceTokens)} ток.` : null
+      price: model.priceTokens != null ? `${formatAiTokenAmount(model.priceTokens)} ток. ${formatTokenRub(model.priceTokens)}` : null
     }));
   const setSectionParam = (section: AiStudioSection, key: string, value: string) =>
     setSelectedParamsBySection((current) => ({
@@ -1366,6 +1358,11 @@ export function AiStudioPage({
     ) : null;
   const modelChip = modelChipFor("up");
   const formatParam = toolbarParams.find((param) => param.label === "Format") ?? null;
+  const setSectionPreset = (section: "image" | "video", kind: "style" | "effect", value: string) =>
+    setPresetsBySection((current) => ({
+      ...current,
+      [section]: { ...current[section], [kind]: value === "none" ? null : value }
+    }));
   const formatChips =
     modelWorkspaceSection && formatParam ? (
       <FormatChips
@@ -1403,7 +1400,7 @@ export function AiStudioPage({
                     id: option,
                     label: getAiStudioParamOptionLabel(param.label, option),
                     description: getAiStudioParamOptionHint(param.label, option),
-                    meta: durationCost != null ? `итого ${formatAiTokenAmount(durationCost)} ток.` : null
+                    meta: durationCost != null ? `итого ${formatAiTokenAmount(durationCost)} ток. ${formatTokenRub(durationCost)}` : null
                   };
                 })}
                 value={current}
@@ -1411,6 +1408,30 @@ export function AiStudioPage({
               />
             );
           })}
+        {modelWorkspaceSection === "image" || modelWorkspaceSection === "video" ? (
+          <>
+            <ChipMenu
+              title="Стиль"
+              label={`Стиль: ${findAiStudioPreset(AI_STUDIO_STYLE_PRESETS, presetsBySection[modelWorkspaceSection].style)?.label ?? "свой"}`}
+              items={[
+                { id: "none", label: "Без стиля", description: "Только ваш запрос", meta: null },
+                ...AI_STUDIO_STYLE_PRESETS.map((preset) => ({ id: preset.id, label: preset.label, description: null, meta: "бесплатно" }))
+              ]}
+              value={presetsBySection[modelWorkspaceSection].style ?? "none"}
+              onSelect={(value) => setSectionPreset(modelWorkspaceSection, "style", value)}
+            />
+            <ChipMenu
+              title="Эффект"
+              label={`Эффект: ${findAiStudioPreset(AI_STUDIO_EFFECT_PRESETS, presetsBySection[modelWorkspaceSection].effect)?.label ?? "нет"}`}
+              items={[
+                { id: "none", label: "Без эффекта", description: null, meta: null },
+                ...AI_STUDIO_EFFECT_PRESETS.map((preset) => ({ id: preset.id, label: preset.label, description: null, meta: "бесплатно" }))
+              ]}
+              value={presetsBySection[modelWorkspaceSection].effect ?? "none"}
+              onSelect={(value) => setSectionPreset(modelWorkspaceSection, "effect", value)}
+            />
+          </>
+        ) : null}
       </>
     ) : null;
   const composerControls = (
@@ -1496,7 +1517,14 @@ export function AiStudioPage({
                 <Archive className="h-4 w-4" />
                 Мои работы
               </Link>
-              <div className="flex h-10 items-center gap-2 rounded-xl border border-[#7b61ff]/35 bg-[#7b61ff]/[0.12] pl-3 pr-1">
+              <div
+                title={
+                  subscriptionTokens && subscriptionTokens.allowance > 0
+                    ? `По подписке осталось ${formatAiTokenAmount(subscriptionTokens.remaining)} из ${formatAiTokenAmount(subscriptionTokens.allowance)}${formatTokenPeriodEnd(subscriptionTokens.periodEnd) ? `, обновятся ${formatTokenPeriodEnd(subscriptionTokens.periodEnd)}` : ""}`
+                    : undefined
+                }
+                className="flex h-10 items-center gap-2 rounded-xl border border-[#7b61ff]/35 bg-[#7b61ff]/[0.12] pl-3 pr-1"
+              >
                 <Zap className="h-4 w-4 text-[#b9abff]" aria-hidden="true" />
                 <span className="text-[15px] font-bold tabular-nums text-white">{formatAiTokenAmount(aiTokenBalanceValue)}</span>
                 <span className="hidden text-[12.5px] text-[#c9c2f5] sm:inline">токенов</span>
@@ -1641,6 +1669,12 @@ export function AiStudioPage({
               ) : (
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
                   <div className="my-auto flex flex-col items-center py-8">
+                    {modelWorkspaceSection === "image" || modelWorkspaceSection === "video" ? (
+                      <StyleCloud
+                        value={presetsBySection[modelWorkspaceSection].style}
+                        onSelect={(value) => setSectionPreset(modelWorkspaceSection, "style", value ?? "none")}
+                      />
+                    ) : null}
                     <h2 className="text-center font-display text-[34px] font-extrabold uppercase tracking-[-0.02em] text-white/90 sm:text-[44px]">
                       С чего начнём?
                     </h2>
@@ -1689,9 +1723,7 @@ export function AiStudioPage({
           {purchaseModalOpen ? (
             <TokenPurchaseModal
               balance={aiTokenBalanceValue}
-              packages={tokenPackages}
-              loading={packagesLoading}
-              error={packagesError}
+              subscriptionTokens={subscriptionTokens}
               onClose={closePurchaseModal}
               onChoosePackage={handlePurchasePackage}
             />
@@ -2094,6 +2126,15 @@ function GptComposer({
   // Folds into one line (21st.dev «Ai chat input») and opens with the settings on focus or text.
   const [active, setActive] = React.useState(false);
   const expanded = active || value.trim().length > 0 || referenceFiles.length > 0 || busy;
+  // «@» in the prompt opens the attached references: «@фото1» points the model at the first one.
+  const mention = referenceFiles.length > 0 ? /(?:^|\s)@([\p{L}\d]*)$/u.exec(value) : null;
+  const mentionOptions =
+    mention && AI_STUDIO_REFERENCE_TAG.startsWith(mention[1].replace(/\d+$/u, "").toLowerCase())
+      ? referenceFiles.map((file, index) => ({ file, tag: `@${AI_STUDIO_REFERENCE_TAG}${index + 1}` }))
+      : [];
+  const insertMention = (tag: string) => {
+    onChange(value.replace(/@[\p{L}\d]*$/u, `${tag} `));
+  };
   React.useEffect(() => {
     if (!active) return;
     const insideComposer = (target: EventTarget | null) =>
@@ -2177,12 +2218,20 @@ function GptComposer({
         ) : null}
         {referenceFiles.length > 0 ? (
           <div className="mb-1 flex flex-wrap gap-1.5 px-1">
-            {referenceFiles.map((file) => (
+            {referenceFiles.map((file, index) => (
               <span
                 key={file.id}
-                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 text-[12px] font-medium text-white/80"
+                title={`Напишите @${AI_STUDIO_REFERENCE_TAG}${index + 1} в запросе, чтобы сослаться на это фото`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.08] pl-1 pr-2.5 text-[12px] font-medium text-white/80"
               >
-                <span className="max-w-[180px] truncate">{file.name}</span>
+                {file.kind === "image" && file.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={file.url} alt="" className="h-6 w-6 rounded-full object-cover" />
+                ) : (
+                  <span className="w-1" />
+                )}
+                <span className="font-semibold text-[#c9b8ff]">@{AI_STUDIO_REFERENCE_TAG}{index + 1}</span>
+                <span className="max-w-[140px] truncate text-white/55">{file.name}</span>
                 {onRemoveReference ? (
                   <button
                     type="button"
@@ -2194,6 +2243,38 @@ function GptComposer({
                   </button>
                 ) : null}
               </span>
+            ))}
+          </div>
+        ) : null}
+        {mentionOptions.length > 0 ? (
+          <div
+            role="listbox"
+            aria-label="Референсы"
+            className="mb-1.5 max-h-[220px] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#232532] p-1"
+          >
+            {mentionOptions.map(({ file, tag }) => (
+              <button
+                key={file.id}
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => insertMention(tag)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/[0.07]"
+              >
+                {file.kind === "image" && file.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={file.url} alt="" className="h-9 w-9 rounded-lg object-cover" />
+                ) : (
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-[11px] text-white/50">
+                    {file.kind === "audio" ? "аудио" : "фото"}
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block text-[13.5px] font-semibold text-white">{tag}</span>
+                  <span className="block truncate text-[12px] text-white/50">{file.name}</span>
+                </span>
+              </button>
             ))}
           </div>
         ) : null}
@@ -2622,7 +2703,11 @@ function MusicCreatePanel({
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#5b45e0] text-[15px] font-semibold text-white transition hover:bg-[#6b55f0] disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/45"
           >
             {generationBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" aria-hidden="true" />}
-            {price > 0 ? <span className="tabular-nums opacity-80">{formatAiTokenAmount(price)}</span> : null}
+            {price > 0 ? (
+              <span className="tabular-nums opacity-80">
+                {formatAiTokenAmount(price)} ток. {formatTokenRub(price)}
+              </span>
+            ) : null}
             {generationBusy ? "Создаём…" : "Создать"}
           </button>
         )}
@@ -2889,7 +2974,8 @@ function SelectionPopover({
                   ) : null}
                   <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/55">
                     <span>
-                      <b className="font-bold text-white">{formatAiTokenAmount(model.priceTokens ?? 0)}</b> ток.
+                      <b className="font-bold text-white">{formatAiTokenAmount(model.priceTokens ?? 0)}</b> ток.{" "}
+                      {formatTokenRub(model.priceTokens ?? 0)}
                     </span>
                     <span>{getModelInputs(model)}</span>
                   </div>
@@ -2945,38 +3031,73 @@ function useMounted(): boolean {
   return mounted;
 }
 
-const TOKEN_TIER_GRADIENTS = [
-  "from-[#7b61ff]/45 via-[#7b61ff]/10",
-  "from-[#a855f7]/45 via-[#a855f7]/10",
-  "from-[#ec4899]/40 via-[#ec4899]/10",
-  "from-[#6366f1]/45 via-[#6366f1]/10",
-  "from-[#06b6d4]/40 via-[#06b6d4]/10",
-  "from-[#f59e0b]/40 via-[#f59e0b]/10"
-];
-
-/** Price per 1 000 tokens including the bonus, so packages are comparable. */
-function pricePerThousandTokens(tokenPackage: AiTokenPackageResponse): number {
-  const total = tokenPackage.tokenAmount + tokenPackage.bonusTokens;
-  return total > 0 ? (tokenPackage.priceRub / total) * 1000 : 0;
-}
 
 /** Pricing cards in the spirit of 21st.dev "Gradient Tiers" / "Pricing Cards". */
+// Sizes and tints cycle so the styles read as a loose word cloud, not a row of buttons.
+const STYLE_CLOUD_LOOKS = [
+  "text-[22px] font-extrabold text-white/85",
+  "text-[15px] font-semibold text-white/50",
+  "text-[19px] font-bold text-[#c9b8ff]/80",
+  "text-[13px] font-medium text-white/40 uppercase tracking-[0.12em]",
+  "text-[25px] font-black text-white/70",
+  "text-[16px] font-semibold text-white/55 italic"
+];
+
+/** Free styles as a clickable word cloud above the empty feed (like a mood board). */
+function StyleCloud({ value, onSelect }: { value: string | null; onSelect: (value: string | null) => void }) {
+  return (
+    <div className="mb-6 flex max-w-[760px] flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2" aria-label="Стили">
+      {AI_STUDIO_STYLE_PRESETS.map((preset, index) => {
+        const selected = value === preset.id;
+        return (
+          <button
+            key={preset.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onSelect(selected ? null : preset.id)}
+            className={cn(
+              "rounded-lg px-1 leading-tight transition hover:text-white",
+              selected
+                ? "text-[22px] font-black text-white [text-shadow:0_0_18px_rgba(143,123,255,0.9)]"
+                : STYLE_CLOUD_LOOKS[index % STYLE_CLOUD_LOOKS.length]
+            )}
+          >
+            {preset.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What a sum buys, at the default models of each tab, so artists see value instead of numbers. */
+const TOKEN_VALUE_EXAMPLES: Array<{ label: string; tokens: number }> = [
+  { label: "обложек", tokens: 30 },
+  { label: "песен", tokens: 100 },
+  { label: "клипов по 5 сек", tokens: 400 }
+];
+
+function formatTokenPeriodEnd(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(date);
+}
+
+/** Top-up of any sum from 500 ₽ (21st-style amount picker): presets, bonus and what it buys. */
 function TokenPurchaseModal({
   balance,
-  packages,
-  loading,
-  error,
+  subscriptionTokens,
   onClose,
   onChoosePackage
 }: {
   balance: number;
-  packages: AiTokenPackageResponse[];
-  loading: boolean;
-  error: string | null;
+  subscriptionTokens: { allowance: number; remaining: number; periodEnd: string | null } | null;
   onClose: () => void;
   onChoosePackage: (tokenPackage: AiTokenPackageResponse) => void;
 }) {
   const mounted = useMounted();
+  const [amountText, setAmountText] = React.useState("1000");
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -2985,164 +3106,154 @@ function TokenPurchaseModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const sortedPackages = React.useMemo(
-    () => [...packages].sort((a, b) => a.priceRub - b.priceRub),
-    [packages]
-  );
-  const baseRate = sortedPackages.length > 0 ? pricePerThousandTokens(sortedPackages[0]) : 0;
-  const bestValueCode = sortedPackages.reduce<{ code: string | null; rate: number }>(
-    (best, item) => {
-      const rate = pricePerThousandTokens(item);
-      return rate > 0 && rate < best.rate ? { code: item.code, rate } : best;
-    },
-    { code: null, rate: Number.POSITIVE_INFINITY }
-  ).code;
+  const amount = Number(amountText.replace(/\D/gu, "") || "0");
+  const topup = getAiTokenTopup(amount);
+  const nextTier = [...AI_TOKEN_TOPUP_BONUS_TIERS].reverse().find((tier) => amount < tier.fromRub) ?? null;
+  const periodEnd = formatTokenPeriodEnd(subscriptionTokens?.periodEnd ?? null);
+
+  const choose = () => {
+    if (!topup) return;
+    onChoosePackage({
+      id: `custom:${topup.rub}`,
+      code: `custom:${topup.rub}`,
+      name: formatRubCurrency(topup.rub),
+      tokenAmount: topup.baseTokens,
+      bonusTokens: topup.bonusTokens,
+      priceRub: topup.rub,
+      active: true
+    });
+  };
 
   // Rendered into <body> so the overlay also covers the dashboard top bar.
   if (!mounted) return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] overflow-y-auto bg-black/75 px-4 py-6 backdrop-blur-sm sm:py-10"
+      className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto bg-black/75 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="token-purchase-title"
-        className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[28px] border border-white/[0.09] bg-[#11131b] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
+        className="relative w-full max-w-[440px] overflow-hidden rounded-[26px] border border-white/[0.09] bg-[#11131b] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,rgba(123,97,255,0.28),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(123,97,255,0.28),transparent_70%)]"
         />
-
-        <div className="relative flex flex-wrap items-start justify-between gap-4 px-5 pb-2 pt-6 sm:px-7">
-          <div className="flex items-start gap-3.5">
+        <div className="relative px-5 pb-5 pt-5 sm:px-6">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 id="token-purchase-title" className="text-[24px] font-bold tracking-[-0.02em] text-white sm:text-[26px]">
-                Пополнить AI-токены
+              <h3 id="token-purchase-title" className="text-[21px] font-bold tracking-[-0.02em] text-white">
+                Пополнить токены
               </h3>
-              <p className="mt-1 max-w-xl text-[14px] text-white/55">
-                Токены тратятся на генерацию изображений, видео, аудио и AI-чаты. Чем больше пакет — тем дешевле токен.
+              <p className="mt-1 text-[13px] text-white/55">
+                Баланс: <span className="font-semibold tabular-nums text-white">{formatAiTokenAmount(balance)}</span> токенов
               </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-right">
-              <div className="text-[11px] font-medium text-white/45">Ваш баланс</div>
-              <div className="text-[16px] font-bold tabular-nums text-white">
-                {formatAiTokenAmount(balance)} <span className="text-[13px] font-medium text-white/50">токенов</span>
-              </div>
+              {subscriptionTokens && subscriptionTokens.allowance > 0 ? (
+                <p className="mt-0.5 text-[12.5px] text-[#c9c2f5]">
+                  Из них по подписке {formatAiTokenAmount(subscriptionTokens.remaining)} из{" "}
+                  {formatAiTokenAmount(subscriptionTokens.allowance)}
+                  {periodEnd ? `, обновятся ${periodEnd}` : ""}
+                </p>
+              ) : null}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Закрыть"
-              className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/70 transition hover:bg-white/[0.08] hover:text-white"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/70 transition hover:bg-white/[0.08] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-        </div>
 
-        <div className="relative px-5 pb-6 pt-4 sm:px-7 sm:pb-7">
-          {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-[270px] animate-pulse rounded-[24px] border border-white/[0.07] bg-white/[0.03]"
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[14px] text-rose-100">
-              {error}
-            </div>
-          ) : sortedPackages.length === 0 ? (
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-6 text-[14px] text-white/58">
-              Пакеты токенов пока недоступны. Попробуйте открыть окно ещё раз через несколько секунд.
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {sortedPackages.map((tokenPackage, index) => {
-                const total = tokenPackage.tokenAmount + tokenPackage.bonusTokens;
-                const rate = pricePerThousandTokens(tokenPackage);
-                const savings = baseRate > 0 ? Math.round((1 - rate / baseRate) * 100) : 0;
-                const isBest = tokenPackage.code === bestValueCode && index > 0;
+          <label htmlFor="token-topup-amount" className="mt-5 block text-center text-[12.5px] font-medium text-white/50">
+            Сумма пополнения
+          </label>
+          <div className="mt-1 flex items-baseline justify-center gap-2">
+            <input
+              id="token-topup-amount"
+              inputMode="numeric"
+              autoComplete="off"
+              value={amountText}
+              onChange={(event) => setAmountText(event.target.value.replace(/\D/gu, "").slice(0, 6))}
+              className="w-[180px] border-b border-white/15 bg-transparent pb-1 text-center text-[44px] font-bold tabular-nums tracking-[-0.02em] text-white outline-none focus:border-[#8f7bff]"
+            />
+            <span className="text-[30px] font-bold text-white/40">₽</span>
+          </div>
 
-                return (
-                  <button
-                    key={tokenPackage.code}
-                    type="button"
-                    onClick={() => onChoosePackage(tokenPackage)}
-                    className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-[24px] border bg-[#151824] text-left transition duration-200 hover:-translate-y-1 motion-reduce:transition-none",
-                      isBest
-                        ? "border-[#7b61ff]/60 shadow-[0_24px_60px_-28px_rgba(123,97,255,0.85)]"
-                        : "border-white/[0.08] hover:border-white/[0.16]"
-                    )}
-                  >
-                    <div className={cn("bg-gradient-to-b to-transparent px-5 pb-4 pt-5", TOKEN_TIER_GRADIENTS[index % TOKEN_TIER_GRADIENTS.length])}>
-                      <div className="flex min-h-[26px] items-center justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-white/85">{tokenPackage.name}</span>
-                        {isBest ? (
-                          <span className="rounded-full bg-[#7b61ff] px-2.5 py-1 text-[11px] font-bold text-white">
-                            Выгоднее всего
-                          </span>
-                        ) : savings > 0 ? (
-                          <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
-                            −{savings}% за токен
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="mt-3 text-[30px] font-bold leading-none tracking-[-0.02em] text-white tabular-nums">
-                        {formatRubCurrency(tokenPackage.priceRub)}
-                      </div>
-                    </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+            {AI_TOKEN_TOPUP_PRESETS_RUB.map((preset) => {
+              const selected = amount === preset;
+              const bonus = getAiTokenTopup(preset)?.bonusPercent ?? 0;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setAmountText(String(preset))}
+                  className={cn(
+                    "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-[13.5px] font-semibold tabular-nums transition-colors",
+                    selected
+                      ? "border-[#8f7bff] bg-[#7b61ff]/20 text-white"
+                      : "border-white/[0.1] bg-white/[0.03] text-white/75 hover:bg-white/[0.07] hover:text-white"
+                  )}
+                >
+                  {new Intl.NumberFormat("ru-RU").format(preset)} ₽
+                  {bonus > 0 ? <span className="text-[11.5px] font-bold text-emerald-300">+{bonus}%</span> : null}
+                </button>
+              );
+            })}
+          </div>
 
-                    <div className="flex flex-1 flex-col px-5 pb-5">
-                      <div className="border-t border-white/[0.07] pt-4">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[20px] font-bold tabular-nums text-white">{formatAiTokenAmount(total)}</span>
-                          <span className="text-[13px] text-white/50">токенов</span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-                          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-white/65">
-                            {formatAiTokenAmount(tokenPackage.tokenAmount)} основных
-                          </span>
-                          {tokenPackage.bonusTokens > 0 ? (
-                            <span className="rounded-full bg-emerald-400/12 px-2 py-0.5 font-semibold text-emerald-300">
-                              +{formatAiTokenAmount(tokenPackage.bonusTokens)} в подарок
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="mt-3 text-[12px] text-white/40">
-                          ≈ {formatRubCurrency(Math.round(rate))} за 1 000 токенов
-                        </div>
-                      </div>
-
-                      <span
-                        className={cn(
-                          "mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl text-[14px] font-semibold transition",
-                          isBest
-                            ? "bg-[#7b61ff] text-white shadow-[0_12px_30px_-12px_rgba(123,97,255,0.95)] group-hover:bg-[#8f7bff]"
-                            : "bg-white/[0.06] text-white group-hover:bg-[#7b61ff]"
-                        )}
-                      >
-                        Купить
+          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5">
+            {topup ? (
+              <>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[13px] text-white/55">Вы получите</span>
+                  <span className="text-[22px] font-bold tabular-nums text-white">
+                    {formatAiTokenAmount(topup.totalTokens)} <span className="text-[13px] font-medium text-white/50">токенов</span>
+                  </span>
+                </div>
+                {topup.bonusTokens > 0 ? (
+                  <div className="mt-0.5 text-right text-[12.5px] font-semibold text-emerald-300">
+                    включая бонус +{formatAiTokenAmount(topup.bonusTokens)} (+{topup.bonusPercent}%)
+                  </div>
+                ) : null}
+                <div className="mt-2.5 border-t border-white/[0.07] pt-2.5 text-[12.5px] leading-5 text-white/60">
+                  Хватит примерно на{" "}
+                  {TOKEN_VALUE_EXAMPLES.map((example, index) => (
+                    <React.Fragment key={example.label}>
+                      {index > 0 ? (index === TOKEN_VALUE_EXAMPLES.length - 1 ? " или " : ", ") : null}
+                      <span className="font-semibold text-white/85">
+                        {formatAiTokenAmount(Math.floor(topup.totalTokens / example.tokens))} {example.label}
                       </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="text-[13px] text-amber-200/90">
+                Пополнение — от {formatRubCurrency(AI_TOKEN_TOPUP_MIN_RUB)} до {formatRubCurrency(AI_TOKEN_TOPUP_MAX_RUB)}.
+              </div>
+            )}
+          </div>
 
-          <p className="mt-5 text-center text-[12px] text-white/40">
-            Оплата картой через YooKassa. Токены доступны во всех AI-инструментах.
-          </p>
+          {nextTier && topup ? (
+            <p className="mt-2 text-center text-[12px] text-white/45">
+              От {formatRubCurrency(nextTier.fromRub)} — бонус +{nextTier.percent}% токенов
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={!topup}
+            onClick={choose}
+            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#6b4ef0] text-[15px] font-semibold text-white transition hover:bg-[#7b61ff] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {topup ? `Пополнить на ${formatRubCurrency(topup.rub)}` : "Укажите сумму"}
+          </button>
         </div>
       </div>
     </div>,

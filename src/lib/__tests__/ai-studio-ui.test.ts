@@ -80,7 +80,8 @@ test("catalog models get inputs in their own fal.ai format", async () => {
 
 test("chat keeps recent history and maps retired model codes", async () => {
   const { buildChatPrompt, resolveChatModelId } = await import("@/lib/ai-chat-llm");
-  assert.equal(resolveChatModelId("gpt-4o"), "anthropic/claude-sonnet-5.5");
+  // Retired codes fall back to the default (cheapest) chat model.
+  assert.equal(resolveChatModelId("gpt-4o"), "anthropic/claude-haiku-5.5");
   assert.equal(resolveChatModelId("x-ai/grok-4.7"), "x-ai/grok-4.7");
   assert.equal(buildChatPrompt([], " Привет "), "Привет");
   const withHistory = buildChatPrompt(

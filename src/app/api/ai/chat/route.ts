@@ -1,3 +1,4 @@
+import { CHAT_MAX_PROMPT_CHARS } from "@/lib/ai-studio-fal-models";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
@@ -49,6 +50,12 @@ export async function POST(request: Request) {
   const body = payload as { threadId?: string | null; modelId?: string; prompt?: string };
   if (!body.prompt || !body.modelId) {
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+  }
+  if (body.prompt.length > CHAT_MAX_PROMPT_CHARS) {
+    return NextResponse.json(
+      { error: `Сообщение слишком длинное: до ${CHAT_MAX_PROMPT_CHARS.toLocaleString("ru-RU")} символов. Разбейте его на части.` },
+      { status: 400 }
+    );
   }
 
   const aiStudioStatus = await getAiStudioSystemStatus(prisma);

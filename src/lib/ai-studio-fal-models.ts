@@ -61,6 +61,26 @@ export interface AudioModelSpec extends BaseModelSpec {
 
 export interface ChatModelSpec extends BaseModelSpec {
   section: "chat";
+  /** Provider price, USD per 1M tokens (OpenRouter through fal, standard tier, checked 2026-12-04). */
+  usdPerMInput: number;
+  usdPerMOutput: number;
+}
+
+/**
+ * The longest message we send: the prompt (≤ CHAT_MAX_PROMPT_CHARS), the folded history
+ * (≤ 8 000 chars) and the system prompt, counted as 1 token per 2 characters (Cyrillic is dense),
+ * plus a full answer of CHAT_MAX_OUTPUT_TOKENS. A message is priced at this worst case, so even the
+ * longest one stays in profit.
+ */
+export const CHAT_MAX_OUTPUT_TOKENS = 2000;
+export const CHAT_MAX_PROMPT_CHARS = 4000;
+export const CHAT_HISTORY_CHAR_LIMIT = 8000;
+const CHAT_WORST_INPUT_TOKENS = 6500;
+
+/** Provider cost (1 = $0.001) of the longest possible message on this model. */
+export function chatWorstCaseCost(spec: Pick<ChatModelSpec, "usdPerMInput" | "usdPerMOutput">): number {
+  const usd = (spec.usdPerMInput * CHAT_WORST_INPUT_TOKENS + spec.usdPerMOutput * CHAT_MAX_OUTPUT_TOKENS) / 1_000_000;
+  return usd * 1000;
 }
 
 export type StudioModelSpec = ImageModelSpec | VideoModelSpec | AudioModelSpec | ChatModelSpec;
@@ -99,7 +119,7 @@ const COMMON_ASPECTS = ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "4:5"
 export const IMAGE_MODELS: ImageModelSpec[] = ([
   { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size", supportsReference: true, edit: { id: "bytedance/seedream/v5.5/edit", input: "image_urls", maxImages: 10, perImageTokens: 12 } },
   { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true, edit: { id: "google/nano-banana-2.1/edit", input: "image_urls", maxImages: 8 } },
-  { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true, supportsReference: true, edit: { id: "openai/gpt-image-2.6/flare/edit", input: "image_urls", maxImages: 8, perImageTokens: 40 } },
+  { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: true, sizeMode: "image_size", qualityParam: true, qualityTokens: { Fast: 80, Pro: 150, Ultra: 250 }, supportsReference: true, edit: { id: "openai/gpt-image-2.6/flare/edit", input: "image_urls", maxImages: 8, perImageTokens: 40 } },
   { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 100, priceVerified: true, sizeMode: "image_size", qualityParam: true, qualityTokens: { Fast: 100, Pro: 100, Ultra: 250 }, supportsReference: true, edit: { id: "ideogram/v4.5/edit", input: "ideogram", maxImages: 5 } },
   { section: "image", id: "minimax/h3-image/text-to-image", label: "MiniMax H3 Image", priceTokens: 60, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "blackforestlabs/flux-3/text-to-image", label: "FLUX 3", priceTokens: 50, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS },
@@ -174,28 +194,29 @@ export const AUDIO_MODELS: AudioModelSpec[] = ([
 ] satisfies AudioModelSpec[]).map((model) => ({ ...model, priceTokens: costToTokens(model.priceTokens) }));
 
 /** Chat models are called through fal.ai's OpenRouter endpoint. Flat price per message (answer capped). */
-export const CHAT_MODELS: ChatModelSpec[] = ([
-  // The first model is the default: fast and cheap for everyday questions.
-  { section: "chat", id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", priceTokens: 3, priceVerified: true },
-  { section: "chat", id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", priceTokens: 15, priceVerified: true },
-  { section: "chat", id: "anthropic/claude-opus-5.5", label: "Claude Opus 5.5", priceTokens: 30, priceVerified: true },
-  { section: "chat", id: "anthropic/claude-fable-5.2", label: "Claude Fable 5.2", priceTokens: 60, priceVerified: true },
-  { section: "chat", id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", priceTokens: 15, priceVerified: true },
-  { section: "chat", id: "openai/gpt-6.1-terra", label: "GPT-6.1 Terra", priceTokens: 8, priceVerified: true },
-  { section: "chat", id: "openai/gpt-6-luna", label: "GPT-6 Luna", priceTokens: 3, priceVerified: true },
-  { section: "chat", id: "google/gemini-4-carbon", label: "Gemini 4 Carbon", priceTokens: 30, priceVerified: true },
-  { section: "chat", id: "google/gemini-4-hydrogen", label: "Gemini 4 Hydrogen", priceTokens: 12, priceVerified: true },
-  { section: "chat", id: "x-ai/grok-4.7", label: "Grok 4.7", priceTokens: 12, priceVerified: true },
-  { section: "chat", id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", priceTokens: 3, priceVerified: true },
-  { section: "chat", id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro", priceTokens: 12, priceVerified: true },
-  { section: "chat", id: "qwen/qwen3.8-max-0902", label: "Qwen 3.8 Max", priceTokens: 10, priceVerified: true },
-  { section: "chat", id: "z-ai/glm-5.3", label: "GLM 5.3", priceTokens: 5, priceVerified: true },
-  { section: "chat", id: "mistralai/mistral-large-4-0", label: "Mistral Large 4", priceTokens: 5, priceVerified: true },
-  { section: "chat", id: "minimax/minimax-m3", label: "MiniMax M3", priceTokens: 3, priceVerified: true }
-] satisfies ChatModelSpec[]).map((model) => ({ ...model, priceTokens: costToTokens(model.priceTokens) }));
+export const CHAT_MODELS: ChatModelSpec[] = (
+  [
+    // The first model is the default: fast and cheap for everyday questions.
+    { section: "chat", id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", priceTokens: 0, priceVerified: true, usdPerMInput: 0.11, usdPerMOutput: 0.55 },
+    { section: "chat", id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", priceTokens: 0, priceVerified: true, usdPerMInput: 2.2, usdPerMOutput: 11 },
+    { section: "chat", id: "anthropic/claude-opus-5.5", label: "Claude Opus 5.5", priceTokens: 0, priceVerified: true, usdPerMInput: 4.4, usdPerMOutput: 22 },
+    { section: "chat", id: "anthropic/claude-fable-5.2", label: "Claude Fable 5.2", priceTokens: 0, priceVerified: true, usdPerMInput: 8, usdPerMOutput: 40 },
+    { section: "chat", id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", priceTokens: 0, priceVerified: true, usdPerMInput: 2.4, usdPerMOutput: 12 },
+    { section: "chat", id: "openai/gpt-6.1-terra", label: "GPT-6.1 Terra", priceTokens: 0, priceVerified: true, usdPerMInput: 1.2, usdPerMOutput: 6 },
+    { section: "chat", id: "openai/gpt-6-luna", label: "GPT-6 Luna", priceTokens: 0, priceVerified: true, usdPerMInput: 0.12, usdPerMOutput: 0.6 },
+    { section: "chat", id: "google/gemini-4-carbon", label: "Gemini 4 Carbon", priceTokens: 0, priceVerified: true, usdPerMInput: 4.4, usdPerMOutput: 22 },
+    { section: "chat", id: "google/gemini-4-hydrogen", label: "Gemini 4 Hydrogen", priceTokens: 0, priceVerified: true, usdPerMInput: 1.65, usdPerMOutput: 8.25 },
+    { section: "chat", id: "x-ai/grok-4.7", label: "Grok 4.7", priceTokens: 0, priceVerified: true, usdPerMInput: 2.2, usdPerMOutput: 6.6 },
+    { section: "chat", id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", priceTokens: 0, priceVerified: true, usdPerMInput: 0.3, usdPerMOutput: 1.2 },
+    { section: "chat", id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro", priceTokens: 0, priceVerified: true, usdPerMInput: 2, usdPerMOutput: 10 },
+    { section: "chat", id: "qwen/qwen3.8-max-0902", label: "Qwen 3.8 Max", priceTokens: 0, priceVerified: true, usdPerMInput: 2, usdPerMOutput: 6 },
+    { section: "chat", id: "z-ai/glm-5.3", label: "GLM 5.3", priceTokens: 0, priceVerified: true, usdPerMInput: 1.4, usdPerMOutput: 4.4 },
+    { section: "chat", id: "mistralai/mistral-large-4-0", label: "Mistral Large 4", priceTokens: 0, priceVerified: true, usdPerMInput: 0.77, usdPerMOutput: 2.31 },
+    { section: "chat", id: "minimax/minimax-m3", label: "MiniMax M3", priceTokens: 0, priceVerified: true, usdPerMInput: 0.45, usdPerMOutput: 1.8 }
+  ] satisfies ChatModelSpec[]
+).map((model) => ({ ...model, priceTokens: Math.max(1, Math.ceil(chatWorstCaseCost(model) * AI_PRICE_FACTOR)) }));
 
 export const CHAT_ROUTER_ENDPOINT = "openrouter/router";
-export const CHAT_MAX_OUTPUT_TOKENS = 2000;
 
 export const STUDIO_MODELS_BY_SECTION: Record<AiStudioSection, StudioModelSpec[]> = {
   chat: CHAT_MODELS,

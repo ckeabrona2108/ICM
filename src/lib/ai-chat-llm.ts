@@ -1,4 +1,4 @@
-import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MODELS, CHAT_ROUTER_ENDPOINT } from "@/lib/ai-studio-fal-models";
+import { CHAT_HISTORY_CHAR_LIMIT, CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_PROMPT_CHARS, CHAT_MODELS, CHAT_ROUTER_ENDPOINT } from "@/lib/ai-studio-fal-models";
 import { callFalEndpoint, hasFalApiKey } from "@/lib/fal";
 
 export interface ChatHistoryMessage {
@@ -16,7 +16,6 @@ export const CHAT_SYSTEM_PROMPT = [
 ].join(" ");
 
 const HISTORY_LIMIT = 12;
-const HISTORY_CHAR_LIMIT = 12_000;
 
 /** Old threads may carry retired model codes (gpt-4o, claude-3-5-sonnet): answer with the default model instead. */
 export function resolveChatModelId(modelCode: string): string {
@@ -29,12 +28,12 @@ export function buildChatPrompt(history: ChatHistoryMessage[], prompt: string): 
   let transcript = recent
     .map((message) => `${message.role === "user" ? "Пользователь" : "Ассистент"}: ${message.content.trim()}`)
     .join("\n\n");
-  if (transcript.length > HISTORY_CHAR_LIMIT) {
-    transcript = transcript.slice(transcript.length - HISTORY_CHAR_LIMIT);
+  if (transcript.length > CHAT_HISTORY_CHAR_LIMIT) {
+    transcript = transcript.slice(transcript.length - CHAT_HISTORY_CHAR_LIMIT);
   }
-  return transcript
-    ? `Предыдущий диалог:\n${transcript}\n\nНовое сообщение пользователя:\n${prompt.trim()}`
-    : prompt.trim();
+  // The price of a message counts on these limits: never send more than they allow.
+  const message = prompt.trim().slice(0, CHAT_MAX_PROMPT_CHARS);
+  return transcript ? `Предыдущий диалог:\n${transcript}\n\nНовое сообщение пользователя:\n${message}` : message;
 }
 
 export function extractChatText(output: unknown): string | null {

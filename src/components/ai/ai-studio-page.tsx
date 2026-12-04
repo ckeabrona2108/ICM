@@ -25,7 +25,7 @@ import {
   X,
   Zap
 } from "lucide-react";
-import { imageModelCanEdit } from "@/lib/ai-studio-fal-models";
+import { CHAT_MAX_PROMPT_CHARS, imageModelCanEdit } from "@/lib/ai-studio-fal-models";
 import type { SongView } from "@/lib/ai-song-details";
 import { SongList, type SongRow } from "@/components/ai/ai-song-list";
 
@@ -2462,6 +2462,7 @@ function GptComposer({
         <div className="flex items-end gap-2">
           <Textarea
             value={value}
+            maxLength={CHAT_MAX_PROMPT_CHARS}
             rows={1}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {

@@ -237,30 +237,147 @@ export function buildStudioModelInput(params: {
     };
   }
 
-  // Music: description + the user's free-text style, with the «Без слов» switch.
-  const style = parameters.Style?.trim() ?? "";
-  const instrumental = parameters.Type === "Инструментал";
-  const combined = [prompt, style ? `Style: ${style}` : "", instrumental ? "Instrumental, no vocals" : ""]
-    .filter(Boolean)
-    .join(". ");
+  // Music, like Suno: «Описание» (the model writes the words) or «Свой текст» (the prompt is the
+  // artist's lyrics), plus style tags, voice, length and the «Без слов» switch.
+  const song = readSongParameters(parameters);
+  const style = song.style;
+  const instrumental = song.instrumental;
+  const lyrics = song.lyricsMode ? normalizeSongLyrics(prompt) : "";
+  const voiceText = song.voice === "male" ? "male vocals" : song.voice === "female" ? "female vocals" : "";
+  const lengthText = song.lengthSeconds ? `about ${Math.round(song.lengthSeconds / 60)} minute${song.lengthSeconds > 60 ? "s" : ""} long` : "";
+  const sound = [style, voiceText, instrumental ? "instrumental, no vocals" : ""].filter(Boolean).join(", ");
 
   switch (spec.kind) {
     case "mureka":
-      return instrumental && spec.instrumentalId
-        ? { endpointId: spec.instrumentalId, input: { prompt: [prompt, style].filter(Boolean).join(". ") } }
-        : { endpointId: spec.id, input: { prompt, ...(style ? { styles: style } : {}) } };
+      if (instrumental && spec.instrumentalId) {
+        return { endpointId: spec.instrumentalId, input: { prompt: [song.lyricsMode ? "" : prompt, style].filter(Boolean).join(". ") || "instrumental" } };
+      }
+      if (lyrics) {
+        // With lyrics the prompt only steers the sound (max 1024 chars); $0.15 a song.
+        return {
+          endpointId: spec.id,
+          input: {
+            lyrics: lyrics.slice(0, 5000),
+            ...(sound ? { prompt: sound.slice(0, 1024) } : {}),
+            ...(song.voice ? { gender: song.voice } : {}),
+            ...(song.lengthSeconds && song.lengthSeconds >= 120 ? { duration: song.lengthSeconds } : {})
+          }
+        };
+      }
+      // Without lyrics Mureka writes them itself ($0.50 a song, priced accordingly).
+      return {
+        endpointId: spec.id,
+        input: {
+          prompt: [prompt, sound].filter(Boolean).join(". ").slice(0, 2000),
+          ...(song.voice ? { gender: song.voice } : {}),
+          ...(song.lengthSeconds && song.lengthSeconds >= 120 ? { duration: song.lengthSeconds } : {})
+        }
+      };
     case "elevenlabs":
       return {
         endpointId: spec.id,
-        input: { prompt: [prompt, style].filter(Boolean).join(". "), force_instrumental: instrumental, music_length_ms: 60_000 }
+        input: {
+          prompt: [song.lyricsMode ? "" : prompt, sound, lyrics ? `Lyrics:\n${lyrics}` : ""].filter(Boolean).join(". "),
+          force_instrumental: instrumental,
+          music_length_ms: (song.lengthSeconds ?? 60) * 1000
+        }
       };
     case "minimax":
       return {
         endpointId: spec.id,
-        input: { prompt: style || prompt, lyrics: instrumental ? "[Instrumental]" : prompt, duration: 60 }
+        input: {
+          prompt: [song.lyricsMode ? "" : prompt, sound].filter(Boolean).join(". ") || "song with vocals",
+          lyrics: instrumental ? "[instrumental]" : lyrics || prompt,
+          duration: song.lengthSeconds ?? 60
+        }
       };
     case "lyria":
     default:
-      return { endpointId: spec.id, input: { prompt: combined } };
+      return {
+        endpointId: spec.id,
+        input: {
+          prompt: [song.lyricsMode ? "" : prompt, sound, lengthText, lyrics ? `Lyrics:\n${lyrics}` : ""].filter(Boolean).join(". ")
+        }
+      };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Songs: parameters of the music tab and their price.
+// ---------------------------------------------------------------------------
+
+export const SONG_LENGTH_OPTIONS = ["auto", "60", "120", "180"] as const;
+
+export type SongParameters = {
+  /** The prompt holds the artist's own lyrics («Свой текст»). */
+  lyricsMode: boolean;
+  instrumental: boolean;
+  style: string;
+  voice: "male" | "female" | null;
+  lengthSeconds: number | null;
+};
+
+export function readSongParameters(parameters: Record<string, string> = {}): SongParameters {
+  const length = Number(parameters.Length);
+  return {
+    lyricsMode: parameters.Mode === "lyrics",
+    instrumental: parameters.Type === "Инструментал",
+    style: parameters.Style?.trim() ?? "",
+    voice: parameters.Voice === "male" || parameters.Voice === "female" ? parameters.Voice : null,
+    lengthSeconds: [60, 120, 180].includes(length) ? length : null
+  };
+}
+
+const SONG_SECTION_TAGS: Array<[RegExp, string]> = [
+  [/^(куплет|verse)/iu, "verse"],
+  [/^(пред-?припев|pre-?chorus)/iu, "pre-chorus"],
+  [/^(припев|хук|chorus|hook)/iu, "chorus"],
+  [/^(бридж|переход|bridge)/iu, "bridge"],
+  [/^(интро|вступление|intro)/iu, "intro"],
+  [/^(аутро|концовка|outro)/iu, "outro"],
+  [/^(проигрыш|instrumental)/iu, "instrumental"],
+  [/^(соло|solo)/iu, "solo"]
+];
+
+/**
+ * Lyrics as the models expect them: section tags in English on their own line
+ * («[Куплет 1] текст» → «[verse]\nтекст»), no empty runs of lines.
+ */
+export function normalizeSongLyrics(text: string): string {
+  const lines: string[] = [];
+  for (const raw of text.replace(/\r\n?/gu, "\n").split("\n")) {
+    const line = raw.trim();
+    const tag = /^\[([^\]]+)\]\s*(.*)$/u.exec(line);
+    if (tag) {
+      const name = tag[1].trim();
+      const mapped = SONG_SECTION_TAGS.find(([pattern]) => pattern.test(name))?.[1] ?? name.toLowerCase();
+      lines.push(`[${mapped}]`);
+      if (tag[2]) lines.push(tag[2]);
+      continue;
+    }
+    if (!line && (lines.length === 0 || lines[lines.length - 1] === "")) continue;
+    lines.push(line);
+  }
+  return lines.join("\n").trim();
+}
+
+/** Tokens for a song, following each model's real price (1 token ≈ $0.001). */
+export function songTokenCost(modelId: string, parameters: Record<string, string> = {}): number | null {
+  const spec = AUDIO_MODELS.find((model) => model.id === modelId);
+  if (!spec) return null;
+  const song = readSongParameters(parameters);
+  switch (spec.kind) {
+    case "mureka":
+      // $0.15 with the artist's lyrics or instrumental, $0.50 when Mureka writes the words.
+      return song.instrumental || song.lyricsMode ? 150 : 500;
+    case "minimax":
+      // $0.002 a second.
+      return Math.max(10, Math.ceil(0.002 * (song.lengthSeconds ?? 60) * 100) * 10);
+    case "elevenlabs":
+      // $0.60 a started minute.
+      return 600 * Math.ceil((song.lengthSeconds ?? 60) / 60);
+    case "lyria":
+    default:
+      return spec.priceTokens;
   }
 }

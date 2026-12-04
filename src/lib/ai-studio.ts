@@ -1,5 +1,5 @@
 import type { subscribe_level } from "@prisma/client";
-import { VIDEO_MODELS, videoDurationTokens } from "@/lib/ai-studio-fal-models";
+import { VIDEO_MODELS, songTokenCost, videoDurationTokens } from "@/lib/ai-studio-fal-models";
 
 export type AiStudioPlan = "FREE" | "PRO" | "ENTERPRISE";
 export type AiStudioSection = "chat" | "image" | "video" | "audio";
@@ -127,6 +127,11 @@ export function resolveAiStudioGenerationCostTokens(params: {
     if (durationTokens != null) {
       return Math.max(0, Math.trunc(durationTokens));
     }
+  }
+
+  if (params.section === "audio") {
+    const songTokens = songTokenCost(params.modelCode, params.parameters);
+    if (songTokens != null) return Math.max(0, Math.trunc(songTokens));
   }
 
   return Math.max(0, Math.trunc(params.modelPriceTokens));

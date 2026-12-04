@@ -1336,7 +1336,20 @@ export function AiStudioPage({
       id: model.id,
       label: model.label,
       description: getAiStudioModelHint(model.label),
-      price: model.priceTokens != null ? `${formatAiTokenAmount(model.priceTokens)} ток. ${formatTokenRub(model.priceTokens)}` : null
+      price: (() => {
+        if (model.priceTokens == null) return null;
+        // Songs cost by mode and length (Mureka writing its own words is dearer), so show the real price.
+        const tokens =
+          modelWorkspaceSection === "audio"
+            ? resolveAiStudioGenerationCostTokens({
+                section: "audio",
+                modelCode: model.id,
+                modelPriceTokens: model.priceTokens,
+                parameters: selectedParamsBySection.audio
+              })
+            : model.priceTokens;
+        return `${formatAiTokenAmount(tokens)} ток. ${formatTokenRub(tokens)}`;
+      })()
     }));
   const setSectionParam = (section: AiStudioSection, key: string, value: string) =>
     setSelectedParamsBySection((current) => ({
@@ -1643,6 +1656,13 @@ export function AiStudioPage({
                 onStyleChange={(value) => setSectionParam("audio", "Style", value)}
                 instrumental={selectedParamsBySection.audio.Type === "Инструментал"}
                 onInstrumentalChange={(value) => setSectionParam("audio", "Type", value ? "Инструментал" : "Песня")}
+                lyricsMode={selectedParamsBySection.audio.Mode === "lyrics"}
+                onLyricsModeChange={(value) => setSectionParam("audio", "Mode", value ? "lyrics" : "describe")}
+                voice={selectedParamsBySection.audio.Voice ?? "auto"}
+                onVoiceChange={(value) => setSectionParam("audio", "Voice", value)}
+                length={selectedParamsBySection.audio.Length ?? "auto"}
+                onLengthChange={(value) => setSectionParam("audio", "Length", value)}
+                lyricsSupported={!/elevenlabs/u.test(selectedModel?.id ?? "")}
                 onAttach={onPickReferenceFiles}
                 attachBusy={uploadingReferenceCount > 0}
                 referenceFiles={referenceFiles}
@@ -2480,6 +2500,7 @@ function MediaChatFeed({
 }
 
 const MUSIC_PROMPT_LIMIT = 500;
+const MUSIC_LYRICS_LIMIT = 3000;
 
 const MUSIC_STYLE_SUGGESTIONS = [
   "поп",
@@ -2526,6 +2547,13 @@ function MusicCreatePanel({
   onStyleChange,
   instrumental,
   onInstrumentalChange,
+  lyricsMode,
+  onLyricsModeChange,
+  voice,
+  onVoiceChange,
+  length,
+  onLengthChange,
+  lyricsSupported,
   onAttach,
   attachBusy,
   referenceFiles,
@@ -2545,6 +2573,15 @@ function MusicCreatePanel({
   onStyleChange: (value: string) => void;
   instrumental: boolean;
   onInstrumentalChange: (value: boolean) => void;
+  /** «Свой текст»: the main field holds the artist's lyrics, like Suno's Advanced mode. */
+  lyricsMode: boolean;
+  onLyricsModeChange: (value: boolean) => void;
+  voice: string;
+  onVoiceChange: (value: string) => void;
+  length: string;
+  onLengthChange: (value: string) => void;
+  /** The chosen model sings the artist's own words. */
+  lyricsSupported: boolean;
   onAttach: (files: FileList | File[]) => void;
   attachBusy: boolean;
   referenceFiles: AiStudioReferenceFile[];
@@ -2593,20 +2630,76 @@ function MusicCreatePanel({
         {modelChip}
       </div>
 
+      <div role="tablist" aria-label="Как писать песню" className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.04] p-1">
+        {[
+          { id: false, label: "Описание", hint: "AI сам напишет слова" },
+          { id: true, label: "Свой текст", hint: "Споёт ваши слова" }
+        ].map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            role="tab"
+            aria-selected={lyricsMode === option.id}
+            onClick={() => onLyricsModeChange(option.id)}
+            className={cn(
+              "rounded-xl px-3 py-2 text-left transition",
+              lyricsMode === option.id ? "bg-white/[0.12] text-white" : "text-white/60 hover:text-white"
+            )}
+          >
+            <span className="block text-[13.5px] font-semibold">{option.label}</span>
+            <span className="block text-[11.5px] text-white/45">{option.hint}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="flex min-h-[150px] flex-1 flex-col rounded-2xl bg-white/[0.04] p-3">
-        <label htmlFor="ai-studio-music-prompt" className="text-[14px] font-semibold text-white">
-          Описание
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="ai-studio-music-prompt" className="text-[14px] font-semibold text-white">
+            {lyricsMode ? "Текст песни" : "Описание"}
+          </label>
+          {lyricsMode ? (
+            <div className="flex gap-1">
+              {["[Куплет]", "[Припев]", "[Бридж]"].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => onPromptChange(`${prompt}${prompt && !prompt.endsWith("\n") ? "\n" : ""}${tag}\n`)}
+                  className="h-7 rounded-full bg-white/[0.06] px-2.5 text-[11.5px] text-white/70 transition hover:bg-white/[0.12] hover:text-white"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <Textarea
           id="ai-studio-music-prompt"
           value={prompt}
-          maxLength={MUSIC_PROMPT_LIMIT}
+          maxLength={lyricsMode ? MUSIC_LYRICS_LIMIT : MUSIC_PROMPT_LIMIT}
           onChange={(event) => onPromptChange(event.target.value)}
-          placeholder="О чём трек, настроение, история. Можно вставить свой текст песни."
-          className="mt-2 min-h-[90px] flex-1 resize-none rounded-xl border-0 bg-black/25 px-3 py-2.5 text-[14.5px] leading-6 text-white shadow-none placeholder:text-white/35 focus-visible:ring-1 focus-visible:ring-white/15"
+          placeholder={
+            lyricsMode
+              ? "[Куплет]\nПишите текст по строчке\nКаждую строку споёт вокал\n\n[Припев]\nПрипев, который повторится"
+              : "О чём трек, настроение, история."
+          }
+          className={cn(
+            "mt-2 flex-1 resize-none rounded-xl border-0 bg-black/25 px-3 py-2.5 text-[14.5px] leading-6 text-white shadow-none placeholder:text-white/35 focus-visible:ring-1 focus-visible:ring-white/15",
+            lyricsMode ? "min-h-[200px]" : "min-h-[90px]"
+          )}
         />
-        <div className="mt-1 text-right text-[11px] tabular-nums text-white/35">
-          {prompt.length}/{MUSIC_PROMPT_LIMIT}
+        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-white/35">
+          <span className={lyricsMode && !lyricsSupported ? "text-amber-200/85" : undefined}>
+            {lyricsMode
+              ? lyricsSupported
+                ? instrumental
+                  ? "Включено «Без слов»: текст не споётся"
+                  : "Метки [Куплет], [Припев] — на отдельной строке"
+                : "Эта модель не поёт свой текст: выберите Mureka, MiniMax или Lyria"
+              : null}
+          </span>
+          <span className="tabular-nums">
+            {prompt.length}/{lyricsMode ? MUSIC_LYRICS_LIMIT : MUSIC_PROMPT_LIMIT}
+          </span>
         </div>
       </div>
 
@@ -2643,6 +2736,53 @@ function MusicCreatePanel({
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="space-y-1.5 rounded-2xl bg-white/[0.04] p-2">
+        {[
+          {
+            label: "Голос",
+            value: voice,
+            onChange: onVoiceChange,
+            options: [
+              { id: "auto", label: "Любой" },
+              { id: "male", label: "Мужской" },
+              { id: "female", label: "Женский" }
+            ]
+          },
+          {
+            label: "Длина",
+            value: length,
+            onChange: onLengthChange,
+            options: [
+              { id: "auto", label: "Авто" },
+              { id: "60", label: "1 мин" },
+              { id: "120", label: "2 мин" },
+              { id: "180", label: "3 мин" }
+            ]
+          }
+        ].map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-2 px-1.5">
+            <span className="text-[13px] text-white/70">{row.label}</span>
+            <div role="radiogroup" aria-label={row.label} className="flex gap-0.5">
+              {row.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={row.value === option.id}
+                  onClick={() => row.onChange(option.id)}
+                  className={cn(
+                    "h-8 rounded-lg px-2.5 text-[12.5px] transition",
+                    row.value === option.id ? "bg-white/[0.14] font-semibold text-white" : "text-white/50 hover:text-white"
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">

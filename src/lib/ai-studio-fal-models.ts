@@ -26,6 +26,19 @@ export interface ImageModelSpec extends BaseModelSpec {
   qualityParam?: boolean;
   /** Allowed aspect ratios when sizeMode is aspect_ratio. */
   aspectRatios?: string[];
+  /** Endpoint used when the artist attaches photos: «Изменить» or a reference. */
+  edit?: ImageEditSpec;
+  /** Price per quality level where the provider bills quality differently (Fast / Pro / Ultra). */
+  qualityTokens?: Record<string, number>;
+}
+
+export interface ImageEditSpec {
+  id: string;
+  /** image_urls: a list of photos; ideogram: one photo to change plus up to 4 style references. */
+  input: "image_urls" | "ideogram";
+  maxImages: number;
+  /** Extra tokens for each attached photo, where the provider bills input images. */
+  perImageTokens?: number;
 }
 
 export interface VideoModelSpec extends BaseModelSpec {
@@ -55,10 +68,10 @@ export type StudioModelSpec = ImageModelSpec | VideoModelSpec | AudioModelSpec |
 const COMMON_ASPECTS = ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "4:5", "9:16"];
 
 export const IMAGE_MODELS: ImageModelSpec[] = [
-  { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size" },
-  { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true },
-  { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true },
-  { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 100, priceVerified: true, sizeMode: "image_size", qualityParam: true },
+  { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size", supportsReference: true, edit: { id: "bytedance/seedream/v5.5/edit", input: "image_urls", maxImages: 10, perImageTokens: 12 } },
+  { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true, edit: { id: "google/nano-banana-2.1/edit", input: "image_urls", maxImages: 8 } },
+  { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true, supportsReference: true, edit: { id: "openai/gpt-image-2.6/flare/edit", input: "image_urls", maxImages: 8, perImageTokens: 40 } },
+  { section: "image", id: "ideogram/v4.5", label: "Ideogram 4.5", priceTokens: 100, priceVerified: true, sizeMode: "image_size", qualityParam: true, qualityTokens: { Fast: 100, Pro: 100, Ultra: 250 }, supportsReference: true, edit: { id: "ideogram/v4.5/edit", input: "ideogram", maxImages: 5 } },
   { section: "image", id: "minimax/h3-image/text-to-image", label: "MiniMax H3 Image", priceTokens: 60, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "blackforestlabs/flux-3/text-to-image", label: "FLUX 3", priceTokens: 50, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS },
   { section: "image", id: "blackforestlabs/flux-3/klein/text-to-image", label: "FLUX.3 Klein", priceTokens: 10, priceVerified: true, sizeMode: "image_size" },
@@ -198,6 +211,8 @@ export function buildStudioModelInput(params: {
   modelId: string;
   prompt: string;
   parameters?: Record<string, string>;
+  /** Photos the artist attached (links fal can download). Only image models with `edit` take them. */
+  imageUrls?: string[];
 }): { endpointId: string; input: Record<string, unknown> } | null {
   const spec = findStudioModelSpec(params.modelId);
   if (!spec || spec.section === "chat") return null;
@@ -218,6 +233,17 @@ export function buildStudioModelInput(params: {
     }
     if (spec.qualityParam && parameters.Quality && QUALITY_LEVELS[parameters.Quality]) {
       input.quality = QUALITY_LEVELS[parameters.Quality];
+    }
+    const imageUrls = (params.imageUrls ?? []).filter(Boolean);
+    if (imageUrls.length > 0 && spec.edit) {
+      const urls = imageUrls.slice(0, spec.edit.maxImages);
+      if (spec.edit.input === "ideogram") {
+        input.image_url = urls[0];
+        if (urls.length > 1) input.reference_image_urls = urls.slice(1);
+      } else {
+        input.image_urls = urls;
+      }
+      return { endpointId: spec.edit.id, input };
     }
     return { endpointId: spec.id, input };
   }
@@ -380,4 +406,25 @@ export function songTokenCost(modelId: string, parameters: Record<string, string
     default:
       return spec.priceTokens;
   }
+}
+
+/** Image models that can take the artist's photos (edit or reference). */
+export function imageModelCanEdit(modelId: string): boolean {
+  const spec = findStudioModelSpec(modelId);
+  return spec?.section === "image" && Boolean(spec.edit);
+}
+
+/** Extra tokens for attached photos on models whose provider bills each input image. */
+export function imageEditExtraTokens(modelId: string, imageCount: number): number {
+  const spec = findStudioModelSpec(modelId);
+  if (spec?.section !== "image" || !spec.edit || imageCount <= 0) return 0;
+  return Math.min(imageCount, spec.edit.maxImages) * (spec.edit.perImageTokens ?? 0);
+}
+
+/** Image price before attached photos: the quality level's price where the model has one. */
+export function imageBaseTokens(modelId: string, parameters: Record<string, string> | undefined, fallback: number): number {
+  const spec = findStudioModelSpec(modelId);
+  if (spec?.section !== "image" || !spec.qualityTokens) return fallback;
+  const quality = parameters?.Quality;
+  return (quality && spec.qualityTokens[quality]) || fallback;
 }

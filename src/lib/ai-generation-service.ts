@@ -6,8 +6,9 @@ import { callFalEndpoint, submitFalQueueRequest } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { getAiTokenBalance, refundAiTokensForGeneration, spendAiTokensForGeneration } from "@/lib/ai-token-service";
 import { resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
-import { buildStudioModelInput } from "@/lib/ai-studio-fal-models";
-import { buildAiResultFileUrl, copyAiResultToStorage } from "@/lib/ai-result-storage";
+import { buildStudioModelInput, imageModelCanEdit } from "@/lib/ai-studio-fal-models";
+import { buildAiResultFileUrl, copyAiResultToStorage, readAiResultStorageKey } from "@/lib/ai-result-storage";
+import { createPresignedDownload } from "@/lib/s3";
 import { AI_QUEUE_STATUS_PROCESSING, type StoredFalQueue } from "@/lib/ai-generation-queue";
 
 export const aiStudioReferenceFileSchema = z.object({
@@ -16,7 +17,9 @@ export const aiStudioReferenceFileSchema = z.object({
   size: z.number().int().min(0),
   uploadId: z.string().trim().optional(),
   storageKey: z.string().trim().optional(),
-  url: z.string().trim().optional()
+  url: z.string().trim().optional(),
+  /** «Изменить»: the photo is the artist's own earlier result. */
+  generationId: z.string().trim().optional()
 });
 
 export const aiStudioGenerateRequestSchema = z.object({
@@ -224,17 +227,55 @@ export function buildChatAssistantText(prompt: string): string {
   ].join(" ");
 }
 
+const REFERENCE_LINK_SECONDS = 60 * 60;
+
+/**
+ * Links fal can download for the photos attached to an image request. Only the artist's own
+ * uploads and own results count: the storage key is looked up by id, never taken from the browser.
+ */
+async function resolveReferenceImageUrls(params: {
+  prisma: PrismaClient;
+  userId: string;
+  referenceFiles: AiStudioGenerateRequest["referenceFiles"];
+}): Promise<string[]> {
+  const urls: string[] = [];
+  for (const file of params.referenceFiles) {
+    if (file.kind !== "image") continue;
+    let storageKey: string | null = null;
+    if (file.generationId) {
+      const generation = await params.prisma.ai_generations
+        .findFirst({
+          where: { id: file.generationId, user_id: params.userId, section: "image" },
+          select: { parameters: true }
+        })
+        .catch(() => null);
+      storageKey = generation ? readAiResultStorageKey(generation.parameters) : null;
+    } else if (file.uploadId) {
+      const upload = await params.prisma.ai_uploads
+        .findFirst({ where: { id: file.uploadId, user_id: params.userId }, select: { storage_key: true } })
+        .catch(() => null);
+      storageKey = upload?.storage_key ?? null;
+    }
+    if (!storageKey) continue;
+    const link = await createPresignedDownload({ key: storageKey, expiresIn: REFERENCE_LINK_SECONDS }).catch(() => null);
+    if (link && !link.mock && /^https:\/\//u.test(link.url)) urls.push(link.url);
+  }
+  return urls;
+}
+
 function buildFalRequest(params: {
   section: "image" | "video" | "audio";
   prompt: string;
   modelName: string;
   modelId: string;
   parameters?: Record<string, string>;
+  imageUrls?: string[];
 }): { falInput: Record<string, unknown>; endpointId: string } {
   const catalogRequest = buildStudioModelInput({
     modelId: params.modelId,
     prompt: params.prompt,
-    parameters: params.parameters
+    parameters: params.parameters,
+    imageUrls: params.imageUrls
   });
   const falInput =
     catalogRequest?.input ??
@@ -253,6 +294,7 @@ async function buildMediaPreview(params: {
   modelName: string;
   modelId: string;
   parameters?: Record<string, string>;
+  imageUrls?: string[];
 }): Promise<{ resultUrl: string; assistantText: string | null }> {
   // Catalog models get an input built for their own schema; anything else keeps the generic mapping.
   const { falInput, endpointId } = buildFalRequest(params);
@@ -304,11 +346,21 @@ export async function createAiStudioGeneration(params: {
     return { ok: false as const, error: "Модель не найдена." };
   }
 
+  const imageReferences =
+    params.request.section === "image" ? params.request.referenceFiles.filter((file) => file.kind === "image") : [];
+  if (imageReferences.length > 0 && !imageModelCanEdit(selectedModel.id)) {
+    return {
+      ok: false as const,
+      error: "Эта модель не работает с фото. Выберите Nano Banana, Seedream, GPT Image или Ideogram."
+    };
+  }
+
   const costTokens = resolveAiStudioGenerationCostTokens({
     section: params.request.section,
     modelCode: selectedModel.id,
     modelPriceTokens: selectedModel.priceTokens ?? 0,
-    parameters: params.request.parameters
+    parameters: params.request.parameters,
+    referenceImageCount: imageReferences.length
   });
   if (costTokens <= 0) {
     return { ok: false as const, error: "Неверная стоимость модели." };
@@ -325,6 +377,19 @@ export async function createAiStudioGeneration(params: {
 
   await ensureAiGenerationStorageSchema(params.prisma);
 
+  // Checked before paying: a photo we cannot hand to the model must not cost the artist tokens.
+  let imageUrls: string[] = [];
+  if (imageReferences.length > 0) {
+    imageUrls = await resolveReferenceImageUrls({
+      prisma: params.prisma,
+      userId: params.userId,
+      referenceFiles: imageReferences
+    });
+    if (imageUrls.length === 0) {
+      return { ok: false as const, error: "Не удалось открыть прикреплённое фото. Загрузите его ещё раз." };
+    }
+  }
+
   if (params.request.section === "video") {
     const queued = await startQueuedVideoGeneration({
       prisma: params.prisma,
@@ -337,20 +402,6 @@ export async function createAiStudioGeneration(params: {
     // null: the generations table is unavailable, so fall back to waiting for fal in the request.
     if (queued) return queued;
   }
-
-  const preview =
-    params.request.section === "chat"
-      ? {
-          resultUrl: encodeDataUrl(buildChatAssistantText(params.request.prompt)),
-          assistantText: buildChatAssistantText(params.request.prompt)
-        }
-      : await buildMediaPreview({
-          section: params.request.section,
-          prompt: params.request.prompt,
-          modelName: selectedModel.label,
-          modelId: selectedModel.id,
-          parameters: params.request.parameters
-        });
 
   const storedParameters = {
     ...params.request.parameters,
@@ -379,6 +430,10 @@ export async function createAiStudioGeneration(params: {
       throw error;
     }
   }
+  // Media is paid before the model runs, so without a record to refund against nothing is started.
+  if (!generationRecord && params.request.section !== "chat") {
+    return { ok: false as const, error: "Студия временно недоступна. Попробуйте позже." };
+  }
 
   const spendResult = await spendAiTokensForGeneration({
     prisma: params.prisma,
@@ -394,8 +449,7 @@ export async function createAiStudioGeneration(params: {
       referenceFiles: params.request.referenceFiles,
       mode: params.request.mode ?? null,
       priority: params.request.priority ?? null,
-      earlyAccess: params.request.earlyAccess,
-      resultUrl: preview.resultUrl
+      earlyAccess: params.request.earlyAccess
     }
   });
 
@@ -408,6 +462,43 @@ export async function createAiStudioGeneration(params: {
         .catch(() => null);
     }
     return { ok: false as const, error: spendResult.error };
+  }
+
+  // The artist has paid; only now the model runs (fal bills us per call). If it fails, the tokens go back.
+  let preview: { resultUrl: string; assistantText: string | null };
+  try {
+    preview =
+      params.request.section === "chat"
+        ? {
+            resultUrl: encodeDataUrl(buildChatAssistantText(params.request.prompt)),
+            assistantText: buildChatAssistantText(params.request.prompt)
+          }
+        : await buildMediaPreview({
+            section: params.request.section,
+            prompt: params.request.prompt,
+            modelName: selectedModel.label,
+            modelId: selectedModel.id,
+            parameters: params.request.parameters,
+            imageUrls
+          });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Генерация не удалась.";
+    if (generationRecord) {
+      await refundAiTokensForGeneration({
+        prisma: params.prisma,
+        userId: params.userId,
+        amount: costTokens,
+        generationId: generationRecord.id,
+        modelCode: selectedModel.id,
+        reason
+      }).catch((refundError: unknown) => {
+        console.error("[ai-generation] refund_failed", { generationId: generationRecord?.id, refundError });
+      });
+      await params.prisma.ai_generations
+        .update({ where: { id: generationRecord.id }, data: { status: "failed", error_message: reason.slice(0, 500) } })
+        .catch(() => null);
+    }
+    return { ok: false as const, error: `${reason} Токены вернулись на баланс.` };
   }
 
   // Paid for: keep our own copy, so the studio shows and downloads it from our site, not fal's CDN.

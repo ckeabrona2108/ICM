@@ -21,9 +21,11 @@ import {
   Sparkles,
   Video,
   Plus,
+  Wand2,
   X,
   Zap
 } from "lucide-react";
+import { imageModelCanEdit } from "@/lib/ai-studio-fal-models";
 
 import type { AiStudioWorkspaceTab } from "@/app/(dashboard)/dashboard/ai-studio/page-data";
 import type {
@@ -308,7 +310,12 @@ interface AiStudioReferenceFile {
   kind: "image" | "audio";
   storageKey: string;
   url: string | null;
+  /** «Изменить»: one of the artist's own results, attached as the photo to change. */
+  generationId?: string;
 }
+
+/** Model picked when the artist attaches a photo to a model that cannot take one. */
+const DEFAULT_IMAGE_EDIT_MODEL_ID = "google/nano-banana-2.1";
 
 interface PresignedUploadTarget {
   key: string;
@@ -681,7 +688,8 @@ export function AiStudioPage({
           section: activeSection,
           modelCode: selectedModel.id,
           modelPriceTokens: getModelPrice(selectedModel),
-          parameters: selectedParamsBySection[activeSection]
+          parameters: selectedParamsBySection[activeSection],
+          referenceImageCount: referenceFiles.filter((file) => file.kind === "image").length
         })
       : 0;
   const chatModelPrice = Math.max(1, Math.trunc(selectedChatModel?.priceTokens ?? 25));
@@ -830,6 +838,33 @@ export function AiStudioPage({
       ...current,
       [modelWorkspaceSection ?? "image"]: prompt
     }));
+  // «Изменить»: the picture goes into the composer as the photo to change; the artist writes what to fix.
+  const editImageResult = React.useCallback(
+    (row: MediaResultRow) => {
+      if (!row.resultUrl || !GENERATION_ID_PATTERN.test(row.id)) return;
+      setReferenceFilesBySection((current) => ({
+        ...current,
+        image: [
+          {
+            id: `generation:${row.id}`,
+            name: "Картинка из студии",
+            size: 0,
+            kind: "image" as const,
+            storageKey: "",
+            url: row.resultUrl,
+            generationId: row.id
+          },
+          ...current.image.filter((file) => !file.generationId)
+        ].slice(0, 8)
+      }));
+      if (!imageModelCanEdit(selectedModelBySection.image)) {
+        setSelectedModelBySection((current) => ({ ...current, image: DEFAULT_IMAGE_EDIT_MODEL_ID }));
+      }
+      setPromptBySection((current) => ({ ...current, image: "" }));
+      showToast("Картинка прикреплена. Напишите, что в ней изменить.");
+    },
+    [selectedModelBySection.image, showToast]
+  );
   const mediaComposerPrice = mediaModelPrice || (typeof composerCost === "number" ? composerCost : 0);
   const handleGenerate = React.useCallback(async () => {
     if (shouldShowPreparingState) {
@@ -878,7 +913,8 @@ export function AiStudioPage({
         modelId,
         parameters: activeSection ? selectedParamsBySection[activeSection] : {},
         referenceFiles: referenceFiles.map((file) => ({
-          uploadId: file.id,
+          uploadId: file.generationId ? undefined : file.id,
+          generationId: file.generationId,
           name: file.name,
           kind: file.kind,
           size: file.size,
@@ -1281,13 +1317,26 @@ export function AiStudioPage({
         ...current,
         [section]: [...current[section], ...uploaded.map((item) => item.reference)].slice(0, 8)
       }));
-      showToast(queue.length === 1 ? "Референс загружен" : `Загружено референсов: ${queue.length}`);
+      const switchModel =
+        section === "image" &&
+        uploaded.some((item) => item.reference.kind === "image") &&
+        !imageModelCanEdit(selectedModelBySection.image);
+      if (switchModel) {
+        setSelectedModelBySection((current) => ({ ...current, image: DEFAULT_IMAGE_EDIT_MODEL_ID }));
+      }
+      showToast(
+        switchModel
+          ? "Фото загружено. Эта модель не работает с фото, поэтому выбрана Nano Banana."
+          : queue.length === 1
+            ? "Референс загружен"
+            : `Загружено референсов: ${queue.length}`
+      );
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Не удалось загрузить референс.");
     } finally {
       setUploadingReferenceCount((current) => Math.max(0, current - queue.length));
     }
-  }, [activeSection, referenceFilesBySection, showToast, uploadReferenceFile]);
+  }, [activeSection, referenceFilesBySection, selectedModelBySection.image, showToast, uploadReferenceFile]);
 
   const onRemoveReferenceFile = React.useCallback((id: string) => {
     const section = activeSection;
@@ -1347,7 +1396,15 @@ export function AiStudioPage({
                 modelPriceTokens: model.priceTokens,
                 parameters: selectedParamsBySection.audio
               })
-            : model.priceTokens;
+            : modelWorkspaceSection === "image"
+              ? resolveAiStudioGenerationCostTokens({
+                  section: "image",
+                  modelCode: model.id,
+                  modelPriceTokens: model.priceTokens,
+                  parameters: selectedParamsBySection.image,
+                  referenceImageCount: referenceFiles.filter((file) => file.kind === "image").length
+                })
+              : model.priceTokens;
         return `${formatAiTokenAmount(tokens)} ток. ${formatTokenRub(tokens)}`;
       })()
     }));
@@ -1683,7 +1740,7 @@ export function AiStudioPage({
             <section className="flex min-h-[72vh] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] xl:min-h-0">
               {mediaResultRows.length > 0 ? (
                 <>
-                  <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} />
+                  <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} onEdit={editImageResult} />
                   <div className="flex shrink-0 justify-center px-4 pb-4 pt-2 sm:px-6">{mediaComposer}</div>
                 </>
               ) : (
@@ -2410,10 +2467,12 @@ function GeneratingCard({ section }: { section: string }) {
 /** Image / video as a chat: the request on the right, the result under it with «Скачать» and «Повторить». */
 function MediaChatFeed({
   items,
-  onRepeat
+  onRepeat,
+  onEdit
 }: {
   items: MediaResultRow[];
   onRepeat: (prompt: string) => void;
+  onEdit?: (item: MediaResultRow) => void;
 }) {
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   // Oldest at the top, newest right above the composer, like a chat.
@@ -2486,6 +2545,16 @@ function MediaChatFeed({
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         Повторить
+                      </button>
+                    ) : null}
+                    {onEdit && kind === "image" && item.resultUrl && GENERATION_ID_PATTERN.test(item.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => onEdit(item)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-[13px] font-medium text-white transition hover:bg-white/[0.08]"
+                      >
+                        <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Изменить
                       </button>
                     ) : null}
                   </div>
@@ -2613,7 +2682,7 @@ function MusicCreatePanel({
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-b border-white/[0.06] bg-[#0e0f14] p-3 lg:border-b-0 lg:border-r">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-b border-white/[0.06] bg-[#0e0f14] p-3 lg:border-b-0 lg:border-r [&>*]:shrink-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -2652,7 +2721,7 @@ function MusicCreatePanel({
         ))}
       </div>
 
-      <div className="flex min-h-[150px] flex-1 flex-col rounded-2xl bg-white/[0.04] p-3">
+      <div className="flex min-h-[150px] flex-auto shrink-0 flex-col rounded-2xl bg-white/[0.04] p-3">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="ai-studio-music-prompt" className="text-[14px] font-semibold text-white">
             {lyricsMode ? "Текст песни" : "Описание"}

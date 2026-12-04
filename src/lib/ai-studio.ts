@@ -1,5 +1,5 @@
 import type { subscribe_level } from "@prisma/client";
-import { VIDEO_MODELS, songTokenCost, videoDurationTokens } from "@/lib/ai-studio-fal-models";
+import { VIDEO_MODELS, imageBaseTokens, imageEditExtraTokens, songTokenCost, videoDurationTokens } from "@/lib/ai-studio-fal-models";
 
 export type AiStudioPlan = "FREE" | "PRO" | "ENTERPRISE";
 export type AiStudioSection = "chat" | "image" | "video" | "audio";
@@ -120,7 +120,13 @@ export function resolveAiStudioGenerationCostTokens(params: {
   modelCode: string;
   modelPriceTokens: number;
   parameters?: Record<string, string>;
+  /** Photos attached to an image request; some models bill each one. */
+  referenceImageCount?: number;
 }): number {
+  if (params.section === "image") {
+    const base = imageBaseTokens(params.modelCode, params.parameters, params.modelPriceTokens);
+    return Math.max(0, Math.trunc(base + imageEditExtraTokens(params.modelCode, params.referenceImageCount ?? 0)));
+  }
   if (params.section === "video") {
     const duration = params.parameters?.Duration ?? "5 sec";
     const durationTokens = getAiStudioVideoDurationTokenCost(params.modelCode, duration, params.parameters?.Quality);

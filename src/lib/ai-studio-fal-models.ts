@@ -71,6 +71,11 @@ export type StudioModelSpec = ImageModelSpec | VideoModelSpec | AudioModelSpec |
  * 0.5 leaves ≈60% margin before the payment fee and tax (2026-12-04: «плюс 50–60% достаточно»).
  */
 export const AI_PRICE_FACTOR = 0.5;
+/**
+ * Video is the scary price, so it runs leaner: ≈52% margin before fee and tax (2026-12-04, the user:
+ * «главное, чтобы артист видел пока что дешевле, потом поднимем»). Draft clip ≈80 ₽, 10 s 1080p ≈580 ₽.
+ */
+export const AI_VIDEO_PRICE_FACTOR = 0.4;
 
 /** Provider cost (1 = $0.001) → tokens the artist pays, at least 1. */
 export function costToTokens(cost: number): number {
@@ -149,7 +154,7 @@ export function videoDurationTokens(
   const seconds = durationSeconds(duration) ?? 5;
   const usdPerSecond = spec.usdPerSecondByResolution[resolveVideoResolution(spec, quality)] ?? 0;
   // Artist price, rounded up to 5; toFixed drops float noise (0.08 × 5 × 1000 = 400.00000000000006).
-  const tokens = Number((usdPerSecond * seconds * 1000 * AI_PRICE_FACTOR).toFixed(6));
+  const tokens = Number((usdPerSecond * seconds * 1000 * AI_VIDEO_PRICE_FACTOR).toFixed(6));
   return Math.max(5, Math.ceil(tokens / 5) * 5);
 }
 

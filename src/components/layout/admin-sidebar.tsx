@@ -34,6 +34,7 @@ const items = [
   { href: "/admin/users", label: "Пользователи", icon: UserRound },
   { href: "/admin/releases", label: "Релизы", icon: Music2 },
   { href: "/admin/ai-tokens", label: "AI-токены пользователей", icon: CreditCard },
+  { href: "/admin/ai-generations", label: "Работы AI-студии", icon: Sparkles },
   { href: "/admin/partner-codes", label: "Партнёрские коды", icon: Ticket },
   { href: "/admin/referrals", label: "Приглашения", icon: Ticket },
 	  { href: "/admin/support/tickets", label: "Поддержка", icon: Headset },

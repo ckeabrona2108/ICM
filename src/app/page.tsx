@@ -722,8 +722,8 @@ export default async function HomePage() {
 
             <div className="mx-auto mt-5 max-w-3xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
               <div className="icm-marquee flex min-w-max items-center gap-10 whitespace-nowrap text-[12.5px] leading-relaxed text-white/46 sm:text-[13px]">
-                <span>FLUX • GPT Image • Gemini • Imagen • Google Veo 3 • Kling 3.0 / 2.6 • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
-                <span aria-hidden="true">FLUX • GPT Image • Gemini • Imagen • Google Veo 3 • Kling 3.0 / 2.6 • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
+                <span>FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
+                <span aria-hidden="true">FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
               </div>
             </div>
           </div>

@@ -21,7 +21,7 @@ function contentDisposition(download: boolean, fileName: string): string {
   return `${download ? "attachment" : "inline"}; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
-/** Serves an AI Studio result to its owner from our storage; `?download=1` saves it as a file. */
+/** Serves an AI Studio result to its owner (or an admin) from our storage; `?download=1` saves it as a file. */
 export async function GET(request: Request, context: { params: { generationId: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) {
@@ -30,7 +30,11 @@ export async function GET(request: Request, context: { params: { generationId: s
 
   const generation = await prisma.ai_generations
     .findFirst({
-      where: { id: context.params.generationId, user_id: session.user.id },
+      // The owner, or an admin picking examples in /admin/ai-generations.
+      where: {
+        id: context.params.generationId,
+        ...(session.user.role === "ADMIN" ? {} : { user_id: session.user.id })
+      },
       select: { section: true, model_code: true, result_url: true, parameters: true, created_at: true }
     })
     .catch(() => null);

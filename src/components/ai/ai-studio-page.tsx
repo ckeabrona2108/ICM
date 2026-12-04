@@ -316,6 +316,9 @@ interface AiStudioReferenceFile {
 
 /** Model picked when the artist attaches a photo to a model that cannot take one. */
 const DEFAULT_IMAGE_EDIT_MODEL_ID = "google/nano-banana-2.1";
+/** Song models with a real lyrics field; «Свой текст» switches to Mureka from the others. */
+const DEFAULT_LYRICS_MODEL_ID = "mureka/v9.5/generate/song";
+const LYRICS_MODEL_IDS = new Set([DEFAULT_LYRICS_MODEL_ID, "minimax/music-3"]);
 /** A clip from this price (1 000 tokens ≈ 500 ₽) asks first and offers a cheap draft. */
 const EXPENSIVE_VIDEO_TOKENS = 1000;
 const VIDEO_DRAFT_PARAMS = { Duration: "5 sec", Quality: "480p" };
@@ -1734,7 +1737,14 @@ export function AiStudioPage({
                 instrumental={selectedParamsBySection.audio.Type === "Инструментал"}
                 onInstrumentalChange={(value) => setSectionParam("audio", "Type", value ? "Инструментал" : "Песня")}
                 lyricsMode={selectedParamsBySection.audio.Mode === "lyrics"}
-                onLyricsModeChange={(value) => setSectionParam("audio", "Mode", value ? "lyrics" : "describe")}
+                onLyricsModeChange={(value) => {
+                  setSectionParam("audio", "Mode", value ? "lyrics" : "describe");
+                  // Lyria and ElevenLabs do not sing given words exactly; Mureka has a lyrics field.
+                  if (value && !LYRICS_MODEL_IDS.has(selectedModelBySection.audio)) {
+                    setSelectedModelBySection((current) => ({ ...current, audio: DEFAULT_LYRICS_MODEL_ID }));
+                    showToast("Для своего текста выбрана Mureka: она поёт слова точно как написано.");
+                  }
+                }}
                 voice={selectedParamsBySection.audio.Voice ?? "auto"}
                 onVoiceChange={(value) => setSectionParam("audio", "Voice", value)}
                 length={selectedParamsBySection.audio.Length ?? "auto"}
@@ -3336,7 +3346,7 @@ function StyleCloud({ value, onSelect }: { value: string | null; onSelect: (valu
 const TOKEN_VALUE_EXAMPLES: Array<{ label: string; tokens: number }> = [
   { label: "обложек", tokens: 15 },
   { label: "песен", tokens: 50 },
-  { label: "клипов по 5 сек", tokens: 200 }
+  { label: "клипов по 5 сек", tokens: 160 }
 ];
 
 function formatTokenPeriodEnd(value: string | null): string | null {

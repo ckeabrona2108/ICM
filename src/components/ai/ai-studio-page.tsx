@@ -316,6 +316,11 @@ interface AiStudioReferenceFile {
 
 /** Model picked when the artist attaches a photo to a model that cannot take one. */
 const DEFAULT_IMAGE_EDIT_MODEL_ID = "google/nano-banana-2.1";
+/** A clip from this price (1 000 tokens ≈ 500 ₽) asks first and offers a cheap draft. */
+const EXPENSIVE_VIDEO_TOKENS = 1000;
+const VIDEO_DRAFT_PARAMS = { Duration: "5 sec", Quality: "480p" };
+/** Song models do not take a reference track yet; the button comes back when one does. */
+const MUSIC_REFERENCE_ENABLED = false;
 
 interface PresignedUploadTarget {
   key: string;
@@ -805,7 +810,7 @@ export function AiStudioPage({
                 ])
               )
             );
-            showToast("Видео готово");
+            showToast("Готово! Результат уже в ленте и в «Моих работах».");
           } else {
             setFailedQueuedIds((current) => [...current, id]);
             setMediaConversationBySection((current) =>
@@ -866,6 +871,9 @@ export function AiStudioPage({
     [selectedModelBySection.image, showToast]
   );
   const mediaComposerPrice = mediaModelPrice || (typeof composerCost === "number" ? composerCost : 0);
+  // An expensive clip waits for «Создать за …» in the modal; the draft button makes it cheap instead.
+  const [expensiveVideoTokens, setExpensiveVideoTokens] = React.useState<number | null>(null);
+  const expensiveVideoApprovedRef = React.useRef(false);
   const handleGenerate = React.useCallback(async () => {
     if (shouldShowPreparingState) {
       showToast("AI Studio ещё подготавливается. Проверьте статус немного позже.");
@@ -876,6 +884,11 @@ export function AiStudioPage({
       return;
     }
     if (!activeSection || activeSection === "chat" || !canGenerateMedia || generationBusy) return;
+    if (activeSection === "video" && mediaModelPrice >= EXPENSIVE_VIDEO_TOKENS && !expensiveVideoApprovedRef.current) {
+      setExpensiveVideoTokens(mediaModelPrice);
+      return;
+    }
+    expensiveVideoApprovedRef.current = false;
 
     const modelId = selectedModel?.id ?? getDefaultModelId(currentModels);
     if (!modelId) return;
@@ -941,7 +954,7 @@ export function AiStudioPage({
       setGenerationProgress(100);
       const queuedGeneration = result.generation;
       if (queuedGeneration && isQueuedGenerationStatus(queuedGeneration.status) && !result.previewUrl) {
-        // Video: paid and queued; the result arrives through the status polling below.
+        // Paid and queued (songs, pictures, videos); the result arrives through the status polling below.
         setMediaConversationBySection((current) => ({
           ...current,
           [activeSection]: (current[activeSection] ?? []).map((item) =>
@@ -950,7 +963,13 @@ export function AiStudioPage({
         }));
         setQueuedGenerationIds((current) => [...current, queuedGeneration.id]);
         setPromptBySection((current) => ({ ...current, [activeSection]: "" }));
-        showToast("Видео в работе, обычно 1–5 минут. Можно уйти со страницы: готовое появится в архиве.");
+        showToast(
+          activeSection === "video"
+            ? "Видео в работе, обычно 1–5 минут. Можно закрыть страницу: готовое появится в архиве."
+            : activeSection === "audio"
+              ? "Песня в работе, обычно 1–3 минуты. Можно закрыть страницу: готовая появится в архиве."
+              : "Картинка в работе. Можно закрыть страницу: готовая появится в архиве."
+        );
         return;
       }
       if (result.previewUrl || result.generation?.resultUrl) {
@@ -1015,6 +1034,7 @@ export function AiStudioPage({
     currentPrompt,
     earlyAccess,
     generationBusy,
+    mediaModelPrice,
     requiresStudioActivation,
     shouldShowPreparingState,
     currentModels,
@@ -1806,6 +1826,34 @@ export function AiStudioPage({
             />
           ) : null}
 
+          {expensiveVideoTokens !== null ? (
+            <ExpensiveVideoModal
+              tokens={expensiveVideoTokens}
+              draftTokens={getAiStudioVideoDurationTokenCost(
+                getDefaultModelId(modelCatalog.sections.video),
+                VIDEO_DRAFT_PARAMS.Duration,
+                VIDEO_DRAFT_PARAMS.Quality
+              )}
+              onCancel={() => setExpensiveVideoTokens(null)}
+              onDraft={() => {
+                setExpensiveVideoTokens(null);
+                setSelectedModelBySection((current) => ({
+                  ...current,
+                  video: getDefaultModelId(modelCatalog.sections.video)
+                }));
+                setSelectedParamsBySection((current) => ({
+                  ...current,
+                  video: { ...current.video, ...VIDEO_DRAFT_PARAMS }
+                }));
+                showToast("Выбран черновик. Нажмите «Создать», когда будете готовы.");
+              }}
+              onConfirm={() => {
+                setExpensiveVideoTokens(null);
+                expensiveVideoApprovedRef.current = true;
+                void handleGenerate();
+              }}
+            />
+          ) : null}
           {purchaseConfirmPackage ? (
             <PurchaseConfirmModal
               packageName={purchaseConfirmPackage.name}
@@ -2867,14 +2915,17 @@ function MusicCreatePanel({
         >
           Без слов
         </button>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.1] hover:text-white"
-        >
-          {attachBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-          Референс
-        </button>
+        {/* Song models here take no reference: a file would be paid for and ignored. */}
+        {MUSIC_REFERENCE_ENABLED ? (
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.1] hover:text-white"
+          >
+            {attachBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+            Референс
+          </button>
+        ) : null}
       </div>
       {referenceFiles.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
@@ -2973,7 +3024,9 @@ function TrackList({
                     <span className="shrink-0 text-[12px] text-white/45">{formatResultTime(item.createdAt)}</span>
                   </div>
                   {item.pending ? (
-                    <span className="text-[12px] text-white/45">Создаём…</span>
+                    <span className="truncate text-[12px] text-white/45">
+                      Создаём… можно закрыть страницу{item.prompt ? ` · ${item.prompt}` : ""}
+                    </span>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
                       {item.resultUrl ? (
@@ -3281,9 +3334,9 @@ function StyleCloud({ value, onSelect }: { value: string | null; onSelect: (valu
 
 /** What a sum buys, at the default models of each tab, so artists see value instead of numbers. */
 const TOKEN_VALUE_EXAMPLES: Array<{ label: string; tokens: number }> = [
-  { label: "обложек", tokens: 30 },
-  { label: "песен", tokens: 100 },
-  { label: "клипов по 5 сек", tokens: 400 }
+  { label: "обложек", tokens: 15 },
+  { label: "песен", tokens: 50 },
+  { label: "клипов по 5 сек", tokens: 200 }
 ];
 
 function formatTokenPeriodEnd(value: string | null): string | null {
@@ -3463,6 +3516,58 @@ function TokenPurchaseModal({
           >
             {topup ? `Пополнить на ${formatRubCurrency(topup.rub)}` : "Укажите сумму"}
           </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/** Before an expensive clip: the price in rubles and a cheap draft to try the idea first. */
+function ExpensiveVideoModal({
+  tokens,
+  draftTokens,
+  onCancel,
+  onDraft,
+  onConfirm
+}: {
+  tokens: number;
+  draftTokens: number | null;
+  onCancel: () => void;
+  onDraft: () => void;
+  onConfirm: () => void;
+}) {
+  const mounted = useMounted();
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[210] overflow-y-auto bg-black/72 p-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[4px] sm:grid sm:place-items-center">
+      <div className="flex min-h-full items-end sm:min-h-0 sm:items-center sm:justify-center">
+        <div className="relative w-full max-w-md rounded-[24px] border border-white/[0.10] bg-[#10131a] p-5 shadow-[0_16px_42px_-28px_rgba(0,0,0,0.82)]">
+          <h4 className="text-[18px] font-semibold text-white">Это видео стоит {formatTokenCost(tokens)}</h4>
+          <p className="mt-3 text-[14px] leading-6 text-white/60">
+            Сначала попробуйте идею черновиком
+            {draftTokens ? ` за ${formatTokenCost(draftTokens)}` : ""}: 5 секунд в 480p. Понравится — сделаете в высоком
+            качестве.
+          </p>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={onDraft}
+              className="w-full rounded-xl bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111218] transition hover:bg-white/90"
+            >
+              Сначала черновик
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="w-full rounded-xl border border-white/[0.12] bg-white/[0.04] px-4 py-2.5 text-[14px] font-medium text-white transition hover:bg-white/[0.08]"
+            >
+              Создать за {formatTokenRub(tokens).replace(/^≈\s*/u, "")}
+            </button>
+            <button type="button" onClick={onCancel} className="mt-1 text-[13px] text-white/45 transition hover:text-white/75">
+              Отмена
+            </button>
+          </div>
         </div>
       </div>
     </div>,

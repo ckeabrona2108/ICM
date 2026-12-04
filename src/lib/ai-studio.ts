@@ -47,8 +47,9 @@ export const AI_TOKEN_USD_RATE = 0.001;
 /** Tokens a subscription gives every month (yearly plans too). Unused ones burn at the month's end. */
 export const AI_STUDIO_SUBSCRIPTION_BONUS_TOKENS = {
   standard: 0,
-  pro: 4000,
-  enterprise: 8000
+  // Halved with the prices on 2026-12-04: the month still buys the same covers, songs and clips.
+  pro: 2000,
+  enterprise: 4000
 } as const;
 
 export const AI_STUDIO_SECTIONS: Array<{

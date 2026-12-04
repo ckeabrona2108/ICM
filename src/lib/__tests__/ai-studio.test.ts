@@ -22,7 +22,7 @@ test("professional subscriber gets PRO access and limits", () => {
   assert.equal(hasAiStudioAccess(input), true);
 
   const entitlements = getAiStudioEntitlements(input);
-  assert.equal(entitlements.monthlyBonusTokens, 4000);
+  assert.equal(entitlements.monthlyBonusTokens, 2000);
   assert.equal(entitlements.dailyLimits.imagesPerDay, 20);
   assert.equal(entitlements.dailyLimits.audioPerDay, 10);
   assert.equal(entitlements.dailyLimits.videoPerDay, 5);
@@ -72,15 +72,15 @@ test("token formatting stays human readable", () => {
 });
 
 test("subscription tokens are a monthly allowance, yearly plans included", () => {
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "monthly"), 4000);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "monthly"), 8000);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "yearly"), 4000);
-  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "yearly"), 8000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "monthly"), 2000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "monthly"), 4000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("pro", "yearly"), 2000);
+  assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("enterprise", "yearly"), 4000);
   assert.equal(getAiStudioSubscriptionBonusTokensByTariffId("standard", "monthly"), 0);
 });
 
 test("video duration pricing matches the AI Studio matrix", () => {
-  // Video price = model cost per second at the chosen resolution × duration × 1000 tokens per dollar.
+  // Video price = model cost per second at the chosen resolution × duration × 1000 × AI_PRICE_FACTOR (0.5), up to 5.
   assert.equal(
     resolveAiStudioGenerationCostTokens({
       section: "video",
@@ -88,7 +88,7 @@ test("video duration pricing matches the AI Studio matrix", () => {
       modelPriceTokens: 790,
       parameters: { Duration: "5 sec" }
     }),
-    790
+    395
   );
   assert.equal(
     resolveAiStudioGenerationCostTokens({
@@ -97,7 +97,7 @@ test("video duration pricing matches the AI Studio matrix", () => {
       modelPriceTokens: 140,
       parameters: { Duration: "10 sec" }
     }),
-    820
+    410
   );
   // 1080p costs more than 720p: Kling 4.0 is $0.235/s at 1080p.
   assert.equal(
@@ -107,9 +107,9 @@ test("video duration pricing matches the AI Studio matrix", () => {
       modelPriceTokens: 790,
       parameters: { Duration: "5 sec", Quality: "1080p" }
     }),
-    1180
+    590
   );
-  // A resolution the model does not offer is priced as the one actually sent (720p).
+  // A resolution the model does not offer is priced as the one actually sent (the cheapest from 480p up).
   assert.equal(
     resolveAiStudioGenerationCostTokens({
       section: "video",
@@ -117,7 +117,7 @@ test("video duration pricing matches the AI Studio matrix", () => {
       modelPriceTokens: 470,
       parameters: { Duration: "5 sec", Quality: "1080p" }
     }),
-    470
+    235
   );
   assert.equal(
     resolveAiStudioGenerationCostTokens({

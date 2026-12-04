@@ -65,9 +65,33 @@ export interface ChatModelSpec extends BaseModelSpec {
 
 export type StudioModelSpec = ImageModelSpec | VideoModelSpec | AudioModelSpec | ChatModelSpec;
 
+/**
+ * What the artist pays against what fal.ai bills us. Catalog figures below are provider cost
+ * (1 = $0.001); the artist pays this share of them in tokens. At 0.5 ₽ a token and ≈95 ₽ a dollar,
+ * 0.5 leaves ≈60% margin before the payment fee and tax (2026-12-04: «плюс 50–60% достаточно»).
+ */
+export const AI_PRICE_FACTOR = 0.5;
+
+/** Provider cost (1 = $0.001) → tokens the artist pays, at least 1. */
+export function costToTokens(cost: number): number {
+  return Math.max(1, Math.round(cost * AI_PRICE_FACTOR));
+}
+
+function priceImageModel(spec: ImageModelSpec): ImageModelSpec {
+  return {
+    ...spec,
+    priceTokens: costToTokens(spec.priceTokens),
+    ...(spec.qualityTokens
+      ? { qualityTokens: Object.fromEntries(Object.entries(spec.qualityTokens).map(([key, value]) => [key, costToTokens(value)])) }
+      : {}),
+    ...(spec.edit?.perImageTokens ? { edit: { ...spec.edit, perImageTokens: costToTokens(spec.edit.perImageTokens) } } : {})
+  };
+}
+
 const COMMON_ASPECTS = ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "4:5", "9:16"];
 
-export const IMAGE_MODELS: ImageModelSpec[] = [
+// Figures here are provider cost; priceImageModel turns them into what the artist pays.
+export const IMAGE_MODELS: ImageModelSpec[] = ([
   { section: "image", id: "bytedance/seedream/v5.5/text-to-image", label: "Seedream 5.5", priceTokens: 30, priceVerified: true, sizeMode: "image_size", supportsReference: true, edit: { id: "bytedance/seedream/v5.5/edit", input: "image_urls", maxImages: 10, perImageTokens: 12 } },
   { section: "image", id: "google/nano-banana-2.1", label: "Nano Banana 2.1", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: COMMON_ASPECTS, supportsReference: true, edit: { id: "google/nano-banana-2.1/edit", input: "image_urls", maxImages: 8 } },
   { section: "image", id: "openai/gpt-image-2.6/flare/text-to-image", label: "GPT Image 2.6", priceTokens: 150, priceVerified: false, sizeMode: "image_size", qualityParam: true, supportsReference: true, edit: { id: "openai/gpt-image-2.6/flare/edit", input: "image_urls", maxImages: 8, perImageTokens: 40 } },
@@ -77,7 +101,7 @@ export const IMAGE_MODELS: ImageModelSpec[] = [
   { section: "image", id: "blackforestlabs/flux-3/klein/text-to-image", label: "FLUX.3 Klein", priceTokens: 10, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "krea/v3/text-to-image", label: "Krea 3", priceTokens: 30, priceVerified: true, sizeMode: "image_size" },
   { section: "image", id: "fal-ai/flux-pro/v1.1-ultra", label: "FLUX Ultra", priceTokens: 60, priceVerified: true, sizeMode: "aspect_ratio", aspectRatios: ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] }
-];
+] satisfies ImageModelSpec[]).map(priceImageModel);
 
 type VideoModelInput = Omit<VideoModelSpec, "priceTokens">;
 
@@ -100,12 +124,20 @@ export function videoResolutions(spec: Pick<VideoModelSpec, "usdPerSecondByResol
   return Object.keys(spec.usdPerSecondByResolution);
 }
 
-/** The resolution actually sent to fal.ai for the user's choice (falls back to 720p, then the first one offered). */
+/**
+ * The resolution actually sent to fal.ai for the user's choice. When the model does not offer it,
+ * the cheapest one from 480p up (a draft that still looks fine), else the cheapest at all.
+ */
 export function resolveVideoResolution(
   spec: Pick<VideoModelSpec, "usdPerSecondByResolution">,
   quality: string | undefined
 ): string {
-  return pick(quality, videoResolutions(spec), "720p");
+  const offered = videoResolutions(spec);
+  if (quality && offered.includes(quality)) return quality;
+  const byPrice = [...offered].sort(
+    (a, b) => (spec.usdPerSecondByResolution[a] ?? 0) - (spec.usdPerSecondByResolution[b] ?? 0)
+  );
+  return byPrice.find((resolution) => Number.parseInt(resolution, 10) >= 480) ?? byPrice[0] ?? "720p";
 }
 
 /** Tokens for one video: cost per second at the resolution sent × seconds × 1000, rounded up to 10. */
@@ -116,26 +148,28 @@ export function videoDurationTokens(
 ): number {
   const seconds = durationSeconds(duration) ?? 5;
   const usdPerSecond = spec.usdPerSecondByResolution[resolveVideoResolution(spec, quality)] ?? 0;
-  // toFixed drops float noise (0.08 × 5 × 100 = 40.000000000000004) before rounding up.
-  return Math.max(10, Math.ceil(Number((usdPerSecond * seconds * 100).toFixed(6))) * 10);
+  // Artist price, rounded up to 5; toFixed drops float noise (0.08 × 5 × 1000 = 400.00000000000006).
+  const tokens = Number((usdPerSecond * seconds * 1000 * AI_PRICE_FACTOR).toFixed(6));
+  return Math.max(5, Math.ceil(tokens / 5) * 5);
 }
 
+// Cheapest draft first: the first model is the default, so a new artist starts at ≈100 ₽, not 1 500 ₽.
 export const VIDEO_MODELS: VideoModelSpec[] = VIDEO_MODEL_INPUTS.map((model) => ({
   ...model,
   // Shown in the model list: a 5-second clip at the default quality.
   priceTokens: videoDurationTokens(model, "5 sec", VIDEO_DEFAULT_QUALITY)
-}));
+})).sort((a, b) => a.priceTokens - b.priceTokens);
 
-export const AUDIO_MODELS: AudioModelSpec[] = [
+export const AUDIO_MODELS: AudioModelSpec[] = ([
   // The first model is the default: the cheapest full song.
   { section: "audio", id: "google/lyria-3.5", label: "Lyria 3.5", priceTokens: 100, priceVerified: true, kind: "lyria" },
   { section: "audio", id: "mureka/v9.5/generate/song", label: "Mureka 9.5", priceTokens: 150, priceVerified: true, kind: "mureka", instrumentalId: "mureka/v9.5/generate/instrumental" },
   { section: "audio", id: "elevenlabs/music/v2.5", label: "ElevenLabs Music 2.5", priceTokens: 600, priceVerified: true, kind: "elevenlabs" },
   { section: "audio", id: "minimax/music-3", label: "MiniMax Music 3", priceTokens: 120, priceVerified: true, kind: "minimax" }
-];
+] satisfies AudioModelSpec[]).map((model) => ({ ...model, priceTokens: costToTokens(model.priceTokens) }));
 
 /** Chat models are called through fal.ai's OpenRouter endpoint. Flat price per message (answer capped). */
-export const CHAT_MODELS: ChatModelSpec[] = [
+export const CHAT_MODELS: ChatModelSpec[] = ([
   // The first model is the default: fast and cheap for everyday questions.
   { section: "chat", id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", priceTokens: 3, priceVerified: true },
   { section: "chat", id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", priceTokens: 15, priceVerified: true },
@@ -153,7 +187,7 @@ export const CHAT_MODELS: ChatModelSpec[] = [
   { section: "chat", id: "z-ai/glm-5.3", label: "GLM 5.3", priceTokens: 5, priceVerified: true },
   { section: "chat", id: "mistralai/mistral-large-4-0", label: "Mistral Large 4", priceTokens: 5, priceVerified: true },
   { section: "chat", id: "minimax/minimax-m3", label: "MiniMax M3", priceTokens: 3, priceVerified: true }
-];
+] satisfies ChatModelSpec[]).map((model) => ({ ...model, priceTokens: costToTokens(model.priceTokens) }));
 
 export const CHAT_ROUTER_ENDPOINT = "openrouter/router";
 export const CHAT_MAX_OUTPUT_TOKENS = 2000;
@@ -395,13 +429,13 @@ export function songTokenCost(modelId: string, parameters: Record<string, string
   switch (spec.kind) {
     case "mureka":
       // $0.15 with the artist's lyrics or instrumental, $0.50 when Mureka writes the words.
-      return song.instrumental || song.lyricsMode ? 150 : 500;
+      return costToTokens(song.instrumental || song.lyricsMode ? 150 : 500);
     case "minimax":
       // $0.002 a second.
-      return Math.max(10, Math.ceil(0.002 * (song.lengthSeconds ?? 60) * 100) * 10);
+      return Math.max(5, Math.ceil(costToTokens(2 * (song.lengthSeconds ?? 60)) / 5) * 5);
     case "elevenlabs":
       // $0.60 a started minute.
-      return 600 * Math.ceil((song.lengthSeconds ?? 60) / 60);
+      return costToTokens(600) * Math.ceil((song.lengthSeconds ?? 60) / 60);
     case "lyria":
     default:
       return spec.priceTokens;

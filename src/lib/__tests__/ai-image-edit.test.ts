@@ -38,26 +38,26 @@ test("models without an edit endpoint cannot take photos", () => {
 });
 
 test("Seedream bills each attached photo, Nano Banana does not", () => {
-  assert.equal(imageEditExtraTokens("bytedance/seedream/v5.5/text-to-image", 2), 24);
+  assert.equal(imageEditExtraTokens("bytedance/seedream/v5.5/text-to-image", 2), 12);
   assert.equal(imageEditExtraTokens("google/nano-banana-2.1", 3), 0);
   assert.equal(
     resolveAiStudioGenerationCostTokens({
       section: "image",
       modelCode: "bytedance/seedream/v5.5/text-to-image",
-      modelPriceTokens: 30,
+      modelPriceTokens: 15,
       referenceImageCount: 1
     }),
-    42
+    21
   );
   assert.equal(
-    resolveAiStudioGenerationCostTokens({ section: "image", modelCode: "google/nano-banana-2.1", modelPriceTokens: 60, referenceImageCount: 1 }),
-    60
+    resolveAiStudioGenerationCostTokens({ section: "image", modelCode: "google/nano-banana-2.1", modelPriceTokens: 30, referenceImageCount: 1 }),
+    30
   );
 });
 
 test("Ideogram in Ultra costs more, as the provider bills high quality at $0.22", () => {
   const cost = (Quality) =>
-    resolveAiStudioGenerationCostTokens({ section: "image", modelCode: "ideogram/v4.5", modelPriceTokens: 100, parameters: { Quality } });
-  assert.equal(cost("Fast"), 100);
-  assert.equal(cost("Ultra"), 250);
+    resolveAiStudioGenerationCostTokens({ section: "image", modelCode: "ideogram/v4.5", modelPriceTokens: 50, parameters: { Quality } });
+  assert.equal(cost("Fast"), 50);
+  assert.equal(cost("Ultra"), 125);
 });

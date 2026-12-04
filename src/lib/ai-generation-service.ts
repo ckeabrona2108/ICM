@@ -346,6 +346,13 @@ export async function createAiStudioGeneration(params: {
     return { ok: false as const, error: "Модель не найдена." };
   }
 
+  // Video models here take text only: a photo would be paid for and ignored, so it is refused.
+  if (params.request.section === "video" && params.request.referenceFiles.length > 0) {
+    return { ok: false as const, error: "К видео пока нельзя прикрепить фото. Уберите его и опишите сцену словами." };
+  }
+  if (params.request.section === "audio" && params.request.referenceFiles.length > 0) {
+    return { ok: false as const, error: "К песне пока нельзя прикрепить файл. Уберите его и опишите звучание словами." };
+  }
   const imageReferences =
     params.request.section === "image" ? params.request.referenceFiles.filter((file) => file.kind === "image") : [];
   if (imageReferences.length > 0 && !imageModelCanEdit(selectedModel.id)) {
@@ -390,14 +397,17 @@ export async function createAiStudioGeneration(params: {
     }
   }
 
-  if (params.request.section === "video") {
-    const queued = await startQueuedVideoGeneration({
+  // Like Suno: songs, pictures and videos run in the fal.ai queue, so closing the page does not lose them.
+  if (params.request.section !== "chat") {
+    const queued = await startQueuedMediaGeneration({
       prisma: params.prisma,
       userId: params.userId,
       request: params.request,
       modelId: selectedModel.id,
       modelName: selectedModel.label,
-      costTokens
+      costTokens,
+      section: params.request.section,
+      imageUrls
     });
     // null: the generations table is unavailable, so fall back to waiting for fal in the request.
     if (queued) return queued;
@@ -572,16 +582,19 @@ function toGenerationResponse(record: AiGenerationRecord): AiStudioGenerateGener
 }
 
 /**
- * Video: pay, put the request in the fal.ai queue and answer at once with a "processing" generation.
- * The result is picked up by GET /api/ai/generations/<id>/status or by the in-app timer.
+ * Media: pay, put the request in the fal.ai queue and answer at once with a "processing" generation.
+ * The result is picked up by GET /api/ai/generations/<id>/status or by the in-app timer, so the
+ * artist can close the page and find the result later.
  */
-async function startQueuedVideoGeneration(params: {
+async function startQueuedMediaGeneration(params: {
   prisma: PrismaClient;
   userId: string;
   request: AiStudioGenerateRequest;
   modelId: string;
   modelName: string;
   costTokens: number;
+  section: "image" | "video" | "audio";
+  imageUrls: string[];
 }): Promise<AiStudioGenerateSuccess | AiStudioGenerateFailure | null> {
   const storedParameters = {
     ...params.request.parameters,
@@ -596,7 +609,7 @@ async function startQueuedVideoGeneration(params: {
       data: {
         user_id: params.userId,
         ai_model_id: null,
-        section: "video",
+        section: params.section,
         model_code: params.modelId,
         prompt: params.request.prompt,
         input_files: params.request.referenceFiles.length > 0 ? params.request.referenceFiles : undefined,
@@ -615,7 +628,7 @@ async function startQueuedVideoGeneration(params: {
     userId: params.userId,
     amount: params.costTokens,
     generationId: record.id,
-    section: "video",
+    section: params.section,
     modelCode: params.modelId,
     modelName: params.modelName,
     prompt: params.request.prompt,
@@ -634,11 +647,12 @@ async function startQueuedVideoGeneration(params: {
   }
 
   const { falInput, endpointId } = buildFalRequest({
-    section: "video",
+    section: params.section,
     prompt: params.request.prompt,
     modelName: params.modelName,
     modelId: params.modelId,
-    parameters: params.request.parameters
+    parameters: params.request.parameters,
+    imageUrls: params.imageUrls
   });
 
   let falQueue: StoredFalQueue;
@@ -667,8 +681,8 @@ async function startQueuedVideoGeneration(params: {
     return {
       ok: false as const,
       error: refund.ok
-        ? "Не удалось запустить генерацию видео. Токены вернули на баланс, попробуйте ещё раз."
-        : "Не удалось запустить генерацию видео. Напишите в поддержку, вернём токены."
+        ? "Не удалось запустить генерацию. Токены вернули на баланс, попробуйте ещё раз."
+        : "Не удалось запустить генерацию. Напишите в поддержку, вернём токены."
     };
   }
 

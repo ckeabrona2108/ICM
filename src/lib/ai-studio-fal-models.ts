@@ -427,7 +427,23 @@ export function normalizeSongLyrics(text: string): string {
 }
 
 /** Tokens for a song, following each model's real price (1 token ≈ $0.001). */
+/** Every song gets its own cover (FLUX.3 Klein, $0.01); the artist pays it inside the song price. */
+export const SONG_COVER_MODEL_ID = "blackforestlabs/flux-3/klein/text-to-image";
+export const SONG_COVER_COST = 10;
+/** Stems: Demucs splits a song into vocals, drums, bass, guitar, piano and the rest ($0.0007 a second). */
+export const SONG_STEMS_MODEL_ID = "fal-ai/demucs";
+
+/** Tokens for splitting a song of this many seconds into stems, rounded up to 5. */
+export function stemsTokenCost(seconds: number): number {
+  return Math.max(5, Math.ceil(costToTokens(0.7 * Math.max(1, seconds)) / 5) * 5);
+}
+
 export function songTokenCost(modelId: string, parameters: Record<string, string> = {}): number | null {
+  const base = songModelTokenCost(modelId, parameters);
+  return base == null ? null : base + costToTokens(SONG_COVER_COST);
+}
+
+function songModelTokenCost(modelId: string, parameters: Record<string, string> = {}): number | null {
   const spec = AUDIO_MODELS.find((model) => model.id === modelId);
   if (!spec) return null;
   const song = readSongParameters(parameters);

@@ -2,17 +2,18 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { capMediaRange, readAiResultStorageKey, resolveAiResultFileType } from "@/lib/ai-result-storage";
+import { readStoredSongDetails } from "@/lib/ai-song-details";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { streamStoredObject } from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
 
-const FILE_KIND_BY_SECTION: Record<string, string> = { image: "image", video: "video", audio: "audio" };
+const FILE_KIND_BY_SECTION: Record<string, string> = { image: "image", video: "video", audio: "audio", cover: "cover" };
 
 // No model or vendor in the name: artists see our brand only.
 function buildFileName(params: { section: string; createdAt: Date; extension: string }): string {
-  const kind = FILE_KIND_BY_SECTION[params.section] ?? "ai";
+  const kind = FILE_KIND_BY_SECTION[params.section] ?? (/^stem-[a-z]+$/u.test(params.section) ? params.section : "ai");
   const date = params.createdAt.toISOString().slice(0, 10);
   return `icecreammusic-${kind}-${date}.${params.extension}`;
 }
@@ -42,8 +43,23 @@ export async function GET(request: Request, context: { params: { generationId: s
     return NextResponse.json({ error: "Файл не найден." }, { status: 404 });
   }
 
-  const download = new URL(request.url).searchParams.get("download") === "1";
-  const storageKey = readAiResultStorageKey(generation.parameters);
+  const searchParams = new URL(request.url).searchParams;
+  const download = searchParams.get("download") === "1";
+  // A song's extras: «cover» or «stem-vocals» etc.; nothing else than the result is served otherwise.
+  const part = searchParams.get("part") ?? "";
+  const song = part ? readStoredSongDetails(generation.parameters) : null;
+  const stemName = part.startsWith("stem-") ? part.slice(5) : "";
+  const storageKey = !part
+    ? readAiResultStorageKey(generation.parameters)
+    : part === "cover"
+      ? song?.coverStorageKey ?? null
+      : stemName
+        ? song?.stems?.[stemName] ?? null
+        : null;
+  if (part && !storageKey) {
+    return NextResponse.json({ error: "Файл не найден." }, { status: 404 });
+  }
+  const fileSection = part === "cover" ? "image" : generation.section;
   const range = capMediaRange(request.headers.get("range"));
 
   let body: ReadableStream | null = null;
@@ -74,7 +90,7 @@ export async function GET(request: Request, context: { params: { generationId: s
   }
 
   // Older results (made before we kept copies) still live on fal.ai's CDN: pass them through us.
-  if (!body && generation.result_url && /^https:\/\//iu.test(generation.result_url)) {
+  if (!body && !part && generation.result_url && /^https:\/\//iu.test(generation.result_url)) {
     const upstream = await fetch(generation.result_url, {
       headers: range ? { Range: range } : undefined,
       cache: "no-store"
@@ -95,7 +111,7 @@ export async function GET(request: Request, context: { params: { generationId: s
   }
 
   const fileType = resolveAiResultFileType({
-    section: generation.section,
+    section: fileSection,
     sourceUrl: sourceForType.startsWith("https://") ? sourceForType : `https://storage.local/${sourceForType}`,
     contentType
   });
@@ -103,7 +119,11 @@ export async function GET(request: Request, context: { params: { generationId: s
     "Content-Type": fileType.contentType,
     "Content-Disposition": contentDisposition(
       download,
-      buildFileName({ section: generation.section, createdAt: generation.created_at, extension: fileType.extension })
+      buildFileName({
+        section: part === "cover" ? "cover" : stemName ? `stem-${stemName}` : generation.section,
+        createdAt: generation.created_at,
+        extension: fileType.extension
+      })
     ),
     "Cache-Control": "private, max-age=3600",
     "Accept-Ranges": "bytes"

@@ -1,6 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
 
 import { buildAiResultFileUrl, copyAiResultToStorage } from "@/lib/ai-result-storage";
+import { buildSongView, type SongView } from "@/lib/ai-song-details";
+import { buildSongExtras } from "@/lib/ai-song-extras";
+import { stemsTokenCost } from "@/lib/ai-studio-fal-models";
 import { refundAiTokensForGeneration } from "@/lib/ai-token-service";
 import { cancelFalQueueRequest, checkFalQueueRequest, type FalQueueSubmission } from "@/lib/fal";
 
@@ -23,6 +26,7 @@ type QueueRecord = {
   user_id: string;
   section: string;
   model_code: string;
+  prompt: string;
   status: string;
   cost_tokens: number;
   result_url: string | null;
@@ -32,7 +36,7 @@ type QueueRecord = {
 
 export type QueuedGenerationState =
   | { status: "processing" }
-  | { status: "completed"; resultUrl: string | null }
+  | { status: "completed"; resultUrl: string | null; song?: SongView }
   | { status: "failed"; error: string; newBalance: number | null }
   | { status: "missing" };
 
@@ -57,6 +61,11 @@ export function readStoredFalQueue(parameters: unknown): StoredFalQueue | null {
 export function isFalQueueExpired(queue: Pick<StoredFalQueue, "submittedAt">, now: number = Date.now()): boolean {
   const submitted = Date.parse(queue.submittedAt);
   return Number.isFinite(submitted) && now - submitted > QUEUE_TIMEOUT_MS;
+}
+
+function songViewFor(record: Pick<QueueRecord, "id" | "section" | "prompt">, parameters: unknown): { song?: SongView } {
+  if (record.section !== "audio") return {};
+  return { song: buildSongView({ id: record.id, prompt: record.prompt, parameters, stemsTokenCost }) };
 }
 
 /** Marks the generation failed once and gives its tokens back. */
@@ -105,6 +114,7 @@ export async function advanceQueuedAiGeneration(params: {
       user_id: true,
       section: true,
       model_code: true,
+      prompt: true,
       status: true,
       cost_tokens: true,
       result_url: true,
@@ -113,7 +123,9 @@ export async function advanceQueuedAiGeneration(params: {
     }
   })) as QueueRecord | null;
   if (!record) return { status: "missing" };
-  if (record.status === "completed") return { status: "completed", resultUrl: record.result_url };
+  if (record.status === "completed") {
+    return { status: "completed", resultUrl: record.result_url, ...songViewFor(record, record.parameters) };
+  }
   if (record.status === "failed") {
     return { status: "failed", error: record.error_message ?? AI_QUEUE_FAILED_MESSAGE, newBalance: null };
   }
@@ -146,6 +158,17 @@ export async function advanceQueuedAiGeneration(params: {
       sourceUrl
     });
     const resultUrl = copy ? buildAiResultFileUrl(record.id) : sourceUrl;
+    // Songs, like Suno: title, lyrics with timings and their own cover (never blocks the song).
+    const song =
+      record.section === "audio"
+        ? await buildSongExtras({
+            userId: record.user_id,
+            generationId: record.id,
+            prompt: record.prompt,
+            parameters: record.parameters,
+            output: check.output
+          }).catch(() => null)
+        : null;
     await params.prisma.ai_generations.update({
       where: { id: record.id },
       data: {
@@ -155,11 +178,16 @@ export async function advanceQueuedAiGeneration(params: {
         parameters: {
           ...asRecord(record.parameters),
           sourceUrl,
-          ...(copy ? { resultStorageKey: copy.storageKey } : {})
+          ...(copy ? { resultStorageKey: copy.storageKey } : {}),
+          ...(song ? { song } : {})
         } as object
       }
     });
-    return { status: "completed", resultUrl };
+    return {
+      status: "completed",
+      resultUrl,
+      ...songViewFor(record, { ...asRecord(record.parameters), ...(song ? { song } : {}) })
+    };
   } catch (error) {
     await params.prisma.ai_generations
       .updateMany({ where: { id: record.id, status: AI_QUEUE_STATUS_SAVING }, data: { status: AI_QUEUE_STATUS_PROCESSING } })

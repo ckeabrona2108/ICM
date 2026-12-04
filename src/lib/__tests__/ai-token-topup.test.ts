@@ -53,17 +53,17 @@ test("songs: own lyrics like Suno, real prices per model", async () => {
   const lyricsParams = { Mode: "lyrics", Style: "phonk, 808", Voice: "female", Length: "120" };
   const mureka = buildStudioModelInput({ modelId: "mureka/v9.5/generate/song", prompt: "[Куплет]\nПривет", parameters: lyricsParams });
   assert.deepEqual(mureka?.input, { lyrics: "[verse]\nПривет", prompt: "phonk, 808, female vocals", gender: "female", duration: 120 });
-  assert.equal(songTokenCost("mureka/v9.5/generate/song", lyricsParams), 75);
+  assert.equal(songTokenCost("mureka/v9.5/generate/song", lyricsParams), 80);
   // Mureka writing its own words costs $0.50.
-  assert.equal(songTokenCost("mureka/v9.5/generate/song", { Style: "pop" }), 250);
+  assert.equal(songTokenCost("mureka/v9.5/generate/song", { Style: "pop" }), 255);
 
   const minimax = buildStudioModelInput({ modelId: "minimax/music-3", prompt: "[Припев]\nОй", parameters: lyricsParams });
   assert.deepEqual(minimax?.input, { prompt: "phonk, 808, female vocals", lyrics: "[chorus]\nОй", duration: 120 });
-  assert.equal(songTokenCost("minimax/music-3", lyricsParams), 120);
-  assert.equal(songTokenCost("minimax/music-3", {}), 60);
+  assert.equal(songTokenCost("minimax/music-3", lyricsParams), 125);
+  assert.equal(songTokenCost("minimax/music-3", {}), 65);
 
-  assert.equal(songTokenCost("elevenlabs/music/v2.5", { Length: "180" }), 900);
-  assert.equal(songTokenCost("google/lyria-3.5", lyricsParams), 50);
+  assert.equal(songTokenCost("elevenlabs/music/v2.5", { Length: "180" }), 905);
+  assert.equal(songTokenCost("google/lyria-3.5", lyricsParams), 55);
   const lyria = buildStudioModelInput({ modelId: "google/lyria-3.5", prompt: "[Куплет]\nЗима", parameters: lyricsParams });
   assert.equal(lyria?.input.prompt, "phonk, 808, female vocals. about 2 minutes long. Lyrics:\n[verse]\nЗима");
 });

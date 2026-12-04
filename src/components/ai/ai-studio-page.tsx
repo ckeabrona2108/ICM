@@ -26,6 +26,8 @@ import {
   Zap
 } from "lucide-react";
 import { imageModelCanEdit } from "@/lib/ai-studio-fal-models";
+import type { SongView } from "@/lib/ai-song-details";
+import { SongList, type SongRow } from "@/components/ai/ai-song-list";
 
 import type { AiStudioWorkspaceTab } from "@/app/(dashboard)/dashboard/ai-studio/page-data";
 import type {
@@ -181,6 +183,7 @@ export interface AiStudioHistoryItem {
   status: string;
   costTokens: number;
   resultUrl: string | null;
+  song?: SongView;
 }
 
 export interface AiStudioUploadItem {
@@ -354,6 +357,7 @@ interface AiStudioMediaConversationItem {
   createdAt: string;
   status: "pending" | "ready";
   resultUrl: string | null;
+  song?: SongView;
 }
 
 function isQueuedGenerationStatus(status: string | null | undefined): boolean {
@@ -494,6 +498,14 @@ export function AiStudioPage({
     history.filter((item) => !item.resultUrl && isQueuedGenerationStatus(item.status)).map((item) => item.id)
   );
   const [queuedResults, setQueuedResults] = React.useState<Record<string, string | null>>({});
+  // Song details that arrive when a queued song is ready, and the artist's own changes (title, stems).
+  const [queuedSongs, setQueuedSongs] = React.useState<Record<string, SongView>>({});
+  const [songPatches, setSongPatches] = React.useState<Record<string, Partial<SongView>>>({});
+  const withSongPatch = React.useCallback(
+    (id: string, song: SongView | undefined): SongView | undefined =>
+      song && songPatches[id] ? { ...song, ...songPatches[id] } : song,
+    [songPatches]
+  );
   const [failedQueuedIds, setFailedQueuedIds] = React.useState<string[]>([]);
   const queuePollBusyRef = React.useRef(false);
 
@@ -765,7 +777,8 @@ export function AiStudioPage({
         modelCode: item.modelCode,
         createdAt: item.createdAt,
         resultUrl: item.resultUrl,
-        pending: item.status === "pending"
+        pending: item.status === "pending",
+        song: withSongPatch(item.id, item.song)
       })),
       ...recentWorks.map((item) => ({
         id: item.id,
@@ -774,10 +787,11 @@ export function AiStudioPage({
         modelCode: item.modelCode,
         createdAt: item.createdAt,
         resultUrl: queuedResults[item.id] ?? item.resultUrl,
-        pending: queuedGenerationIds.includes(item.id)
+        pending: queuedGenerationIds.includes(item.id),
+        song: withSongPatch(item.id, queuedSongs[item.id] ?? item.song)
       }))
     ],
-    [currentMediaConversation, queuedGenerationIds, queuedResults, recentWorks]
+    [currentMediaConversation, queuedGenerationIds, queuedResults, queuedSongs, recentWorks, withSongPatch]
   );
 
   React.useEffect(() => {
@@ -793,7 +807,7 @@ export function AiStudioPage({
           if (!response || cancelled) continue;
           const state = (await response.json().catch(() => null)) as
             | { status: "processing" }
-            | { status: "completed"; resultUrl: string | null }
+            | { status: "completed"; resultUrl: string | null; song?: SongView }
             | { status: "failed"; error?: string; newBalance?: number | null }
             | { status: "missing" }
             | null;
@@ -803,12 +817,14 @@ export function AiStudioPage({
           setQueuedGenerationIds((current) => current.filter((item) => item !== id));
           if (state.status === "completed") {
             setQueuedResults((current) => ({ ...current, [id]: state.resultUrl }));
+            const readySong = state.song;
+            if (readySong) setQueuedSongs((current) => ({ ...current, [id]: readySong }));
             setMediaConversationBySection((current) =>
               Object.fromEntries(
                 Object.entries(current).map(([section, items]) => [
                   section,
                   (items ?? []).map((item) =>
-                    item.id === id ? { ...item, status: "ready" as const, resultUrl: state.resultUrl } : item
+                    item.id === id ? { ...item, status: "ready" as const, resultUrl: state.resultUrl, song: state.song } : item
                   )
                 ])
               )
@@ -872,6 +888,27 @@ export function AiStudioPage({
       showToast("Картинка прикреплена. Напишите, что в ней изменить.");
     },
     [selectedModelBySection.image, showToast]
+  );
+  // «Ремикс», like Suno: the song's words and style back in the composer, on a model that sings given lyrics.
+  const remixSong = React.useCallback(
+    (row: SongRow) => {
+      const lyrics = row.song?.lyrics?.trim() ?? "";
+      setPromptBySection((current) => ({ ...current, audio: lyrics || row.prompt }));
+      setSelectedParamsBySection((current) => ({
+        ...current,
+        audio: {
+          ...current.audio,
+          Mode: lyrics ? "lyrics" : "describe",
+          Type: "Песня",
+          ...(row.song?.style ? { Style: row.song.style } : {})
+        }
+      }));
+      if (lyrics && !LYRICS_MODEL_IDS.has(selectedModelBySection.audio)) {
+        setSelectedModelBySection((current) => ({ ...current, audio: DEFAULT_LYRICS_MODEL_ID }));
+      }
+      showToast(lyrics ? "Текст в поле ввода: поправьте строчку и нажмите «Создать»." : "Описание в поле ввода: поправьте и создайте заново.");
+    },
+    [selectedModelBySection.audio, showToast]
   );
   const mediaComposerPrice = mediaModelPrice || (typeof composerCost === "number" ? composerCost : 0);
   // An expensive clip waits for «Создать за …» in the modal; the draft button makes it cheap instead.
@@ -1762,7 +1799,16 @@ export function AiStudioPage({
                 blockedAction={mediaBlockedAction}
                 hint={generationBusy || mediaBlockedAction ? null : mediaDisabledHint}
               />
-              <TrackList items={mediaResultRows} onRepeat={repeatPrompt} />
+              <SongList
+                items={mediaResultRows}
+                onRepeat={repeatPrompt}
+                onRemix={remixSong}
+                onSongChange={(id, patch) =>
+                  setSongPatches((current) => ({ ...current, [id]: { ...current[id], ...patch } }))
+                }
+                onBalanceChange={setAiTokenBalanceValue}
+                showToast={showToast}
+              />
             </section>
           ) : null}
 
@@ -2487,6 +2533,7 @@ interface MediaResultRow {
   createdAt: string;
   resultUrl: string | null;
   pending: boolean;
+  song?: SongView;
 }
 
 /** «Generating» card from 21st.dev «Image Generation»: a dot grid with a soft glow and a size badge. */
@@ -2987,84 +3034,6 @@ function MusicCreatePanel({
           </div>
         ) : null}
         {hint ? <p className="text-center text-[12px] font-medium text-amber-200/80">{hint}</p> : null}
-      </div>
-    </div>
-  );
-}
-
-/** Music: the track list on the right, with search. */
-function TrackList({
-  items,
-  onRepeat
-}: {
-  items: MediaResultRow[];
-  onRepeat: (prompt: string) => void;
-}) {
-  const [query, setQuery] = React.useState("");
-  const normalized = query.trim().toLowerCase();
-  const visible = normalized ? items.filter((item) => item.prompt.toLowerCase().includes(normalized)) : items;
-  return (
-    <div className="flex min-h-0 min-w-0 flex-col p-3">
-      <label className="sr-only" htmlFor="ai-studio-track-search">
-        Поиск по трекам
-      </label>
-      <input
-        id="ai-studio-track-search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Поиск…"
-        className="h-11 w-full shrink-0 rounded-2xl bg-white/[0.04] px-4 text-[14px] text-white outline-none placeholder:text-white/35 focus:bg-white/[0.06]"
-      />
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-        {visible.length === 0 ? (
-          <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
-            <div className="text-[17px] font-semibold text-white/60">{normalized ? "Ничего не найдено" : "Треков пока нет"}</div>
-            {!normalized ? <div className="mt-1 text-[14px] text-white/40">Создайте первый!</div> : null}
-          </div>
-        ) : (
-          <ul className="space-y-1">
-            {visible.map((item) => (
-              <li key={item.id} className="flex gap-3 rounded-2xl p-2 transition-colors hover:bg-white/[0.03]">
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#5b45e0]/25 text-[#c9c2f5]">
-                  {item.pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Music2 className="h-5 w-5" />}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[14px] font-medium text-white">{getResultKindLabel(item.section)}</span>
-                    <span className="shrink-0 text-[12px] text-white/45">{formatResultTime(item.createdAt)}</span>
-                  </div>
-                  {item.pending ? (
-                    <span className="truncate text-[12px] text-white/45">
-                      Создаём… можно закрыть страницу{item.prompt ? ` · ${item.prompt}` : ""}
-                    </span>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.resultUrl ? (
-                        <audio controls preload="none" src={item.resultUrl} className="h-8 min-w-0 max-w-md flex-1" />
-                      ) : null}
-                      {item.resultUrl ? (
-                        <a
-                          href={getResultDownloadHref(item.id, item.resultUrl)}
-                          download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
-                          className="inline-flex h-7 items-center rounded-full bg-white/[0.06] px-3 text-[12px] text-white/75 hover:bg-white/[0.1] hover:text-white"
-                        >
-                          Скачать
-                        </a>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => onRepeat(item.prompt)}
-                        className="inline-flex h-7 items-center rounded-full bg-white/[0.06] px-3 text-[12px] text-white/75 hover:bg-white/[0.1] hover:text-white"
-                      >
-                        Повторить
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </div>
   );

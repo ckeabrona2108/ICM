@@ -6,6 +6,8 @@ import {
   listAiStudioNotifications
 } from "@/lib/ai-studio-activation";
 import { getAiStudioModelCatalog } from "@/lib/ai-studio-model-service";
+import { buildSongView } from "@/lib/ai-song-details";
+import { stemsTokenCost } from "@/lib/ai-studio-fal-models";
 import { getAiChatThread, listAiChatThreads } from "@/lib/ai-chat-service";
 import { hasUserAiTokenBalanceColumn } from "@/lib/ai-token-balance-column";
 import { getUserBalanceTotals } from "@/lib/finance-service";
@@ -144,7 +146,8 @@ export async function getAiStudioPageData(
                 prompt: true,
                 status: true,
                 cost_tokens: true,
-                result_url: true
+                result_url: true,
+                parameters: true
               }
             })
           : Promise.resolve([]),
@@ -233,7 +236,11 @@ export async function getAiStudioPageData(
       prompt: item.prompt,
       status: item.status,
       costTokens: item.cost_tokens,
-      resultUrl: item.result_url
+      resultUrl: item.result_url,
+      // Songs carry their title, cover, lyrics and stems, like in Suno.
+      ...(item.section === "audio"
+        ? { song: buildSongView({ id: item.id, prompt: item.prompt, parameters: item.parameters, stemsTokenCost }) }
+        : {})
     })),
     uploads: uploads.map((item) => ({
       id: item.id,

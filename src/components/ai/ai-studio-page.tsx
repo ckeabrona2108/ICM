@@ -1822,12 +1822,6 @@ export function AiStudioPage({
               ) : (
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
                   <div className="my-auto flex flex-col items-center py-8">
-                    {modelWorkspaceSection === "image" || modelWorkspaceSection === "video" ? (
-                      <StyleCloud
-                        value={presetsBySection[modelWorkspaceSection].style}
-                        onSelect={(value) => setSectionPreset(modelWorkspaceSection, "style", value ?? "none")}
-                      />
-                    ) : null}
                     <h2 className="text-center font-display text-[34px] font-extrabold uppercase tracking-[-0.02em] text-white/90 sm:text-[44px]">
                       С чего начнём?
                     </h2>
@@ -3273,44 +3267,6 @@ function useMounted(): boolean {
   return mounted;
 }
 
-
-/** Pricing cards in the spirit of 21st.dev "Gradient Tiers" / "Pricing Cards". */
-// Sizes and tints cycle so the styles read as a loose word cloud, not a row of buttons.
-const STYLE_CLOUD_LOOKS = [
-  "text-[22px] font-extrabold text-white/85",
-  "text-[15px] font-semibold text-white/50",
-  "text-[19px] font-bold text-[#c9b8ff]/80",
-  "text-[13px] font-medium text-white/40 uppercase tracking-[0.12em]",
-  "text-[25px] font-black text-white/70",
-  "text-[16px] font-semibold text-white/55 italic"
-];
-
-/** Free styles as a clickable word cloud above the empty feed (like a mood board). */
-function StyleCloud({ value, onSelect }: { value: string | null; onSelect: (value: string | null) => void }) {
-  return (
-    <div className="mb-6 flex max-w-[760px] flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2" aria-label="Стили">
-      {AI_STUDIO_STYLE_PRESETS.map((preset, index) => {
-        const selected = value === preset.id;
-        return (
-          <button
-            key={preset.id}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onSelect(selected ? null : preset.id)}
-            className={cn(
-              "rounded-lg px-1 leading-tight transition hover:text-white",
-              selected
-                ? "text-[22px] font-black text-white [text-shadow:0_0_18px_rgba(143,123,255,0.9)]"
-                : STYLE_CLOUD_LOOKS[index % STYLE_CLOUD_LOOKS.length]
-            )}
-          >
-            {preset.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 /** What a sum buys, at the default models of each tab, so artists see value instead of numbers. */
 const TOKEN_VALUE_EXAMPLES: Array<{ label: string; tokens: number }> = [

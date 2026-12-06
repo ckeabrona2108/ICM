@@ -53,6 +53,7 @@ const AI_GALLERY_COVERS = [
   { src: "/landing/ai-gallery/ai-cover-2.webp", alt: "Обложка: артист под красной луной" },
   { src: "/landing/ai-gallery/ai-cover-8.webp", alt: "Обложка: 3D-персонаж в жёлтом худи с цепью" },
   { src: "/landing/ai-gallery/ai-cover-5.webp", alt: "Обложка: неоновый переулок с граффити" },
+  { src: "/landing/ai-gallery/ai-cover-10.webp", alt: "Обложка: двое персонажей в неоновой студии звукозаписи" },
   { src: "/landing/ai-gallery/ai-cover-3.webp", alt: "Обложка: цепь с бриллиантами" },
   { src: "/landing/ai-gallery/ai-cover-7.webp", alt: "Обложка: гитара у штормового моря" },
   { src: "/landing/ai-gallery/ai-cover-4.webp", alt: "Обложка: двое в ночном переулке" },

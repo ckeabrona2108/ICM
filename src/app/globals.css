@@ -338,8 +338,27 @@ html {
   will-change: transform;
 }
 
+@keyframes icm-gallery-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-50% - 0.5rem), 0, 0);
+  }
+}
+
+.icm-gallery-marquee {
+  animation: icm-gallery-marquee 45s linear infinite;
+  will-change: transform;
+}
+
+.icm-gallery-marquee:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .icm-marquee {
+  .icm-marquee,
+  .icm-gallery-marquee {
     animation: none;
   }
 }

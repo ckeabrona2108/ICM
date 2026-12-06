@@ -47,6 +47,18 @@ import {
   SITE_NAME
 } from "@/lib/site-metadata";
 
+/** Covers made in our AI Studio, shown as a slow strip on the main page. */
+const AI_GALLERY_COVERS = [
+  { src: "/landing/ai-gallery/ai-cover-1.webp", alt: "Обложка: персонаж в капюшоне на крыше под луной" },
+  { src: "/landing/ai-gallery/ai-cover-2.webp", alt: "Обложка: артист под красной луной" },
+  { src: "/landing/ai-gallery/ai-cover-8.webp", alt: "Обложка: 3D-персонаж в жёлтом худи с цепью" },
+  { src: "/landing/ai-gallery/ai-cover-5.webp", alt: "Обложка: неоновый переулок с граффити" },
+  { src: "/landing/ai-gallery/ai-cover-3.webp", alt: "Обложка: цепь с бриллиантами" },
+  { src: "/landing/ai-gallery/ai-cover-7.webp", alt: "Обложка: гитара у штормового моря" },
+  { src: "/landing/ai-gallery/ai-cover-4.webp", alt: "Обложка: двое в ночном переулке" },
+  { src: "/landing/ai-gallery/ai-cover-9.webp", alt: "Обложка: девушка в розовой кепке на жёлтом фоне" }
+];
+
 export const metadata: Metadata = {
   title: {
     absolute: "ICECREAMMUSIC - Дистрибуция музыки"
@@ -440,6 +452,63 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      <section id="ai-studio" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
+        <Reveal className={`relative overflow-hidden rounded-[36px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(123,97,255,0.16),transparent_24%),radial-gradient(circle_at_82%_32%,rgba(82,208,255,0.10),transparent_20%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center overflow-hidden">
+            <span className="select-none whitespace-nowrap text-center text-[64px] font-semibold uppercase tracking-[0.28em] text-white/[0.05] sm:text-[88px] lg:text-[132px]">
+              ICECREAM AI
+            </span>
+          </div>
+
+          <div className="relative mx-auto max-w-4xl text-center">
+            <SectionEyebrow>AI-студия</SectionEyebrow>
+            <h2 className="mt-4 text-balance text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
+              Ваша AI-студия для{" "}
+              <span className="bg-gradient-to-r from-[#a78bfa] via-[#7b61ff] to-[#5d3dd1] bg-clip-text text-transparent">
+                любого контента
+              </span>
+            </h2>
+            <p className="mx-auto mt-6 max-w-3xl text-[15px] leading-relaxed text-white/64 sm:text-[17px]">
+              От идеи до готового результата за несколько минут. Генерируйте изображения, видео,
+              музыку, тексты, озвучку и многое другое на базе лучших мировых AI-моделей.
+            </p>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                href={session?.user?.id ? "/dashboard/ai-studio" : "/register"}
+                className="group inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_36px_-10px_rgba(123,97,255,0.75)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6a4ff0]"
+              >
+                Начать создавать
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+
+            <div className="mx-auto mt-5 max-w-3xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+              <div className="icm-marquee flex min-w-max items-center gap-10 whitespace-nowrap text-[12.5px] leading-relaxed text-white/46 sm:text-[13px]">
+                <span>FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
+                <span aria-hidden="true">FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative -mx-8 mt-10 overflow-hidden sm:-mx-10 lg:-mx-12 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div className="icm-gallery-marquee flex w-max gap-4">
+              {[...AI_GALLERY_COVERS, ...AI_GALLERY_COVERS].map((cover, index) => (
+                <div
+                  key={`${cover.src}-${index}`}
+                  aria-hidden={index >= AI_GALLERY_COVERS.length}
+                  className="relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[22px] border border-white/[0.08] bg-white/[0.03] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)] sm:h-[240px] sm:w-[240px]"
+                >
+                  <Image src={cover.src} alt={index < AI_GALLERY_COVERS.length ? cover.alt : ""} fill sizes="240px" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="relative mt-4 text-center text-[12.5px] text-white/40">Обложки, созданные в AI-студии ICECREAMMUSIC</p>
+        </Reveal>
+      </section>
+
       <section className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
           <Reveal className="lg:sticky lg:top-24">
@@ -682,48 +751,6 @@ export default async function HomePage() {
                     );
                   })}
                 </div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      <section className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`relative overflow-hidden rounded-[36px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(123,97,255,0.16),transparent_24%),radial-gradient(circle_at_82%_32%,rgba(82,208,255,0.10),transparent_20%)]" />
-          <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center overflow-hidden">
-            <span className="select-none whitespace-nowrap text-center text-[64px] font-semibold uppercase tracking-[0.28em] text-white/[0.05] sm:text-[88px] lg:text-[132px]">
-              ICECREAM AI
-            </span>
-          </div>
-
-          <div className="relative mx-auto max-w-4xl text-center">
-            <SectionEyebrow>AI-студия</SectionEyebrow>
-            <h2 className="mt-4 text-balance text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
-              Ваша AI-студия для{" "}
-              <span className="bg-gradient-to-r from-[#a78bfa] via-[#7b61ff] to-[#5d3dd1] bg-clip-text text-transparent">
-                любого контента
-              </span>
-            </h2>
-            <p className="mx-auto mt-6 max-w-3xl text-[15px] leading-relaxed text-white/64 sm:text-[17px]">
-              От идеи до готового результата за несколько минут. Генерируйте изображения, видео,
-              музыку, тексты, озвучку и многое другое на базе лучших мировых AI-моделей.
-            </p>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                href={session?.user?.id ? "/dashboard/ai-studio" : "/register"}
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_36px_-10px_rgba(123,97,255,0.75)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6a4ff0]"
-              >
-                Начать создавать
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-
-            <div className="mx-auto mt-5 max-w-3xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-              <div className="icm-marquee flex min-w-max items-center gap-10 whitespace-nowrap text-[12.5px] leading-relaxed text-white/46 sm:text-[13px]">
-                <span>FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
-                <span aria-hidden="true">FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
               </div>
             </div>
           </div>

@@ -1086,6 +1086,61 @@ export async function createSupportTicket(params: {
   }
 }
 
+/** A ticket our team opens with the first message (a prize to arrange, for example). The artist
+ * gets it as a support reply: in the cabinet, Telegram and VK; the admins get the usual new-ticket
+ * ping. Returns the ticket id, or null when only the legacy support storage is there. */
+export async function openSupportTicketFromTeam(params: {
+  prisma: PrismaClient;
+  userId: string;
+  subject: string;
+  body: string;
+  /** What the admins see in Telegram. */
+  adminNote: string;
+}): Promise<string | null> {
+  if ((await resolveSupportBackend(params.prisma)) === "legacy") return null;
+  const now = new Date();
+  const ticketId = randomUUID();
+  const user = await params.prisma.user.findUnique({ where: { id: params.userId }, select: { name: true, email: true } });
+  await params.prisma.$transaction([
+    params.prisma.supportTicket.create({
+      data: {
+        id: ticketId,
+        userId: params.userId,
+        title: params.subject.trim(),
+        description: params.adminNote,
+        status: SUPPORT_TICKET_STATUS.WAITING_USER,
+        updatedAt: now
+      }
+    }),
+    params.prisma.message.create({
+      data: {
+        id: randomUUID(),
+        userId: params.userId,
+        ticketId,
+        subject: params.subject.trim(),
+        body: params.body.trim(),
+        direction: MESSAGE_DIRECTION.OUTBOUND,
+        isRead: false,
+        createdAt: now
+      }
+    })
+  ]);
+  notifyUserAboutSupportReplyDeferred(params.prisma, { id: ticketId, userId: params.userId }, params.body);
+  notifyAdminNewSupportTicketDeferred(
+    notifyAdminNewSupportTicket,
+    {
+      ticketId,
+      subject: params.subject.trim(),
+      userName: user?.name ?? "",
+      userEmail: user?.email ?? "",
+      createdAt: now,
+      firstMessage: params.adminNote
+    },
+    defaultLogger
+  );
+  return ticketId;
+}
+
 export async function listUserSupportTickets(prisma: PrismaClient, userId: string) {
   const backend = await resolveSupportBackend(prisma);
 

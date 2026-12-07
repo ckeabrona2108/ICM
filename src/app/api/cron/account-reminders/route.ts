@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { runAccountReminders } from "@/lib/account-lifecycle-notifications";
+import { runLuckyWheelReminders } from "@/lib/lucky-wheel";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,15 @@ export async function POST(request: Request) {
   }
 
   const result = await runAccountReminders({ prisma });
+  const luckyWheelReminders = await runLuckyWheelReminders(prisma).catch((error) => {
+    console.error("[cron/account-reminders] lucky wheel reminders failed", error);
+    return 0;
+  });
   return NextResponse.json({
     ok: true,
     skipped: result.skipped ?? null,
     remindersSent: result.sent.length,
+    luckyWheelReminders,
     errors: result.errors
   });
 }

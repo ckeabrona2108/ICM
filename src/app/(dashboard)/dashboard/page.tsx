@@ -18,6 +18,7 @@ import {
 
 import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banner";
 import { FreeReleaseCard } from "@/components/dashboard/free-release-card";
+import { LuckyWheelBanner } from "@/components/lucky-wheel/lucky-wheel-banner";
 import { VkMessagesCard } from "@/components/dashboard/vk-messages-card";
 import { OverviewStreamsChart } from "@/components/dashboard/overview-streams-chart";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -96,6 +97,10 @@ export default async function DashboardPage() {
       />
 
       {cabinetNotice ? <CabinetNoticeBanner notice={cabinetNotice} /> : null}
+
+      <Suspense fallback={null}>
+        <LuckyWheelBanner userId={session.user.id} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <FreeReleaseCard />

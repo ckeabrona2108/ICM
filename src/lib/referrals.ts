@@ -162,7 +162,8 @@ export async function recordReferralPayment(
 
 const PLAN_RANK = { STANDARD: 1, PRO: 2, ENTERPRISE: 3 } as const;
 
-async function grantLadderMonth(db: Db, userId: string, plan: "PRO" | "ENTERPRISE"): Promise<void> {
+/** Also used by the New Year lucky wheel for its plan months. */
+export async function grantLadderMonth(db: Db, userId: string, plan: "STANDARD" | "PRO" | "ENTERPRISE"): Promise<void> {
   // A month of the reward plan on top of whatever is left; an artist already on a higher active
   // plan keeps it and gets a month more.
   const quota = await getUserReleaseQuota(userId, db);

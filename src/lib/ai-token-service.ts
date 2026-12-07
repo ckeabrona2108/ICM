@@ -1167,6 +1167,31 @@ export async function adjustAiTokensByAdmin(params: {
   }
 }
 
+/** Tokens given as a gift (New Year lucky wheel and the like), never taken back. */
+export async function grantAiTokensAsGift(params: {
+  prisma: AiTokenMutationClient;
+  userId: string;
+  amount: number;
+  description: string;
+  metadata?: Prisma.InputJsonValue;
+}): Promise<AiTokenMutationSuccess> {
+  return runAiTokenMutationWithFallback({
+    prisma: params.prisma,
+    userId: params.userId,
+    delta: params.amount,
+    transactionData: {
+      user_id: params.userId,
+      package_code: null,
+      type: "gift",
+      amount_tokens: params.amount,
+      amount_rub: null,
+      balance_after: 0,
+      description: params.description,
+      metadata: params.metadata ?? {}
+    }
+  });
+}
+
 export async function spendAiTokensForGeneration(params: {
   prisma: PrismaClient;
   userId: string;

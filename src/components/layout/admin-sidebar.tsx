@@ -37,6 +37,7 @@ const items = [
   { href: "/admin/ai-generations", label: "Работы AI-студии", icon: Sparkles },
   { href: "/admin/partner-codes", label: "Партнёрские коды", icon: Ticket },
   { href: "/admin/referrals", label: "Приглашения", icon: Ticket },
+  { href: "/admin/lucky-wheel", label: "Новогодняя рулетка", icon: Ticket },
 	  { href: "/admin/support/tickets", label: "Поддержка", icon: Headset },
 	  { href: "/admin/social-moderation", label: "Жалобы и посты", icon: Flag },
 	  { href: "/admin/promo", label: "Промо", icon: Ticket },

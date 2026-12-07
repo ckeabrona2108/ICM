@@ -25,6 +25,7 @@ import { HolidayModerationBanner } from "@/components/dashboard/holiday-moderati
 import { ModerationCalendarProvider } from "@/components/moderation-calendar-provider";
 import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
 import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
+import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
 
 export const dynamic = "force-dynamic";
@@ -233,6 +234,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="perf-scroll-shell h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
             <DashboardPrefetch />
             <DashboardVerificationStatusModal initialStatus={contractStatus} />
+            <LuckyWheelPopup />
             <DashboardTopbar
               userName={userName}
               userEmail={userEmail}

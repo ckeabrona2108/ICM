@@ -154,10 +154,10 @@ const MAX_PARTNER_LOGO_BYTES = 3 * 1024 * 1024;
 /** A partner's logo (3 MB) or cabinet background picture (8 MB), stored like admin previews. */
 export async function uploadPartnerLogo(
   file: File,
-  kind: "logo" | "cover" = "logo"
+  kind: "logo" | "cover" | "studio" = "logo"
 ): Promise<{ key: string; url: string }> {
   if (kind === "logo" && file.size > MAX_PARTNER_LOGO_BYTES) throw new Error("Логотип слишком большой. Максимум 3 MB.");
-  if (kind === "cover" && file.size > MAX_PARTNER_LOGO_BYTES * 8 / 3) throw new Error("Фон слишком большой. Максимум 8 MB.");
+  if (kind !== "logo" && file.size > MAX_PARTNER_LOGO_BYTES * 8 / 3) throw new Error("Фон слишком большой. Максимум 8 MB.");
   const { extension } = validateAdminReleaseCoverFile(file);
   const client = buildS3Client();
   await verifyContractsBucket(client);

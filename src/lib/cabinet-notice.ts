@@ -8,6 +8,18 @@ import type { Prisma, PrismaClient } from "@prisma/client";
  */
 
 export const CABINET_NOTICE_KEY = "cabinet_notice";
+/** A second notice only partner cabinets see; the general one is shown to partners too. */
+export const PARTNER_NOTICE_KEY = "cabinet_notice_partners";
+
+export type CabinetNoticeAudience = "all" | "partners";
+
+export function cabinetNoticeKey(audience: CabinetNoticeAudience = "all"): string {
+  return audience === "partners" ? PARTNER_NOTICE_KEY : CABINET_NOTICE_KEY;
+}
+
+export function readNoticeAudience(value: unknown): CabinetNoticeAudience {
+  return value === "partners" ? "partners" : "all";
+}
 
 export type CabinetNoticeTone = "info" | "warning" | "success";
 
@@ -73,10 +85,13 @@ export function visibleCabinetNotice(notice: CabinetNotice): CabinetNotice | nul
   return notice;
 }
 
-export async function readCabinetNotice(prisma: PrismaClient): Promise<CabinetNotice> {
+export async function readCabinetNotice(
+  prisma: PrismaClient,
+  audience: CabinetNoticeAudience = "all"
+): Promise<CabinetNotice> {
   try {
     const row = await prisma.platform_settings.findUnique({
-      where: { key: CABINET_NOTICE_KEY },
+      where: { key: cabinetNoticeKey(audience) },
       select: { value_json: true }
     });
     return normalizeCabinetNotice(row?.value_json);
@@ -90,8 +105,10 @@ export async function writeCabinetNotice(params: {
   prisma: PrismaClient;
   adminId: string;
   notice: unknown;
+  audience?: CabinetNoticeAudience;
   now?: Date;
 }): Promise<CabinetNotice> {
+  const key = cabinetNoticeKey(params.audience);
   const now = params.now ?? new Date();
   const notice: CabinetNotice = {
     ...normalizeCabinetNotice(params.notice),
@@ -100,8 +117,8 @@ export async function writeCabinetNotice(params: {
   };
   const value = notice as unknown as Prisma.InputJsonValue;
   await params.prisma.platform_settings.upsert({
-    where: { key: CABINET_NOTICE_KEY },
-    create: { id: randomUUID(), key: CABINET_NOTICE_KEY, value_json: value, updated_by_id: params.adminId },
+    where: { key },
+    create: { id: randomUUID(), key, value_json: value, updated_by_id: params.adminId },
     update: { value_json: value, updated_by_id: params.adminId }
   });
   return notice;

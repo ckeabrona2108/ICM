@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { SupportTicketListResponse } from "@/lib/api/contracts";
-import { listAdminSupportTickets } from "@/lib/support-service";
+import { listAdminSupportTicketsWithPartners } from "@/lib/support-service";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -15,7 +15,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const tickets = await listAdminSupportTickets(prisma);
+  const tickets = await listAdminSupportTicketsWithPartners(prisma);
   const response: SupportTicketListResponse = { tickets };
   return NextResponse.json(response, { status: 200 });
 }

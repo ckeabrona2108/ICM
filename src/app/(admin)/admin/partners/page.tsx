@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
+import { AdminPartnerPlanPauses } from "@/components/admin/admin-partner-plan-pauses";
 import { AdminPartnersClient } from "@/components/admin/admin-partners-client";
 import { authOptions } from "@/lib/auth";
 
@@ -18,6 +19,9 @@ export default async function AdminPartnersPage() {
       </p>
       <div className="mt-6">
         <AdminPartnersClient />
+      </div>
+      <div className="mt-5">
+        <AdminPartnerPlanPauses />
       </div>
     </div>
   );

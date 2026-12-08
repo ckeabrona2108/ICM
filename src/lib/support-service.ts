@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { listActivePartnerBrands, partnersFirst } from "@/lib/partner-account";
 import {
   MessageDirection,
   Prisma,
@@ -1406,6 +1407,20 @@ export async function listAdminSupportTickets(prisma: PrismaClient) {
       throw supportStorageUnavailable(legacyError);
     }
   }
+}
+
+/**
+ * The admin list with partner tickets marked; open tickets of partners come first (personal manager,
+ * priority answers).
+ */
+export async function listAdminSupportTicketsWithPartners(prisma: PrismaClient) {
+  const [tickets, brands] = await Promise.all([
+    listAdminSupportTickets(prisma),
+    listActivePartnerBrands(prisma).catch(() => new Map<string, string>())
+  ]);
+  if (brands.size === 0) return tickets;
+  const marked = tickets.map((ticket) => ({ ...ticket, partnerBrand: brands.get(ticket.userId) ?? null }));
+  return partnersFirst(marked, (ticket) => Boolean(ticket.partnerBrand) && ticket.status !== "CLOSED");
 }
 
 export async function getAdminSupportTicket(prisma: PrismaClient, ticketId: string) {

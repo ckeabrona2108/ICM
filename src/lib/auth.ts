@@ -2,6 +2,12 @@ import type { NextAuthOptions } from "next-auth";
 import { decode } from "next-auth/jwt";
 import { cookies } from "next/headers";
 import CredentialsProvider from "next-auth/providers/credentials";
+import {
+  isSharedSessionCookieEnabled,
+  resolveAuthRedirect,
+  SHARED_SESSION_COOKIE,
+  SHARED_SESSION_COOKIE_OPTIONS
+} from "@/lib/shared-session-cookie";
 import type { OAuthConfig, Provider } from "next-auth/providers/index";
 import YandexProvider from "next-auth/providers/yandex";
 import { z } from "zod";
@@ -249,7 +255,7 @@ function TelegramProvider(config: TelegramLoginConfig): Provider {
   });
 }
 
-const SESSION_COOKIES = ["__Secure-next-auth.session-token", "next-auth.session-token"];
+const SESSION_COOKIES = [SHARED_SESSION_COOKIE, "__Secure-next-auth.session-token", "next-auth.session-token"];
 
 // Reads the "connect this provider to my cabinet" intent set by /api/user/linked-accounts/link.
 // It only counts while the same cabinet is still signed in in this browser.
@@ -304,6 +310,10 @@ export const authOptions: NextAuthOptions = {
     signIn: "/login",
     error: "/login"
   },
+  // On production one session covers www, the bare domain and partner subdomains.
+  ...(isSharedSessionCookieEnabled()
+    ? { cookies: { sessionToken: { name: SHARED_SESSION_COOKIE, options: SHARED_SESSION_COOKIE_OPTIONS } } }
+    : {}),
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -318,6 +328,10 @@ export const authOptions: NextAuthOptions = {
     ...buildOAuthProviders()
   ],
   callbacks: {
+    // Sign-in started on www for a partner subdomain returns there (sessions are shared).
+    async redirect({ url, baseUrl }) {
+      return resolveAuthRedirect(url, baseUrl);
+    },
     async signIn({ user, account }) {
       if (account?.type !== "oauth" || !isOAuthProvider(account.provider)) return true;
       const identity = {

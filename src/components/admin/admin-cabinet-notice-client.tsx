@@ -14,7 +14,13 @@ const TONE_OPTIONS: Array<{ value: CabinetNoticeTone; label: string }> = [
 const FIELD =
   "w-full rounded-xl border border-white/[0.12] bg-black/30 px-3 py-2.5 text-[14px] text-white placeholder:text-white/30 focus:border-[#a78bfa]/60 focus:outline-none";
 
-export function AdminCabinetNoticeClient({ initialNotice }: { initialNotice: CabinetNotice }) {
+export function AdminCabinetNoticeClient({
+  initialNotice,
+  audience = "all"
+}: {
+  initialNotice: CabinetNotice;
+  audience?: "all" | "partners";
+}) {
   const [notice, setNotice] = React.useState(initialNotice);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -29,7 +35,7 @@ export function AdminCabinetNoticeClient({ initialNotice }: { initialNotice: Cab
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/admin/cabinet-notice", {
+      const response = await fetch(`/api/admin/cabinet-notice${audience === "partners" ? "?audience=partners" : ""}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(next)

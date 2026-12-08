@@ -7,7 +7,8 @@
  *
  * At least PARTNER_MONTHLY_MINIMUM releases must be accepted by moderation each calendar month
  * (Moscow time). One month short is a warning; a second month short in a row switches partner mode
- * off: the account stays with all its releases and pays for new ones by the usual tariffs.
+ * off: the account stays with all its releases and pays for new ones by the usual tariffs. Months the
+ * admin marks as a pause (New Year holidays, when moderation is off) are not counted at all.
  *
  * The table is created by hand on prod (prisma/migrations/20261208120000_partner_accounts), so every
  * reader treats a missing table as "no partners".
@@ -241,6 +242,21 @@ export async function getActivePartnerBySlug(db: Db, slug: string): Promise<Part
   }, null);
 }
 
+/** userId → brand name of every active partner: admin lists put these accounts first. */
+export async function listActivePartnerBrands(db: Db): Promise<Map<string, string>> {
+  return tolerateMissingTable(async () => {
+    const rows = await db.$queryRawUnsafe<Array<{ user_id: string; brand_name: string }>>(
+      `SELECT user_id, brand_name FROM icecream.partner_accounts WHERE status = 'active'`
+    );
+    return new Map(rows.map((row) => [String(row.user_id), row.brand_name]));
+  }, new Map<string, string>());
+}
+
+/** Items of partner accounts first (keeping the order inside both groups). */
+export function partnersFirst<T>(items: T[], isPartner: (item: T) => boolean): T[] {
+  return [...items.filter(isPartner), ...items.filter((item) => !isPartner(item))];
+}
+
 export interface AdminPartnerListItem extends PartnerAccount {
   userName: string;
   userEmail: string;
@@ -443,20 +459,56 @@ export async function countAcceptedPartnerReleases(db: Db, userId: string, month
   return Number(rows[0]?.n ?? 0);
 }
 
+// ---------- plan pauses ----------
+
+const PLAN_PAUSES_KEY = "partner_plan_pauses";
+
+/** Months without the minimum, "2026-12": sorted, unique, at most two years' worth. */
+export function normalizePlanPauses(value: unknown): string[] {
+  const source = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && Array.isArray((value as { months?: unknown }).months)
+      ? (value as { months: unknown[] }).months
+      : [];
+  const months = source.map((item) => String(item).trim()).filter((item) => /^\d{4}-(0[1-9]|1[0-2])$/u.test(item));
+  return [...new Set(months)].sort().slice(-24);
+}
+
+/** Months the admin set as a pause of the monthly minimum, for every partner at once. */
+export async function readPartnerPlanPauses(db: Db): Promise<string[]> {
+  const row = await db.platform_settings
+    .findUnique({ where: { key: PLAN_PAUSES_KEY }, select: { value_json: true } })
+    .catch(() => null);
+  return normalizePlanPauses(row?.value_json);
+}
+
+export async function writePartnerPlanPauses(db: Db, params: { months: unknown; adminId: string }): Promise<string[]> {
+  const months = normalizePlanPauses(params.months);
+  const value = { months } as Prisma.InputJsonValue;
+  await db.platform_settings.upsert({
+    where: { key: PLAN_PAUSES_KEY },
+    create: { id: globalThis.crypto.randomUUID(), key: PLAN_PAUSES_KEY, value_json: value, updated_by_id: params.adminId },
+    update: { value_json: value, updated_by_id: params.adminId }
+  });
+  return months;
+}
+
 export type PartnerMonthOutcome = "ok" | "warn" | "disable" | "skip";
 
 /**
  * What a finished month means for a partner. A month the partner did not have in full (mode turned on
- * after it began) is skipped; short of the minimum is a warning, and short again right after a
- * warning switches partner mode off.
+ * after it began) or a pause month is skipped; short of the minimum is a warning, and short again
+ * right after a warning switches partner mode off. A pause between the two breaks the chain: the
+ * month after it can only warn.
  */
 export function decidePartnerMonth(params: {
   month: string;
   accepted: number;
   enabledMonth: string;
   warnedMonth: string | null;
+  paused?: boolean;
 }): PartnerMonthOutcome {
-  if (params.month <= params.enabledMonth) return "skip";
+  if (params.month <= params.enabledMonth || params.paused) return "skip";
   if (params.accepted >= PARTNER_MONTHLY_MINIMUM) return "ok";
   return params.warnedMonth === shiftMonth(params.month, -1) ? "disable" : "warn";
 }
@@ -480,6 +532,7 @@ export async function runPartnerMonthlyCheck(
   const now = params.now ?? new Date();
   const month = previousMoscowMonth(now);
   const report: PartnerMonthlyReport = { month, results: [] };
+  const paused = (await readPartnerPlanPauses(db)).includes(month);
   const rows = await tolerateMissingTable(
     () =>
       db.$queryRawUnsafe<PartnerRow[]>(
@@ -496,7 +549,8 @@ export async function runPartnerMonthlyCheck(
       month,
       accepted,
       enabledMonth: partner.checkedMonth ?? moscowMonth(new Date(partner.createdAt)),
-      warnedMonth: partner.warnedMonth
+      warnedMonth: partner.warnedMonth,
+      paused
     });
     if (outcome === "disable") {
       await db.$executeRawUnsafe(

@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
-import { readCabinetNotice, writeCabinetNotice } from "@/lib/cabinet-notice";
+import { readCabinetNotice, readNoticeAudience, writeCabinetNotice } from "@/lib/cabinet-notice";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +14,12 @@ async function requireAdmin() {
   return { session };
 }
 
-export async function GET() {
+/** ?audience=partners works with the partner-only notice; without it, the one for everyone. */
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
-  return NextResponse.json({ notice: await readCabinetNotice(prisma) });
+  const audience = readNoticeAudience(new URL(request.url).searchParams.get("audience"));
+  return NextResponse.json({ notice: await readCabinetNotice(prisma, audience) });
 }
 
 export async function PUT(request: Request) {
@@ -26,7 +28,8 @@ export async function PUT(request: Request) {
 
   const payload = await request.json().catch(() => null);
   try {
-    const notice = await writeCabinetNotice({ prisma, adminId: auth.session.user.id, notice: payload });
+    const audience = readNoticeAudience(new URL(request.url).searchParams.get("audience"));
+    const notice = await writeCabinetNotice({ prisma, adminId: auth.session.user.id, notice: payload, audience });
     return NextResponse.json({ notice });
   } catch (error) {
     console.error("[cabinet-notice] save failed", error);

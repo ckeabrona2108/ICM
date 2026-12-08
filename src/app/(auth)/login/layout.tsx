@@ -1,8 +1,10 @@
+import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PartnerLoginBrandProvider } from "@/components/auth/partner-login-brand";
+import { authOptions } from "@/lib/auth";
 import { getActivePartnerBySlug, readPartnerSlugFromHost } from "@/lib/partner-account";
 import { prisma } from "@/lib/prisma";
 
@@ -21,6 +23,8 @@ export default async function LoginLayout({ children }: { children: ReactNode })
     return null;
   });
   if (!partner) redirect("https://www.icecreammusic.net/login");
+  // The session is shared with www: someone already signed in goes straight to the cabinet.
+  if (await getServerSession(authOptions).catch(() => null)) redirect("/dashboard");
 
   return (
     <PartnerLoginBrandProvider

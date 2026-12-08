@@ -65,12 +65,19 @@ export function TelegramIcon() {
 
 const ICONS: Record<SocialProviderId, () => React.JSX.Element> = { yandex: YandexIcon, vk: VkIcon, telegram: TelegramIcon };
 
+/**
+ * Yandex, VK and Telegram sign-in. Their callbacks are registered for www only, so on a partner
+ * subdomain (handoffOrigin set) a click opens the www sign-in with ?social=<provider> and a
+ * callbackUrl back to the subdomain; www starts Yandex/VK by itself and shows the Telegram button.
+ */
 export function SocialLoginButtons({
   callbackUrl,
-  disabled = false
+  disabled = false,
+  handoffOrigin = null
 }: {
   callbackUrl: string | null;
   disabled?: boolean;
+  handoffOrigin?: string | null;
 }) {
   const [available, setAvailable] = React.useState<SocialProviderId[]>([]);
   const [pending, setPending] = React.useState<SocialProviderId | null>(null);
@@ -95,6 +102,12 @@ export function SocialLoginButtons({
 
   async function start(id: SocialProviderId) {
     const target = callbackUrl ?? "/dashboard";
+    if (handoffOrigin) {
+      const back = target.startsWith("/") ? `${window.location.origin}${target}` : target;
+      setPending(id);
+      window.location.assign(`${handoffOrigin}/login?social=${id}&callbackUrl=${encodeURIComponent(back)}`);
+      return;
+    }
     if (id !== "telegram") {
       setPending(id);
       void signIn(id, { callbackUrl: target });
@@ -114,6 +127,20 @@ export function SocialLoginButtons({
       setPending(null);
     }
   }
+
+  // Arrived from a partner subdomain: start the chosen Yandex/VK sign-in right away
+  // (Telegram opens a popup, which needs the visitor's own click).
+  const startRef = React.useRef(start);
+  startRef.current = start;
+  const autoStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (handoffOrigin || autoStarted.current || available.length === 0) return;
+    const social = new URLSearchParams(window.location.search).get("social");
+    if ((social === "yandex" || social === "vk") && available.includes(social)) {
+      autoStarted.current = true;
+      void startRef.current(social);
+    }
+  }, [available, handoffOrigin]);
 
   if (shown.length === 0) return null;
 

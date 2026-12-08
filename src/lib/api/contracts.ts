@@ -44,6 +44,8 @@ export interface SupportTicketResponse {
   lastMessage?: string;
   messages?: SupportTicketMessageResponse[];
   release?: import("@/lib/support-release-request").SupportReleaseContext | null;
+  /** Set for tickets of partner accounts: they are answered first. */
+  partnerBrand?: string | null;
 }
 
 export interface CreateSupportTicketRequest {

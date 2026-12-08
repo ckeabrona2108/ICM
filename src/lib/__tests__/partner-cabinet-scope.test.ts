@@ -9,8 +9,10 @@ import {
 } from "../partner-account";
 import { isPartnerHiddenPath } from "../partner-cabinet-scope";
 
-test("plugins, tariffs and referrals are hidden from a partner cabinet", () => {
+test("overview, plugins, tariffs and referrals are hidden from a partner cabinet", () => {
   for (const path of [
+    "/dashboard",
+    "/dashboard?tab=1",
     "/dashboard/plugins",
     "/dashboard/plugins/glaze",
     "/dashboard/subscription",
@@ -22,7 +24,6 @@ test("plugins, tariffs and referrals are hidden from a partner cabinet", () => {
 
 test("the rest of the cabinet stays open to partners", () => {
   for (const path of [
-    "/dashboard",
     "/dashboard/partner",
     "/dashboard/releases/new",
     "/dashboard/statistics",

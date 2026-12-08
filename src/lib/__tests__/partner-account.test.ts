@@ -98,3 +98,13 @@ test("a missing partner table means no partners, not a crash", () => {
   assert.equal(isPartnerTableMissing(new Error('relation "icecream.other" does not exist')), false);
   assert.equal(isPartnerTableMissing(new Error("connection refused")), false);
 });
+
+test("plan pause months are skipped and break the warning chain", async () => {
+  const { decidePartnerMonth, normalizePlanPauses } = await import("../partner-account");
+  assert.equal(decidePartnerMonth({ month: "2026-12", accepted: 0, enabledMonth: "2026-10", warnedMonth: "2026-11", paused: true }), "skip");
+  // November warned, December paused: January short only warns again.
+  assert.equal(decidePartnerMonth({ month: "2027-01", accepted: 1, enabledMonth: "2026-10", warnedMonth: "2026-11" }), "warn");
+  assert.equal(decidePartnerMonth({ month: "2026-12", accepted: 0, enabledMonth: "2026-10", warnedMonth: "2026-11" }), "disable");
+  assert.deepEqual(normalizePlanPauses({ months: ["2027-01", "2026-12", "2026-12", "2026-13", "x"] }), ["2026-12", "2027-01"]);
+  assert.deepEqual(normalizePlanPauses(null), []);
+});

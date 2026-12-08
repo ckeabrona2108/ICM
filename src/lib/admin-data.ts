@@ -62,6 +62,8 @@ export interface AdminReleaseDetails {
   moderationRemarks?: ModerationRemark[];
   moderationReturnedAt?: string;
   priority?: boolean;
+  /** Brand of the partner account that sent it: partner releases go first in moderation. */
+  partnerBrand?: string | null;
   deletionStatus?: "requested" | "deleted" | "restored";
   deletionRequestedAt?: string;
   deletionComment?: string;

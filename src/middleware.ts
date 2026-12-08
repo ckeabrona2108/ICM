@@ -1,11 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  isSharedSessionCookieEnabled,
+  planSessionCookieMove,
+  SHARED_SESSION_COOKIE_OPTIONS,
+  type SessionCookieMove
+} from "@/lib/shared-session-cookie";
+
 const BARE_HOST = "icecreammusic.net";
 const CANONICAL_HOST = "www.icecreammusic.net";
 
 /**
- * Sign-in cookies live on one host, so pages opened on the bare domain move to www, where the
- * session, VK linking and payments run. The home page stays reachable on the bare domain because
+ * Pages opened on the bare domain move to www, where VK linking and payments run (the session
+ * cookie itself covers the whole domain on production). The home page stays reachable on the bare domain because
  * lava.top checks the domain there and does not follow redirects. API routes are never redirected:
  * webhooks may be configured on either host and a redirect would drop their POST bodies.
  */
@@ -33,16 +40,52 @@ function withPathHeader(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
+/**
+ * Moves an old host-only session cookie to the shared domain-wide one: the response stores the new
+ * cookie and drops the old one, and this request already carries the new name, so nobody is signed
+ * out by the switch.
+ */
+function moveSessionCookie(request: NextRequest, response: NextResponse, moves: SessionCookieMove): NextResponse {
+  if (moves.length === 0) return response;
+  const isPassThrough = response.headers.get("x-middleware-next") === "1";
+  let result = response;
+  if (isPassThrough) {
+    const headers = new Headers(request.headers);
+    const pathHeader = response.headers.get("x-middleware-request-x-icm-pathname");
+    if (pathHeader) headers.set("x-icm-pathname", pathHeader);
+    const kept = request.cookies.getAll().filter((cookie) => !moves.some((move) => move.from === cookie.name));
+    const cookieHeader = [...kept, ...moves.map((move) => ({ name: move.to, value: move.value }))]
+      .map((cookie) => `${cookie.name}=${cookie.value}`)
+      .join("; ");
+    headers.set("cookie", cookieHeader);
+    result = NextResponse.next({ request: { headers } });
+  }
+  for (const move of moves) {
+    result.cookies.set({ ...SHARED_SESSION_COOKIE_OPTIONS, name: move.to, value: move.value, maxAge: 30 * 24 * 60 * 60 });
+    result.cookies.set({ name: move.from, value: "", path: "/", secure: true, maxAge: 0, expires: new Date(0) });
+  }
+  return result;
+}
+
 export function middleware(request: NextRequest) {
+  const response = route(request);
+  if (!isSharedSessionCookieEnabled()) return response;
+  return moveSessionCookie(request, response, planSessionCookieMove(request.cookies.getAll()));
+}
+
+function route(request: NextRequest): NextResponse {
   const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
   const { pathname, search } = request.nextUrl;
 
-  // A partner subdomain is the partner's cabinet: its own sign-in (session cookies are per host),
-  // the opening page is the dashboard, and public pages of the main site move to www.
+  // A partner subdomain is the partner's cabinet with the partner's sign-in page; the opening page is the dashboard, and public pages of the main site move to www.
   const slug = partnerSlug(host);
   if (slug) {
     if (pathname.startsWith("/api/")) return NextResponse.next();
     if (pathname === "/") return NextResponse.redirect(new URL("/dashboard", request.url), 307);
+    // The partner's studio booking page lives at /studio on the subdomain.
+    if (pathname === "/studio" || pathname === "/studio/") {
+      return NextResponse.rewrite(new URL(`/studio/${slug}`, request.url));
+    }
     if (PARTNER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
       return withPathHeader(request);
     }

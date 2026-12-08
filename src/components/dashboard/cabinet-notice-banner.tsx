@@ -26,9 +26,9 @@ const TONES: Record<CabinetNoticeTone, { box: string; icon: string; Icon: typeof
   }
 };
 
-function readDismissed(): string | null {
+function readDismissed(key: string): string | null {
   try {
-    return window.localStorage.getItem(DISMISS_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -36,9 +36,12 @@ function readDismissed(): string | null {
 
 export function CabinetNoticeBanner({
   notice,
-  preview = false
+  preview = false,
+  dismissKey = DISMISS_KEY
 }: {
   notice: CabinetNotice;
+  /** Where the closed version is remembered: the partner-only notice keeps its own. */
+  dismissKey?: string;
   /** Admin preview: always shown, the close button does nothing. */
   preview?: boolean;
 }) {
@@ -47,8 +50,8 @@ export function CabinetNoticeBanner({
 
   React.useEffect(() => {
     if (preview) return;
-    setHidden(readDismissed() === notice.version);
-  }, [notice.version, preview]);
+    setHidden(readDismissed(dismissKey) === notice.version);
+  }, [notice.version, preview, dismissKey]);
 
   if (hidden) return null;
 
@@ -80,7 +83,7 @@ export function CabinetNoticeBanner({
         onClick={() => {
           if (preview) return;
           try {
-            window.localStorage.setItem(DISMISS_KEY, notice.version);
+            window.localStorage.setItem(dismissKey, notice.version);
           } catch {
             // Closing still works for this visit.
           }

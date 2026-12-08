@@ -4,6 +4,7 @@ import { getActiveReleaseModerationClaim, type ReleaseModerationClaim } from "@/
 import { prisma } from "@/lib/prisma";
 import type { AdminReleaseDetails, AdminReleaseStatus } from "@/lib/admin-data";
 import { getReleasePriorityFromRoles } from "@/lib/release-priority";
+import { listActivePartnerBrands, partnersFirst } from "@/lib/partner-account";
 import { getReleasePaymentDisplayFromRoles } from "@/lib/release-quota";
 import {
   getReleaseLifecycleStatus,
@@ -411,5 +412,12 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
     })
   );
 
-  return mapped;
+  // Partners have priority moderation: their releases are marked and lead the queue.
+  const partnerBrands = await listActivePartnerBrands(prisma).catch(() => new Map<string, string>());
+  if (partnerBrands.size === 0) return mapped;
+  const withBrand = mapped.map((release) => ({
+    ...release,
+    partnerBrand: release.owner ? partnerBrands.get(release.owner.id) ?? null : null
+  }));
+  return filter === "moderation" ? partnersFirst(withBrand, (release) => Boolean(release.partnerBrand)) : withBrand;
 }

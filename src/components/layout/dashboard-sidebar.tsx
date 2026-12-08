@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Gift,
   Handshake,
+  Headphones,
   Headset,
   HelpCircle,
   LayoutDashboard,
@@ -113,7 +114,10 @@ function buildNav(
   const base: NavItem[] = [
     { type: "leaf", href: "/dashboard", label: "Обзор", icon: LayoutDashboard },
     ...(isPartner
-      ? [{ type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake }]
+      ? [
+          { type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake },
+          { type: "leaf" as const, href: "/dashboard/studio", label: "Студия", icon: Headphones }
+        ]
       : []),
     { type: "leaf", href: "/dashboard/news", label: "Новости", icon: Bell },
     {
@@ -277,12 +281,19 @@ function buildNav(
 
   if (!isPartner) return base;
   // A partner cabinet drops AI, plugins, tariffs and referrals; a group with nothing left goes too.
-  return base.flatMap((item): NavItem[] => {
+  const visible = base.flatMap((item): NavItem[] => {
     if (item.type === "leaf") return isPartnerHiddenPath(item.href) ? [] : [item];
     const children = item.children.filter((child) => !isPartnerHiddenPath(child.href));
     return children.length ? [{ ...item, children }] : [];
   });
+  // A partner's menu leads with the label's own work: news, music, studio, AI, then everything else as usual.
+  const key = (item: NavItem) => (item.type === "leaf" ? item.href : `group:${item.id}`);
+  const rank = (item: NavItem) => PARTNER_NAV_ORDER.indexOf(key(item));
+  const leading = visible.filter((item) => rank(item) >= 0).sort((a, b) => rank(a) - rank(b));
+  return [...leading, ...visible.filter((item) => rank(item) < 0)];
 }
+
+const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
 
 /** Name, logo and colour of the partner account the cabinet belongs to. */
 export interface DashboardPartnerBrand {

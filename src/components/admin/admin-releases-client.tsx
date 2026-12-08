@@ -393,6 +393,11 @@ export function AdminReleasesClient({
                           Приоритетный
                         </span>
                       ) : null}
+                      {release.partnerBrand ? (
+                        <span className="inline-flex items-center rounded-full border border-fuchsia-300/30 bg-fuchsia-500/15 px-2 py-0.5 text-[11px] font-semibold text-fuchsia-100">
+                          Партнёр · {release.partnerBrand} · в приоритете
+                        </span>
+                      ) : null}
                       {release.deletionStatus === "requested" ? (
                         <span className="inline-flex items-center rounded-full border border-violet-300/30 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-100">
                           Запрошено удаление

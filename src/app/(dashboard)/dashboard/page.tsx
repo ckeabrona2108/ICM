@@ -78,6 +78,8 @@ export default async function DashboardPage() {
     // Partners upload for free and have no plugins: the free-single and GLAZE cards are not theirs.
     getActivePartnerAccount(prisma, session.user.id).catch(() => null)
   ]);
+  // A partner's home is the partner page: the same notices, with the label's figures.
+  if (partner) redirect("/dashboard/partner");
   const firstName = session.user.name?.trim().split(/\s+/)[0];
   const streams = overview.streams;
   const releases = overview.releases;

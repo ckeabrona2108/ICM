@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
+import { SHARED_SESSION_COOKIE, SHARED_SESSION_COOKIE_OPTIONS } from "@/lib/shared-session-cookie";
 
 const cookieNames = [
   "next-auth.session-token",
@@ -35,6 +36,9 @@ export async function POST() {
       path: "/"
     });
   }
+
+  // The production session is set for the whole domain and has to be cleared with that domain.
+  response.cookies.set({ ...SHARED_SESSION_COOKIE_OPTIONS, name: SHARED_SESSION_COOKIE, value: "", maxAge: 0, expires: new Date(0) });
 
   return response;
 }

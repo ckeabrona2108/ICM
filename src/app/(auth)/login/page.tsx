@@ -11,17 +11,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SOCIAL_LOGIN_ERRORS, SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import { usePartnerLoginBrand } from "@/components/auth/partner-login-brand";
+import { isTrustedCallbackUrl } from "@/lib/shared-session-cookie";
 
 const inputClassName =
   "h-14 rounded-2xl border-0 bg-white/[0.05] px-5 text-[15px] text-white placeholder:text-white/30 focus-visible:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-white/25";
 
+/** A local path, or a page of icecreammusic.net (a partner subdomain sends people here for social sign-in). */
 function readSafeCallbackUrl() {
   const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
-  return callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : null;
+  return isTrustedCallbackUrl(callbackUrl) ? callbackUrl : null;
 }
 
 export default function LoginPage() {
-  // On a partner subdomain: the partner's brand, email sign-in only (social sign-in returns to www).
+  // On a partner subdomain: the partner's brand; social sign-in runs on www and comes back here.
   const partner = usePartnerLoginBrand();
   const [callbackUrl, setCallbackUrl] = React.useState<string | null>(null);
   React.useEffect(() => setCallbackUrl(readSafeCallbackUrl()), []);
@@ -61,8 +63,8 @@ export default function LoginPage() {
         return;
       }
 
-      // NextAuth builds result.url on the main host; staying on this host keeps the new session,
-      // which matters on a partner subdomain (cookies are per host).
+      // NextAuth builds result.url on the main host: go to the page asked for instead (it may be
+      // a partner subdomain; the session covers it).
       window.location.assign(fallbackTarget);
     } catch (error) {
       console.error("[login] credentials request failed", error);
@@ -215,7 +217,7 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      {partner ? null : <SocialLoginButtons callbackUrl={callbackUrl} />}
+      <SocialLoginButtons callbackUrl={callbackUrl} handoffOrigin={partner ? "https://www.icecreammusic.net" : null} />
 
       <p className={partner ? "hidden" : "mt-8 text-center text-[14px] text-white/55"}>
         Нет аккаунта?{' '}

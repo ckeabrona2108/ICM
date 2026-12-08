@@ -1,22 +1,26 @@
 import Link from "next/link";
-import type * as React from "react";
+import { Suspense } from "react";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { CalendarClock, Disc3, Globe, Headphones, Hourglass, ShieldCheck, Upload, Users, Wallet } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, Globe, Headphones, Info, Mic, ShieldCheck, Upload } from "lucide-react";
 
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banner";
+import { PartnerCabinetPanels } from "@/components/dashboard/partner-cabinet-panels";
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
 import { PartnerCoverImage } from "@/components/dashboard/partner-cover-image";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { LuckyWheelBanner } from "@/components/lucky-wheel/lucky-wheel-banner";
 import { authOptions } from "@/lib/auth";
+import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
-import { getActivePartnerAccount, moscowMonthBounds } from "@/lib/partner-account";
+import { getActivePartnerAccount, moscowMonthBounds, shiftMonth } from "@/lib/partner-account";
 import { loadPartnerCabinet, type PartnerCabinetView } from "@/lib/partner-cabinet";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+const MONTHS = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
 const MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
@@ -34,84 +38,7 @@ function plural(count: number, one: string, few: string, many: string): string {
 const releasesWord = (count: number) => plural(count, "релиз", "релиза", "релизов");
 const daysWord = (count: number) => plural(count, "день", "дня", "дней");
 
-/** +12% / −8% against the previous 30 days; nothing when there is no earlier figure to compare with. */
-function Trend({ now, before, plain = false }: { now: number; before: number; plain?: boolean }) {
-  if (before <= 0) return null;
-  const change = Math.round(((now - before) / before) * 100);
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center text-[12px] font-semibold tabular-nums",
-        !plain && "rounded-full px-2 py-0.5",
-        change >= 0 ? "text-emerald-300" : "text-rose-300",
-        !plain && (change >= 0 ? "bg-emerald-400/10" : "bg-rose-400/10")
-      )}
-    >
-      {change >= 0 ? "+" : "−"}
-      {Math.abs(change)}%
-    </span>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  hint
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-  hint?: React.ReactNode;
-}) {
-  return (
-    <div className={cn(cardClass, "flex items-start gap-3 p-4 sm:p-5")}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--ux-accent)]" style={{ background: accentTint(16) }}>
-        <Icon className="h-[18px] w-[18px]" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[12.5px] text-white/50">{label}</p>
-        <p className="mt-0.5 text-[22px] font-semibold leading-tight tabular-nums text-white">{value}</p>
-        {hint ? <p className="mt-0.5 text-[12px] text-white/45">{hint}</p> : null}
-      </div>
-    </div>
-  );
-}
-
-/** Month plan as a ring: accepted releases out of the minimum. */
-function PlanRing({ done, total, tone }: { done: number; total: number; tone: "ok" | "warn" | "accent" }) {
-  const radius = 42;
-  const length = 2 * Math.PI * radius;
-  const share = Math.min(1, total > 0 ? done / total : 0);
-  const color = tone === "ok" ? "#34d399" : tone === "warn" ? "#fbbf24" : "var(--ux-accent)";
-  return (
-    <div className="relative h-[108px] w-[108px] shrink-0">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="50" cy="50" r={radius} fill="none" strokeWidth="9" className="stroke-white/[0.08]" />
-        {share > 0 ? (
-          <circle
-            cx="50"
-            cy="50"
-            r={radius}
-            fill="none"
-            strokeWidth="9"
-            strokeLinecap="round"
-            stroke={color}
-            strokeDasharray={`${share * length} ${length}`}
-          />
-        ) : null}
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">
-        <span>
-          <span className="block text-[26px] font-semibold leading-none tabular-nums text-white">{done}</span>
-          <span className="mt-1 block text-[11.5px] text-white/45">из {total}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** Streams per day as a soft area line, drawn on the server. */
+/** Streams per report day as a soft area line, drawn on the server. */
 function StreamsChart({ daily }: { daily: PartnerCabinetView["daily"] }) {
   const width = 600;
   const height = 120;
@@ -134,10 +61,6 @@ function StreamsChart({ daily }: { daily: PartnerCabinetView["daily"] }) {
   );
 }
 
-function Cover({ url, size = "h-11 w-11", rounded = "rounded-xl" }: { url: string | null; size?: string; rounded?: string }) {
-  return <PartnerCoverImage url={url} className={cn(size, rounded)} />;
-}
-
 export default async function PartnerCabinetPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
@@ -145,28 +68,56 @@ export default async function PartnerCabinetPage() {
   if (!partner) redirect("/dashboard");
 
   const now = new Date();
-  const view = await loadPartnerCabinet(prisma, partner, now);
-  const monthName = MONTHS[Number(view.month.slice(5, 7)) - 1] ?? "этот месяц";
-  const planDone = view.acceptedThisMonth >= view.minimum;
-  const planTone = planDone ? "ok" : view.warnedForPreviousMonth ? "warn" : "accent";
+  const [view, notice, partnerNotice] = await Promise.all([
+    loadPartnerCabinet(prisma, partner, now),
+    readCabinetNotice(prisma).then(visibleCabinetNotice),
+    readCabinetNotice(prisma, "partners").then(visibleCabinetNotice)
+  ]);
+  const monthName = MONTHS[Number(view.month.slice(5, 7)) - 1] ?? "этом месяце";
+  const paused = view.planPaused;
+  const planDone = paused || view.acceptedThisMonth >= view.minimum;
+  const nextPauseName =
+    view.nextPausedMonth && view.nextPausedMonth === shiftMonth(view.month, 1) ? MONTHS[Number(view.nextPausedMonth.slice(5, 7)) - 1] : null;
   const daysLeft = Math.max(1, Math.ceil((moscowMonthBounds(view.month).end.getTime() - now.getTime()) / 86_400_000));
   const left = Math.max(0, view.minimum - view.acceptedThisMonth);
   const since = new Date(partner.createdAt);
   const sinceLabel = `${since.getDate()} ${MONTHS_GENITIVE[since.getMonth()]} ${since.getFullYear()}`;
   const light = partner.theme === "light";
-  const topStreams = Math.max(1, ...view.artists.map((artist) => artist.streams30d));
+  const change = view.totals.streamsChangePercent;
 
   return (
     <DashboardShell>
+      {notice ? <CabinetNoticeBanner notice={notice} /> : null}
+      {partnerNotice ? <CabinetNoticeBanner notice={partnerNotice} dismissKey="icm-partner-notice-dismissed" /> : null}
+
+      {view.totals.changes > 0 ? (
+        <Link
+          href="/dashboard/changes-required"
+          className="flex items-center gap-3 rounded-[20px] border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 transition hover:border-amber-400/50"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
+          <span className="min-w-0 flex-1 text-[14px] text-amber-100">
+            <b className="font-semibold">
+              {view.totals.changes} {releasesWord(view.totals.changes)} {view.totals.changes === 1 ? "ждёт" : "ждут"} правок
+            </b>
+            <span className="text-amber-100/70"> — модерация оставила замечания</span>
+          </span>
+          <span className="shrink-0 text-[13px] font-semibold text-amber-300">Исправить →</span>
+        </Link>
+      ) : null}
+
+      <Suspense fallback={null}>
+        <LuckyWheelBanner userId={session.user.id} />
+      </Suspense>
+
       {/* Brand card: whose cabinet this is, its address and the code on every release. */}
       <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08]">
         <div
           aria-hidden
           className="absolute inset-0"
+          // The partner's picture already lies behind the whole page header: the card only adds a tint.
           style={{
-            background: partner.coverUrl
-              ? `url(${JSON.stringify(partner.coverUrl)}) center / cover no-repeat`
-              : `radial-gradient(120% 140% at 0% 0%, ${accentTint(light ? 22 : 38)}, transparent 60%), radial-gradient(90% 120% at 100% 100%, ${accentTint(light ? 12 : 22)}, transparent 55%)`
+            background: `radial-gradient(120% 140% at 0% 0%, ${accentTint(light ? 18 : partner.coverUrl ? 26 : 38)}, transparent 60%), radial-gradient(90% 120% at 100% 100%, ${accentTint(light ? 10 : 18)}, transparent 55%)`
           }}
         />
         <div
@@ -176,7 +127,7 @@ export default async function PartnerCabinetPage() {
             background: light
               ? "linear-gradient(100deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.86) 55%, rgba(255,255,255,0.7) 100%)"
               : partner.coverUrl
-                ? "linear-gradient(100deg, rgba(8,10,20,0.92) 0%, rgba(8,10,20,0.78) 55%, rgba(8,10,20,0.6) 100%)"
+                ? "linear-gradient(180deg, rgba(10,12,24,0.45), rgba(10,12,24,0.7))"
                 : "linear-gradient(180deg, rgba(10,12,24,0.35), rgba(10,12,24,0.6))"
           }}
         />
@@ -208,7 +159,7 @@ export default async function PartnerCabinetPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Загрузка релизов бесплатна
+                Загрузка бесплатна · приоритет в поддержке и модерации
               </span>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -225,10 +176,17 @@ export default async function PartnerCabinetPage() {
               >
                 Все релизы
               </Link>
+              <Link
+                href="/dashboard/studio"
+                className="inline-flex h-11 items-center gap-2 rounded-2xl border border-white/[0.12] bg-black/20 px-5 text-[14px] font-semibold text-white/85 hover:text-white"
+              >
+                <Mic className="h-4 w-4" />
+                Запись на студию
+              </Link>
             </div>
           </div>
 
-          <div className="w-full rounded-[22px] border border-white/[0.1] bg-black/30 p-5 backdrop-blur-md lg:w-[360px]">
+          <div className="w-full rounded-[22px] border border-white/[0.1] bg-black/30 p-5 lg:w-[360px]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[12.5px] text-white/55">Вам присвоен партнёрский код</p>
               <PartnerCopyButton value={partner.releaseCode} label="Скопировать партнёрский код" className="h-8 px-2.5 text-[12px]" />
@@ -248,153 +206,124 @@ export default async function PartnerCabinetPage() {
         </div>
       </section>
 
-      {/* Month plan and streams. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
-        <section className={cn(cardClass, "flex items-center gap-5")}>
-          <PlanRing done={view.acceptedThisMonth} total={view.minimum} tone={planTone} />
-          <div className="min-w-0">
-            <p className="text-[15px] font-semibold text-white">План на {monthName}</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-white/55">
-              {planDone
-                ? `Выполнен: принято ${view.acceptedThisMonth} ${releasesWord(view.acceptedThisMonth)}. Загрузка остаётся бесплатной.`
-                : view.warnedForPreviousMonth
-                  ? `Осталось ${left} ${releasesWord(left)} за ${daysLeft} ${daysWord(daysLeft)}. Прошлый месяц не выполнен: если и этот не выйдет, кабинет станет обычным.`
-                  : `Нужно ещё ${left} ${releasesWord(left)}, принятых модерацией. До конца месяца ${daysLeft} ${daysWord(daysLeft)}.`}
-            </p>
-          </div>
-        </section>
-
-        <section className={cardClass}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-[13px] text-white/50">Прослушивания за 30 дней</p>
-              <div className="mt-1 flex items-center gap-2.5">
-                <span className="text-[30px] font-semibold leading-none tabular-nums text-white">
-                  {numberFormat.format(view.totals.streams30d)}
-                </span>
-                <Trend now={view.totals.streams30d} before={view.totals.streamsPrev30d} />
-              </div>
-            </div>
-            <Link href="/dashboard/statistics" className="text-[13px] font-medium text-white/55 hover:text-white">
-              Аналитика →
-            </Link>
-          </div>
-          <div className="mt-3">
-            {view.totals.streams30d > 0 ? (
-              <StreamsChart daily={view.daily} />
-            ) : (
-              <p className="py-8 text-center text-[13px] text-white/45">Площадки ещё не прислали статистику за этот период.</p>
-            )}
-          </div>
-        </section>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={Users} label="Артистов" value={numberFormat.format(view.totals.artists)} />
-        <Stat
-          icon={Disc3}
-          label="На площадках"
-          value={numberFormat.format(view.totals.live)}
-          hint={`из ${numberFormat.format(view.totals.releases)} ${plural(view.totals.releases, "релиза", "релизов", "релизов")}`}
-        />
-        <Stat icon={Hourglass} label="На модерации" value={numberFormat.format(view.totals.onModeration)} />
-        <Stat icon={Wallet} label="Доход за всё время" value={formatRubCurrency(view.totals.income)} />
-      </div>
-
-      {view.artists.length === 0 ? (
-        <section className={cn(cardClass, "text-center")}>
-          <p className="text-[16px] font-semibold text-white">Загрузите первый релиз</p>
-          <p className="mx-auto mt-1 max-w-md text-[13px] text-white/55">
-            Здесь появится сводка по каждому артисту лейбла: релизы, прослушивания и доход.
+      {/* The month's minimum, said plainly. */}
+      <div
+        className={cn(
+          "flex items-start gap-3 rounded-[20px] border px-4 py-3.5",
+          planDone
+            ? "border-emerald-300/20 bg-emerald-400/[0.06]"
+            : view.warnedForPreviousMonth
+              ? "border-amber-400/30 bg-amber-400/[0.07]"
+              : "border-white/[0.08] bg-white/[0.03]"
+        )}
+      >
+        <Info className={cn("mt-0.5 h-5 w-5 shrink-0", planDone ? "text-emerald-300" : view.warnedForPreviousMonth ? "text-amber-300" : "text-[var(--ux-accent)]")} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold text-white">
+            {paused
+              ? `В ${monthName} план не действует — каникулы`
+              : `Принято в ${monthName}: ${view.acceptedThisMonth} из ${view.minimum}${planDone ? " — условие выполнено" : ""}`}
           </p>
-        </section>
-      ) : (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <section className={cardClass}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[17px] font-semibold text-white">Артисты лейбла</h2>
-              <p className="text-[12.5px] text-white/45">прослушивания за 30 дней</p>
-            </div>
-            <ul className="mt-4 space-y-1">
-              {view.artists.map((artist) => (
-                <li key={artist.name}>
-                  <Link
-                    href={`/dashboard/releases?q=${encodeURIComponent(artist.name)}`}
-                    className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-white/[0.04]"
-                  >
-                    <Cover url={artist.coverUrl} rounded="rounded-full" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-white">{artist.name}</span>
-                      <span className="mt-0.5 block text-[12px] text-white/45">
-                        {artist.live} из {artist.releases} на площадках
-                        {artist.onModeration > 0 ? <span className="text-amber-200"> · {artist.onModeration} на модерации</span> : null}
-                      </span>
-                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-                        <span
-                          className="block h-full rounded-full bg-[var(--ux-accent)]"
-                          style={{ width: `${Math.round((artist.streams30d / topStreams) * 100)}%` }}
-                        />
-                      </span>
-                    </span>
-                    <span className="w-[84px] shrink-0 text-right">
-                      <span className="block text-[14px] font-semibold tabular-nums text-white">{numberFormat.format(artist.streams30d)}</span>
-                      <span className="block text-[11.5px] text-white/40">
-                        {artist.streamsPrev30d > 0 ? <Trend now={artist.streams30d} before={artist.streamsPrev30d} plain /> : "прослуш."}
-                      </span>
-                    </span>
-                    <span className="hidden w-[96px] shrink-0 text-right sm:block">
-                      <span className="block text-[14px] tabular-nums text-white">{formatRubCurrency(artist.income)}</span>
-                      <span className="block text-[11.5px] tabular-nums text-white/40">{artist.incomeShare}% дохода</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className={cardClass}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-[17px] font-semibold text-white">Топ релизов</h2>
-              <p className="text-[12.5px] text-white/45">за 30 дней</p>
-            </div>
-            {view.topReleases.length === 0 ? (
-              <div className="mt-6 flex flex-col items-center gap-2 py-6 text-center">
-                <Headphones className="h-7 w-7 text-white/25" />
-                <p className="max-w-[260px] text-[13px] text-white/50">Топ появится, когда площадки пришлют статистику по вышедшим релизам.</p>
-              </div>
-            ) : (
-              <ol className="mt-4 space-y-1">
-                {view.topReleases.map((release, index) => (
-                  <li key={release.id}>
-                    <Link
-                      href={`/dashboard/releases/${release.id}`}
-                      className="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/[0.04]"
-                    >
-                      <span
-                        className={cn(
-                          "w-5 shrink-0 text-center text-[13px] font-semibold tabular-nums",
-                          index === 0 ? "text-[var(--ux-accent)]" : "text-white/35"
-                        )}
-                      >
-                        {index + 1}
-                      </span>
-                      <Cover url={release.coverUrl} size="h-12 w-12" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-semibold text-white">{release.title}</span>
-                        <span className="block truncate text-[12px] text-white/45">{release.artist}</span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-[14px] font-semibold tabular-nums text-white">{numberFormat.format(release.streams30d)}</span>
-                        <span className="block text-[11.5px] tabular-nums text-white/40">{formatRubCurrency(release.income)}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-white/55">
+            {paused
+              ? `Этот месяц не считается: ни предупреждений, ни отключения кабинета. Загрузка остаётся бесплатной, релизы можно отправлять как обычно${view.acceptedThisMonth > 0 ? ` (уже принято: ${view.acceptedThisMonth})` : ""}.`
+              : planDone
+              ? `Загрузка релизов в этом месяце остаётся бесплатной.${nextPauseName ? ` В ${nextPauseName} план не действует — каникулы.` : ""}`
+              : view.warnedForPreviousMonth
+                ? `В прошлом месяце условие не выполнено. Если и в этом будет меньше ${view.minimum} принятых релизов, кабинет станет обычным: релизы останутся, новые будут платными. Осталось ${left} ${releasesWord(left)} за ${daysLeft} ${daysWord(daysLeft)}.`
+                : `Чтобы загрузка оставалась бесплатной, каждый месяц модерация должна принять не меньше ${view.minimum} ваших релизов. Осталось ${left} ${releasesWord(left)}, до конца месяца ${daysLeft} ${daysWord(daysLeft)}.`}
+          </p>
         </div>
-      )}
+        <div className="hidden h-1.5 w-28 shrink-0 self-center overflow-hidden rounded-full bg-white/[0.08] sm:block">
+          <div
+            className={cn("h-full rounded-full", planDone ? "bg-emerald-400" : view.warnedForPreviousMonth ? "bg-amber-400" : "bg-[var(--ux-accent)]")}
+            style={{ width: `${paused ? 100 : Math.min(100, Math.round((view.acceptedThisMonth / view.minimum) * 100))}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Streams: the same figures as «Аналитика». */}
+      <section className={cardClass}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[13px] text-white/50">Прослушивания за 30 дней</p>
+            <div className="mt-1 flex items-center gap-2.5">
+              <span className="text-[30px] font-semibold leading-none tabular-nums text-white">{numberFormat.format(view.totals.streams30d)}</span>
+              {change != null ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+                    change >= 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"
+                  )}
+                >
+                  {change >= 0 ? "+" : "−"}
+                  {Math.abs(Math.round(change))}%
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <Link
+            href="/dashboard/statistics"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.05] px-4 text-[13.5px] font-semibold text-white hover:border-white/25"
+          >
+            <BarChart3 className="h-4 w-4 text-[var(--ux-accent)]" />
+            Открыть аналитику
+          </Link>
+        </div>
+        <div className="mt-3">
+          {view.daily.length > 1 ? (
+            <StreamsChart daily={view.daily} />
+          ) : (
+            <p className="py-8 text-center text-[13px] text-white/45">Площадки ещё не прислали статистику за этот период.</p>
+          )}
+        </div>
+      </section>
+
+      <PartnerCabinetPanels
+        artists={view.artists}
+        releases={view.releases}
+        totals={{
+          artists: view.totals.artists,
+          releases: view.totals.releases,
+          live: view.totals.live,
+          onModeration: view.totals.onModeration,
+          changes: view.totals.changes,
+          income: view.totals.income
+        }}
+      />
+
+      <section className={cardClass}>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-[17px] font-semibold text-white">Топ релизов</h2>
+          <p className="text-[12.5px] text-white/45">за 30 дней</p>
+        </div>
+        {view.topReleases.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center gap-2 py-6 text-center">
+            <Headphones className="h-7 w-7 text-white/25" />
+            <p className="max-w-[280px] text-[13px] text-white/50">Топ появится, когда площадки пришлют статистику по вышедшим релизам.</p>
+          </div>
+        ) : (
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {view.topReleases.slice(0, 5).map((release, index) => (
+              <li key={release.id}>
+                <Link href={`/dashboard/releases/${release.id}`} className="group block rounded-2xl p-2 transition hover:bg-white/[0.04]">
+                  <div className="relative">
+                    <PartnerCoverImage url={release.coverUrl} className="aspect-square h-auto w-full rounded-xl" />
+                    <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-[12px] font-semibold text-white">
+                      {index + 1}
+                    </span>
+                  </div>
+                  <p className="mt-2 truncate text-[14px] font-semibold text-white">{release.title}</p>
+                  <p className="truncate text-[12px] text-white/45">{release.artist}</p>
+                  <p className="mt-1 text-[12.5px] tabular-nums text-white/70">
+                    {numberFormat.format(release.streams30d)} прослуш. · {formatRubCurrency(release.income)}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </DashboardShell>
   );
 }

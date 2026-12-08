@@ -30,7 +30,9 @@ import {
   Sparkles,
   Store,
   UserRound,
-  Wallet
+  Wallet,
+  CalendarDays,
+  Code2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -116,6 +118,7 @@ function buildNav(
     ...(isPartner
       ? [
           { type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake },
+          { type: "leaf" as const, href: "/dashboard/partner/calendar", label: "Календарь релизов", icon: CalendarDays },
           { type: "leaf" as const, href: "/dashboard/studio", label: "Студия", icon: Headphones }
         ]
       : []),
@@ -219,6 +222,9 @@ function buildNav(
       count: counts.supportUnreadCount,
       countTone: "danger"
     },
+    ...(isPartner
+      ? [{ type: "leaf" as const, href: "/dashboard/partner/api", label: "API и White Label", icon: Code2, badge: "Скоро", badgeTone: "soon" as const }]
+      : []),
     { type: "leaf", href: "/dashboard/subscription", label: "Тарифы", icon: CreditCard },
     { type: "leaf", href: "/dashboard/referrals", label: "Пригласить друга", icon: Gift }
   ];
@@ -293,7 +299,7 @@ function buildNav(
   return [...leading, ...visible.filter((item) => rank(item) < 0)];
 }
 
-const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
+const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/partner/calendar", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
 
 /** Name, logo and colour of the partner account the cabinet belongs to. */
 export interface DashboardPartnerBrand {

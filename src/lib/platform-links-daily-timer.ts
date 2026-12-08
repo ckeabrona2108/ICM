@@ -1,3 +1,4 @@
+import { runPartnerPlanReminders, runPartnerWeeklyDigest } from "@/lib/partner-digest";
 import { runPartnerMonthlyJob } from "@/lib/partner-monthly-job";
 import { runDailyPlatformLinkJob } from "@/lib/platform-link-discovery-service";
 import { prisma } from "@/lib/prisma";
@@ -34,6 +35,18 @@ async function tickPartners(day: string, hour: number) {
     if (report.results.length > 0) console.info("[partner-monthly]", report);
   } catch (error) {
     console.error("[partner-monthly] run failed", error);
+  }
+  // Plan reminders (mid-month, last days) and the Monday digest: each sends once, safe to re-run.
+  try {
+    console.info("[partner-plan-reminders]", await runPartnerPlanReminders(prisma));
+  } catch (error) {
+    console.error("[partner-plan-reminders] run failed", error);
+  }
+  try {
+    const digest = await runPartnerWeeklyDigest(prisma);
+    if (digest.sent > 0) console.info("[partner-digest]", digest);
+  } catch (error) {
+    console.error("[partner-digest] run failed", error);
   } finally {
     partnersRunning = false;
   }

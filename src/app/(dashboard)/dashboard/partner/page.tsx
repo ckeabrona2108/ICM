@@ -17,6 +17,7 @@ import { formatRubCurrency } from "@/lib/currency-format";
 import { getActivePartnerAccount, moscowMonthBounds, shiftMonth } from "@/lib/partner-account";
 import { loadPartnerCabinet, type PartnerCabinetView } from "@/lib/partner-cabinet";
 import { readPartnerOnboarding } from "@/lib/partner-onboarding";
+import { relativeDayLabel } from "@/lib/partner-release-plan";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,12 @@ export default async function PartnerCabinetPage() {
   const sinceLabel = `${since.getDate()} ${MONTHS_GENITIVE[since.getMonth()]} ${since.getFullYear()}`;
   const light = partner.theme === "light";
   const change = view.totals.streamsChangePercent;
+  const sendByText =
+    !paused && !planDone && view.deadline.sendBy
+      ? view.deadline.passed
+        ? " Отправленные сейчас релизы модерация уже не успеет принять в этом месяце."
+        : ` Чтобы релиз приняли в этом месяце, отправьте его до ${relativeDayLabel(view.deadline.sendBy, now)}, 18:00.`
+      : "";
 
   return (
     <DashboardShell>
@@ -244,7 +251,13 @@ export default async function PartnerCabinetPage() {
               : view.warnedForPreviousMonth
                 ? `В прошлом месяце условие не выполнено. Если и в этом будет меньше ${view.minimum} принятых релизов, кабинет станет обычным: релизы останутся, новые будут платными. Осталось ${left} ${releasesWord(left)} за ${daysLeft} ${daysWord(daysLeft)}.`
                 : `Чтобы загрузка оставалась бесплатной, каждый месяц модерация должна принять не меньше ${view.minimum} ваших релизов. Осталось ${left} ${releasesWord(left)}, до конца месяца ${daysLeft} ${daysWord(daysLeft)}.`}
+            {sendByText}
           </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold">
+            <Link href="/dashboard/partner/calendar" className="text-[var(--ux-accent)] hover:underline">
+              Календарь релизов →
+            </Link>
+          </div>
         </div>
         <div className="hidden h-1.5 w-28 shrink-0 self-center overflow-hidden rounded-full bg-white/[0.08] sm:block">
           <div

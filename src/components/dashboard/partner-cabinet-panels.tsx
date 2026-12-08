@@ -70,6 +70,9 @@ function ReleaseRow({ release, metric }: { release: PartnerCabinetRelease; metri
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-white">{release.title}</span>
         <span className="block truncate text-[12px] text-white/45">{release.artist}</span>
+        {metric === "status" && release.queueLine ? (
+          <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ux-accent)]">{release.queueLine}</span>
+        ) : null}
       </span>
       {metric === "status" ? (
         <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold", status.className)}>{status.label}</span>

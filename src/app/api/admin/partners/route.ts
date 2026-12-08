@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { createAdminLog } from "@/lib/admin-log-service";
 import { authOptions } from "@/lib/auth";
 import { enablePartnerAccount, listPartnerAccounts, PartnerAccountError } from "@/lib/partner-account";
+import { PARTNER_FEATURE_LABEL, PARTNER_FEATURES, readAllPartnerInterests } from "@/lib/partner-interest";
 import { describeOnboarding, readAllPartnerOnboardings } from "@/lib/partner-onboarding";
 import { prisma } from "@/lib/prisma";
 
@@ -19,11 +20,17 @@ async function requireAdmin() {
 export async function GET() {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
-  const [list, onboardings] = await Promise.all([listPartnerAccounts(prisma), readAllPartnerOnboardings(prisma)]);
+  const [list, onboardings, interests] = await Promise.all([
+    listPartnerAccounts(prisma),
+    readAllPartnerOnboardings(prisma),
+    readAllPartnerInterests(prisma)
+  ]);
   // The answers from the partner's one-time welcome survey, as one line.
   const partners = list.map((partner) => {
     const onboarding = onboardings.get(partner.id);
-    return { ...partner, survey: onboarding ? describeOnboarding(onboarding) : null };
+    const interest = interests.get(partner.id) ?? {};
+    const wants = PARTNER_FEATURES.filter((feature) => interest[feature]).map((feature) => PARTNER_FEATURE_LABEL[feature]);
+    return { ...partner, survey: onboarding ? describeOnboarding(onboarding) : null, wants };
   });
   return NextResponse.json({ partners });
 }

@@ -297,3 +297,8 @@ export async function sendEventTicketsPaidEmail(params: {
       `<p>Покажите QR-код из письма или откройте ссылку билета на входе.</p>`
   });
 }
+
+/** A letter built elsewhere (its own subject, text and HTML), sent from the usual address. */
+export async function sendPreparedUserEmail(params: { to: string | null | undefined; subject: string; text: string; html: string }): Promise<boolean> {
+  return (await sendUserEventEmail(params)).ok;
+}

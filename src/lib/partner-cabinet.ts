@@ -18,6 +18,8 @@ import {
   type PartnerAccount
 } from "@/lib/partner-account";
 import { getAnalyticsOverview } from "@/lib/analytics-query-service";
+import { primaryArtistName } from "@/lib/partner-artist-name";
+import { loadPartnerQueue, planDeadline, queueLine, type PlanDeadline } from "@/lib/partner-release-plan";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { normalizeReleaseCoverUrl } from "@/lib/release-cover";
 import { isReleaseHiddenFromCabinet } from "@/lib/release-deletion-state";
@@ -33,6 +35,8 @@ export interface PartnerCabinetRelease {
   status: PartnerReleaseStatus;
   income: number;
   streams30d: number;
+  /** On moderation: "3-й в очереди · ответ ожидается завтра до 18:00". */
+  queueLine: string | null;
 }
 
 export interface PartnerCabinetArtist {
@@ -63,6 +67,8 @@ export interface PartnerCabinetView {
   planPaused: boolean;
   /** The next paused month after this one, if the admin set one: "2027-01". */
   nextPausedMonth: string | null;
+  /** Last day to send a release so it is accepted this month. */
+  deadline: PlanDeadline;
   totals: {
     artists: number;
     releases: number;
@@ -91,12 +97,7 @@ function toStatus(status: string, roles: unknown): PartnerReleaseStatus | null {
   return null;
 }
 
-/** "Вася, Петя feat. Маша" → "Вася": releases are grouped by their first main artist. */
-export function primaryArtistName(performer: string | null | undefined): string {
-  const text = String(performer ?? "").trim();
-  if (!text) return "Без артиста";
-  return text.split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/iu)[0]?.trim() || text;
-}
+export { primaryArtistName } from "@/lib/partner-artist-name";
 
 /**
  * Streams per released release for the last 30 days, exactly as «Аналитика» counts them for that
@@ -120,7 +121,7 @@ export async function loadPartnerCabinet(
   now: Date = new Date()
 ): Promise<PartnerCabinetView> {
   const month = moscowMonth(now);
-  const [releases, income, acceptedThisMonth, overview, pauses] = await Promise.all([
+  const [releases, income, acceptedThisMonth, overview, pauses, queue] = await Promise.all([
     db.release.findMany({
       where: { userId: partner.userId },
       select: { id: true, title: true, performer: true, status: true, date: true, roles: true, preview: true },
@@ -136,7 +137,11 @@ export async function loadPartnerCabinet(
       console.error("[partner-cabinet] analytics overview unavailable", error);
       return null;
     }),
-    readPartnerPlanPauses(db)
+    readPartnerPlanPauses(db),
+    loadPartnerQueue(db, now).catch((error) => {
+      console.error("[partner-cabinet] moderation queue unavailable", error);
+      return new Map<string, never>();
+    })
   ]);
 
   const incomeByRelease = new Map(income.map((row) => [row.release_id, Number(row._sum.net_amount ?? 0)]));
@@ -161,7 +166,8 @@ export async function loadPartnerCabinet(
       date: release.date.toISOString().slice(0, 10),
       status,
       income: round(incomeByRelease.get(release.id) ?? 0),
-      streams30d: streamsByRelease.get(release.id) ?? 0
+      streams30d: streamsByRelease.get(release.id) ?? 0,
+      queueLine: status === "moderation" && queue.get(release.id) ? queueLine(queue.get(release.id)!, now) : null
     };
     items.push(item);
   }
@@ -218,6 +224,7 @@ export async function loadPartnerCabinet(
     warnedForPreviousMonth: partner.warnedMonth === shiftMonth(month, -1),
     planPaused: pauses.includes(month),
     nextPausedMonth: pauses.find((item) => item > month) ?? null,
+    deadline: planDeadline(month, now),
     totals: {
       artists: list.length,
       releases: items.length,

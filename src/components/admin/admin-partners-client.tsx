@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { AdminPartnerListItem } from "@/lib/partner-account";
 
 /** Plus one line of the partner's welcome survey answers, null until they open the cabinet. */
-type PartnerItem = AdminPartnerListItem & { survey?: string | null };
+type PartnerItem = AdminPartnerListItem & { survey?: string | null; wants?: string[] };
 
 const cardClass = "rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-5";
 const inputClass =
@@ -479,6 +479,9 @@ export function AdminPartnersClient() {
                       <p className="mt-0.5 max-w-[260px] text-[11px] leading-snug text-white/45">
                         {partner.survey ? `Опрос: ${partner.survey}` : "Ещё не заходил в кабинет"}
                       </p>
+                      {partner.wants && partner.wants.length > 0 ? (
+                        <p className="mt-0.5 text-[11px] font-semibold text-amber-200">Хочет первым: {partner.wants.join(", ")}</p>
+                      ) : null}
                     </td>
                     <td className={tdClass}>
                       {partner.userName || "Без имени"}

@@ -133,8 +133,8 @@ export function StudioBookingForm({
   return (
     <form onSubmit={submit} className="space-y-4 rounded-[26px] border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
       <div>
-        <div className="flex items-center justify-between">
-          <p className="text-[17px] font-semibold">
+        <div className="flex items-center justify-between gap-2">
+          <p className="whitespace-nowrap text-[16px] font-semibold sm:text-[17px]">
             <Step n={1} accent={accent} />
             Выберите день
           </p>
@@ -148,7 +148,7 @@ export function StudioBookingForm({
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="min-w-[118px] text-center text-[13.5px] font-semibold capitalize text-white/75">{monthTitle(month)}</span>
+            <span className="min-w-[100px] whitespace-nowrap text-center text-[13px] font-semibold capitalize text-white/75 sm:min-w-[118px] sm:text-[13.5px]">{monthTitle(month)}</span>
             <button
               type="button"
               aria-label="Следующий месяц"
@@ -201,7 +201,7 @@ export function StudioBookingForm({
         <div>
           <p className="text-[17px] font-semibold">
             <Step n={2} accent={accent} />
-            <span className="capitalize">{dateTitle(day)}</span>
+            <span>{dateTitle(day).replace(/^./u, (letter) => letter.toUpperCase())}</span>
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {daySlots.map((item) => {

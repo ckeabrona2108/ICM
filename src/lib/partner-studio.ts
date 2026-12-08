@@ -51,6 +51,9 @@ export interface StudioContacts {
   website: string;
 }
 
+/** Background photos besides the cover. */
+export const STUDIO_MAX_PHOTOS = 8;
+
 export interface PartnerStudioSettings {
   enabled: boolean;
   title: string;
@@ -60,6 +63,8 @@ export interface PartnerStudioSettings {
   description: string;
   /** Background of the studio card and the booking page. */
   coverUrl: string;
+  /** More photos of the studio: the card background fades through the cover and these. */
+  photos: string[];
   /** Colour of the label name over the card, "#rrggbb"; empty = the partner's accent colour. */
   brandColor: string;
   /** Rubles per hour; 0 = the price is agreed. */
@@ -92,6 +97,7 @@ export const EMPTY_STUDIO_SETTINGS: PartnerStudioSettings = {
   mapUrl: "",
   description: "",
   coverUrl: "",
+  photos: [],
   brandColor: "",
   pricePerHour: 0,
   priceNote: "",
@@ -150,6 +156,9 @@ export function normalizeStudioSettings(value: unknown): PartnerStudioSettings {
     mapUrl: safeUrl(source.mapUrl),
     description: text(source.description, 1500),
     coverUrl: safeUrl(source.coverUrl, 600),
+    photos: Array.isArray(source.photos)
+      ? [...new Set(source.photos.map((item) => safeUrl(item, 600)).filter(Boolean))].slice(0, STUDIO_MAX_PHOTOS)
+      : [],
     brandColor: typeof source.brandColor === "string" && /^#[0-9a-f]{6}$/iu.test(source.brandColor.trim()) ? source.brandColor.trim().toLowerCase() : "",
     pricePerHour: clampInt(source.pricePerHour, 0, 1_000_000, 0),
     priceNote: text(source.priceNote, 80) || legacyPrice,

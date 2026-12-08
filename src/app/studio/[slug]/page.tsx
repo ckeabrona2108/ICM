@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgePercent, Mic, Navigation, Sparkles } from "lucide-react";
+import { BadgePercent, Mic, Navigation } from "lucide-react";
 
 import { StudioBookingForm } from "@/components/studio/studio-booking-form";
 import { StudioCard } from "@/components/studio/studio-card";
@@ -76,10 +76,7 @@ export default async function StudioBookingPage({ params }: { params: { slug: st
 
               {settings.services.length > 0 ? (
                 <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-6">
-                  <h2 className="flex items-center gap-2 text-[18px] font-semibold">
-                    <Sparkles className="h-4.5 w-4.5" style={{ color: accent }} />
-                    Услуги
-                  </h2>
+                  <h2 className="text-[18px] font-semibold">Услуги</h2>
                   <div className="mt-3 divide-y divide-white/[0.06]">
                     {settings.services.map((service) => (
                       <div key={service.id} className="flex items-center justify-between gap-4 py-2.5">
@@ -131,7 +128,7 @@ export default async function StudioBookingPage({ params }: { params: { slug: st
             </div>
           ) : null}
 
-          <div className="lg:sticky lg:top-6 lg:h-fit">
+          <div id="booking" className="order-first lg:order-none lg:sticky lg:top-6 lg:h-fit">
             {!settings.enabled ? (
               <p className="rounded-[26px] border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-[14.5px] text-white/65">
                 Онлайн-запись сейчас закрыта.

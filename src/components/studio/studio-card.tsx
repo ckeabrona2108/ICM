@@ -16,7 +16,7 @@ export function StudioCard({
   large = false,
   children
 }: {
-  settings: Pick<PartnerStudioSettings, "title" | "tagline" | "address" | "coverUrl" | "brandColor" | "pricePerHour" | "priceNote" | "discounts">;
+  settings: Pick<PartnerStudioSettings, "title" | "tagline" | "address" | "coverUrl" | "photos" | "brandColor" | "pricePerHour" | "priceNote" | "discounts">;
   brandName: string;
   logoUrl: string | null;
   accent: string;
@@ -25,6 +25,11 @@ export function StudioCard({
   children?: React.ReactNode;
 }) {
   const cover = settings.coverUrl || fallbackCover || "";
+  const images = [...new Set([cover, ...settings.photos].filter(Boolean))];
+  // Several photos fade one into the next, 5 s each, with CSS only: the card renders on the server too.
+  const slide = 5;
+  const total = images.length * slide;
+  const visible = (100 / Math.max(1, images.length)).toFixed(2);
   const bestDiscount = settings.discounts.reduce((best, item) => Math.max(best, item.percent), 0);
 
   return (
@@ -35,10 +40,19 @@ export function StudioCard({
       )}
       style={{ background: `linear-gradient(135deg, ${accent}55, #0b0e19 70%)` }}
     >
-      {cover ? (
-        // eslint-disable-next-line @next/next/no-img-element -- studio background from our storage
-        <img src={cover} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+      {images.length > 1 ? (
+        <style>{`@keyframes studio-fade { 0% { opacity: 0; } ${Math.min(4, Number(visible) / 4).toFixed(2)}% { opacity: 1; } ${visible}% { opacity: 1; } ${(Number(visible) + Math.min(4, Number(visible) / 4)).toFixed(2)}% { opacity: 0; } 100% { opacity: 0; } }`}</style>
       ) : null}
+      {images.map((src, index) => (
+        // eslint-disable-next-line @next/next/no-img-element -- studio background from our storage
+        <img
+          key={src}
+          src={src}
+          alt=""
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+          style={images.length > 1 ? { opacity: index === 0 ? 1 : 0, animation: `studio-fade ${total}s linear ${index * slide - slide * 0.2}s infinite` } : undefined}
+        />
+      ))}
       <div
         className="absolute inset-0 -z-10"
         style={{

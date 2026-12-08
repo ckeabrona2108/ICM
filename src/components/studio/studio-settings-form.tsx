@@ -3,7 +3,7 @@
 import * as React from "react";
 import { BadgePercent, ImagePlus, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
 
-import { formatRubles, type PartnerStudioSettings, type StudioContacts, studioContactLinks, studioSlotPrice } from "@/lib/partner-studio";
+import { formatRubles, type PartnerStudioSettings, STUDIO_MAX_PHOTOS, type StudioContacts, studioContactLinks, studioSlotPrice } from "@/lib/partner-studio";
 import { cn } from "@/lib/utils";
 
 import { StudioCard } from "./studio-card";
@@ -73,20 +73,43 @@ export function StudioSettingsForm({
   const set = <K extends keyof PartnerStudioSettings>(key: K, value: PartnerStudioSettings[K]) => onChange({ ...settings, [key]: value });
   const setContact = (key: keyof StudioContacts, value: string) => onChange({ ...settings, contacts: { ...settings.contacts, [key]: value } });
 
+  const [photoUploading, setPhotoUploading] = React.useState(false);
+  const [photoError, setPhotoError] = React.useState<string | null>(null);
+
+  const sendPhoto = async (file: File): Promise<string> => {
+    const body = new FormData();
+    body.append("file", file);
+    const response = await fetch("/api/partner/studio/cover", { method: "POST", body });
+    const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (!response.ok || !payload?.url) throw new Error(payload?.error ?? "Не удалось загрузить фото.");
+    return payload.url;
+  };
+
   const upload = async (file: File) => {
     setUploading(true);
     setUploadError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch("/api/partner/studio/cover", { method: "POST", body });
-      const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
-      if (!response.ok || !payload?.url) throw new Error(payload?.error ?? "Не удалось загрузить фон.");
-      set("coverUrl", payload.url);
+      set("coverUrl", await sendPhoto(file));
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "Не удалось загрузить фон.");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const uploadPhotos = async (files: File[]) => {
+    const room = STUDIO_MAX_PHOTOS - settings.photos.length;
+    if (room <= 0) return;
+    setPhotoUploading(true);
+    setPhotoError(null);
+    const added: string[] = [];
+    try {
+      for (const file of files.slice(0, room)) added.push(await sendPhoto(file));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Не удалось загрузить фото.");
+    } finally {
+      if (added.length > 0) set("photos", [...settings.photos, ...added].slice(0, STUDIO_MAX_PHOTOS));
+      setPhotoUploading(false);
     }
   };
 
@@ -159,6 +182,49 @@ export function StudioSettingsForm({
             </div>
             <p className="mt-1.5 text-[12px] text-white/40">Горизонтальное фото комнаты или пульта, JPG/PNG до 8 МБ. Сверху ляжет затемнение — текст будет читаться.</p>
             {uploadError ? <p className="mt-1 text-[12.5px] text-rose-300">{uploadError}</p> : null}
+          </div>
+
+          <div className="mt-4">
+            <span className={labelClass}>Ещё фото на фоне</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {settings.photos.map((photo, index) => (
+                <div key={photo} className="group relative h-[64px] w-[96px] overflow-hidden rounded-xl border border-white/[0.12] bg-black/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- studio photo preview */}
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    aria-label="Убрать фото"
+                    onClick={() => set("photos", settings.photos.filter((_, item) => item !== index))}
+                    className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-white/85 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {settings.photos.length < STUDIO_MAX_PHOTOS ? (
+                <label
+                  className={cn(
+                    "grid h-[64px] w-[96px] cursor-pointer place-items-center rounded-xl border border-dashed border-white/20 text-white/55 hover:border-white/40 hover:text-white",
+                    photoUploading && "pointer-events-none opacity-60"
+                  )}
+                >
+                  {photoUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(event) => {
+                      const files = Array.from(event.target.files ?? []);
+                      if (files.length > 0) void uploadPhotos(files);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+              ) : null}
+            </div>
+            <p className="mt-1.5 text-[12px] text-white/40">До {STUDIO_MAX_PHOTOS} фото: комната, пульт, вокальная. На карточке они плавно сменяют друг друга вместе с основным фоном, каждые 5 секунд.</p>
+            {photoError ? <p className="mt-1 text-[12.5px] text-rose-300">{photoError}</p> : null}
           </div>
 
           <div className="mt-4">

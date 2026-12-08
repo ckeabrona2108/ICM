@@ -6,7 +6,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/** Uploads the studio's background picture and returns its URL; the settings form saves it. */
+/** Uploads a studio background photo and returns its URL; the settings form saves it. */
 export async function POST(request: Request) {
   const auth = await requirePartner();
   if ("error" in auth) return auth.error;

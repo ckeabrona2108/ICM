@@ -25,6 +25,7 @@ import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
 import { ReleaseDatePicker } from "./release-date-picker";
 import { useStepNumber } from "./step-number";
+import { usePartnerUpload } from "./use-extras-included";
 import { useWizard, type PersonRole } from "./wizard-context";
 import {
   FieldLabel,
@@ -137,6 +138,13 @@ export function StepInfo({
   const safeCoverSrc = localCoverPreview ?? coverCandidates[coverCandidateIndex] ?? null;
   const showCoverLoadingState = Boolean(data.cover) && !safeCoverSrc && !coverError;
   const normalizedPartnerCode = data.partnerCode.trim().toUpperCase();
+  // A partner cabinet: every release carries the partner's own code, filled in here and locked.
+  const partnerUpload = usePartnerUpload();
+  const lockedPartnerCode = partnerUpload?.code || null;
+
+  React.useEffect(() => {
+    if (lockedPartnerCode && data.partnerCode !== lockedPartnerCode) set("partnerCode", lockedPartnerCode);
+  }, [lockedPartnerCode, data.partnerCode, set]);
 
   React.useEffect(() => {
     setCoverCandidateIndex(0);
@@ -620,6 +628,15 @@ export function StepInfo({
                         Код партнёра
                       </FieldLabel>
                     </div>
+                    {lockedPartnerCode ? (
+                      <div className="grid gap-1.5">
+                        <TextInput value={lockedPartnerCode} readOnly aria-readonly className="w-full min-w-0 cursor-not-allowed opacity-80" />
+                        <p className="flex items-start gap-2 text-[12px] text-white/50">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                          <span>Код вашего кабинета «{partnerUpload?.brandName}» ставится на каждый релиз автоматически.</span>
+                        </p>
+                      </div>
+                    ) : (
                     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
                       <TextInput
                         value={data.partnerCode}
@@ -646,7 +663,8 @@ export function StepInfo({
                         Применить
                       </button>
                     </div>
-                    {partnerCodeState.message ? (
+                    )}
+                    {!lockedPartnerCode && partnerCodeState.message ? (
                       <p
                         className={cn(
                           "mt-2 flex items-start gap-2 text-[12px]",

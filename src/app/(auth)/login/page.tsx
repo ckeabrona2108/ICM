@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SOCIAL_LOGIN_ERRORS, SocialLoginButtons } from "@/components/auth/social-login-buttons";
+import { usePartnerLoginBrand } from "@/components/auth/partner-login-brand";
 
 const inputClassName =
   "h-14 rounded-2xl border-0 bg-white/[0.05] px-5 text-[15px] text-white placeholder:text-white/30 focus-visible:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-white/25";
@@ -20,6 +21,8 @@ function readSafeCallbackUrl() {
 }
 
 export default function LoginPage() {
+  // On a partner subdomain: the partner's brand, email sign-in only (social sign-in returns to www).
+  const partner = usePartnerLoginBrand();
   const [callbackUrl, setCallbackUrl] = React.useState<string | null>(null);
   React.useEffect(() => setCallbackUrl(readSafeCallbackUrl()), []);
   const [loading, setLoading] = React.useState(false);
@@ -58,7 +61,9 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.assign(result.url);
+      // NextAuth builds result.url on the main host; staying on this host keeps the new session,
+      // which matters on a partner subdomain (cookies are per host).
+      window.location.assign(fallbackTarget);
     } catch (error) {
       console.error("[login] credentials request failed", error);
       setError("Не удалось связаться с сервером входа. Проверьте соединение или восстановите пароль.");
@@ -70,23 +75,42 @@ export default function LoginPage() {
   return (
     <div className="w-full max-w-[560px]">
       <div className="mb-12 flex justify-center">
-        <Link href="/" className="flex items-center">
-          <Image
-            src="/brand/logo.png"
-            alt="ICECREAMMUSIC"
-            width={317}
-            height={400}
-            priority
-            className="h-12 w-auto object-contain"
-          />
-        </Link>
+        {partner ? (
+          <div className="flex flex-col items-center gap-3">
+            {partner.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- partner logos live on any https host
+              <img src={partner.logoUrl} alt={partner.brandName} className="h-14 w-14 rounded-2xl object-contain" />
+            ) : (
+              <span
+                className="flex h-14 w-14 items-center justify-center rounded-2xl text-[24px] font-bold text-white"
+                style={{ background: partner.accentColor }}
+              >
+                {partner.brandName.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span className="text-[15px] font-semibold tracking-wide text-white">{partner.brandName}</span>
+          </div>
+        ) : (
+          <Link href="/" className="flex items-center">
+            <Image
+              src="/brand/logo.png"
+              alt="ICECREAMMUSIC"
+              width={317}
+              height={400}
+              priority
+              className="h-12 w-auto object-contain"
+            />
+          </Link>
+        )}
       </div>
 
       <h1 className="text-center text-[40px] font-semibold leading-[1.05] tracking-tight text-white sm:text-[48px]">
-        С возвращением
+        {partner ? "Вход в кабинет" : "С возвращением"}
       </h1>
       <p className="mx-auto mt-4 max-w-[420px] text-center text-[15px] leading-relaxed text-white/55">
-        Войдите в аккаунт, чтобы продолжить работу с релизами и аналитикой
+        {partner
+          ? partner.tagline ?? `Партнёрский кабинет ${partner.brandName} на ICECREAMMUSIC`
+          : "Войдите в аккаунт, чтобы продолжить работу с релизами и аналитикой"}
       </p>
 
       <form className="mt-10 space-y-5" onSubmit={onSubmit} noValidate>
@@ -191,9 +215,9 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <SocialLoginButtons callbackUrl={callbackUrl} />
+      {partner ? null : <SocialLoginButtons callbackUrl={callbackUrl} />}
 
-      <p className="mt-8 text-center text-[14px] text-white/55">
+      <p className={partner ? "hidden" : "mt-8 text-center text-[14px] text-white/55"}>
         Нет аккаунта?{' '}
         <Link
           href={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/register"}

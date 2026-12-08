@@ -39,6 +39,9 @@ export async function POST(request: Request) {
         logoUrl: body?.logoUrl,
         accentColor: body?.accentColor,
         tagline: body?.tagline,
+        theme: body?.theme,
+        releaseCode: body?.releaseCode,
+        coverUrl: body?.coverUrl,
         tier: body?.tier
       }
     });

@@ -23,6 +23,9 @@ type FormState = {
   logoUrl: string;
   accentColor: string;
   tagline: string;
+  theme: "dark" | "light";
+  releaseCode: string;
+  coverUrl: string;
   tier: "standard" | "label";
 };
 
@@ -34,6 +37,9 @@ const emptyForm: FormState = {
   logoUrl: "",
   accentColor: "#7b3df5",
   tagline: "",
+  theme: "dark",
+  releaseCode: "",
+  coverUrl: "",
   tier: "standard"
 };
 
@@ -128,24 +134,27 @@ export function AdminPartnersClient() {
     void load();
   }, [load]);
 
-  const [uploadingLogo, setUploadingLogo] = React.useState(false);
+  const [uploading, setUploading] = React.useState<"logo" | "cover" | null>(null);
 
-  const uploadLogo = async (file: File) => {
-    setUploadingLogo(true);
+  const uploadImage = async (file: File, kind: "logo" | "cover") => {
+    setUploading(kind);
     setError(null);
     try {
       const body = new FormData();
       body.append("file", file);
+      body.append("kind", kind);
       const response = await fetch("/api/admin/partners/logo", { method: "POST", body });
       const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
-      if (!response.ok || !payload?.url) throw new Error(payload?.error ?? "Не удалось загрузить логотип.");
-      setForm((prev) => ({ ...prev, logoUrl: payload.url ?? "" }));
+      if (!response.ok || !payload?.url) throw new Error(payload?.error ?? "Не удалось загрузить картинку.");
+      setForm((prev) => ({ ...prev, [kind === "logo" ? "logoUrl" : "coverUrl"]: payload.url ?? "" }));
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Не удалось загрузить логотип.");
+      setError(uploadError instanceof Error ? uploadError.message : "Не удалось загрузить картинку.");
     } finally {
-      setUploadingLogo(false);
+      setUploading(null);
     }
   };
+  const uploadingLogo = uploading === "logo";
+  const defaultCode = form.slug.trim().toUpperCase();
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -160,6 +169,9 @@ export function AdminPartnersClient() {
         logoUrl: form.logoUrl,
         accentColor: form.accentColor,
         tagline: form.tagline,
+        theme: form.theme,
+        releaseCode: form.releaseCode,
+        coverUrl: form.coverUrl,
         tier: form.tier
       };
       const response = form.partnerId
@@ -209,6 +221,9 @@ export function AdminPartnersClient() {
       logoUrl: partner.logoUrl ?? "",
       accentColor: partner.accentColor,
       tagline: partner.tagline ?? "",
+      theme: partner.theme,
+      releaseCode: partner.customReleaseCode ?? "",
+      coverUrl: partner.coverUrl ?? "",
       tier: partner.tier
     });
     setError(null);
@@ -254,9 +269,59 @@ export function AdminPartnersClient() {
             <input value={form.brandName} onChange={(event) => set("brandName", event.target.value)} placeholder="Пупкин Рекордс" className={inputClass} />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[12px] text-white/55">Подпись на главной</span>
+            <span className="mb-1 block text-[12px] text-white/55">Подпись на странице входа</span>
             <input value={form.tagline} onChange={(event) => set("tagline", event.target.value)} placeholder="Дистрибуция для своих" className={inputClass} />
           </label>
+          <label className="block">
+            <span className="mb-1 block text-[12px] text-white/55">Код партнёра</span>
+            <input
+              value={form.releaseCode}
+              onChange={(event) => set("releaseCode", event.target.value.toUpperCase().replace(/[^A-Z0-9-]/gu, ""))}
+              placeholder={defaultCode || "PUPKIN"}
+              maxLength={20}
+              className={cn(inputClass, "font-mono tracking-wider")}
+            />
+            <span className="mt-1 block text-[11px] text-white/40">
+              Ставится на каждый релиз партнёра, он его не меняет.{" "}
+              {form.releaseCode ? null : defaultCode ? `Пусто — будет ${defaultCode}.` : "Пусто — адрес заглавными."}
+            </span>
+          </label>
+          <div className="block">
+            <span className="mb-1 block text-[12px] text-white/55">Фон кабинета</span>
+            <div className="flex items-center gap-3">
+              {form.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- preview of the uploaded background
+                <img src={form.coverUrl} alt="" className="h-11 w-20 shrink-0 rounded-xl border border-white/[0.12] object-cover" />
+              ) : (
+                <span className="h-11 w-20 shrink-0 rounded-xl border border-dashed border-white/[0.16]" />
+              )}
+              <label
+                className={cn(
+                  "flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/[0.12] bg-black/25 px-4 text-[14px] text-white/85 hover:border-white/25",
+                  uploading === "cover" && "pointer-events-none opacity-60"
+                )}
+              >
+                {uploading === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                {form.coverUrl ? "Заменить" : "Загрузить"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void uploadImage(file, "cover");
+                  }}
+                />
+              </label>
+              {form.coverUrl ? (
+                <button type="button" onClick={() => set("coverUrl", "")} className="text-[13px] text-white/50 hover:text-white">
+                  Убрать
+                </button>
+              ) : null}
+            </div>
+            <p className="mt-1 text-[11px] text-white/40">Широкая картинка до 8 MB: затемнённо лежит за заголовками страниц.</p>
+          </div>
           <div className="block">
             <span className="mb-1 block text-[12px] text-white/55">Логотип</span>
             <div className="flex items-center gap-3">
@@ -286,7 +351,7 @@ export function AdminPartnersClient() {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
-                    if (file) void uploadLogo(file);
+                    if (file) void uploadImage(file, "logo");
                   }}
                 />
               </label>
@@ -321,6 +386,32 @@ export function AdminPartnersClient() {
                 <option value="standard">Стандарт · 10%</option>
                 <option value="label">Лейбл · 0%</option>
               </select>
+            </label>
+            <label className="col-span-2 block">
+              <span className="mb-1 block text-[12px] text-white/55">Тема кабинета</span>
+              <div className="grid grid-cols-2 gap-2">
+                {(["dark", "light"] as const).map((theme) => (
+                  <button
+                    key={theme}
+                    type="button"
+                    onClick={() => set("theme", theme)}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition ${
+                      form.theme === theme ? "border-white/40 bg-white/[0.08] text-white" : "border-white/[0.1] text-white/60 hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className="h-6 w-9 shrink-0 rounded-md border border-black/20"
+                      style={{
+                        background:
+                          theme === "dark"
+                            ? `linear-gradient(135deg, #101322 60%, ${form.accentColor} 60%)`
+                            : `linear-gradient(135deg, #f5f6fa 60%, ${form.accentColor} 60%)`
+                      }}
+                    />
+                    {theme === "dark" ? "Тёмная" : "Светлая"}
+                  </button>
+                ))}
+              </div>
             </label>
           </div>
         </div>
@@ -374,13 +465,14 @@ export function AdminPartnersClient() {
                         <span className="font-medium text-white">{partner.brandName}</span>
                       </div>
                       <a
-                        href={`https://${partner.slug}.icecreammusic.net`}
+                        href={`https://${partner.slug}.icecreammusic.net/dashboard`}
                         target="_blank"
                         rel="noreferrer"
                         className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-[#b79bff] hover:text-white"
                       >
                         {partner.slug}.icecreammusic.net <ExternalLink className="h-3 w-3" />
                       </a>
+                      <p className="mt-0.5 font-mono text-[11px] tracking-wider text-white/50">код {partner.releaseCode}</p>
                     </td>
                     <td className={tdClass}>
                       {partner.userName || "Без имени"}

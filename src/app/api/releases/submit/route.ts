@@ -732,7 +732,11 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
       confirmed: true,
       status: "moderating",
       roles: withReleaseLifecycleState(
-        mergeReleaseRolesPaymentUsage(withoutExtrasSupplement(asRecord(existing.roles) ?? {}), usage, submissionData),
+        // The partner's own code always goes on the release, whatever the form sent.
+        mergeReleaseRolesPaymentUsage(withoutExtrasSupplement(asRecord(existing.roles) ?? {}), usage, {
+          ...submissionData,
+          partnerCode: partnerAccount.releaseCode
+        }),
         "moderation"
       ) as Prisma.InputJsonValue
     });

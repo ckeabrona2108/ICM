@@ -193,7 +193,8 @@ export function DashboardTopbar({
   aiTokenBalanceLabel,
   hasSubscription,
   subscriptionEndsAt,
-  contractStatus
+  contractStatus,
+  partnerBrandName = null
 }: {
   userName: string;
   userEmail?: string;
@@ -203,7 +204,10 @@ export function DashboardTopbar({
   hasSubscription: boolean;
   subscriptionEndsAt?: string | null;
   contractStatus: ContractStatusPayload;
+  /** Set for a partner cabinet: AI tokens and tariffs are hidden, the brand is shown instead of the plan. */
+  partnerBrandName?: string | null;
 }) {
+  const isPartner = Boolean(partnerBrandName);
   const { user } = useCurrentUser();
   const displayName = user?.name?.trim() || userName || "Пользователь";
   const displayEmail = user?.email?.trim() || userEmail?.trim() || "—";
@@ -614,10 +618,10 @@ export function DashboardTopbar({
                 <span
                   className={cn(
                     "max-w-[180px] truncate text-[11px] font-medium",
-                    hasSubscription && effectivePlan ? "font-semibold text-[#b9a8ff]" : "text-white/45"
+                    isPartner ? "text-white/45" : hasSubscription && effectivePlan ? "font-semibold text-[#b9a8ff]" : "text-white/45"
                   )}
                 >
-                  {hasSubscription && effectivePlan ? `Тариф ${effectivePlan}` : "Без подписки"}
+                  {isPartner ? partnerBrandName : hasSubscription && effectivePlan ? `Тариф ${effectivePlan}` : "Без подписки"}
                 </span>
                 {effectiveVerification.status !== "approved" ? (
                   <VerificationStatusBadge
@@ -643,12 +647,14 @@ export function DashboardTopbar({
                   <div className="ux-surface-soft rounded-lg px-3 py-3">
                     <div className="text-[15px] font-semibold text-white">{displayName}</div>
                     <div className="mt-0.5 truncate text-[12px] font-medium text-white/50">{displayEmail}</div>
-                    <div className="mt-1.5 text-[12px] font-semibold text-[#b9a8ff]">
-                      {effectivePlan}
-                      {subscriptionExpiresLabel ? (
-                        <span className="font-medium text-white/45"> · {subscriptionExpiresLabel}</span>
-                      ) : null}
-                    </div>
+                    {isPartner ? null : (
+                      <div className="mt-1.5 text-[12px] font-semibold text-[#b9a8ff]">
+                        {effectivePlan}
+                        {subscriptionExpiresLabel ? (
+                          <span className="font-medium text-white/45"> · {subscriptionExpiresLabel}</span>
+                        ) : null}
+                      </div>
+                    )}
                     <div className="mt-3 grid gap-2">
                       <MenuStat label="AI-токены" value={effectiveAiBalance} />
                       <MenuStat label="Роялти" value={effectiveRoyaltyBalance} />

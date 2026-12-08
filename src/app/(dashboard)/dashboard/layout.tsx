@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import * as React from "react";
 
@@ -27,7 +28,8 @@ import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
 import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
 import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
-import { getActivePartnerAccount } from "@/lib/partner-account";
+import { getActivePartnerAccount, partnerCabinetRedirect } from "@/lib/partner-account";
+import { PartnerCabinetGuard, PartnerCover } from "@/components/dashboard/partner-cabinet-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -198,6 +200,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     console.error("[dashboard] partner account unavailable", error);
     return null;
   });
+  // A partner's cabinet lives on its subdomain, everyone else's on www (sessions are per host,
+  // so moving between them asks to sign in again there).
+  const requestHeaders = headers();
+  const cabinetRedirect = partnerCabinetRedirect({
+    host: requestHeaders.get("host"),
+    path: requestHeaders.get("x-icm-pathname") ?? "/dashboard",
+    partnerSlug: partnerAccount?.slug ?? null
+  });
+  if (cabinetRedirect) redirect(cabinetRedirect);
+
   const partnerBrand = partnerAccount
     ? { brandName: partnerAccount.brandName, logoUrl: partnerAccount.logoUrl, accentColor: partnerAccount.accentColor }
     : null;
@@ -241,15 +253,27 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <ModerationCalendarProvider calendar={moderationCalendar}>
-    <div style={partnerStyle} className="dashboard-ui relative min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]">
+    <div
+      style={partnerStyle}
+      data-partner-theme={partnerAccount?.theme}
+      className={`dashboard-ui relative min-h-screen overflow-x-clip ${
+        partnerAccount?.theme === "light"
+          ? "bg-[#f4f5f9]"
+          : "bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)]"
+      } text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
+    >
+      {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}
       {/* ambient corner glow (top-right) */}
-      <div className="pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
-      <div className="pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
+      <div className="partner-ambient pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
+      <div className="partner-ambient pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
 
       <div className="relative h-screen min-w-0 overflow-hidden">
         <DashboardSidebar counts={sidebarCounts} contractStatus={contractStatus} partner={partnerBrand} />
         <div className="h-screen min-w-0 lg:pl-[258px]">
-          <div className="perf-scroll-shell h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
+          <div className="perf-scroll-shell relative isolate h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
+            {partnerAccount?.coverUrl ? (
+              <PartnerCover url={partnerAccount.coverUrl} light={partnerAccount.theme === "light"} />
+            ) : null}
             <DashboardPrefetch />
             <DashboardVerificationStatusModal initialStatus={contractStatus} />
             <LuckyWheelPopup />
@@ -262,6 +286,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               hasSubscription={hasSubscription}
               subscriptionEndsAt={subscriptionOverview.endsAt}
               contractStatus={contractStatus}
+              partnerBrandName={partnerAccount?.brandName ?? null}
             />
             <ReportsToConfirmBanner
               count={reportsToConfirm.count}
@@ -273,7 +298,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </div>
-      {hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? <ArtistAssistant /> : null}
+      {hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? (
+        <ArtistAssistant />
+      ) : null}
     </div>
     </ModerationCalendarProvider>
   );

@@ -830,3 +830,121 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .ny-bulb, .ny-strand, .ny-branch, .ny-bauble { animation: none; }
 }
+
+/*
+ * Partner cabinet, light scheme. Tailwind's white/black read --icm-white/--icm-black (tailwind.config.ts),
+ * so swapping the two flips the thousands of text-white / bg-white/[x] / border-white/x classes at once.
+ * The attribute sits on the dashboard root (server-rendered) and on <html> (menus portalled into body).
+ */
+html[data-partner-theme="light"],
+.dashboard-ui[data-partner-theme="light"] {
+  color-scheme: light;
+  --icm-white: 22 24 40;
+  --icm-black: 255 255 255;
+  --dashboard-surface: #ffffff;
+  --dashboard-surface-alt: #f4f5f9;
+  --dashboard-border: rgba(22, 24, 40, 0.1);
+  --dashboard-muted: rgba(22, 24, 40, 0.62);
+  --ux-page: #f4f5f9;
+  --ux-page-deep: #eceef4;
+  --ux-surface: rgba(255, 255, 255, 0.92);
+  --ux-surface-elevated: #ffffff;
+  --ux-surface-floating: #ffffff;
+  --ux-surface-soft: rgba(22, 24, 40, 0.035);
+  --ux-surface-hover: rgba(22, 24, 40, 0.06);
+  --ux-border: rgba(22, 24, 40, 0.1);
+  --ux-border-strong: rgba(22, 24, 40, 0.16);
+  --ux-text: rgba(22, 24, 40, 0.94);
+  --ux-text-secondary: rgba(22, 24, 40, 0.66);
+  --ux-text-muted: rgba(22, 24, 40, 0.48);
+  --ux-shadow: 0 24px 60px -40px rgba(22, 24, 40, 0.28);
+  --ux-shadow-soft: 0 12px 30px -22px rgba(22, 24, 40, 0.3);
+}
+
+html[data-partner-theme="light"],
+html[data-partner-theme="light"] body {
+  background: #f4f5f9;
+}
+
+/* Dark panels written as hex colours (bg-[#13151d], bg-[#141624]/98 …) become white cards. */
+html[data-partner-theme="light"] :is([class*="bg-[#0"], [class*="bg-[#1"], [class*="bg-[#2"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="bg-[#0"], [class*="bg-[#1"], [class*="bg-[#2"]) {
+  background-color: #ffffff;
+}
+
+/*
+ * Dark gradients (bg-[linear-gradient(…rgba(19,21,29…)], from-[#1b1430] …) keep some colour: a light tint
+ * of the partner's accent, or of amber for warning banners, instead of a flat white card.
+ */
+html[data-partner-theme="light"]
+  :is([class*="bg-[linear-gradient"], [class*="bg-[radial-gradient"], [class*="from-[#0"], [class*="from-[#1"]),
+.dashboard-ui[data-partner-theme="light"]
+  :is([class*="bg-[linear-gradient"], [class*="bg-[radial-gradient"], [class*="from-[#0"], [class*="from-[#1"]) {
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--ux-accent) 12%, #ffffff),
+    color-mix(in srgb, var(--ux-accent) 4%, #ffffff) 70%
+  );
+  background-color: #ffffff;
+}
+html[data-partner-theme="light"] :is([class*="bg-[linear-gradient"], [class*="from-[#"])[class*="border-amber"],
+.dashboard-ui[data-partner-theme="light"] :is([class*="bg-[linear-gradient"], [class*="from-[#"])[class*="border-amber"] {
+  background-image: linear-gradient(110deg, #fff4d6, #fffaf0 70%);
+}
+
+html[data-partner-theme="light"] [class*="shadow-[0_"],
+.dashboard-ui[data-partner-theme="light"] [class*="shadow-[0_"] {
+  --tw-shadow-color: rgba(22, 24, 40, 0.12);
+  box-shadow: 0 14px 40px -28px rgba(22, 24, 40, 0.25);
+}
+
+.dashboard-ui[data-partner-theme="light"] .partner-ambient {
+  display: none;
+}
+
+/* Pastel text made for a dark background (amber-200, emerald-300, #b9a8ff …) gets a readable shade on white. */
+html[data-partner-theme="light"] :is([class*="text-amber-1"], [class*="text-amber-2"], [class*="text-amber-3"], [class*="text-yellow-2"], [class*="text-yellow-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-amber-1"], [class*="text-amber-2"], [class*="text-amber-3"], [class*="text-yellow-2"], [class*="text-yellow-3"]) {
+  color: #b45309;
+}
+html[data-partner-theme="light"] :is([class*="text-emerald-2"], [class*="text-emerald-3"], [class*="text-green-3"], [class*="text-teal-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-emerald-2"], [class*="text-emerald-3"], [class*="text-green-3"], [class*="text-teal-3"]) {
+  color: #047857;
+}
+html[data-partner-theme="light"] :is([class*="text-rose-2"], [class*="text-rose-3"], [class*="text-red-3"], [class*="text-pink-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-rose-2"], [class*="text-rose-3"], [class*="text-red-3"], [class*="text-pink-3"]) {
+  color: #be123c;
+}
+html[data-partner-theme="light"] :is([class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]) {
+  color: #0369a1;
+}
+html[data-partner-theme="light"] :is([class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]) {
+  color: var(--ux-accent);
+}
+
+/* Shared ux-* blocks with colours written for the dark scheme. */
+html[data-partner-theme="light"] .ux-surface,
+.dashboard-ui[data-partner-theme="light"] .ux-surface {
+  background: #ffffff;
+  box-shadow: 0 14px 40px -30px rgba(22, 24, 40, 0.25);
+}
+html[data-partner-theme="light"] :is(.ux-control, .ux-control-compact, .ux-pill, .ux-empty),
+.dashboard-ui[data-partner-theme="light"] :is(.ux-control, .ux-control-compact, .ux-pill, .ux-empty) {
+  background: rgba(22, 24, 40, 0.035);
+}
+html[data-partner-theme="light"] .ux-pill-active,
+.dashboard-ui[data-partner-theme="light"] .ux-pill-active {
+  color: var(--ux-accent);
+}
+html[data-partner-theme="light"] .ux-floating,
+.dashboard-ui[data-partner-theme="light"] .ux-floating {
+  box-shadow: 0 20px 50px -30px rgba(22, 24, 40, 0.3);
+}
+
+/* Text on accent-coloured buttons stays white (text-white itself turns dark in this scheme). */
+html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-accent)]"], [class*="bg-[var(--dashboard-accent)]"]),
+.dashboard-ui[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-accent)]"], [class*="bg-[var(--dashboard-accent)]"]) {
+  color: #ffffff;
+}

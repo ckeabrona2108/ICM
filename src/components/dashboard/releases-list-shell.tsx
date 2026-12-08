@@ -66,6 +66,11 @@ export function ReleasesListShell({
 }: ReleasesListShellProps) {
   const [visibleReleases, setVisibleReleases] = React.useState(releases);
   const [query, setQuery] = React.useState("");
+  // "?q=Артист" (links from the partner page) opens the list already filtered.
+  React.useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (initial) setQuery(initial);
+  }, []);
   const [platform, setPlatform] = React.useState("");
   const [startDate, setStartDate] = React.useState("");
   const [createdDate, setCreatedDate] = React.useState("");

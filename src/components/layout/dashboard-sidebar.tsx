@@ -38,6 +38,7 @@ import { COLLAB_MARKET_ENABLED } from "@/lib/feature-flags";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/components/user/user-provider";
 import { VerificationAccessModal } from "@/components/verification/verification-access-modal";
+import { isPartnerHiddenPath } from "@/lib/partner-cabinet-scope";
 
 function RobotStickerIcon({ className }: { className?: string }) {
   return (
@@ -274,7 +275,13 @@ function buildNav(
     ]
   });
 
-  return base;
+  if (!isPartner) return base;
+  // A partner cabinet drops AI, plugins, tariffs and referrals; a group with nothing left goes too.
+  return base.flatMap((item): NavItem[] => {
+    if (item.type === "leaf") return isPartnerHiddenPath(item.href) ? [] : [item];
+    const children = item.children.filter((child) => !isPartnerHiddenPath(child.href));
+    return children.length ? [{ ...item, children }] : [];
+  });
 }
 
 /** Name, logo and colour of the partner account the cabinet belongs to. */

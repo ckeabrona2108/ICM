@@ -11,6 +11,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // White and black go through variables so a partner's light cabinet can swap them (globals.css).
+        white: "rgb(var(--icm-white, 255 255 255) / <alpha-value>)",
+        black: "rgb(var(--icm-black, 0 0 0) / <alpha-value>)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

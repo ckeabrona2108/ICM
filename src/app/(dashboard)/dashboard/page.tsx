@@ -29,6 +29,7 @@ import { authOptions } from "@/lib/auth";
 import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
+import { getActivePartnerAccount } from "@/lib/partner-account";
 import { prisma } from "@/lib/prisma";
 
 const TILE =
@@ -71,9 +72,11 @@ export default async function DashboardPage() {
     redirect("/admin");
   }
 
-  const [overview, cabinetNotice] = await Promise.all([
+  const [overview, cabinetNotice, partner] = await Promise.all([
     getDashboardOverview(session.user.id),
-    readCabinetNotice(prisma).then(visibleCabinetNotice)
+    readCabinetNotice(prisma).then(visibleCabinetNotice),
+    // Partners upload for free and have no plugins: the free-single and GLAZE cards are not theirs.
+    getActivePartnerAccount(prisma, session.user.id).catch(() => null)
   ]);
   const firstName = session.user.name?.trim().split(/\s+/)[0];
   const streams = overview.streams;
@@ -102,9 +105,11 @@ export default async function DashboardPage() {
         <LuckyWheelBanner userId={session.user.id} />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <FreeReleaseCard />
-      </Suspense>
+      {partner ? null : (
+        <Suspense fallback={null}>
+          <FreeReleaseCard />
+        </Suspense>
+      )}
 
       <VkMessagesCard />
 
@@ -307,7 +312,7 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <GlazePluginsBanner />
+        {partner ? null : <GlazePluginsBanner />}
       </div>
     </DashboardShell>
   );

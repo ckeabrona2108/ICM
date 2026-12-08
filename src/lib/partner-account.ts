@@ -3,7 +3,7 @@
  *
  * A partner is an ordinary account with partner mode on: it uploads its artists' releases for free
  * through the usual wizard, ICECREAMMUSIC keeps a fixed 10% of royalties (tier "label": 0%), and the
- * cabinet carries the partner's name, logo and colour, with a landing at <slug>.icecreammusic.net.
+ * cabinet carries the partner's name, logo, colour and background and lives at <slug>.icecreammusic.net/dashboard.
  *
  * At least PARTNER_MONTHLY_MINIMUM releases must be accepted by moderation each calendar month
  * (Moscow time). One month short is a warning; a second month short in a row switches partner mode
@@ -20,6 +20,10 @@ export const PARTNER_MONTHLY_MINIMUM = 5;
 export const PARTNER_ROOT_DOMAIN = "icecreammusic.net";
 export const PARTNER_DEFAULT_ACCENT = "#7b3df5";
 
+/** Cabinet colour scheme the partner's account sees: the usual dark one or a light one. */
+export type PartnerTheme = "dark" | "light";
+export const PARTNER_THEMES: readonly PartnerTheme[] = ["dark", "light"];
+
 export type PartnerTier = "standard" | "label";
 export type PartnerStatus = "active" | "disabled";
 
@@ -31,6 +35,13 @@ export interface PartnerAccount {
   logoUrl: string | null;
   accentColor: string;
   tagline: string | null;
+  theme: PartnerTheme;
+  /** The code every release of the partner carries: set in the admin, or the slug in capitals. */
+  releaseCode: string;
+  /** The code the admin set by hand; null when the slug-based default is used. */
+  customReleaseCode: string | null;
+  /** Darkened picture behind the page headers of the cabinet. */
+  coverUrl: string | null;
   tier: PartnerTier;
   status: PartnerStatus;
   warnedMonth: string | null;
@@ -50,6 +61,9 @@ type PartnerRow = {
   logo_url: string | null;
   accent_color: string;
   tagline: string | null;
+  theme: string | null;
+  release_code: string | null;
+  cover_url: string | null;
   tier: string;
   status: string;
   warned_month: string | null;
@@ -70,6 +84,10 @@ function mapRow(row: PartnerRow): PartnerAccount {
     logoUrl: row.logo_url,
     accentColor: row.accent_color || PARTNER_DEFAULT_ACCENT,
     tagline: row.tagline,
+    theme: row.theme === "light" ? "light" : "dark",
+    releaseCode: row.release_code || partnerReleaseCode(row.slug),
+    customReleaseCode: row.release_code || null,
+    coverUrl: row.cover_url || null,
     tier: row.tier === "label" ? "label" : "standard",
     status: row.status === "disabled" ? "disabled" : "active",
     warnedMonth: row.warned_month,
@@ -99,7 +117,7 @@ async function tolerateMissingTable<T>(read: () => Promise<T>, fallback: T): Pro
 // ---------- validation ----------
 
 const RESERVED_SLUGS = new Set([
-  "www", "api", "admin", "app", "mail", "smtp", "static", "cdn", "s3", "assets", "media", "img", "dev",
+  "www", "api", "admin", "app", "mail", "smtp", "static", "cdn", "s3", "minio", "db", "assets", "media", "img", "dev",
   "staging", "test", "beta", "help", "support", "status", "blog", "docs", "pay", "auth", "login", "icm",
   "icecream", "icecreammusic", "partner", "partners"
 ]);
@@ -131,17 +149,52 @@ function normalizeText(value: unknown, max: number, field: string, required = fa
   return text;
 }
 
-function normalizeLogoUrl(value: unknown): string | null {
+function normalizeImageUrl(value: unknown, field = "Логотип"): string | null {
   const url = String(value ?? "").trim();
   if (!url) return null;
   if (!/^https:\/\//iu.test(url) && !url.startsWith("/")) {
-    throw new PartnerAccountError("Логотип: ссылка https:// или путь на нашем сайте.");
+    throw new PartnerAccountError(`${field}: ссылка https:// или путь на нашем сайте.`);
   }
   return url.slice(0, 1000);
 }
 
+/** The default release code ("Код партнёра" in the wizard) when the admin set none: the slug in capitals. */
+export function partnerReleaseCode(slug: string): string {
+  return slug.toUpperCase();
+}
+
+/** A code set by hand: 3–20 latin capitals, digits or inner hyphens; empty means the default. */
+export function normalizePartnerReleaseCode(value: unknown): string | null {
+  const code = String(value ?? "").trim().toUpperCase();
+  if (!code) return null;
+  if (!/^[A-Z0-9](?:[A-Z0-9-]{1,18}[A-Z0-9])$/u.test(code) || code.includes("--")) {
+    throw new PartnerAccountError("Код партнёра: 3–20 латинских букв, цифр или дефисов.");
+  }
+  return code;
+}
+
 export function partnerHostFor(slug: string): string {
   return `${slug}.${PARTNER_ROOT_DOMAIN}`;
+}
+
+/**
+ * Where the cabinet should be for this account on this host, or null when it already is.
+ * An active partner works on its own subdomain; anyone else (a partner switched off included)
+ * on the main site. Hosts outside icecreammusic.net (localhost, previews) are left alone.
+ */
+export function partnerCabinetRedirect(params: {
+  host: string | null | undefined;
+  path: string;
+  partnerSlug: string | null;
+}): string | null {
+  const name = String(params.host ?? "").split(":")[0].trim().toLowerCase();
+  if (name !== PARTNER_ROOT_DOMAIN && !name.endsWith(`.${PARTNER_ROOT_DOMAIN}`)) return null;
+  const path = params.path.startsWith("/dashboard") ? params.path : "/dashboard";
+  const hostSlug = readPartnerSlugFromHost(name);
+  if (params.partnerSlug) {
+    return hostSlug === params.partnerSlug ? null : `https://${partnerHostFor(params.partnerSlug)}${path}`;
+  }
+  return hostSlug ? `https://www.${PARTNER_ROOT_DOMAIN}${path}` : null;
 }
 
 /** "pupkin.icecreammusic.net" → "pupkin"; null for www, the bare domain and anything else. */
@@ -156,13 +209,18 @@ export function readPartnerSlugFromHost(host: string | null | undefined): string
 
 // ---------- reads ----------
 
-const SELECT = `SELECT id, user_id, slug, brand_name, logo_url, accent_color, tagline, tier, status, warned_month,
-  checked_month, disabled_at, disabled_reason, created_at FROM icecream.partner_accounts`;
+// theme, release_code and cover_url came in a later migration: reading them through to_jsonb
+// keeps reads working before they exist.
+const EXTRA_COLUMNS = `to_jsonb(p) ->> 'theme' AS theme, to_jsonb(p) ->> 'release_code' AS release_code,
+  to_jsonb(p) ->> 'cover_url' AS cover_url`;
+const SELECT = `SELECT p.id, p.user_id, p.slug, p.brand_name, p.logo_url, p.accent_color, p.tagline,
+  ${EXTRA_COLUMNS}, p.tier, p.status, p.warned_month,
+  p.checked_month, p.disabled_at, p.disabled_reason, p.created_at FROM icecream.partner_accounts p`;
 
 /** The account's partner record, active or not. */
 export async function getPartnerAccountByUser(db: Db, userId: string): Promise<PartnerAccount | null> {
   return tolerateMissingTable(async () => {
-    const rows = await db.$queryRawUnsafe<PartnerRow[]>(`${SELECT} WHERE user_id = $1::uuid LIMIT 1`, userId);
+    const rows = await db.$queryRawUnsafe<PartnerRow[]>(`${SELECT} WHERE p.user_id = $1::uuid LIMIT 1`, userId);
     return rows[0] ? mapRow(rows[0]) : null;
   }, null);
 }
@@ -176,7 +234,7 @@ export async function getActivePartnerAccount(db: Db, userId: string): Promise<P
 export async function getActivePartnerBySlug(db: Db, slug: string): Promise<PartnerAccount | null> {
   return tolerateMissingTable(async () => {
     const rows = await db.$queryRawUnsafe<PartnerRow[]>(
-      `${SELECT} WHERE slug = $1 AND status = 'active' LIMIT 1`,
+      `${SELECT} WHERE p.slug = $1 AND p.status = 'active' LIMIT 1`,
       slug.toLowerCase()
     );
     return rows[0] ? mapRow(rows[0]) : null;
@@ -192,8 +250,8 @@ export interface AdminPartnerListItem extends PartnerAccount {
 export async function listPartnerAccounts(db: Db, now: Date = new Date()): Promise<AdminPartnerListItem[]> {
   return tolerateMissingTable(async () => {
     const rows = await db.$queryRawUnsafe<Array<PartnerRow & { user_name: string; user_email: string }>>(
-      `SELECT p.id, p.user_id, p.slug, p.brand_name, p.logo_url, p.accent_color, p.tagline, p.tier, p.status,
-         p.warned_month, p.checked_month, p.disabled_at, p.disabled_reason, p.created_at,
+      `SELECT p.id, p.user_id, p.slug, p.brand_name, p.logo_url, p.accent_color, p.tagline,
+         ${EXTRA_COLUMNS}, p.tier, p.status, p.warned_month, p.checked_month, p.disabled_at, p.disabled_reason, p.created_at,
          u.name AS user_name, u.email AS user_email
        FROM icecream.partner_accounts p JOIN icecream."user" u ON u.id = p.user_id
        ORDER BY p.status ASC, p.created_at DESC`
@@ -220,6 +278,9 @@ export interface PartnerAccountInput {
   logoUrl?: unknown;
   accentColor?: unknown;
   tagline?: unknown;
+  theme?: unknown;
+  releaseCode?: unknown;
+  coverUrl?: unknown;
   tier?: unknown;
 }
 
@@ -227,9 +288,12 @@ function normalizeInput(input: PartnerAccountInput) {
   return {
     slug: normalizePartnerSlug(input.slug),
     brandName: normalizeText(input.brandName, 80, "Название", true) as string,
-    logoUrl: normalizeLogoUrl(input.logoUrl),
+    logoUrl: normalizeImageUrl(input.logoUrl),
+    coverUrl: normalizeImageUrl(input.coverUrl, "Фон"),
+    releaseCode: normalizePartnerReleaseCode(input.releaseCode),
     accentColor: normalizeAccentColor(input.accentColor),
     tagline: normalizeText(input.tagline, 160, "Подпись"),
+    theme: (input.theme === "light" ? "light" : "dark") as PartnerTheme,
     tier: (input.tier === "label" ? "label" : "standard") as PartnerTier
   };
 }
@@ -240,6 +304,16 @@ async function assertSlugFree(db: Db, slug: string, exceptId?: string) {
     slug
   );
   if (rows[0] && rows[0].id !== exceptId) throw new PartnerAccountError(`Адрес ${partnerHostFor(slug)} уже занят.`);
+}
+
+/** Two partners never share a release code, whether set by hand or taken from the slug. */
+async function assertReleaseCodeFree(db: Db, code: string, exceptId?: string) {
+  const rows = await db.$queryRawUnsafe<Array<{ id: string }>>(
+    `SELECT p.id FROM icecream.partner_accounts p
+     WHERE upper(coalesce(nullif(to_jsonb(p) ->> 'release_code', ''), p.slug)) = $1 LIMIT 2`,
+    code
+  );
+  if (rows.some((row) => row.id !== exceptId)) throw new PartnerAccountError(`Код ${code} уже у другого партнёра.`);
 }
 
 /**
@@ -255,6 +329,7 @@ export async function enablePartnerAccount(
   if (!user) throw new PartnerAccountError("Пользователь не найден.");
   const existing = await getPartnerAccountByUser(db, params.userId);
   await assertSlugFree(db, value.slug, existing?.id);
+  await assertReleaseCodeFree(db, value.releaseCode ?? partnerReleaseCode(value.slug), existing?.id);
 
   if (existing) {
     await db.$executeRawUnsafe(
@@ -276,18 +351,46 @@ export async function enablePartnerAccount(
   }
   const saved = await getPartnerAccountByUser(db, params.userId);
   if (!saved) throw new PartnerAccountError("Не удалось сохранить партнёра.");
-  return saved;
+  await savePartnerExtras(db, saved.id, value);
+  return (await getPartnerAccountByUser(db, params.userId)) ?? saved;
 }
 
 /** Brand settings only; the status does not change. */
 export async function updatePartnerBranding(db: Db, partnerId: string, input: PartnerAccountInput): Promise<void> {
   const value = normalizeInput(input);
   await assertSlugFree(db, value.slug, partnerId);
+  await assertReleaseCodeFree(db, value.releaseCode ?? partnerReleaseCode(value.slug), partnerId);
   await db.$executeRawUnsafe(
     `UPDATE icecream.partner_accounts SET slug = $2, brand_name = $3, logo_url = $4, accent_color = $5, tagline = $6,
        tier = $7, updated_at = now() WHERE id = $1::uuid`,
     partnerId, value.slug, value.brandName, value.logoUrl, value.accentColor, value.tagline, value.tier
   );
+  await savePartnerExtras(db, partnerId, value);
+}
+
+/**
+ * Separate statement: until migration 20261208150000 adds the columns, saving the defaults
+ * (dark theme, no code, no background) passes and anything else fails with a clear message.
+ */
+async function savePartnerExtras(
+  db: Db,
+  partnerId: string,
+  value: { theme: PartnerTheme; releaseCode: string | null; coverUrl: string | null }
+): Promise<void> {
+  try {
+    await db.$executeRawUnsafe(
+      `UPDATE icecream.partner_accounts SET theme = $2, release_code = $3, cover_url = $4 WHERE id = $1::uuid`,
+      partnerId,
+      value.theme,
+      value.releaseCode,
+      value.coverUrl
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    if (!message.includes("42703") && !/column .*(theme|release_code|cover_url)/iu.test(message)) throw error;
+    if (value.theme === "dark" && !value.releaseCode && !value.coverUrl) return;
+    throw new PartnerAccountError("Тема, свой код и фон появятся после обновления базы: остальное сохранено.");
+  }
 }
 
 export async function disablePartnerAccount(db: Db, partnerId: string, reason: string): Promise<void> {
@@ -380,7 +483,7 @@ export async function runPartnerMonthlyCheck(
   const rows = await tolerateMissingTable(
     () =>
       db.$queryRawUnsafe<PartnerRow[]>(
-        `${SELECT} WHERE status = 'active' AND (checked_month IS NULL OR checked_month < $1)`,
+        `${SELECT} WHERE p.status = 'active' AND (p.checked_month IS NULL OR p.checked_month < $1)`,
         month
       ),
     [] as PartnerRow[]

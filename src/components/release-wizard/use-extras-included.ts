@@ -6,7 +6,7 @@ import { getCachedRequest } from "@/lib/client-request-cache";
 
 type SubscriptionPayload = {
   release_quota?: { plan?: string; isActive?: boolean };
-  partner_account?: { brand_name?: string; tier?: string } | null;
+  partner_account?: { brand_name?: string; tier?: string; code?: string } | null;
 } | null;
 
 function loadSubscription(): Promise<SubscriptionPayload> {
@@ -44,14 +44,16 @@ export function useExtrasIncludedInPlan(): boolean | null {
 }
 
 /** The partner account the artist uploads from (free uploads), or null. */
-export function usePartnerUpload(): { brandName: string } | null {
-  const [partner, setPartner] = React.useState<{ brandName: string } | null>(null);
+export function usePartnerUpload(): { brandName: string; code: string } | null {
+  const [partner, setPartner] = React.useState<{ brandName: string; code: string } | null>(null);
   React.useEffect(() => {
     let cancelled = false;
     void loadSubscription()
       .then((payload) => {
         const account = payload?.partner_account;
-        if (!cancelled && account) setPartner({ brandName: account.brand_name ?? "Партнёр" });
+        if (!cancelled && account) {
+          setPartner({ brandName: account.brand_name ?? "Партнёр", code: account.code?.trim() ?? "" });
+        }
       })
       .catch(() => undefined);
     return () => {

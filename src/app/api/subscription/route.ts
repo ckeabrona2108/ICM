@@ -33,7 +33,10 @@ export async function GET() {
       days_left: subscription.countdownDays,
       release_quota: releaseQuota,
       // A partner account uploads for free, with lyrics, karaoke and video included.
-      partner_account: partner ? { brand_name: partner.brandName, tier: partner.tier } : null,
+      // Its releases carry the partner's own code, filled in by the wizard and not editable.
+      partner_account: partner
+        ? { brand_name: partner.brandName, tier: partner.tier, code: partner.releaseCode }
+        : null,
       features: {
         releases_limit: subscription.limits.releasesLimit,
         ai_day_limit: subscription.limits.aiDayLimit,

@@ -26,6 +26,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         logoUrl: body?.logoUrl,
         accentColor: body?.accentColor,
         tagline: body?.tagline,
+        theme: body?.theme,
+        releaseCode: body?.releaseCode,
+        coverUrl: body?.coverUrl,
         tier: body?.tier
       });
     } else {

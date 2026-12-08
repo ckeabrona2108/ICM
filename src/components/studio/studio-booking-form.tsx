@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CalendarPlus, Check, CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
-import { formatRubles, STUDIO_CONTACT_CHANNELS, type StudioDiscount, type StudioService, studioSlotPrice } from "@/lib/partner-studio";
+import { formatRubles, type StudioDiscount, type StudioService, studioSlotPrice } from "@/lib/partner-studio";
 import { cn } from "@/lib/utils";
 
 import { dateTitle, formatDuration, groupByDay, monthGrid, monthTitle, moscowToday, shiftMonth, slotMinutes, slotTimeRange, WEEKDAYS } from "./studio-ui";
@@ -13,12 +13,12 @@ type Slot = { id: string; startsAt: string; endsAt: string };
 const fieldClass =
   "h-12 w-full rounded-xl border border-white/[0.12] bg-black/30 px-4 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-white/30";
 
-const CONTACT_PLACEHOLDER: Record<string, string> = {
-  Telegram: "@username",
-  Телефон: "+7 900 000-00-00",
-  ВКонтакте: "vk.com/username",
-  WhatsApp: "+7 900 000-00-00"
-};
+const CONTACT_FIELDS = [
+  { key: "telegram", label: "Telegram", placeholder: "@username", inputMode: "text" },
+  { key: "vk", label: "ВКонтакте", placeholder: "vk.com/username", inputMode: "text" },
+  { key: "phone", label: "Телефон", placeholder: "+7 900 000-00-00", inputMode: "tel" }
+] as const;
+type ContactKey = (typeof CONTACT_FIELDS)[number]["key"];
 
 /** An .ics file so the artist can put the session into their own calendar. */
 function calendarFile(slot: Slot, title: string, location: string): string {
@@ -64,7 +64,9 @@ export function StudioBookingForm({
   const [month, setMonth] = React.useState(firstDay.slice(0, 7));
   const [day, setDay] = React.useState<string | null>(slots[0] ? firstDay : null);
   const [selected, setSelected] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState({ artist: "", name: "", channel: "Telegram", contact: "", comment: "", website: "" });
+  const [form, setForm] = React.useState({ artist: "", name: "", comment: "", website: "" });
+  const [contacts, setContacts] = React.useState<Record<ContactKey, string>>({ telegram: "", vk: "", phone: "" });
+  const hasContact = Object.values(contacts).some((value) => value.trim().length > 0);
   const [picked, setPicked] = React.useState<string[]>([]);
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -79,13 +81,17 @@ export function StudioBookingForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!slot || sending) return;
+    if (!hasContact) {
+      setError("Оставьте хотя бы один контакт: Telegram, ВКонтакте или телефон.");
+      return;
+    }
     setSending(true);
     setError(null);
     try {
       const response = await fetch(`/api/studio/${slug}/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slotId: slot.id, ...form, services: picked })
+        body: JSON.stringify({ slotId: slot.id, ...form, contacts, services: picked })
       });
       const payload = (await response.json().catch(() => null)) as { when?: string; error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Не удалось записаться.");
@@ -242,30 +248,26 @@ export function StudioBookingForm({
             required
             maxLength={80}
           />
-          <div className="flex flex-wrap gap-1.5">
-            {STUDIO_CONTACT_CHANNELS.map((channel) => (
-              <button
-                key={channel}
-                type="button"
-                onClick={() => setForm((current) => ({ ...current, channel }))}
-                className={cn(
-                  "h-8 rounded-full border px-3 text-[12.5px] font-semibold transition",
-                  form.channel === channel ? "border-transparent text-white" : "border-white/[0.12] text-white/60 hover:text-white"
-                )}
-                style={form.channel === channel ? { background: accent } : undefined}
-              >
-                {channel}
-              </button>
-            ))}
+          <div className="rounded-2xl border border-white/[0.08] bg-black/15 p-3">
+            <p className="text-[13.5px] font-semibold text-white/85">Как с вами связаться</p>
+            <p className="mb-2.5 text-[12.5px] text-white/50">Заполните хотя бы одно поле — можно все.</p>
+            <div className="space-y-2">
+              {CONTACT_FIELDS.map((field) => (
+                <label key={field.key} className="flex items-center gap-2">
+                  <span className="w-[86px] shrink-0 text-[13px] text-white/60">{field.label}</span>
+                  <input
+                    value={contacts[field.key]}
+                    onChange={(event) => setContacts((current) => ({ ...current, [field.key]: event.target.value }))}
+                    placeholder={field.placeholder}
+                    inputMode={field.inputMode}
+                    autoComplete={field.key === "phone" ? "tel" : "off"}
+                    className={cn(fieldClass, "min-w-0 flex-1")}
+                    maxLength={field.key === "vk" ? 100 : 60}
+                  />
+                </label>
+              ))}
+            </div>
           </div>
-          <input
-            value={form.contact}
-            onChange={(event) => setForm((current) => ({ ...current, contact: event.target.value }))}
-            placeholder={CONTACT_PLACEHOLDER[form.channel] ?? "Контакт"}
-            className={fieldClass}
-            required
-            maxLength={100}
-          />
           {services.length > 0 ? (
             <div>
               <p className="mb-1.5 text-[13px] text-white/55">Что нужно, кроме записи</p>

@@ -8,6 +8,7 @@ import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banne
 import { PartnerCabinetPanels } from "@/components/dashboard/partner-cabinet-panels";
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
 import { PartnerCoverImage } from "@/components/dashboard/partner-cover-image";
+import { PartnerWelcome } from "@/components/dashboard/partner-welcome";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { LuckyWheelBanner } from "@/components/lucky-wheel/lucky-wheel-banner";
 import { authOptions } from "@/lib/auth";
@@ -15,6 +16,7 @@ import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { getActivePartnerAccount, moscowMonthBounds, shiftMonth } from "@/lib/partner-account";
 import { loadPartnerCabinet, type PartnerCabinetView } from "@/lib/partner-cabinet";
+import { readPartnerOnboarding } from "@/lib/partner-onboarding";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -68,10 +70,11 @@ export default async function PartnerCabinetPage() {
   if (!partner) redirect("/dashboard");
 
   const now = new Date();
-  const [view, notice, partnerNotice] = await Promise.all([
+  const [view, notice, partnerNotice, onboarding] = await Promise.all([
     loadPartnerCabinet(prisma, partner, now),
     readCabinetNotice(prisma).then(visibleCabinetNotice),
-    readCabinetNotice(prisma, "partners").then(visibleCabinetNotice)
+    readCabinetNotice(prisma, "partners").then(visibleCabinetNotice),
+    readPartnerOnboarding(prisma, partner.id)
   ]);
   const monthName = MONTHS[Number(view.month.slice(5, 7)) - 1] ?? "этом месяце";
   const paused = view.planPaused;
@@ -87,6 +90,15 @@ export default async function PartnerCabinetPage() {
 
   return (
     <DashboardShell>
+      {onboarding ? null : (
+        <PartnerWelcome
+          userName={session.user.name ?? null}
+          brandName={partner.brandName}
+          logoUrl={partner.logoUrl}
+          releaseCode={partner.customReleaseCode}
+          accent={partner.accentColor}
+        />
+      )}
       {notice ? <CabinetNoticeBanner notice={notice} /> : null}
       {partnerNotice ? <CabinetNoticeBanner notice={partnerNotice} dismissKey="icm-partner-notice-dismissed" /> : null}
 

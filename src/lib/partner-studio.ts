@@ -575,14 +575,45 @@ export async function removeFreeSlotsOnDay(db: Db, params: { partnerId: string; 
 
 export const STUDIO_CONTACT_CHANNELS = ["Telegram", "Телефон", "ВКонтакте", "WhatsApp"] as const;
 
+/** The contacts a visitor leaves when booking: any of them, at least one. */
+export const STUDIO_BOOKING_CONTACTS = [
+  { key: "telegram", channel: "Telegram", max: 60 },
+  { key: "vk", channel: "ВКонтакте", max: 100 },
+  { key: "phone", channel: "Телефон", max: 40 }
+] as const;
+
+/** Joins booking contacts in one line: "Telegram: @vasya · Телефон: +7 900 …". */
+export const BOOKING_CONTACT_SEPARATOR = " · ";
+
 export interface StudioBookingInput {
   slotId: unknown;
   artist?: unknown;
   name: unknown;
+  /** { telegram, vk, phone } from the booking form. */
+  contacts?: unknown;
+  /** Older single-contact form: channel + contact. */
   channel?: unknown;
-  contact: unknown;
+  contact?: unknown;
   comment?: unknown;
   services?: unknown;
+}
+
+function bookingContact(input: StudioBookingInput): string {
+  const given = record(input.contacts);
+  const parts: string[] = [];
+  for (const item of STUDIO_BOOKING_CONTACTS) {
+    const value = text(given[item.key], item.max).replace(/\s*·\s*/gu, " ");
+    if (!value) continue;
+    if (item.key === "phone" && value.replace(/\D/gu, "").length < 10) throw new PartnerStudioError("Проверьте номер телефона: в нём должно быть не меньше 10 цифр.");
+    if (value.length < 3) throw new PartnerStudioError(`Проверьте ${item.channel}: слишком коротко.`);
+    parts.push(`${item.channel}: ${value}`);
+  }
+  if (parts.length > 0) return parts.join(BOOKING_CONTACT_SEPARATOR);
+
+  const rawContact = text(input.contact, 100);
+  if (rawContact.length < 4) throw new PartnerStudioError("Оставьте Telegram, ВКонтакте или телефон, чтобы студия могла связаться.");
+  const channel = (STUDIO_CONTACT_CHANNELS as readonly string[]).includes(String(input.channel)) ? String(input.channel) : null;
+  return channel ? `${channel}: ${rawContact}` : rawContact;
 }
 
 export function normalizeBooking(input: StudioBookingInput, offered: string[] = []) {
@@ -591,10 +622,7 @@ export function normalizeBooking(input: StudioBookingInput, offered: string[] = 
   const name = text(input.name, 80);
   if (name.length < 2) throw new PartnerStudioError("Как вас зовут?");
   const artist = text(input.artist, 80) || null;
-  const rawContact = text(input.contact, 100);
-  if (rawContact.length < 4) throw new PartnerStudioError("Оставьте телефон или Telegram, чтобы студия могла связаться.");
-  const channel = (STUDIO_CONTACT_CHANNELS as readonly string[]).includes(String(input.channel)) ? String(input.channel) : null;
-  const contact = channel ? `${channel}: ${rawContact}` : rawContact;
+  const contact = bookingContact(input);
   const comment = text(input.comment, 500) || null;
   const wanted = Array.isArray(input.services) ? input.services.map((item) => text(item, 60)) : [];
   const services = offered.filter((title) => wanted.includes(title));

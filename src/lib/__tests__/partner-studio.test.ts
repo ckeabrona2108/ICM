@@ -60,6 +60,19 @@ test("a booking needs a slot, a name and a contact", () => {
   assert.throws(() => normalizeBooking({ slotId, name: "Вася", contact: "1" }), PartnerStudioError);
 });
 
+test("a booking keeps every contact the visitor left", () => {
+  const slotId = "0b7f3f4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
+  const booking = normalizeBooking({
+    slotId,
+    name: "Вася",
+    contacts: { telegram: " @vasya ", vk: "vk.com/vasya", phone: "+7 (900) 000-00-00" }
+  });
+  assert.equal(booking.contact, "Telegram: @vasya · ВКонтакте: vk.com/vasya · Телефон: +7 (900) 000-00-00");
+  assert.equal(normalizeBooking({ slotId, name: "Вася", contacts: { vk: "id123" } }).contact, "ВКонтакте: id123");
+  assert.throws(() => normalizeBooking({ slotId, name: "Вася", contacts: {} }), PartnerStudioError);
+  assert.throws(() => normalizeBooking({ slotId, name: "Вася", contacts: { phone: "123" } }), PartnerStudioError);
+});
+
 test("studio settings fall back to safe defaults", () => {
   const settings = normalizeStudioSettings({ enabled: true, title: "  Студия  ", slotMinutes: 5 });
   assert.equal(settings.enabled, true);

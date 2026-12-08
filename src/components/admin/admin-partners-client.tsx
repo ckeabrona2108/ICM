@@ -6,6 +6,9 @@ import { ExternalLink, Loader2, Search, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AdminPartnerListItem } from "@/lib/partner-account";
 
+/** Plus one line of the partner's welcome survey answers, null until they open the cabinet. */
+type PartnerItem = AdminPartnerListItem & { survey?: string | null };
+
 const cardClass = "rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-5";
 const inputClass =
   "h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-white/30";
@@ -118,7 +121,7 @@ function UserPicker({ value, onChange }: { value: UserOption | null; onChange: (
 }
 
 export function AdminPartnersClient() {
-  const [partners, setPartners] = React.useState<AdminPartnerListItem[] | null>(null);
+  const [partners, setPartners] = React.useState<PartnerItem[] | null>(null);
   const [form, setForm] = React.useState<FormState>(emptyForm);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -126,7 +129,7 @@ export function AdminPartnersClient() {
 
   const load = React.useCallback(async () => {
     const response = await fetch("/api/admin/partners", { cache: "no-store" });
-    const payload = (await response.json().catch(() => null)) as { partners?: AdminPartnerListItem[] } | null;
+    const payload = (await response.json().catch(() => null)) as { partners?: PartnerItem[] } | null;
     setPartners(payload?.partners ?? []);
   }, []);
 
@@ -197,7 +200,7 @@ export function AdminPartnersClient() {
     }
   };
 
-  const disable = async (partner: AdminPartnerListItem) => {
+  const disable = async (partner: PartnerItem) => {
     if (!window.confirm(`Выключить партнёрский кабинет «${partner.brandName}»? Релизы останутся, новые станут платными.`)) return;
     const response = await fetch(`/api/admin/partners/${partner.id}`, {
       method: "PATCH",
@@ -212,7 +215,7 @@ export function AdminPartnersClient() {
     await load();
   };
 
-  const edit = (partner: AdminPartnerListItem) => {
+  const edit = (partner: PartnerItem) => {
     setForm({
       partnerId: partner.status === "active" ? partner.id : null,
       user: { id: partner.userId, name: partner.userName, email: partner.userEmail, releaseCount: 0 },
@@ -473,6 +476,9 @@ export function AdminPartnersClient() {
                         {partner.slug}.icecreammusic.net <ExternalLink className="h-3 w-3" />
                       </a>
                       <p className="mt-0.5 font-mono text-[11px] tracking-wider text-white/50">код {partner.releaseCode}</p>
+                      <p className="mt-0.5 max-w-[260px] text-[11px] leading-snug text-white/45">
+                        {partner.survey ? `Опрос: ${partner.survey}` : "Ещё не заходил в кабинет"}
+                      </p>
                     </td>
                     <td className={tdClass}>
                       {partner.userName || "Без имени"}

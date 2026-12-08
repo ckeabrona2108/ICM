@@ -91,6 +91,15 @@ export async function sendJson<T>(url: string, method: string, body?: unknown): 
   return payload;
 }
 
+/** A booking keeps all contacts in one line; each one becomes its own chip. */
+export function splitBookingContacts(contact: string): Array<{ label: string; href: string | null }> {
+  return contact
+    .split(" · ")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => ({ label: part, href: contactHref(part) }));
+}
+
 /** A telegram handle or a phone in a booking contact becomes a link the partner can tap. */
 export function contactHref(contact: string): string | null {
   const value = contact.replace(/^(Telegram|Телефон|ВКонтакте|WhatsApp):\s*/u, "");

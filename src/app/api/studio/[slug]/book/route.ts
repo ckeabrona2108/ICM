@@ -55,6 +55,7 @@ export async function POST(request: Request, { params }: { params: { slug: strin
         name: body?.name,
         channel: body?.channel,
         contact: body?.contact,
+        contacts: body?.contacts,
         comment: body?.comment,
         services: body?.services
       }
@@ -64,7 +65,7 @@ export async function POST(request: Request, { params }: { params: { slug: strin
     const price = studioSlotPrice(settings, minutes);
     const who = slot.artistName ? `${slot.artistName} (${slot.clientName})` : slot.clientName;
     const details = [
-      `Контакт: ${slot.clientContact}.`,
+      `Связь: ${slot.clientContact}.`,
       slot.services.length > 0 ? `Услуги: ${slot.services.join(", ")}.` : "",
       price ? `Сумма: ${formatRubles(price.total)}.` : "",
       slot.clientComment ? `Комментарий: ${slot.clientComment}` : ""

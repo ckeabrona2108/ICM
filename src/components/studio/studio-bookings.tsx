@@ -6,7 +6,7 @@ import { Check, Loader2, MessageSquareText, Phone, StickyNote, UserCheck, Users,
 import { formatRubles, type PartnerStudioSettings, type StudioSlot, studioSlotPrice } from "@/lib/partner-studio";
 import { cn } from "@/lib/utils";
 
-import { contactHref, formatDuration, sendJson, slotMinutes, slotTimeRange } from "./studio-ui";
+import { formatDuration, sendJson, slotMinutes, slotTimeRange, splitBookingContacts } from "./studio-ui";
 
 type Filter = "new" | "upcoming" | "past" | "all";
 
@@ -167,7 +167,7 @@ function BookingCard({
   const started = slot.startsAt <= now;
   const status = slot.status === "free" ? null : STATUS[slot.status];
   const price = studioSlotPrice(settings, slotMinutes(slot));
-  const href = slot.clientContact ? contactHref(slot.clientContact) : null;
+  const contacts = slot.clientContact ? splitBookingContacts(slot.clientContact) : [];
 
   const act = async (action: "confirm" | "cancel" | "done" | "no_show" | "note") => {
     if (action === "cancel" && !window.confirm(`Отменить запись ${slot.artistName || slot.clientName || ""}? Окно снова станет свободным — напишите артисту сами.`)) return;
@@ -216,17 +216,28 @@ function BookingCard({
             {slot.artistName && slot.clientName ? ` · ${slot.clientName}` : ""}
             {price ? ` · ${formatRubles(price.total)}${price.discount ? ` (−${price.discount.percent}%)` : ""}` : ""}
           </p>
-          {slot.clientContact ? (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13.5px] text-white/85">
+          {contacts.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-white/45" />
-              {href ? (
-                <a href={href} target="_blank" rel="noreferrer" className="font-semibold underline-offset-2 hover:underline" style={{ color: accent }}>
-                  {slot.clientContact}
-                </a>
-              ) : (
-                slot.clientContact
+              {contacts.map((contact) =>
+                contact.href ? (
+                  <a
+                    key={contact.label}
+                    href={contact.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-lg border border-white/[0.1] bg-black/20 px-2 py-0.5 text-[13px] font-semibold underline-offset-2 hover:underline"
+                    style={{ color: accent }}
+                  >
+                    {contact.label}
+                  </a>
+                ) : (
+                  <span key={contact.label} className="rounded-lg border border-white/[0.1] bg-black/20 px-2 py-0.5 text-[13px] text-white/85">
+                    {contact.label}
+                  </span>
+                )
               )}
-            </p>
+            </div>
           ) : null}
           {slot.services.length > 0 ? (
             <div className="mt-2 flex flex-wrap gap-1.5">

@@ -37,12 +37,15 @@ import {
 import {
   buildFreeFirstReleasePaymentUsage,
   buildReferralBonusPaymentUsage,
+  buildPartnerAccountPaymentUsage,
   buildPartnerCodePaymentUsage,
   buildSubscriptionPaymentUsage,
   extrasIncludedInSubscription,
+  getReleasePaymentUsageFromRoles,
   getUserReleaseQuota,
   mergeReleaseRolesPaymentUsage
 } from "@/lib/release-quota";
+import { getActivePartnerAccount } from "@/lib/partner-account";
 import { shouldResubmitEditedRelease } from "@/lib/release-wizard-mode";
 import {
   describeReleaseCopySubmitBlock,
@@ -714,6 +717,37 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
         }
       } as Prisma.JsonValue;
     }
+  }
+
+  // A partner account uploads for free: no payment, no subscription slot, extras included.
+  // Its releases keep the partner usage (and its commission) even after partner mode is switched off.
+  const partnerAccount = await getActivePartnerAccount(db as PrismaClient, session.user.id);
+  if (partnerAccount) {
+    const currentUsage = getReleasePaymentUsageFromRoles(existing.roles);
+    const usage =
+      currentUsage?.type === "partner_account"
+        ? currentUsage
+        : buildPartnerAccountPaymentUsage({ partnerAccountId: partnerAccount.id, tier: partnerAccount.tier });
+    await updateReleaseAndSyncTracks({
+      confirmed: true,
+      status: "moderating",
+      roles: withReleaseLifecycleState(
+        mergeReleaseRolesPaymentUsage(withoutExtrasSupplement(asRecord(existing.roles) ?? {}), usage, submissionData),
+        "moderation"
+      ) as Prisma.InputJsonValue
+    });
+    notifications.push({
+      releaseId: existing.id,
+      releaseTitle: baseReleaseData.title,
+      artistName: baseReleaseData.performer?.trim() || "Неизвестный исполнитель"
+    });
+    const response: ReleaseSubmitSuccessResponse = {
+      ok: true,
+      releaseId: existing.id,
+      nextStatus: "moderation",
+      message: "Релиз отправлен на модерацию. Загрузка из партнёрского кабинета бесплатна."
+    };
+    return NextResponse.json(response, { status: 200 });
   }
 
   // An already paid release (returned for changes, rejected, re-sent) goes back to moderation

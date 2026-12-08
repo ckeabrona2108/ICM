@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getActivePartnerAccount } from "@/lib/partner-account";
 import { getUserReleaseQuota } from "@/lib/release-quota";
 import { getSubscriptionOverview } from "@/lib/subscription-limits";
 
@@ -18,9 +19,10 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [subscription, releaseQuota] = await Promise.all([
+  const [subscription, releaseQuota, partner] = await Promise.all([
     getSubscriptionOverview(prisma, session.user.id),
-    getUserReleaseQuota(session.user.id, prisma)
+    getUserReleaseQuota(session.user.id, prisma),
+    getActivePartnerAccount(prisma, session.user.id)
   ]);
   return NextResponse.json(
     {
@@ -30,6 +32,8 @@ export async function GET() {
       ends_at: subscription.endsAt,
       days_left: subscription.countdownDays,
       release_quota: releaseQuota,
+      // A partner account uploads for free, with lyrics, karaoke and video included.
+      partner_account: partner ? { brand_name: partner.brandName, tier: partner.tier } : null,
       features: {
         releases_limit: subscription.limits.releasesLimit,
         ai_day_limit: subscription.limits.aiDayLimit,

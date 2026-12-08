@@ -26,6 +26,17 @@ export interface ResolvedCommission {
   basis: CommissionBasis;
 }
 
+/** A partner's releases: STANDARD partners always leave 10%, LABEL partners keep 100%. */
+export const PARTNER_COMMISSION_RATES = { standard: 0.1, label: 0 } as const;
+
+/** Commission fixed by the partner account the release was sent from, or null. */
+export function resolveReleasePartnerCommission(roles: unknown): ResolvedCommission | null {
+  const usage = getReleasePaymentUsageFromRoles(roles);
+  if (usage?.type !== "partner_account") return null;
+  const tier = usage.partnerTier === "label" ? "label" : "standard";
+  return { rate: PARTNER_COMMISSION_RATES[tier], basis: { kind: "partner", tier } };
+}
+
 /** Tariff a release was sent under, or null when it was not sent by subscription. */
 export function readReleaseSubscriptionPlan(roles: unknown): CommissionTariffPlan | null {
   const usage = getReleasePaymentUsageFromRoles(roles);

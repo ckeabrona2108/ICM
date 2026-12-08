@@ -1,0 +1,58 @@
+import { getServerSession } from "next-auth";
+import { NextResponse } from "next/server";
+
+import { createAdminLog } from "@/lib/admin-log-service";
+import { authOptions } from "@/lib/auth";
+import { enablePartnerAccount, listPartnerAccounts, PartnerAccountError } from "@/lib/partner-account";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+async function requireAdmin() {
+  const session = await getServerSession(authOptions);
+  if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (session.user.role !== "ADMIN") return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  return { session };
+}
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+  const partners = await listPartnerAccounts(prisma);
+  return NextResponse.json({ partners });
+}
+
+/** Turns partner mode on for an account (or back on after it was switched off). */
+export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const userId = String(body?.userId ?? "").trim();
+  if (!userId) return NextResponse.json({ error: "Выберите аккаунт партнёра." }, { status: 400 });
+  try {
+    const partner = await enablePartnerAccount(prisma, {
+      userId,
+      adminId: auth.session.user.id,
+      input: {
+        slug: body?.slug,
+        brandName: body?.brandName,
+        logoUrl: body?.logoUrl,
+        accentColor: body?.accentColor,
+        tagline: body?.tagline,
+        tier: body?.tier
+      }
+    });
+    await createAdminLog(prisma, {
+      adminId: auth.session.user.id,
+      action: "partner_account_enable",
+      targetType: "user",
+      targetId: userId,
+      payload: { partnerId: partner.id, slug: partner.slug, tier: partner.tier }
+    });
+    return NextResponse.json({ ok: true, partner });
+  } catch (error) {
+    if (error instanceof PartnerAccountError) return NextResponse.json({ error: error.message }, { status: 400 });
+    console.error("[admin/partners] enable failed", error);
+    return NextResponse.json({ error: "Не удалось включить партнёра. Таблица партнёров создана?" }, { status: 500 });
+  }
+}

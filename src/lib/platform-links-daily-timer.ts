@@ -1,3 +1,4 @@
+import { runPartnerMonthlyJob } from "@/lib/partner-monthly-job";
 import { runDailyPlatformLinkJob } from "@/lib/platform-link-discovery-service";
 import { prisma } from "@/lib/prisma";
 import { runReleaseTipsJob } from "@/lib/release-tips";
@@ -10,6 +11,8 @@ const RUN_AT_MOSCOW_HOUR = 6;
 const ZVONKO_AT_MOSCOW_HOUR = 0;
 /** Moscow hour the post-release tips go out (daytime, not at night). */
 const TIPS_AT_MOSCOW_HOUR = 12;
+/** Moscow hour the partners' monthly minimum is checked (acts only once a month, on the 1st run). */
+const PARTNERS_AT_MOSCOW_HOUR = 10;
 
 const globalForTimer = globalThis as unknown as { platformLinksDailyTimer?: NodeJS.Timeout };
 
@@ -19,6 +22,22 @@ let zvonkoRunning = false;
 let lastZvonkoDay: string | null = null;
 let tipsRunning = false;
 let lastTipsDay: string | null = null;
+let partnersRunning = false;
+let lastPartnersDay: string | null = null;
+
+async function tickPartners(day: string, hour: number) {
+  if (partnersRunning || hour !== PARTNERS_AT_MOSCOW_HOUR || lastPartnersDay === day) return;
+  partnersRunning = true;
+  lastPartnersDay = day;
+  try {
+    const report = await runPartnerMonthlyJob(prisma);
+    if (report.results.length > 0) console.info("[partner-monthly]", report);
+  } catch (error) {
+    console.error("[partner-monthly] run failed", error);
+  } finally {
+    partnersRunning = false;
+  }
+}
 
 async function tickTips(day: string, hour: number) {
   if (tipsRunning || hour !== TIPS_AT_MOSCOW_HOUR || lastTipsDay === day) return;
@@ -55,6 +74,7 @@ async function tick() {
   const { day, hour } = moscowParts(new Date());
   void tickZvonko(day, hour);
   void tickTips(day, hour);
+  void tickPartners(day, hour);
   if (running || hour !== RUN_AT_MOSCOW_HOUR || lastRunDay === day) return;
   running = true;
   lastRunDay = day;

@@ -32,7 +32,7 @@ import { CopyChangesReview } from "./change-request";
 import { FreeReleaseOption } from "./free-release-option";
 import { ReferralBonusOption } from "./referral-bonus-option";
 import { ModerationSubmitNotices } from "./moderation-date-notice";
-import { useExtrasIncludedInPlan } from "./use-extras-included";
+import { useExtrasIncludedInPlan, usePartnerUpload } from "./use-extras-included";
 import { useWizard, type PersonRole, type TrackFile } from "./wizard-context";
 
 const TYPE_LABEL = {
@@ -275,6 +275,7 @@ export function StepReview({
 
   const peopleByRole = React.useMemo(() => groupPeopleByRole(data.persons), [data.persons]);
   const lyricsIncluded = useExtrasIncludedInPlan() === true;
+  const partnerUpload = usePartnerUpload();
   const tracksWithoutLyrics = React.useMemo(() => findTracksWithoutLyrics(data.tracks), [data.tracks]);
   const hasBlockingErrors = reviewErrors.length > 0;
 
@@ -634,8 +635,16 @@ export function StepReview({
             />
           </section>
 
-          {freeRelease ? <FreeReleaseOption enabled={freeRelease.enabled} onChange={freeRelease.onChange} releaseId={freeRelease.releaseId} /> : null}
-          {referralBonus ? <ReferralBonusOption enabled={referralBonus.enabled} onChange={referralBonus.onChange} /> : null}
+          {partnerUpload ? (
+            <section className="rounded-[22px] border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-[13px] leading-6 text-emerald-100/90">
+              Загрузка из партнёрского кабинета «{partnerUpload.brandName}» бесплатна: оплачивать релиз и дополнения не нужно.
+            </section>
+          ) : (
+            <>
+              {freeRelease ? <FreeReleaseOption enabled={freeRelease.enabled} onChange={freeRelease.onChange} releaseId={freeRelease.releaseId} /> : null}
+              {referralBonus ? <ReferralBonusOption enabled={referralBonus.enabled} onChange={referralBonus.onChange} /> : null}
+            </>
+          )}
 
           <section className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
             <SectionTitle title="Финальная отправка" />

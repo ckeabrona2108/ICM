@@ -47,6 +47,15 @@ export function describeReleaseShare(basis: CommissionBasis | null | undefined, 
   const percent = sharePercentFromRate(rate);
   if (!percent) return null;
 
+  if (basis.kind === "partner") {
+    return {
+      percent,
+      title: basis.tier === "label" ? "Партнёр Лейбл" : "Партнёрский кабинет",
+      hint: `Релиз загружен из партнёрского кабинета — вам идёт ${percent}% дохода с площадок.`,
+      upsell: null
+    };
+  }
+
   if (basis.kind === "tariff") {
     return {
       percent,

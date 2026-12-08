@@ -17,6 +17,7 @@ import {
   describeCommissionBasis,
   readCommissionBasis,
   readGlobalCommissionPayment,
+  resolveReleasePartnerCommission,
   resolveReleaseTariffCommission,
   type ResolvedCommission
 } from "@/lib/tariff-commission";
@@ -2472,6 +2473,10 @@ async function resolvePlatformCommission(
     });
     if (labelRate) return { rate: numberFromLoose(labelRate.commission_rate), basis: { kind: "label" } };
   }
+
+  // Sent from a partner account: STANDARD partner 10%, LABEL partner 0%, whatever the global rate.
+  const partner = resolveReleasePartnerCommission(release?.roles);
+  if (partner) return partner;
 
   // The subscription the release was sent under: STANDARD 10%, PRO 5%, ENTERPRISE 0%.
   const tariff = resolveReleaseTariffCommission(release?.roles);

@@ -2,7 +2,11 @@ import type { PrismaClient } from "@prisma/client";
 
 import { readGlobalCommissionRate } from "@/lib/commission-settings";
 import { describeReleaseShare, type ReleaseShare } from "@/lib/release-share";
-import { readGlobalCommissionPayment, resolveReleaseTariffCommission } from "@/lib/tariff-commission";
+import {
+  readGlobalCommissionPayment,
+  resolveReleasePartnerCommission,
+  resolveReleaseTariffCommission
+} from "@/lib/tariff-commission";
 
 /**
  * "Ваша доля" for an artist's releases, by the same order the financial import uses to pick the
@@ -39,7 +43,7 @@ export async function resolveReleaseSharesForUser(
 
   for (const release of releases) {
     if (release.labelName && labelsWithRate.has(release.labelName)) continue;
-    const tariff = resolveReleaseTariffCommission(release.roles);
+    const tariff = resolveReleasePartnerCommission(release.roles) ?? resolveReleaseTariffCommission(release.roles);
     const share = tariff
       ? describeReleaseShare(tariff.basis, tariff.rate)
       : describeReleaseShare({ kind: "global", payment: readGlobalCommissionPayment(release.roles, true) }, globalRate);

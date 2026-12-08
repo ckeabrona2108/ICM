@@ -7,7 +7,16 @@ import { readPendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import { getReleaseResubmission } from "@/lib/release-resubmission";
 
 export type ReleaseQuotaPlan = "STANDARD" | "PRO" | "ENTERPRISE";
-export type ReleaseUsageType = "subscription" | "standalone_payment" | "partner_code" | "free_first_release" | "referral_bonus";
+export type ReleaseUsageType =
+  | "subscription"
+  | "standalone_payment"
+  | "partner_code"
+  | "free_first_release"
+  | "referral_bonus"
+  | "partner_account";
+
+/** Partner tier a release was sent under: STANDARD keeps the 10% commission, LABEL 0%. */
+export type PartnerAccountTier = "standard" | "label";
 
 export interface UserReleaseQuota {
   plan: ReleaseQuotaPlan;
@@ -29,6 +38,9 @@ export interface ReleasePaymentUsage {
   orderId?: string;
   partnerCode?: string;
   partnerCodeId?: string;
+  /** For "partner_account": the partner account and its tier when the release was sent. */
+  partnerAccountId?: string;
+  partnerTier?: PartnerAccountTier;
 }
 
 type QuotaPrismaClient = Pick<PrismaClient, "user" | "release" | "orders">;
@@ -110,7 +122,8 @@ export function getReleasePaymentUsageFromRoles(roles: unknown): ReleasePaymentU
     usageType === "standalone_payment" ||
     usageType === "partner_code" ||
     usageType === "free_first_release" ||
-    usageType === "referral_bonus"
+    usageType === "referral_bonus" ||
+    usageType === "partner_account"
   ) {
     return {
       type: usageType,
@@ -126,7 +139,9 @@ export function getReleasePaymentUsageFromRoles(roles: unknown): ReleasePaymentU
           : undefined,
       orderId: asString(usage?.orderId) ?? undefined,
       partnerCode: asString(usage?.partnerCode) ?? undefined,
-      partnerCodeId: asString(usage?.partnerCodeId) ?? undefined
+      partnerCodeId: asString(usage?.partnerCodeId) ?? undefined,
+      partnerAccountId: asString(usage?.partnerAccountId) ?? undefined,
+      partnerTier: usage?.partnerTier === "label" ? "label" : usage?.partnerTier === "standard" ? "standard" : undefined
     };
   }
 
@@ -265,6 +280,20 @@ export function buildFreeFirstReleasePaymentUsage(params?: { usedAt?: Date }): R
   };
 }
 
+/** A partner uploads for free: the release is covered by the partner account, not by a payment. */
+export function buildPartnerAccountPaymentUsage(params: {
+  partnerAccountId: string;
+  tier: PartnerAccountTier;
+  usedAt?: Date;
+}): ReleasePaymentUsage {
+  return {
+    type: "partner_account",
+    usedAt: (params.usedAt ?? new Date()).toISOString(),
+    partnerAccountId: params.partnerAccountId,
+    partnerTier: params.tier
+  };
+}
+
 export function getReleasePaymentDisplayFromRoles(roles: unknown): {
   kind: "paid" | "subscription" | "unpaid" | "partner_code" | "free_first_release" | "referral_bonus";
   label: string;
@@ -289,6 +318,13 @@ export function getReleasePaymentDisplayFromRoles(roles: unknown): {
     return {
       kind: "partner_code",
       label: usage.partnerCode ? `Партнёрский код ${usage.partnerCode}` : "Оплачено партнёром",
+      usage
+    };
+  }
+  if (usage?.type === "partner_account") {
+    return {
+      kind: "partner_code",
+      label: "Партнёрский кабинет",
       usage
     };
   }
@@ -393,6 +429,7 @@ export async function getUserReleaseQuota(
     if (usage?.type === "partner_code") continue;
     if (usage?.type === "free_first_release") continue;
     if (usage?.type === "referral_bonus") continue;
+    if (usage?.type === "partner_account") continue;
     if (standalonePaidReleaseIds.has(release.id)) continue;
     // A resubmitted copy reuses the payment of its source release.
     if (getReleaseResubmission(release.roles)?.sourceReleaseId) continue;

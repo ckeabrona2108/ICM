@@ -27,6 +27,7 @@ import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
 import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
 import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
+import { getActivePartnerAccount } from "@/lib/partner-account";
 
 export const dynamic = "force-dynamic";
 
@@ -192,6 +193,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
     loadModerationCalendar(prisma)
   ]);
 
+  // A partner account sees its own name, logo and colour; the cabinet opens without them if unreadable.
+  const partnerAccount = await getActivePartnerAccount(prisma, session.user.id).catch((error) => {
+    console.error("[dashboard] partner account unavailable", error);
+    return null;
+  });
+  const partnerBrand = partnerAccount
+    ? { brandName: partnerAccount.brandName, logoUrl: partnerAccount.logoUrl, accentColor: partnerAccount.accentColor }
+    : null;
+  const partnerStyle = partnerAccount
+    ? ({
+        "--ux-accent": partnerAccount.accentColor,
+        "--ux-accent-strong": partnerAccount.accentColor,
+        "--ux-accent-soft": `${partnerAccount.accentColor}24`,
+        "--dashboard-accent": partnerAccount.accentColor
+      } as React.CSSProperties)
+    : undefined;
+
   const sidebarCounts = {
     totalReleases: releaseCounts.all,
     draftsCount: releaseCounts.draft,
@@ -223,13 +241,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <ModerationCalendarProvider calendar={moderationCalendar}>
-    <div className="dashboard-ui relative min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]">
+    <div style={partnerStyle} className="dashboard-ui relative min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]">
       {/* ambient corner glow (top-right) */}
       <div className="pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
       <div className="pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
 
       <div className="relative h-screen min-w-0 overflow-hidden">
-        <DashboardSidebar counts={sidebarCounts} contractStatus={contractStatus} />
+        <DashboardSidebar counts={sidebarCounts} contractStatus={contractStatus} partner={partnerBrand} />
         <div className="h-screen min-w-0 lg:pl-[258px]">
           <div className="perf-scroll-shell h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
             <DashboardPrefetch />

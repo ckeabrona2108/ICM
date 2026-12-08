@@ -6,6 +6,7 @@ export type CommissionBasis =
   | { kind: "contract" }
   | { kind: "user" }
   | { kind: "label" }
+  | { kind: "partner"; tier: "standard" | "label" }
   | { kind: "tariff"; plan: CommissionTariffPlan }
   | { kind: "global"; payment: "standalone_payment" | "partner_code" | "free_first_release" | "referral_bonus" | "unknown" | "no_release" };
 
@@ -29,6 +30,8 @@ export function describeCommissionBasis(basis: CommissionBasis | null | undefine
       return `Индивидуальная ставка${percent}`;
     case "label":
       return `Ставка лейбла${percent}`;
+    case "partner":
+      return `${basis.tier === "label" ? "Партнёр Лейбл" : "Партнёр Стандарт"}${percent}`;
     case "tariff":
       return `Подписка ${basis.plan}${percent}`;
     case "global":
@@ -40,6 +43,7 @@ export function readCommissionBasis(value: unknown): CommissionBasis | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   if (record.kind === "contract" || record.kind === "user" || record.kind === "label") return { kind: record.kind };
+  if (record.kind === "partner") return { kind: "partner", tier: record.tier === "label" ? "label" : "standard" };
   if (record.kind === "tariff" && (record.plan === "STANDARD" || record.plan === "PRO" || record.plan === "ENTERPRISE")) {
     return { kind: "tariff", plan: record.plan };
   }

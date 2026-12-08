@@ -15,6 +15,7 @@ import {
   CreditCard,
   ExternalLink,
   Gift,
+  Handshake,
   Headset,
   HelpCircle,
   LayoutDashboard,
@@ -97,16 +98,22 @@ interface NavGroup {
 
 type NavItem = NavLeaf | NavGroup;
 
-function buildNav(counts: {
-  totalReleases: number;
-  draftsCount: number;
-  moderationCount: number;
-  changesCount: number;
-  supportUnreadCount: number;
-  aiEnabled: boolean;
-}): NavItem[] {
+function buildNav(
+  counts: {
+    totalReleases: number;
+    draftsCount: number;
+    moderationCount: number;
+    changesCount: number;
+    supportUnreadCount: number;
+    aiEnabled: boolean;
+  },
+  isPartner = false
+): NavItem[] {
   const base: NavItem[] = [
     { type: "leaf", href: "/dashboard", label: "Обзор", icon: LayoutDashboard },
+    ...(isPartner
+      ? [{ type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake }]
+      : []),
     { type: "leaf", href: "/dashboard/news", label: "Новости", icon: Bell },
     {
       type: "group",
@@ -270,10 +277,19 @@ function buildNav(counts: {
   return base;
 }
 
+/** Name, logo and colour of the partner account the cabinet belongs to. */
+export interface DashboardPartnerBrand {
+  brandName: string;
+  logoUrl: string | null;
+  accentColor: string;
+}
+
 export function DashboardSidebar({
   counts,
-  contractStatus
+  contractStatus,
+  partner = null
 }: {
+  partner?: DashboardPartnerBrand | null;
   counts: {
     totalReleases: number;
     draftsCount: number;
@@ -298,7 +314,7 @@ export function DashboardSidebar({
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [unavailableToast, setUnavailableToast] = React.useState<string | null>(null);
   const unavailableToastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const nav = React.useMemo(() => buildNav(liveCounts), [liveCounts]);
+  const nav = React.useMemo(() => buildNav(liveCounts, Boolean(partner)), [liveCounts, partner]);
   const activePath = optimisticPath ?? pathname;
   const handleLogout = React.useCallback(async () => {
     try {
@@ -593,18 +609,31 @@ export function DashboardSidebar({
     <>
       <Link href="/dashboard" className="mb-6 flex items-center justify-start gap-2.5 px-3">
         <span className="grid h-10 w-10 place-items-center overflow-hidden">
-          <Image
-            src="/brand/logo.png"
-            alt="ICM"
-            width={317}
-            height={400}
-            className="h-8 w-auto object-contain"
-          />
+          {partner?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- partner logos live on any https host
+            <img src={partner.logoUrl} alt={partner.brandName} className="h-8 w-8 rounded-lg object-contain" />
+          ) : partner ? (
+            <span
+              className="grid h-8 w-8 place-items-center rounded-lg text-[14px] font-semibold text-white"
+              style={{ background: partner.accentColor }}
+            >
+              {partner.brandName.slice(0, 1).toUpperCase()}
+            </span>
+          ) : (
+            <Image
+              src="/brand/logo.png"
+              alt="ICM"
+              width={317}
+              height={400}
+              className="h-8 w-auto object-contain"
+            />
+          )}
         </span>
-        <span className="leading-tight">
-          <span className="block text-[13px] font-semibold tracking-[0.01em] text-white">
-            ICECREAMMUSIC
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13px] font-semibold tracking-[0.01em] text-white">
+            {partner ? partner.brandName : "ICECREAMMUSIC"}
           </span>
+          {partner ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
         </span>
       </Link>
 

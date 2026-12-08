@@ -147,3 +147,24 @@ export async function uploadAdminReleaseCover(input: {
     previewUrl
   };
 }
+
+const MAX_PARTNER_LOGO_BYTES = 3 * 1024 * 1024;
+
+/** A partner's logo from the admin "Партнёры" page: stored next to covers, served by the same route. */
+export async function uploadPartnerLogo(file: File): Promise<{ key: string; url: string }> {
+  if (file.size > MAX_PARTNER_LOGO_BYTES) throw new Error("Логотип слишком большой. Максимум 3 MB.");
+  const { extension } = validateAdminReleaseCoverFile(file);
+  const client = buildS3Client();
+  await verifyContractsBucket(client);
+  const key = `previews/partner-logo-${crypto.randomUUID()}.${extension.replace(/^\./u, "")}`;
+  await client.send(
+    new PutObjectCommand({
+      Bucket: CONTRACTS_BUCKET,
+      Key: key,
+      Body: Buffer.from(await file.arrayBuffer()),
+      ContentType: file.type
+    })
+  );
+  const url = resolveRenderableStoredFileUrl({ storageKey: key }) ?? `/api/uploads/object/${encodePathSegments(key)}`;
+  return { key, url };
+}

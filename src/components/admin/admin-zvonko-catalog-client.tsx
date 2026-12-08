@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Link2, Loader2, Search, Upload, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { ZvonkoCatalogReport } from "@/lib/zvonko-catalog";
+import type { CatalogBindingResult } from "@/lib/zvonko-catalog-binding";
 
 type TabKey = "fill" | "conflict" | "unmatched" | "notInZvonko" | "notInOurs";
 
@@ -59,6 +60,256 @@ function Stat({ label, value, tone, active, onClick }: {
       </p>
       <p className="mt-0.5 text-[12px] text-white/55">{label}</p>
     </button>
+  );
+}
+
+type BindUser = { id: string; name: string; email: string; releaseCount: number };
+
+function BindPanel({ file, report, onBound }: {
+  file: File;
+  report: ZvonkoCatalogReport;
+  onBound: () => Promise<void>;
+}) {
+  const [filter, setFilter] = React.useState("");
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [userQuery, setUserQuery] = React.useState("");
+  const [users, setUsers] = React.useState<BindUser[]>([]);
+  const [searching, setSearching] = React.useState(false);
+  const [user, setUser] = React.useState<BindUser | null>(null);
+  const [binding, setBinding] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [result, setResult] = React.useState<CatalogBindingResult | null>(null);
+
+  const filterKey = filter.trim().toLowerCase();
+  const visible = React.useMemo(
+    () =>
+      filterKey
+        ? report.notInOurs.filter((row) => `${row.artist} ${row.title} ${row.upc}`.toLowerCase().includes(filterKey))
+        : report.notInOurs,
+    [report, filterKey]
+  );
+  const allVisibleSelected = visible.length > 0 && visible.every((row) => selected.has(row.upc));
+
+  React.useEffect(() => {
+    const query = userQuery.trim();
+    if (user || query.length < 2) {
+      setUsers([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const response = await fetch(`/api/admin/users?perPage=8&q=${encodeURIComponent(query)}`, {
+          signal: controller.signal
+        });
+        const payload = (await response.json().catch(() => null)) as { items?: BindUser[] } | null;
+        setUsers(payload?.items ?? []);
+      } catch {
+        // aborted or offline: keep the previous list
+      } finally {
+        setSearching(false);
+      }
+    }, 300);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [userQuery, user]);
+
+  const bind = async () => {
+    if (!user || selected.size === 0) return;
+    setBinding(true);
+    setError(null);
+    setResult(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("userId", user.id);
+      body.append("upcs", JSON.stringify([...selected]));
+      const response = await fetch("/api/admin/zvonko-catalog/bind", { method: "POST", body });
+      const payload = (await response.json().catch(() => null)) as ({ error?: string } & Partial<CatalogBindingResult>) | null;
+      if (!response.ok || !payload?.created) throw new Error(payload?.error ?? "Не удалось привязать релизы.");
+      setResult({ created: payload.created, skipped: payload.skipped ?? [], isrcSkipped: payload.isrcSkipped ?? [] });
+      setSelected(new Set());
+      await onBound();
+    } catch (bindError) {
+      setError(bindError instanceof Error ? bindError.message : "Не удалось привязать релизы.");
+    } finally {
+      setBinding(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 space-y-4">
+      <div className="rounded-xl border border-[#7b3df5]/30 bg-[#7b3df5]/[0.07] p-4">
+        <p className="text-[14px] font-semibold text-white">Привязать к кабинету артиста</p>
+        <p className="mt-1 text-[12px] text-white/55">
+          Релизы появятся у артиста как «на площадках»: название, треки, UPC и ISRC из файла, обложка с Apple Music или
+          Deezer. Ничего заново не отгружается, оплата и лимит тарифа не тратятся. Аудио можно дозагрузить позже.
+        </p>
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          {user ? (
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-white/[0.12] bg-black/25 px-4 text-[14px] text-white">
+              <span className="max-w-[320px] truncate">
+                {user.name || "Без имени"} <span className="text-white/45">· {user.email}</span>
+              </span>
+              <button type="button" onClick={() => setUser(null)} className="text-white/50 hover:text-white" aria-label="Сменить артиста">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="relative w-full max-w-[360px]">
+              <div className="flex h-11 items-center gap-2 rounded-xl border border-white/[0.12] bg-black/25 px-3">
+                {searching ? <Loader2 className="h-4 w-4 animate-spin text-white/50" /> : <Search className="h-4 w-4 text-white/50" />}
+                <input
+                  value={userQuery}
+                  onChange={(event) => setUserQuery(event.target.value)}
+                  placeholder="Артист: имя или email"
+                  className="h-full w-full bg-transparent text-[14px] text-white outline-none placeholder:text-white/35"
+                />
+              </div>
+              {users.length > 0 ? (
+                <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#1b1c24] shadow-xl">
+                  {users.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setUser(item);
+                        setUsers([]);
+                      }}
+                      className="block w-full px-3 py-2 text-left text-[13px] text-white/85 hover:bg-white/[0.06]"
+                    >
+                      {item.name || "Без имени"}
+                      <span className="block text-[11px] text-white/45">
+                        {item.email} · релизов: {item.releaseCount}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => void bind()}
+            disabled={binding || !user || selected.size === 0}
+            className="flex h-11 items-center gap-2 rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
+          >
+            {binding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+            Привязать {selected.size}
+          </button>
+        </div>
+        {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
+        {result ? (
+          <div className="mt-3 space-y-1 text-[13px]">
+            <p className="text-emerald-300">
+              Привязано: {result.created.length}
+              {result.created.some((item) => !item.cover)
+                ? `, без обложки: ${result.created.filter((item) => !item.cover).length}`
+                : ""}
+              .
+            </p>
+            {result.created.map((item) => (
+              <p key={item.releaseId}>
+                <ReleaseLink id={item.releaseId}>{item.title}</ReleaseLink>{" "}
+                <span className="text-white/40">
+                  UPC {item.upc} · треков {item.tracks}
+                  {item.cover ? "" : " · обложку загрузите в карточке"}
+                </span>
+              </p>
+            ))}
+            {result.skipped.map((item) => (
+              <p key={item.upc} className="text-amber-200">
+                Пропущен UPC {item.upc}: {item.reason}
+              </p>
+            ))}
+            {result.isrcSkipped.map((item) => (
+              <p key={`${item.upc}-${item.isrc}`} className="text-amber-200">
+                ISRC {item.isrc} («{item.track}») не поставлен: он уже у трека другого артиста.
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex h-10 max-w-[360px] items-center gap-2 rounded-xl border border-white/[0.12] bg-black/20 px-3">
+        <Search className="h-4 w-4 text-white/45" />
+        <input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Фильтр: артист, название, UPC"
+          className="h-full w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/35"
+        />
+      </div>
+
+      <div className="max-h-[560px] overflow-auto rounded-xl border border-white/[0.06]">
+        <table className="w-full min-w-[760px]">
+          <thead className="sticky top-0 bg-[#15161d]">
+            <tr>
+              <th className={thClass}>
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={(event) =>
+                    setSelected((prev) => {
+                      const next = new Set(prev);
+                      for (const row of visible) {
+                        if (event.target.checked) next.add(row.upc);
+                        else next.delete(row.upc);
+                      }
+                      return next;
+                    })
+                  }
+                />
+              </th>
+              <th className={thClass}>Релиз в Звонко</th>
+              <th className={thClass}>UPC</th>
+              <th className={thClass}>Треков</th>
+              <th className={thClass}>Дата</th>
+              <th className={thClass}>Похожий у нас</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr key={row.upc} className="border-t border-white/[0.05]">
+                <td className={tdClass}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(row.upc)}
+                    onChange={(event) =>
+                      setSelected((prev) => {
+                        const next = new Set(prev);
+                        if (event.target.checked) next.add(row.upc);
+                        else next.delete(row.upc);
+                        return next;
+                      })
+                    }
+                  />
+                </td>
+                <td className={tdClass}>
+                  {row.artist} — {row.title}
+                </td>
+                <td className={cn(tdClass, "font-mono")}>{row.upc}</td>
+                <td className={tdClass}>{row.tracks}</td>
+                <td className={tdClass}>{row.releaseDate ?? "—"}</td>
+                <td className={tdClass}>
+                  {row.similar.length === 0
+                    ? "—"
+                    : row.similar.map((item) => (
+                        <p key={item.releaseId}>
+                          <ReleaseLink id={item.releaseId}>{item.title}</ReleaseLink>{" "}
+                          <span className="text-white/40">{item.upc ?? "без UPC"}</span>
+                        </p>
+                      ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -475,8 +726,8 @@ export function AdminZvonkoCatalogClient() {
                 <div>
                   <h2 className="text-[17px] font-semibold text-white">Есть в Звонко, нет у нас</h2>
                   <p className="mt-1 text-[13px] text-white/55">
-                    Чаще всего это релизы, выпущенные до кабинета. Если рядом указан похожий релиз, у нас он стоит с
-                    другим UPC.
+                    Чаще всего это релизы, выпущенные до кабинета или загруженные через личку. Отметьте релизы артиста и
+                    привяжите их к его кабинету. Если рядом указан похожий релиз, у нас он стоит с другим UPC.
                   </p>
                 </div>
                 <button
@@ -500,41 +751,7 @@ export function AdminZvonkoCatalogClient() {
                   <Download className="h-4 w-4" /> CSV
                 </button>
               </div>
-              <div className="mt-4 max-h-[560px] overflow-auto rounded-xl border border-white/[0.06]">
-                <table className="w-full min-w-[720px]">
-                  <thead className="sticky top-0 bg-[#15161d]">
-                    <tr>
-                      <th className={thClass}>Релиз в Звонко</th>
-                      <th className={thClass}>UPC</th>
-                      <th className={thClass}>Треков</th>
-                      <th className={thClass}>Дата</th>
-                      <th className={thClass}>Похожий у нас</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.notInOurs.map((row) => (
-                      <tr key={row.upc} className="border-t border-white/[0.05]">
-                        <td className={tdClass}>
-                          {row.artist} — {row.title}
-                        </td>
-                        <td className={cn(tdClass, "font-mono")}>{row.upc}</td>
-                        <td className={tdClass}>{row.tracks}</td>
-                        <td className={tdClass}>{row.releaseDate ?? "—"}</td>
-                        <td className={tdClass}>
-                          {row.similar.length === 0
-                            ? "—"
-                            : row.similar.map((item) => (
-                                <p key={item.releaseId}>
-                                  <ReleaseLink id={item.releaseId}>{item.title}</ReleaseLink>{" "}
-                                  <span className="text-white/40">{item.upc ?? "без UPC"}</span>
-                                </p>
-                              ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {file ? <BindPanel file={file} report={report} onBound={() => check(file)} /> : null}
             </section>
           ) : null}
         </>

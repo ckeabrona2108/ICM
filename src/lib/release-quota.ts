@@ -387,6 +387,8 @@ export async function getUserReleaseQuota(
     }
     // Its payment moved to the release the artist sent instead; that one holds the slot.
     if (typeof asRecord(release.roles)?.paymentMovedToReleaseId === "string") continue;
+    // Bound from Zvonko's catalog: released before the cabinet, never takes a tariff slot.
+    if (asRecord(asRecord(release.roles)?.catalogBinding)) continue;
     if (usage?.type === "standalone_payment") continue;
     if (usage?.type === "partner_code") continue;
     if (usage?.type === "free_first_release") continue;

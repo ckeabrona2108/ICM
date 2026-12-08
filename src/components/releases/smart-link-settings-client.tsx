@@ -63,6 +63,8 @@ import {
 interface SmartLinkSettingsClientProps {
   releaseId: string;
   initialData: SmartLinkOwnerView;
+  /** A partner's short address (<slug>.icecreammusic.net/<code>): copied and opened instead of /l/<slug>. */
+  shortUrl?: string | null;
 }
 
 interface SmartLinkDraft {
@@ -219,7 +221,7 @@ function isSectionShown(key: SectionKey, visibility: SmartLinkSectionVisibility)
   }
 }
 
-export function SmartLinkSettingsClient({ releaseId, initialData }: SmartLinkSettingsClientProps) {
+export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = null }: SmartLinkSettingsClientProps) {
   const [view, setView] = React.useState(initialData);
   const [saved, setSaved] = React.useState(() => draftFromView(initialData));
   const [draft, setDraft] = React.useState(() => draftFromView(initialData));
@@ -286,18 +288,20 @@ export function SmartLinkSettingsClient({ releaseId, initialData }: SmartLinkSet
 
   const copyUrl = React.useCallback(() => {
     void navigator.clipboard
-      .writeText(view.publicUrl)
+      .writeText(shortUrl ?? view.publicUrl)
       .then(() => {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
       })
       .catch(() => null);
-  }, [view.publicUrl]);
+  }, [shortUrl, view.publicUrl]);
 
   const liveCount = draft.platforms.filter((item) => item.status === "live" && item.url).length;
   const addedCount = draft.platforms.filter((item) => item.url).length;
   const prerelease = isSmartLinkPrerelease(view.releaseDate);
-  const publicPath = view.publicUrl.replace(/^https?:\/\//, "").replace(/[^/]+$/, "");
+  const shownUrl = shortUrl ?? view.publicUrl;
+  const publicPath = shownUrl.replace(/^https?:\/\//, "").replace(/[^/]+$/, "");
+  const shownSlug = shortUrl ? shortUrl.replace(/^.*\//u, "") : view.publicSlug;
 
   return (
     <div className="space-y-6 text-zinc-100">
@@ -329,7 +333,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData }: SmartLinkSet
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-9 min-w-0 max-w-full items-center rounded-[10px] border border-zinc-800 bg-zinc-950 pl-3 pr-1 font-mono text-[12.5px]">
             <span className="hidden truncate text-zinc-500 md:inline">{publicPath}</span>
-            <span className="truncate">{view.publicSlug}</span>
+            <span className="truncate">{shownSlug}</span>
             <button
               type="button"
               onClick={copyUrl}
@@ -340,7 +344,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData }: SmartLinkSet
             </button>
           </div>
           <a
-            href={view.publicUrl}
+            href={shownUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-zinc-800 px-3 text-sm text-zinc-200 transition hover:bg-zinc-900"

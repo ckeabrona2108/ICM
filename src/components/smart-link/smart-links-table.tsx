@@ -12,6 +12,8 @@ export interface SmartLinkTableItem {
   artist: string;
   slug: string;
   publicUrl: string;
+  /** Shown under the title instead of /l/<slug>: a partner's short address. */
+  displayPath?: string;
   coverUrl: string | null;
   /** "YYYY-MM-DD" */
   releaseDate: string;
@@ -160,7 +162,7 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
                   <Link href={editHref} className="mt-0.5 block truncate text-[16px] font-medium text-white hover:underline">
                     {item.title}
                   </Link>
-                  <p className="mt-1 truncate font-mono text-[12.5px] text-zinc-500">/l/{item.slug}</p>
+                  <p className="mt-1 truncate font-mono text-[12.5px] text-zinc-500">{item.displayPath ?? `/l/${item.slug}`}</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <span className="text-[12.5px] text-zinc-400">{formatDate(item.releaseDate)}</span>
                     {live ? (

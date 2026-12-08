@@ -86,6 +86,12 @@ function route(request: NextRequest): NextResponse {
     if (pathname === "/studio" || pathname === "/studio/") {
       return NextResponse.rewrite(new URL(`/studio/${slug}`, request.url));
     }
+    // Short smart links of the label's releases: /7K2D9Q (6 characters, no 0/O/1/I, so never a page name).
+    if (/^\/[2-9A-HJ-NP-Za-hj-np-z]{6}\/?$/u.test(pathname)) {
+      return NextResponse.rewrite(new URL(`/s/${slug}/${pathname.slice(1, 7).toUpperCase()}${search}`, request.url));
+    }
+    // Platform buttons on those pages count the click and go to the store without a hop through www.
+    if (/^\/l\/[^/]+\/go\/[^/]+\/?$/u.test(pathname)) return NextResponse.next();
     if (PARTNER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
       return withPathHeader(request);
     }

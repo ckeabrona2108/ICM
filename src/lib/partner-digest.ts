@@ -3,7 +3,7 @@
  * - plan reminders: mid-month and 3 working days before the last day to send, while the month's
  *   minimum is not covered (accepted + on moderation), once each per month;
  * - the weekly digest on Mondays: what came out, was accepted or returned last week, streams,
- *   money credited, the plan and what comes out next week — one email per partner per week.
+ *   drafts waiting, the plan and what comes out next week — one email per partner per week.
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
 
@@ -63,7 +63,7 @@ interface PartnerRelease {
   title: string;
   artist: string;
   date: string;
-  status: "approved" | "moderation" | "changes" | "other";
+  status: "approved" | "moderation" | "changes" | "draft" | "other";
   queuedAt: Date | null;
   approvedAt: Date | null;
   changesRequestedAt: Date | null;
@@ -91,7 +91,9 @@ async function loadReleases(db: PrismaClient, userId: string): Promise<PartnerRe
             ? "moderation"
             : lifecycle === "changes_required"
               ? "changes"
-              : "other",
+              : lifecycle === "draft"
+                ? "draft"
+                : "other",
       queuedAt: timeline.queuedAt,
       approvedAt: timeline.approvedAt,
       changesRequestedAt: timeline.changesRequestedAt
@@ -170,7 +172,7 @@ export interface WeeklyDigestData {
   sent: number;
   streams: number;
   streamsChangePercent: number | null;
-  credited: number;
+  drafts: number;
   plan: { month: string; accepted: number; minimum: number; onModeration: number; paused: boolean; sendBy: string | null; passed: boolean };
   upcoming: Array<{ title: string; artist: string; date: string }>;
 }
@@ -179,7 +181,6 @@ function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-const rub = (value: number) => `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2, minimumFractionDigits: value % 1 ? 2 : 0 }).format(value)} ₽`;
 const num = (value: number) => new Intl.NumberFormat("ru-RU").format(value);
 
 function dayMonth(date: string): string {
@@ -207,11 +208,11 @@ export function buildWeeklyDigestEmail(data: WeeklyDigestData, now: Date = new D
     `Сводка ${data.brandName} за неделю ${range}`,
     "",
     `Прослушивания: ${num(data.streams)}${change}`,
-    `Начислено: ${rub(data.credited)}`,
     `Отправлено на модерацию: ${data.sent}`,
     `Принято: ${data.accepted.length}${data.accepted.length ? ` — ${list(data.accepted).join("; ")}` : ""}`,
     data.returned.length ? `Вернули на правки: ${list(data.returned).join("; ")}` : "",
     `Вышло: ${data.released.length}${data.released.length ? ` — ${list(data.released).join("; ")}` : ""}`,
+    `В черновиках: ${data.drafts}`,
     "",
     planLine,
     data.upcoming.length ? `\nВыходят на этой неделе:\n${data.upcoming.map((item) => `${dayMonth(item.date)}: ${item.artist} — ${item.title}`).join("\n")}` : "",
@@ -243,10 +244,10 @@ export function buildWeeklyDigestEmail(data: WeeklyDigestData, now: Date = new D
     `<div style="font-size:14px;color:rgba(255,255,255,0.85);margin-top:4px;">${escapeHtml(range)}</div></td></tr>` +
     `<tr><td style="padding:20px 22px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>` +
     tile(num(data.streams), `прослушиваний${change}`) +
-    tile(rub(data.credited), "начислено за неделю") +
-    `</tr><tr>` +
     tile(String(data.accepted.length), `${plural(data.accepted.length, "релиз принят", "релиза принято", "релизов принято")}`) +
+    `</tr><tr>` +
     tile(String(data.released.length), `${plural(data.released.length, "релиз вышел", "релиза вышло", "релизов вышло")}`) +
+    tile(String(data.drafts), `${plural(data.drafts, "релиз в черновиках", "релиза в черновиках", "релизов в черновиках")}`) +
     `</tr></table></td></tr>` +
     `<tr><td style="padding:4px 28px 8px;">` +
     `<div style="margin-top:8px;background:#f6f4fd;border-left:4px solid ${accent};border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;color:#1f2330;">${escapeHtml(planLine)}</div>` +
@@ -289,13 +290,9 @@ export async function loadWeeklyDigestData(
   const month = moscowMonth(now);
   const inWeek = (at: Date | null) => Boolean(at && at >= start && at < end);
 
-  const [releases, overview, credited, accepted, pauses] = await Promise.all([
+  const [releases, overview, accepted, pauses] = await Promise.all([
     loadReleases(db, partner.userId),
     getAnalyticsOverview(db, { user_id: partner.userId, days: 7 }).catch(() => null),
-    db.royalty_transactions.aggregate({
-      where: { user_id: partner.userId, reversed_at: null, created_at: { gte: start, lt: end } },
-      _sum: { net_amount: true }
-    }),
     countAcceptedPartnerReleases(db, partner.userId, month),
     readPartnerPlanPauses(db)
   ]);
@@ -314,7 +311,7 @@ export async function loadWeeklyDigestData(
     sent: releases.filter((release) => inWeek(release.queuedAt)).length,
     streams: overview?.totalStreams ?? 0,
     streamsChangePercent: overview?.streamsChangePercent ?? null,
-    credited: Math.round(Number(credited._sum.net_amount ?? 0) * 100) / 100,
+    drafts: releases.filter((release) => release.status === "draft").length,
     plan: {
       month,
       accepted,

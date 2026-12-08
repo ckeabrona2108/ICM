@@ -71,7 +71,7 @@ test("weekly digest: Monday of the week and a letter with the numbers", () => {
       sent: 3,
       streams: 12500,
       streamsChangePercent: 18.4,
-      credited: 1520.5,
+      drafts: 12,
       plan: { month: "2026-12", accepted: 2, minimum: 5, onModeration: 1, paused: false, sendBy: "2026-12-30", passed: false },
       upcoming: []
     },
@@ -81,4 +81,7 @@ test("weekly digest: Monday of the week and a letter with the numbers", () => {
   assert.match(letter.text, /Прослушивания: 12\s500 \(\+18% к прошлой неделе\)/u);
   assert.match(letter.text, /План на декабрь: принято 2 из 5, на модерации 1/u);
   assert.match(letter.html, /MC Вася — Лёд/u);
+  assert.match(letter.text, /В черновиках: 12/u);
+  assert.match(letter.html, />12<\/div>.*релизов в черновиках/su);
+  assert.doesNotMatch(letter.html, /начислено/iu);
 });

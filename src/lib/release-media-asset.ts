@@ -1,4 +1,5 @@
 import { buildStoredFileRouteUrl, normalizeStoredFileKey } from "@/lib/file-resolver";
+import { readStoreCoverUrl } from "@/lib/release-cover";
 import {
   ALLOWED_S3_AUDIO_CANDIDATE_PREFIXES,
   ALLOWED_S3_IMAGE_PREFIXES,
@@ -326,6 +327,10 @@ export async function resolveReleaseCoverAsset(input: CoverResolutionInput): Pro
   const submission = getSubmissionData(input);
   const releaseId = asString(input.id);
   const previewValue = asString(input.preview) ?? asString(root?.preview);
+  const storeCover = readStoreCoverUrl(previewValue);
+  if (storeCover) {
+    return { storageKey: null, url: storeCover, downloadUrl: storeCover, candidateUrls: [storeCover], source: "exact" };
+  }
   const exactCandidates = unique([
     ...buildPreviewCandidateUrls(submission?.coverUpload, releaseId),
     ...buildPreviewCandidateUrls(input.coverUpload, releaseId),

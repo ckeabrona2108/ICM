@@ -476,7 +476,34 @@ export function buildReleaseCoverCandidateUrls(input: ReleaseCoverSource): strin
   return unique([...exactCandidates, ...variantCandidates]);
 }
 
+/** Store CDNs whose cover URLs are kept as-is (releases bound from Zvonko's catalog take their cover there). */
+const STORE_COVER_HOSTS = [/(^|\.)dzcdn\.net$/iu, /(^|\.)mzstatic\.com$/iu];
+
+export function readStoreCoverUrl(value: unknown): string | null {
+  const text = asString(value);
+  if (!text || !/^https:\/\//iu.test(text)) return null;
+  try {
+    const host = new URL(text).hostname;
+    return STORE_COVER_HOSTS.some((pattern) => pattern.test(host)) ? text : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getReleaseCoverAsset(input: ReleaseCoverSource): Promise<ReleaseCoverAsset> {
+  const storeCover = readStoreCoverUrl(input.preview) ?? readStoreCoverUrl(asRecord(input.roles)?.preview);
+  if (storeCover) {
+    return {
+      storageKey: null,
+      url: storeCover,
+      downloadUrl: storeCover,
+      candidateUrls: [storeCover],
+      source: "exact",
+      sourceField: "preview",
+      savedCoverValue: storeCover,
+      existsInS3: null
+    };
+  }
   const title = input.title ?? asString(asRecord(input.submissionData)?.title) ?? asString(asRecord(input.roles)?.title);
   const releaseId = asString(input.id);
   const root = asRecord(input.roles);

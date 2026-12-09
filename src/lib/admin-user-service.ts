@@ -193,6 +193,15 @@ async function getDisplayedUserBalance(
   }
 }
 
+/**
+ * Old avatars stored inline as base64 (up to 2.5 MB) are served by /api/admin/users/[id]/avatar,
+ * so a page of users or a user card never carries them inside the page itself.
+ */
+function adminAvatarUrl(userId: string, avatar: string | null): string | null {
+  if (avatar?.trimStart().startsWith("data:")) return `/api/admin/users/${encodeURIComponent(userId)}/avatar`;
+  return resolveUserAvatarUrl(userId, avatar);
+}
+
 export async function listAdminUsers(
   prisma: PrismaClient,
   params: z.infer<typeof adminUsersListQuerySchema>
@@ -204,7 +213,6 @@ export async function listAdminUsers(
           id: true,
           name: true,
           email: true,
-          avatar: true,
           isAdmin: true,
           isSubscribed: true,
           subscribeLevel: true,
@@ -221,7 +229,6 @@ export async function listAdminUsers(
           id: true,
           name: true,
           email: true,
-          avatar: true,
           isAdmin: true,
           isSubscribed: true,
           subscribeLevel: true,
@@ -242,7 +249,7 @@ export async function listAdminUsers(
         id: user.id,
         name: user.name,
         email: user.email,
-        avatarUrl: resolveUserAvatarUrl(user.id, user.avatar),
+        avatarUrl: null,
         role: user.isAdmin ? "ADMIN" : "USER",
         createdAt: (user.emailVerified ?? new Date(0)).toISOString(),
         subscriptionPlan: user.subscribeLevel,
@@ -290,8 +297,19 @@ export async function listAdminUsers(
   const page = Math.min(params.page, totalPages);
   const start = (page - 1) * params.perPage;
 
+  // Avatars only for the page shown: a few old ones are stored inline as base64 (up to 2.5 MB each),
+  // so reading the column for every user made each list load pull megabytes from the database.
+  const pageSlice = itemsSorted.slice(start, start + params.perPage);
+  const avatarRows = pageSlice.length
+    ? await prisma.user.findMany({
+        where: { id: { in: pageSlice.map((item) => item.id) } },
+        select: { id: true, avatar: true }
+      })
+    : [];
+  const avatarById = new Map(avatarRows.map((row) => [row.id, adminAvatarUrl(row.id, row.avatar)]));
+
   const pageItems = await Promise.all(
-    itemsSorted.slice(start, start + params.perPage).map(async (item) => {
+    pageSlice.map(async (item) => {
       const [balance, pendingAiTokenBalance] = await Promise.all([
         item.resolvedBalance ?? getDisplayedUserBalance(prisma, item.id, item.storedBalance),
         getUserAiPendingTokenBalance(prisma, item.id)
@@ -300,6 +318,7 @@ export async function listAdminUsers(
 
       return {
         ...item,
+        avatarUrl: avatarById.get(item.id) ?? null,
         balance,
         aiTokenBalance,
         pendingAiTokenBalance
@@ -374,7 +393,7 @@ export async function getAdminUserProfileDetails(
     id: user.id,
     name: user.name,
     email: user.email,
-    avatarUrl: resolveUserAvatarUrl(user.id, user.avatar),
+    avatarUrl: adminAvatarUrl(user.id, user.avatar),
     role: user.isAdmin ? "ADMIN" : "USER",
     createdAt: createdAt.toISOString(),
     updatedAt: createdAt.toISOString(),

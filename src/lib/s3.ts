@@ -380,6 +380,9 @@ function extractRenderableStorageKey(rawValue: string): string | null {
     return normalizeStorageKey(key);
   }
 
+  // Other site routes that serve a picture themselves (e.g. /api/admin/users/<id>/avatar) are not storage keys.
+  if (raw.startsWith("/api/")) return null;
+
   if (raw.startsWith("http://") || raw.startsWith("https://")) {
     try {
       const parsed = new URL(raw);

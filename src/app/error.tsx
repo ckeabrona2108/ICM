@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { reportClientError } from "@/lib/report-client-error";
+
 export default function RootError({
   error,
   reset
@@ -11,6 +13,7 @@ export default function RootError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportClientError("root", error);
   }, [error]);
 
   return (

@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+
+import { reportClientError } from "@/lib/report-client-error";
+
 export default function GlobalError({
   error,
   reset
@@ -7,6 +11,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportClientError("global", error);
+  }, [error]);
+
   return (
     <html lang="ru">
       <body className="m-0 bg-[#0b0d12] text-white">
@@ -30,6 +38,9 @@ export default function GlobalError({
                 На главную
               </a>
             </div>
+            <p className="mt-6 break-all text-[11px] leading-4 text-white/30">
+              Код ошибки: {error.digest ?? (error.message || "—").slice(0, 160)}
+            </p>
             {process.env.NODE_ENV === "development" ? (
               <pre className="mt-6 overflow-x-auto rounded-2xl border border-white/10 bg-black/30 p-4 text-xs text-white/70">
                 {error.message}

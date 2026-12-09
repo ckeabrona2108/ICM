@@ -281,9 +281,14 @@ export async function getUserBalanceTotals(
   let pendingBalance = 0;
 
   if (typeof financeReportRepo?.findMany === "function") {
-    const reports = await listUserReports(prisma, userId, { strict: true });
+    // Only the status decides where a report's money goes (agreed or awaiting confirmation), so the
+    // stored line items are not read here: they weigh up to hundreds of KB per report.
+    const reports = (await financeReportRepo.findMany({
+      where: { userId },
+      select: { amount: true, status: true }
+    })) as Array<{ amount: Prisma.Decimal | number; status: string }>;
     for (const report of reports) {
-      if (report.lifecycleState === "agreed") {
+      if (report.status === REPORT_STATUS_AGREED) {
         agreedReportsBalance += toNumber(report.amount);
       } else {
         pendingBalance += toNumber(report.amount);

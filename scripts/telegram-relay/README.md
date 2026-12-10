@@ -58,3 +58,8 @@ The Worker passes the body and Telegram's secret header through; the server chec
 The cabinet bot also sends `sendPhoto` (release accepted), `answerCallbackQuery` (stops the button
 spinner) and reads files the artist sends it for the cover check: `POST getFile`, then
 `GET /file/bot<token>/<path>` with the same `X-Relay-Secret`. Redeploy the Worker after pulling.
+
+## Bot pictures (Telegram → relay → site)
+
+Telegram cannot fetch pictures from the server either, so the /start banner is served as
+`GET /brand/<name>.jpg|png|webp` from the site's `/brand/` folder (origin of `APP_BOT_WEBHOOK_URL`).

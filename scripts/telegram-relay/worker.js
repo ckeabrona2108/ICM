@@ -15,6 +15,9 @@ const VK_ALLOWED_PATH = /^\/method\/messages\.(send|isMessagesFromGroupAllowed)$
 // Telegram → server: the cabinet bot's webhook, for when Telegram cannot reach the server
 // directly. Forwarded as is to APP_BOT_WEBHOOK_URL; the server checks Telegram's secret header.
 const APP_WEBHOOK_PATH = "/tg-app-webhook";
+// Server → Telegram pictures: Telegram cannot fetch them from the server either, so the bot's
+// welcome banner is passed through from the site's /brand/ folder (pictures only, GET only).
+const BRAND_PATH = /^\/brand\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/;
 
 function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
@@ -39,6 +42,16 @@ export default {
       return new Response(upstream.body, {
         status: upstream.status,
         headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json" }
+      });
+    }
+    if (request.method === "GET" && BRAND_PATH.test(url.pathname) && env.APP_BOT_WEBHOOK_URL) {
+      const upstream = await fetch(new URL(url.pathname, env.APP_BOT_WEBHOOK_URL).toString());
+      if (!upstream.ok || !(upstream.headers.get("Content-Type") || "").startsWith("image/")) {
+        return new Response("Not found", { status: 404 });
+      }
+      return new Response(upstream.body, {
+        status: 200,
+        headers: { "Content-Type": upstream.headers.get("Content-Type"), "Cache-Control": "public, max-age=86400" }
       });
     }
     if (request.method === "GET" && FILE_PATH.test(url.pathname) && !url.pathname.includes("..")) {

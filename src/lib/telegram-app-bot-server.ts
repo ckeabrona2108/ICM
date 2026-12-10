@@ -244,8 +244,17 @@ async function saveSupportPhoto(userId: string, photo: TelegramPhotoSize): Promi
   }
 }
 
+/**
+ * The /start banner. Telegram fetches it by URL; where the server is closed to Telegram (production
+ * talks to it through the relay, TELEGRAM_API_BASE) the relay passes /brand/ pictures through.
+ */
+function welcomePhotoUrl(): string {
+  const relay = readOAuthEnv("TELEGRAM_API_BASE").replace(/\/+$/u, "");
+  return `${relay || getMiniAppBaseUrl()}/brand/tg-welcome.jpg`;
+}
+
 export const appBotDeps: AppBotDeps = {
-  welcomePhotoUrl: `${getMiniAppBaseUrl()}/brand/tg-welcome.jpg`,
+  welcomePhotoUrl: welcomePhotoUrl(),
   miniAppUrl: buildMiniAppUrl,
   findUserByTelegram,
   listRecentReleases,

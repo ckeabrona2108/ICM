@@ -90,6 +90,10 @@ function route(request: NextRequest): NextResponse {
     if (/^\/[2-9A-HJ-NP-Za-hj-np-z]{6}\/?$/u.test(pathname)) {
       return NextResponse.rewrite(new URL(`/s/${slug}/${pathname.slice(1, 7).toUpperCase()}${search}`, request.url));
     }
+    // The summary a label shares with its artist.
+    if (/^\/artist\/[a-z0-9]{16,40}\/?$/u.test(pathname)) {
+      return NextResponse.rewrite(new URL(`/a/${slug}/${pathname.split("/")[2]}`, request.url));
+    }
     // Platform buttons on those pages count the click and go to the store without a hop through www.
     if (/^\/l\/[^/]+\/go\/[^/]+\/?$/u.test(pathname)) return NextResponse.next();
     if (PARTNER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {

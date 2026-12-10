@@ -93,7 +93,7 @@ function ReleaseRow({ release, metric }: { release: PartnerCabinetRelease; metri
 function ArtistRow({ artist, topStreams }: { artist: PartnerCabinetArtist; topStreams: number }) {
   return (
     <Link
-      href={`/dashboard/releases?q=${encodeURIComponent(artist.name)}`}
+      href={`/dashboard/partner/artists/${encodeURIComponent(artist.name.toLowerCase())}`}
       className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-white/[0.04]"
     >
       <PartnerCoverImage url={artist.coverUrl} className="h-11 w-11 rounded-full" />
@@ -232,7 +232,7 @@ export function PartnerCabinetPanels({
       </section>
 
       {panel === "artists" ? (
-        <Modal title="Артисты лейбла" subtitle="Прослушивания за 30 дней · нажмите на артиста, чтобы открыть его релизы" onClose={close}>
+        <Modal title="Артисты лейбла" subtitle="Прослушивания за 30 дней · нажмите на артиста, чтобы открыть его страницу" onClose={close}>
           {artists.length === 0 ? (
             <Empty text="Артистов пока нет." />
           ) : (

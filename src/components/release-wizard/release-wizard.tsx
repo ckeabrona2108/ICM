@@ -177,10 +177,28 @@ function ReleaseWizardTimeline({
   activeIndex: number;
 }) {
   const gaps = Math.max(items.length - 1, 1);
+  const current = items[activeIndex];
+  const numbered = items.filter((item) => /\d/u.test(item.label)).length;
+  const position = current && /\d/u.test(current.label) ? `${current.label} из ${numbered}` : (current?.label ?? "");
 
   return (
-    <div className="rounded-[28px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.86),rgba(13,16,30,0.82))] px-5 py-5 shadow-[var(--ux-shadow-soft)] backdrop-blur-xl sm:px-7">
-      <div className="relative">
+    <div className="rounded-[28px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.86),rgba(13,16,30,0.82))] px-4 py-3.5 shadow-[var(--ux-shadow-soft)] backdrop-blur-xl sm:px-7 sm:py-5">
+      {/* Phones: "Шаг 3 из 8" and a segmented bar — nine labels do not fit in one row. */}
+      <div className="sm:hidden">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#f5efe6]">{position}</p>
+        <div className="mt-2.5 flex gap-1">
+          {items.map((item, index) => (
+            <span
+              key={item.key}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors",
+                index < activeIndex ? "bg-[var(--ux-accent)]/60" : index === activeIndex ? "bg-[var(--ux-accent)]" : "bg-white/[0.1]"
+              )}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="relative max-sm:hidden">
         <div className="absolute left-[18px] right-[18px] top-[18px] h-px bg-white/[0.08]" />
         <div
           className="absolute left-[18px] top-[18px] h-px bg-[var(--ux-accent)] transition-all duration-300"
@@ -1787,7 +1805,7 @@ function WizardInner({
 
           <div className="space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9beff]">{currentChrome.section}</p>
-            <h2 className="text-[38px] font-black tracking-[-0.055em] text-[#faf6ef] sm:text-[56px]">{currentChrome.title}</h2>
+            <h2 className="text-[30px] font-black leading-[1.05] tracking-[-0.045em] text-[#faf6ef] sm:text-[56px] sm:tracking-[-0.055em]">{currentChrome.title}</h2>
             <p className="max-w-2xl text-[14px] leading-6 text-[var(--ux-text-secondary)]">{currentChrome.description}</p>
           </div>
 

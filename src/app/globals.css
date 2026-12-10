@@ -948,3 +948,13 @@ html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-a
 .dashboard-ui[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-accent)]"], [class*="bg-[var(--dashboard-accent)]"]) {
   color: #ffffff;
 }
+
+/* iPhone zooms into any field under 16px when it gets focus and the page shifts sideways.
+   Wrapped screens (support chat, release wizard) use 16px fields on phones. */
+@media (max-width: 1023px) {
+  .ios-no-zoom input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .ios-no-zoom textarea,
+  .ios-no-zoom select {
+    font-size: 16px !important;
+  }
+}

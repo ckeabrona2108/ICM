@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import {
+  ChevronLeft,
   CircleDollarSign,
   Disc3,
   FileText,
@@ -69,6 +70,14 @@ export function SupportTicketChat() {
   const [retryMode, setRetryMode] = React.useState<"load" | "details" | "create" | "message" | null>(null);
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<TicketFilter>("all");
+  // Phones show the list or one conversation at a time (with a back button), not both stacked.
+  const [mobileChat, setMobileChat] = React.useState(false);
+  // Switching between the list and a conversation on a phone starts at the top of the screen.
+  React.useEffect(() => {
+    if (!window.matchMedia?.("(max-width: 1023px)").matches) return;
+    document.querySelector(".perf-scroll-shell")?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, [mobileChat]);
   const messagesRef = React.useRef<HTMLDivElement>(null);
   const newBodyRef = React.useRef<HTMLTextAreaElement>(null);
 
@@ -123,6 +132,7 @@ export function SupportTicketChat() {
   }, [createMode, creating, openPlainReleaseTicket, releaseOptions]);
 
   const startNewTicket = (topic?: string) => {
+    setMobileChat(true);
     setCreating(true);
     setActiveId(null);
     setError(null);
@@ -353,7 +363,8 @@ export function SupportTicketChat() {
   }, [activeId, loadTicketDetails, loadTickets, retryMode]);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="ios-no-zoom space-y-6 pb-8 max-lg:space-y-4 max-lg:pb-2">
+      <div className={cn("space-y-6", mobileChat && "max-lg:hidden")}>
       <PageHeader
         title="Поддержка"
         description="Напишите нам — команда отвечает прямо здесь, в рабочее время сервиса."
@@ -369,7 +380,7 @@ export function SupportTicketChat() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         {SUPPORT_TOPICS.map((topic) => {
           const Icon = topic.icon;
           return (
@@ -377,18 +388,19 @@ export function SupportTicketChat() {
               key={topic.title}
               type="button"
               onClick={() => startNewTicket(topic.title)}
-              className="flex items-center gap-3 rounded-[22px] border border-white/[0.09] bg-[#13151d] px-4 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16]"
+              className="flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] border border-white/[0.09] bg-[#13151d] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
             >
-              <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", topic.tone)}>
+              <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-2xl sm:h-11 sm:w-11", topic.tone)}>
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[14.5px] font-semibold text-white">{topic.title}</span>
-                <span className="block text-[12.5px] text-white/45">{topic.hint}</span>
+                <span className="block text-[14px] font-semibold leading-5 text-white sm:text-[14.5px]">{topic.title}</span>
+                <span className="mt-0.5 block text-[12px] leading-4 text-white/45 sm:text-[12.5px]">{topic.hint}</span>
               </span>
             </button>
           );
         })}
+      </div>
       </div>
 
       {error ? (
@@ -407,8 +419,13 @@ export function SupportTicketChat() {
         </div>
       ) : null}
 
-      <section className="grid gap-4 lg:h-[clamp(560px,calc(100dvh-140px),820px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:items-stretch">
-        <aside className="ux-surface flex max-h-[360px] min-h-[260px] flex-col rounded-[28px] p-4 sm:p-5 lg:max-h-none lg:min-h-0">
+      <section className="grid grid-cols-1 gap-4 lg:h-[clamp(560px,calc(100dvh-140px),820px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:items-stretch">
+        <aside
+          className={cn(
+            "ux-surface flex min-h-[260px] min-w-0 flex-col rounded-[28px] p-4 sm:p-5 lg:min-h-0",
+            mobileChat && "max-lg:hidden"
+          )}
+        >
           <div className="flex items-center gap-2">
             <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-white/45 focus-within:border-[#7b61ff]/50">
               <Search className="h-4 w-4 shrink-0" />
@@ -465,6 +482,7 @@ export function SupportTicketChat() {
                     key={ticket.id}
                     type="button"
                     onClick={() => {
+                      setMobileChat(true);
                       setActiveId(ticket.id);
                       setCreating(false);
                       void loadTicketDetails(ticket.id);
@@ -493,13 +511,21 @@ export function SupportTicketChat() {
           </div>
         </aside>
 
-        <section className="ux-surface flex h-[78dvh] min-h-[480px] flex-col overflow-hidden rounded-[28px] lg:h-auto lg:min-h-0">
+        <section
+          className={cn(
+            "ux-surface flex min-w-0 flex-col overflow-hidden rounded-[28px] lg:h-auto lg:min-h-0",
+            // On a phone the open conversation fills the screen between the top bar and the bottom menu.
+            "h-[calc(100dvh-var(--dashboard-mobile-header-offset)-var(--dashboard-mobile-bottom-nav-height)-env(safe-area-inset-bottom)-24px)] min-h-[420px]",
+            !mobileChat && "max-lg:hidden"
+          )}
+        >
           {creating && createMode === "release" ? (
             <SupportReleaseRequestForm
               key={releaseFormKey}
               saving={saving}
               onSubmit={openReleaseTicket}
               onCancel={() => {
+                setMobileChat(false);
                 setCreating(false);
                 setCreateMode("plain");
                 setActiveId(tickets[0]?.id ?? null);
@@ -557,6 +583,7 @@ export function SupportTicketChat() {
                 <button
                   type="button"
                   onClick={() => {
+                    setMobileChat(false);
                     setCreating(false);
                     setActiveId(tickets[0]?.id ?? null);
                     setError(null);
@@ -570,21 +597,31 @@ export function SupportTicketChat() {
             </div>
           ) : active ? (
             <>
-              <header className="border-b border-white/[0.08] px-5 py-5 sm:px-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <header className="border-b border-white/[0.08] px-4 py-3.5 sm:px-6 sm:py-5">
+                <button
+                  type="button"
+                  onClick={() => setMobileChat(false)}
+                  className="-ml-1 mb-2 inline-flex items-center gap-1 rounded-lg px-1 py-1 text-[14px] font-medium text-white/65 lg:hidden"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Все обращения
+                </button>
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-white">{active.subject}</h2>
+                    <h2 className="truncate text-[18px] font-semibold tracking-[-0.02em] text-white sm:text-[22px]">{active.subject}</h2>
                     <p className="mt-1 text-[13px] text-white/50">
                       Обращение №{active.id.slice(0, 8)} · обновлено {formatSupportDate(active.updatedAt)}
                     </p>
                   </div>
                   <SupportStatusPill status={active.status} />
                 </div>
-                {active.release ? <SupportReleaseCard context={active.release} className="mt-3" /> : null}
+                {active.release ? <SupportReleaseCard context={active.release} className="mt-3 max-lg:hidden" /> : null}
               </header>
 
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div ref={messagesRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+                  {/* On a phone the release card scrolls with the messages instead of taking half the screen. */}
+                  {active.release ? <SupportReleaseCard context={active.release} className="lg:hidden" /> : null}
                   {active.messages?.length ? (
                     active.messages.map((message) => (
                       <article
@@ -599,7 +636,7 @@ export function SupportTicketChat() {
                             <Image src="/brand/logo.png" alt="" width={317} height={400} className="h-5 w-auto" />
                           </span>
                         )}
-                        <div className="max-w-[min(100%,620px)]">
+                        <div className="min-w-0 max-w-[min(85%,620px)]">
                           <div
                             className={cn(
                               "rounded-[20px] px-4 py-3 text-[15px] leading-6",
@@ -608,7 +645,7 @@ export function SupportTicketChat() {
                                 : "rounded-bl-[6px] border border-white/[0.07] bg-[#1c1e29] text-white/88"
                             )}
                           >
-                            <p className="whitespace-pre-wrap">{message.body}</p>
+                            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.body}</p>
                           </div>
                           <p
                             className={cn(
@@ -645,7 +682,9 @@ export function SupportTicketChat() {
                         value={composer}
                         onChange={(event) => setComposer(event.target.value)}
                         onKeyDown={(event) => {
-                          if (event.key === "Enter" && !event.shiftKey) {
+                          // On a phone Enter is a new line; the arrow button sends.
+                          const touch = window.matchMedia?.("(pointer: coarse)").matches;
+                          if (event.key === "Enter" && !event.shiftKey && !touch) {
                             event.preventDefault();
                             void sendMessage();
                           }
@@ -667,7 +706,7 @@ export function SupportTicketChat() {
                   {active.status === "CLOSED" ? null : (
                     <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/45">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      Команда на связи · Enter — отправить, Shift+Enter — новая строка
+                      Команда на связи<span className="max-lg:hidden"> · Enter — отправить, Shift+Enter — новая строка</span>
                     </p>
                   )}
                 </div>

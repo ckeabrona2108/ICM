@@ -38,9 +38,10 @@ export function StepIntro() {
   return (
     <div className="space-y-5">
       <WizardCard className="overflow-hidden px-0 py-0">
-        <div className="px-7 py-7 sm:px-9 sm:py-8">
+        <div className="px-4 py-5 sm:px-9 sm:py-8">
           <section className="space-y-6">
-            <div className="space-y-2">
+            {/* The page heading above already says "Шаг 1 · Что загружаем?"; phones skip the repeat. */}
+            <div className="space-y-2 max-sm:hidden">
               <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">
                 {stepLabel}
               </p>

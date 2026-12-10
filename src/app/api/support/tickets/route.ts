@@ -16,6 +16,7 @@ import {
   SupportStorageUnavailableError
 } from "@/lib/support-service";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { sanitizeSupportBody } from "@/lib/support-attachments";
 import { getSupportReleaseForUser } from "@/lib/support-release-options";
 import {
   buildSupportReleaseMessage,
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
       );
     }
     const body: CreateSupportTicketRequest = parsed.data;
-    draft = { subject: body.subject, body: body.body };
+    draft = { subject: body.subject, body: sanitizeSupportBody(body.body, session.user.id) };
   }
 
   const user = await prisma.user.findUnique({

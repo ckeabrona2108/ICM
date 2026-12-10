@@ -28,6 +28,13 @@ import { SUPPORT_STATUS_LABEL, formatSupportDate } from "@/lib/support-ui";
 import { SUPPORT_RELEASE_TOPIC, type SupportReleaseRequestInput } from "@/lib/support-release-request";
 import { SupportReleaseRequestForm } from "@/components/support/support-release-request-form";
 import { SupportReleaseCard } from "@/components/support/support-release-card";
+import {
+  SupportImageButton,
+  SupportImagePreviews,
+  SupportMessageBody,
+  useSupportImages
+} from "@/components/support/support-attachments";
+import { composeSupportBody } from "@/lib/support-attachments";
 
 const SUPPORT_TOPICS = [
   { title: "Релиз и модерация", hint: "Статусы, правки, UPC", icon: Disc3, tone: "bg-[#7b61ff]/16 text-[#c4b5fd]" },
@@ -55,6 +62,9 @@ export function SupportTicketChat() {
   const [tickets, setTickets] = React.useState<SupportTicketResponse[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [composer, setComposer] = React.useState("");
+  // Screenshots picked for the open chat and for a new ticket.
+  const chatImages = useSupportImages();
+  const newImages = useSupportImages();
   const [creating, setCreating] = React.useState(false);
   const [createMode, setCreateMode] = React.useState<"plain" | "release">("plain");
   const [releaseFormKey, setReleaseFormKey] = React.useState(0);
@@ -259,8 +269,15 @@ export function SupportTicketChat() {
     }
     const subject = newSubject.trim();
     const body = newBody.trim();
-    if (!subject || !body) return;
-    void createTicket({ subject, body });
+    if (!subject || (!body && !newImages.items.length) || newImages.busy) return;
+    let keys: string[];
+    try {
+      keys = await newImages.upload();
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Не получилось загрузить скриншот.");
+      return;
+    }
+    void createTicket({ subject, body: composeSupportBody(body, keys) });
   };
 
   const openReleaseTicket = (releaseRequest: SupportReleaseRequestInput) => {
@@ -293,6 +310,7 @@ export function SupportTicketChat() {
       setActiveId(payload.ticket.id);
       setNewSubject("");
       setNewBody("");
+      newImages.clear();
       lastReleaseRequest.current = null;
       setCreateMode("plain");
       setCreating(false);
@@ -306,17 +324,18 @@ export function SupportTicketChat() {
 
   const sendMessage = async () => {
     const text = composer.trim();
-    if (!text || !active || saving) return;
+    if ((!text && !chatImages.items.length) || !active || saving || chatImages.busy) return;
     if (active.status === "CLOSED") return;
 
     setSaving(true);
     setError(null);
     setRetryMode(null);
     try {
+      const keys = await chatImages.upload();
       const response = await fetch(`/api/support/tickets/${active.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: text })
+        body: JSON.stringify({ body: composeSupportBody(text, keys) })
       });
       const payload = (await response.json().catch(() => null)) as
         | SupportTicketMutationResponse
@@ -333,6 +352,7 @@ export function SupportTicketChat() {
         prev.map((item) => (item.id === payload.ticket.id ? payload.ticket : item))
       );
       setComposer("");
+      chatImages.clear();
       void refreshUnreadCount();
     } catch (messageError) {
       setRetryMode("message");
@@ -562,11 +582,19 @@ export function SupportTicketChat() {
                     ref={newBodyRef}
                     value={newBody}
                     onChange={(event) => setNewBody(event.target.value)}
+                    onPaste={newImages.onPaste}
                     placeholder="Опишите вопрос максимально подробно"
                     rows={7}
                     className="ux-control min-h-[176px] w-full resize-none rounded-[22px] px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
                   />
                 </Field>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <SupportImageButton images={newImages} disabled={saving} className="ux-control-compact" />
+                    <span className="text-[13px] text-white/50">Прикрепите скриншот, если так проще показать проблему</span>
+                  </div>
+                  <SupportImagePreviews images={newImages} className="mt-3" />
+                </div>
               </div>
 
               <div className="mt-6 flex flex-wrap gap-2">
@@ -575,7 +603,7 @@ export function SupportTicketChat() {
                   onClick={() => {
                     void openNewTicket();
                   }}
-                  disabled={!newSubject.trim() || !newBody.trim() || saving}
+                  disabled={!newSubject.trim() || (!newBody.trim() && !newImages.items.length) || saving || newImages.busy}
                   className="ux-button-primary inline-flex h-11 items-center rounded-[18px] px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {saving ? "Создаём..." : "Отправить обращение"}
@@ -645,7 +673,7 @@ export function SupportTicketChat() {
                                 : "rounded-bl-[6px] border border-white/[0.07] bg-[#1c1e29] text-white/88"
                             )}
                           >
-                            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.body}</p>
+                            <SupportMessageBody body={message.body} />
                           </div>
                           <p
                             className={cn(
@@ -676,8 +704,11 @@ export function SupportTicketChat() {
                         event.preventDefault();
                         void sendMessage();
                       }}
-                      className="ux-control flex items-end gap-2 rounded-[20px] p-2"
+                      className="ux-control rounded-[20px] p-2"
                     >
+                      <SupportImagePreviews images={chatImages} className="px-1 pb-2 pt-1 empty:hidden" />
+                      <div className="flex items-end gap-1">
+                      <SupportImageButton images={chatImages} disabled={saving} />
                       <textarea
                         value={composer}
                         onChange={(event) => setComposer(event.target.value)}
@@ -689,18 +720,20 @@ export function SupportTicketChat() {
                             void sendMessage();
                           }
                         }}
+                        onPaste={chatImages.onPaste}
                         rows={1}
                         placeholder="Напишите сообщение…"
                         className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-[15px] leading-6 text-white outline-none placeholder:text-white/30"
                       />
                       <button
                         type="submit"
-                        disabled={!composer.trim() || saving}
+                        disabled={(!composer.trim() && !chatImages.items.length) || saving || chatImages.busy}
                         className="ux-button-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[18px] text-white disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Отправить"
                       >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                       </button>
+                      </div>
                     </form>
                   )}
                   {active.status === "CLOSED" ? null : (

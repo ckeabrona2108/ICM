@@ -14,6 +14,7 @@ import {
   supportStatusBadgeClass
 } from "@/lib/support-ui";
 import { SupportReleaseCard } from "@/components/support/support-release-card";
+import { SupportMessageBody } from "@/components/support/support-attachments";
 
 export function AdminSupportTicketDetail({
   initialTicket
@@ -157,7 +158,7 @@ export function AdminSupportTicketDetail({
                     : "rounded-bl-md border border-white/[0.08] bg-white/[0.05] text-white/90"
                 )}
               >
-                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <SupportMessageBody body={message.body} className="break-words" />
                 <p className="mt-1.5 text-[11px] text-white/50">
                   {message.senderType === "ADMIN" ? "Администратор" : "Пользователь"} ·{" "}
                   {formatSupportDate(message.createdAt)}

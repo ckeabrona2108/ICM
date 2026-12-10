@@ -7,6 +7,8 @@ import { getUserBalanceTotals } from "@/lib/finance-service";
 import { readImageDimensions } from "@/lib/image-dimensions";
 import { addUserSupportMessage, createSupportTicket, SupportAccessError, SupportNotFoundError } from "@/lib/support-service";
 import { getBaseUrl } from "@/lib/smart-link-service";
+import { supportBodyPreview } from "@/lib/support-attachments";
+import { storeSupportImage } from "@/lib/support-image-storage";
 import {
   COVER_RULES,
   evaluateCover,
@@ -19,7 +21,8 @@ import {
   type AppBotUser,
   type CoverVerdict,
   type SupportSendResult,
-  type TelegramDocument
+  type TelegramDocument,
+  type TelegramPhotoSize
 } from "@/lib/telegram-app-bot";
 import { getTelegramAppBotConfig } from "@/lib/telegram-mini-app";
 import { buildMiniAppUrl, getMiniAppBaseUrl } from "@/lib/telegram-mini-app-url";
@@ -181,7 +184,7 @@ async function sendSupportMessage(userId: string, ticketId: string, text: string
 async function openSupportTicket(userId: string, text: string): Promise<{ id: string } | null> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
   if (!user) return null;
-  const firstLine = text.split("\n")[0]?.trim() ?? "";
+  const firstLine = supportBodyPreview(text).split("\n")[0]?.replace(/^📎 /u, "").trim() ?? "";
   const subject = `Из Telegram: ${firstLine.length > 60 ? `${firstLine.slice(0, 59)}…` : firstLine || "вопрос"}`;
   try {
     const ticket = await createSupportTicket({ prisma, userId, userName: user.name, userEmail: user.email, subject, body: text.slice(0, 4000) });
@@ -192,13 +195,10 @@ async function openSupportTicket(userId: string, text: string): Promise<{ id: st
   }
 }
 
-/** getFile + download through TELEGRAM_API_BASE (the relay on production), then the wizard's cover rules. */
-async function checkCover(file: TelegramDocument): Promise<CoverVerdict | null> {
+/** getFile + download through TELEGRAM_API_BASE (the relay on production); null when it cannot. */
+async function downloadTelegramFile(fileId: string): Promise<Uint8Array | null> {
   const config = getTelegramAppBotConfig();
-  if (!config || !file.file_id) return null;
-  if ((file.file_size ?? 0) > COVER_RULES.maxBytes) {
-    return { ok: false, problems: ["Файл больше 20 МБ."], width: null, height: null };
-  }
+  if (!config) return null;
   const apiBase = (readOAuthEnv("TELEGRAM_API_BASE") || "https://api.telegram.org").replace(/\/+$/u, "");
   const relaySecret = readOAuthEnv("TELEGRAM_RELAY_SECRET");
   const headers: Record<string, string> = relaySecret ? { "X-Relay-Secret": relaySecret } : {};
@@ -206,17 +206,40 @@ async function checkCover(file: TelegramDocument): Promise<CoverVerdict | null> 
     const meta = (await fetch(`${apiBase}/bot${config.botToken}/getFile`, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: file.file_id }),
+      body: JSON.stringify({ file_id: fileId }),
       signal: AbortSignal.timeout(10_000)
     }).then((response) => response.json())) as { ok?: boolean; result?: { file_path?: string; file_size?: number } };
     const path = meta.result?.file_path;
     if (!meta.ok || !path) return null;
     const response = await fetch(`${apiBase}/file/bot${config.botToken}/${path}`, { headers, signal: AbortSignal.timeout(30_000) });
     if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return evaluateCover({ dims: readImageDimensions(bytes), sizeBytes: bytes.byteLength });
+    return new Uint8Array(await response.arrayBuffer());
   } catch (error) {
-    console.error("[telegram-app-bot] cover check failed", error);
+    console.error("[telegram-app-bot] file download failed", error);
+    return null;
+  }
+}
+
+/** The wizard's cover rules for a picture sent as a file. */
+async function checkCover(file: TelegramDocument): Promise<CoverVerdict | null> {
+  if (!file.file_id) return null;
+  if ((file.file_size ?? 0) > COVER_RULES.maxBytes) {
+    return { ok: false, problems: ["Файл больше 20 МБ."], width: null, height: null };
+  }
+  const bytes = await downloadTelegramFile(file.file_id);
+  return bytes ? evaluateCover({ dims: readImageDimensions(bytes), sizeBytes: bytes.byteLength }) : null;
+}
+
+/** A photo for support, stored like a screenshot from the site chat. */
+async function saveSupportPhoto(userId: string, photo: TelegramPhotoSize): Promise<string | null> {
+  if (!photo.file_id) return null;
+  const bytes = await downloadTelegramFile(photo.file_id);
+  if (!bytes) return null;
+  try {
+    const stored = await storeSupportImage(userId, bytes, "image/jpeg");
+    return stored.ok ? stored.key : null;
+  } catch (error) {
+    console.error("[telegram-app-bot] support photo upload failed", error);
     return null;
   }
 }
@@ -232,6 +255,7 @@ export const appBotDeps: AppBotDeps = {
   sendSupportMessage,
   openSupportTicket,
   checkCover,
+  saveSupportPhoto,
   listShareCards,
   // On unless TELEGRAM_APP_BOT_INLINE=0: needs /setinline in BotFather (done for both bots).
   inlineSharing: readOAuthEnv("TELEGRAM_APP_BOT_INLINE") !== "0"

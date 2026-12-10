@@ -17,6 +17,7 @@ import {
 } from "@/lib/telegram-notifier";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { deliverUserNotificationSafely } from "@/lib/notification-delivery-service";
+import { supportBodyPreview } from "@/lib/support-attachments";
 import { buildSupportAutoReply, isSupportWorkingTime, lastSupportClose } from "@/lib/support-hours";
 import { parseSupportDescription, type SupportReleaseContext } from "@/lib/support-release-request";
 
@@ -206,7 +207,7 @@ function mapLegacyListRow(row: Record<string, unknown>): SupportTicketDto {
     userEmail: String(row.userEmail ?? ""),
     createdAt: new Date(String(row.createdAt)).toISOString(),
     updatedAt: new Date(String(row.updatedAt)).toISOString(),
-    lastMessage: typeof row.lastMessage === "string" ? row.lastMessage : undefined
+    lastMessage: typeof row.lastMessage === "string" ? supportBodyPreview(row.lastMessage) : undefined
   };
 }
 
@@ -387,7 +388,7 @@ async function legacyCreateSupportTicket(params: {
       userName: params.userName,
       userEmail: params.userEmail,
       createdAt: now,
-      firstMessage: params.body.trim()
+      firstMessage: supportBodyPreview(params.body.trim())
     },
     logger
   );
@@ -611,7 +612,7 @@ async function legacyAddAdminSupportReply(params: {
     action: "SUPPORT_TICKET_REPLY",
     targetType: "SupportTicket",
     targetId: params.ticketId,
-    payload: { preview: params.body.trim().slice(0, 240) }
+    payload: { preview: supportBodyPreview(params.body.trim()).slice(0, 240) }
   });
 
   return legacyGetSupportTicketDetails(params.prisma, params.ticketId);
@@ -799,7 +800,7 @@ function mapListTicket(record: TicketListRecord): SupportTicketDto {
     userEmail: userRecord?.email ?? "",
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    lastMessage: lastMessageRecord?.body,
+    lastMessage: lastMessageRecord?.body == null ? lastMessageRecord?.body : supportBodyPreview(lastMessageRecord.body),
     description: (record as TicketListRecord & { description?: string }).description
   });
 }
@@ -931,7 +932,7 @@ function notifyUserAboutSupportReplyDeferred(
   ticket: Pick<SupportTicketDto, "id" | "userId">,
   body: string
 ): void {
-  void notifyUserAboutSupportReply(prisma, ticket, body).catch((error) => {
+  void notifyUserAboutSupportReply(prisma, ticket, supportBodyPreview(body)).catch((error) => {
     console.error("[support] reply notification failed", error);
   });
 }
@@ -958,7 +959,7 @@ function notifyAdminSupportTicketReplyDeferred(
     subject: ticket.subject,
     userName: ticket.userName,
     userEmail: ticket.userEmail,
-    message: params.body.trim()
+    message: supportBodyPreview(params.body.trim())
   }).catch((error) => {
     logger.error("[support] telegram reply notification failed", error);
   });
@@ -1048,7 +1049,7 @@ export async function createSupportTicket(params: {
         userName: params.userName,
         userEmail: params.userEmail,
         createdAt: ticket.createdAt,
-        firstMessage: params.body.trim()
+        firstMessage: supportBodyPreview(params.body.trim())
       },
       logger
     );
@@ -1063,7 +1064,7 @@ export async function createSupportTicket(params: {
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
       description: ticket.description,
-      lastMessage: autoReply?.body ?? params.body.trim(),
+      lastMessage: autoReply?.body ?? supportBodyPreview(params.body.trim()),
       messages: [
         toSupportMessageDto({
           id: ticket.firstMessageId,
@@ -1495,7 +1496,7 @@ export async function addAdminSupportReply(params: {
       targetType: "SupportTicket",
       targetId: ticket.id,
       payload: {
-        preview: params.body.trim().slice(0, 240)
+        preview: supportBodyPreview(params.body.trim()).slice(0, 240)
       }
     });
 

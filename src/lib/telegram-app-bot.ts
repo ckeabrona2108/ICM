@@ -1,5 +1,6 @@
 import { formatRubCurrency } from "@/lib/currency-format";
 import type { ImageDimensions } from "@/lib/image-dimensions";
+import { composeSupportBody } from "@/lib/support-attachments";
 import type { MiniAppDestination } from "@/lib/telegram-mini-app-destinations";
 
 // What the cabinet bot answers. Replies go back in the webhook response itself ({ method, ... }),
@@ -15,10 +16,18 @@ interface TelegramEntity {
 }
 
 /** The message a user replied to, or the one a pressed button sits under. */
+export interface TelegramPhotoSize {
+  file_id?: string;
+  width?: number;
+  height?: number;
+  file_size?: number;
+}
+
 interface TelegramRepliedMessage {
   message_id?: number;
   text?: string;
   caption?: string;
+  photo?: TelegramPhotoSize[];
   entities?: TelegramEntity[];
   caption_entities?: TelegramEntity[];
 }
@@ -38,7 +47,7 @@ export interface TelegramUpdate {
     from?: { id?: number; first_name?: string };
     text?: string;
     caption?: string;
-    photo?: unknown[];
+    photo?: TelegramPhotoSize[];
     document?: TelegramDocument;
     reply_to_message?: TelegramRepliedMessage;
   };
@@ -47,7 +56,6 @@ export interface TelegramUpdate {
     from?: { id?: number; first_name?: string };
     message?: TelegramRepliedMessage & {
       chat?: { id?: number; type?: string };
-      photo?: unknown[];
       reply_to_message?: TelegramRepliedMessage;
     };
     data?: string;
@@ -133,6 +141,8 @@ export interface AppBotDeps {
   openSupportTicket?: (userId: string, text: string) => Promise<{ id: string } | null>;
   /** Downloads a file sent to the bot and checks it as a cover; null when it cannot be read. */
   checkCover?: (file: TelegramDocument) => Promise<CoverVerdict | null>;
+  /** A photo the artist sent for support: stored like a site screenshot; returns its storage key. */
+  saveSupportPhoto?: (userId: string, photo: TelegramPhotoSize) => Promise<string | null>;
   /** Released tracks with smart links, for cards in other chats. */
   listShareCards?: (userId: string) => Promise<AppBotShareCard[]>;
   /** Inline mode is on in BotFather: the menu offers "Поделиться релизом". */
@@ -415,6 +425,28 @@ const COMMAND_SCREENS: Record<string, AppBotScreen> = {
 const UUID_IN_TICKET_LINK = /[?&]ticket=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/iu;
 
 /** The ticket a support message in the chat belongs to: its "Открыть переписку" link carries the id. */
+/** The photo size to keep for support: the biggest one with the long side ≤ 1600 px (Telegram sends several). */
+export function pickSupportPhoto(sizes: TelegramPhotoSize[] | undefined): TelegramPhotoSize | null {
+  const usable = (sizes ?? []).filter((size) => size.file_id);
+  if (!usable.length) return null;
+  const side = (size: TelegramPhotoSize) => Math.max(size.width ?? 0, size.height ?? 0);
+  const fitting = usable.filter((size) => side(size) <= 1600);
+  const pool = fitting.length ? fitting : usable;
+  return pool.reduce((best, size) => (side(size) > side(best) ? size : best));
+}
+
+/** The support message body from a chat message: its text or caption plus the photo, if any. */
+async function supportBodyFrom(
+  message: Pick<TelegramRepliedMessage, "text" | "caption" | "photo"> | undefined,
+  userId: string,
+  deps: AppBotDeps
+): Promise<string> {
+  const text = (message?.text ?? message?.caption ?? "").trim().slice(0, 3800);
+  const photo = pickSupportPhoto(message?.photo);
+  const key = photo && deps.saveSupportPhoto ? await deps.saveSupportPhoto(userId, photo) : null;
+  return composeSupportBody(text, key ? [key] : []);
+}
+
 export function ticketIdFromMessage(message: TelegramRepliedMessage | undefined): string | null {
   const entities = [...(message?.entities ?? []), ...(message?.caption_entities ?? [])];
   for (const entity of entities) {
@@ -541,12 +573,14 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
     if (callback.data === "support_new") return supportPrompt(chatId);
     if (callback.data === "support_send" || callback.data === "support_cancel") {
       const user = await deps.findUserByTelegram(String(fromId));
-      const text = callback.message?.reply_to_message?.text?.trim() ?? "";
-      if (callback.data === "support_cancel" || !user || !text || !deps.openSupportTicket) {
+      const original = callback.message?.reply_to_message;
+      const hasContent = Boolean(original?.text?.trim() || original?.caption?.trim() || original?.photo?.length);
+      if (callback.data === "support_cancel" || !user || !hasContent || !deps.openSupportTicket) {
         const screen = await screenFor("menu", user, deps);
         return typeof messageId === "number" ? editScreen(chatId, messageId, screen) : sendScreen(chatId, screen);
       }
-      const ticket = await deps.openSupportTicket(user.id, text);
+      const body = await supportBodyFrom(original, user.id, deps);
+      const ticket = body ? await deps.openSupportTicket(user.id, body) : null;
       const done = ticket
         ? "<b>✅ Обращение отправлено</b>\n\nКоманда ответит сюда же. Чтобы дописать, ответьте на сообщение поддержки."
         : "Поддержка сейчас недоступна. Попробуйте через пару минут или напишите в кабинете.";
@@ -605,15 +639,9 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
       message.message_id
     );
   }
-  if (Array.isArray(message.photo) && message.photo.length > 0) {
-    return textReply(
-      chatId,
-      "Telegram сжимает фото, поэтому размер не проверить. Пришлите обложку <b>файлом</b>: 📎 → Файл → выберите картинку.",
-      undefined,
-      message.message_id
-    );
-  }
-  if (!text) return null;
+  // A compressed photo is a screenshot for support (a cover is checked only as a file).
+  const isPhoto = Array.isArray(message.photo) && message.photo.length > 0;
+  if (!text && !isPhoto) return null;
 
   const user = await deps.findUserByTelegram(String(fromId));
   if (!user) return sendScreen(chatId, notLinkedScreen(deps));
@@ -621,7 +649,7 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
   // A reply to a support message continues that ticket; a reply to the prompt opens a new one.
   const ticketId = ticketIdFromMessage(message.reply_to_message);
   if (ticketId && deps.sendSupportMessage) {
-    const result = await deps.sendSupportMessage(user.id, ticketId, text);
+    const result = await deps.sendSupportMessage(user.id, ticketId, await supportBodyFrom(message, user.id, deps));
     if (result === "sent") return textReply(chatId, "✅ Отправили в поддержку. Ответ придёт сюда.", undefined, message.message_id);
     return textReply(
       chatId,
@@ -638,7 +666,7 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
     );
   }
   if (isSupportPrompt(message.reply_to_message) && deps.openSupportTicket) {
-    const ticket = await deps.openSupportTicket(user.id, text);
+    const ticket = await deps.openSupportTicket(user.id, await supportBodyFrom(message, user.id, deps));
     return textReply(
       chatId,
       ticket
@@ -649,10 +677,12 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
     );
   }
 
-  // Any other text: offer to send it to support, the text stays in the message the buttons answer.
+  // Anything else: offer to send it to support; the text or photo stays in the message the buttons answer.
   return textReply(
     chatId,
-    "Отправить это сообщение в поддержку?",
+    isPhoto
+      ? "Отправить этот скриншот в поддержку?\n\n<i>Если это обложка — пришлите её файлом (📎 → Файл), проверю размер.</i>"
+      : "Отправить это сообщение в поддержку?",
     {
       inline_keyboard: [
         [

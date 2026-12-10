@@ -15,6 +15,7 @@ import {
   SupportStorageUnavailableError
 } from "@/lib/support-service";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { sanitizeSupportBody } from "@/lib/support-attachments";
 
 export async function POST(
   request: Request,
@@ -55,7 +56,8 @@ export async function POST(
       prisma,
       userId: session.user.id,
       ticketId: context.params.id,
-      body: body.body,
+      // Text plus markers of the sender's own screenshots (uploaded via /api/support/images).
+      body: sanitizeSupportBody(body.body, session.user.id),
       notifyAdmins: session.user.role !== "ADMIN"
     });
     const response: SupportTicketMutationResponse = { ok: true, ticket };

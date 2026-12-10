@@ -11,7 +11,6 @@ import { NewYearGarland } from "@/components/seasonal/new-year-garland";
 const NAV = [
   { label: "Главная", href: "/#hero" },
   { label: "Отзывы", href: "/#reviews" },
-  { label: "Дистрибуция", href: "/#how" },
   { label: "Платформы", href: "/#platforms" },
   { label: "Тарифы", href: "/#subscriptions" },
   { label: "AI Студия", href: "/dashboard/ai-studio" },

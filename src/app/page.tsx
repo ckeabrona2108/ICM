@@ -4,20 +4,16 @@ import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import {
   ArrowRight,
-  BadgeCheck,
-  BarChart3,
   Clock3,
   Globe2,
   Headset,
-  Layers3,
   ShieldCheck,
-  Sparkles,
   Wallet
 } from "lucide-react";
 
+import { TelegramIcon, VkIcon } from "@/components/auth/social-login-buttons";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
 import { HeroCollage } from "@/components/landing/hero-collage";
-import { HowItWorks } from "@/components/landing/how-it-works";
 import { IcmHeader } from "@/components/landing/icm-header";
 import { LandingSubscriptionSection } from "@/components/landing/landing-subscription-section";
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
@@ -30,6 +26,7 @@ import { NewYearSnow } from "@/components/seasonal/new-year-snow";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isNewYearThemeEnabled } from "@/lib/seasonal-theme";
+import { getTelegramAppBotConfig } from "@/lib/telegram-mini-app";
 import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
 import {
   AppleMusicLogo,
@@ -91,7 +88,7 @@ const COMPANY_STATS = [
   },
   {
     kicker: "Охват",
-    value: "240+",
+    value: "150+",
     label: "площадок",
     note: "мировые стриминговые сервисы, социальные платформы и локальные музыкальные витрины"
   },
@@ -127,33 +124,6 @@ const WHY_US = [
     title: "Всё под рукой",
     description:
       "Релизы, статистика, выплаты и история работы находятся в одном кабинете."
-  }
-] as const;
-
-const SERVICE_STACK = [
-  {
-    icon: BarChart3,
-    title: "Аналитика и отчёты",
-    description:
-      "Следите за показателями релизов и динамикой прослушиваний."
-  },
-  {
-    icon: Sparkles,
-    title: "AI и промо-инструменты",
-    description:
-      "Используйте дополнительные возможности для продвижения своей музыки."
-  },
-  {
-    icon: Layers3,
-    title: "Удобный кабинет",
-    description:
-      "Вся информация по релизам, выплатам и обращениям собрана в одном месте."
-  },
-  {
-    icon: BadgeCheck,
-    title: "Поддержка команды",
-    description:
-      "Если возникают вопросы или сложности, мы остаёмся на связи и помогаем разобраться."
   }
 ] as const;
 
@@ -304,6 +274,8 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 }
 
 export default async function HomePage() {
+  // The cabinet bot from the server settings; the main artist bot by default.
+  const telegramBot = getTelegramAppBotConfig()?.botUsername ?? "icecreammusictrackbot";
   const session = await getServerSession(authOptions);
   const newYear = await isNewYearThemeEnabled(prisma);
   const standaloneRedirectTarget = session?.user?.id
@@ -350,7 +322,7 @@ export default async function HomePage() {
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-white/65 sm:text-[17px]">
-              Релиз на 240+ площадок, смарт-линки со сниппетами, промо и аналитика. Всё,
+              Релиз на 150+ площадок, смарт-линки со сниппетами, промо и аналитика. Всё,
               чтобы вашу музыку не просто выпустили, а услышали.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3">
@@ -545,58 +517,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section id="how" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className="text-center">
-          <SectionEyebrow>Процесс</SectionEyebrow>
-          <h2 className="mt-4 text-[34px] font-bold tracking-tight sm:text-[42px] lg:text-[54px]">
-            Как проходит выпуск релиза
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-white/58 sm:text-[16px]">
-            Понятный путь от регистрации до публикации и дальнейшей работы с релизом.
-          </p>
-        </Reveal>
-
-        <Reveal delay={0.08} className="mt-12">
-          <HowItWorks />
-        </Reveal>
-      </section>
-
-      <section className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`rounded-[34px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
-          <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-            <div>
-              <SectionEyebrow>Не просто дистрибуция</SectionEyebrow>
-              <h2 className="mt-4 text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
-                Помогаем не только выпустить музыку, но и работать с ней дальше
-              </h2>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/60 sm:text-[16px]">
-                После публикации релиз продолжает жить. Поэтому в ICECREAMMUSIC доступны инструменты, которые помогают следить за результатами и управлять дальнейшей работой.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {SERVICE_STACK.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.title}
-                    className="rounded-[26px] border border-white/[0.08] bg-[#0d0d14]/90 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-                  >
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.05] text-white">
-                      <Icon className="h-5 w-5" strokeWidth={1.6} />
-                    </div>
-                    <h3 className="mt-4 text-[19px] font-semibold text-white">{item.title}</h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-white/58">
-                      {item.description}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
       <section id="platforms" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
         <Reveal className={`overflow-hidden rounded-[36px] py-10 sm:py-12 ${SURFACE_PANEL_GLOW}`}>
           <div className="px-6 text-center sm:px-8">
@@ -613,7 +533,7 @@ export default async function HomePage() {
                 <Globe2 className="h-5 w-5" strokeWidth={1.6} />
               </div>
               <div>
-                <div className="text-[15px] font-semibold text-white">240+ площадок</div>
+                <div className="text-[15px] font-semibold text-white">150+ площадок</div>
                 <div className="text-[13px] text-white/55">
                   Spotify, Apple Music, YouTube Music, VK Музыка, Яндекс Музыка, TikTok, Shazam и другие.
                 </div>
@@ -758,55 +678,6 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
-      <section id="plugins" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className="relative overflow-hidden rounded-[34px] border border-[#3b82f6]/20 bg-[linear-gradient(135deg,rgba(10,16,34,0.96),rgba(9,10,18,0.94))] p-8 shadow-[0_30px_120px_-50px_rgba(59,130,246,0.6)] sm:p-10 lg:p-12">
-          <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-[360px] w-[560px] rounded-full bg-[#2563eb]/20 blur-[120px]" />
-          <div className="relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <div>
-              <span className="inline-flex items-center rounded-full border border-[#3b82f6]/30 bg-[#3b82f6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#93c5fd]">
-                Новинка · GLAZE Plugins
-              </span>
-              <h2 className="mt-4 text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[50px]">
-                Плагины для вокала и битов
-              </h2>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/60 sm:text-[16px]">
-                <span className="font-semibold text-white/85">GLAZE Vocal</span> — тюн, чистка и
-                характер вокала одной ручкой. <span className="font-semibold text-white/85">GLAZE Downloader</span> —
-                бит с YouTube сразу в DAW с BPM и тональностью. VST3/AU для macOS и Windows.
-              </p>
-              <Link
-                href="/plugins"
-                className="group mt-8 inline-flex items-center gap-2 rounded-xl bg-[linear-gradient(90deg,#2563eb,#6d5dfc)] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_40px_-12px_rgba(59,130,246,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110"
-              >
-                Смотреть плагины
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-            <Link href="/plugins" className="grid grid-cols-2 gap-3 py-4 sm:gap-5" aria-label="Плагины GLAZE">
-              {[
-                { src: "/plugins/glaze-vocal.webp", alt: "GLAZE Vocal", width: 1536, height: 1024, tilt: "-rotate-[3deg]", offset: "" },
-                { src: "/plugins/glaze-downloader.webp", alt: "GLAZE Downloader", width: 1672, height: 941, tilt: "rotate-[3deg]", offset: "sm:mt-8" }
-              ].map((shot, index) => (
-                <div
-                  key={shot.src}
-                  className={`${shot.tilt} ${shot.offset}`}
-                  style={{ animation: `float-soft ${6.8 + index}s ease-in-out ${index * 0.6}s infinite` }}
-                >
-                  <Image
-                    src={shot.src}
-                    alt={shot.alt}
-                    width={shot.width}
-                    height={shot.height}
-                    sizes="(min-width: 1024px) 28vw, 50vw"
-                    className="aspect-[4/3] h-full w-full rounded-[22px] border border-white/10 object-cover shadow-[0_28px_72px_-34px_rgba(59,130,246,0.85)]"
-                  />
-                </div>
-              ))}
-            </Link>
-          </div>
-        </Reveal>
-      </section>
-
       <LandingSubscriptionSection />
 
       <section id="faq" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
@@ -854,6 +725,41 @@ export default async function HomePage() {
       </section>
 
       <footer className="relative border-t border-white/[0.06] bg-transparent">
+        <div className="mx-auto max-w-7xl px-6 pt-10 sm:px-8">
+          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.18em] text-white/40">Мы на связи</p>
+          <div className="mx-auto mt-4 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+            <a
+              href="https://vk.com/icecreammusicru"
+              target="_blank"
+              rel="noreferrer"
+              className="group flex min-w-0 items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[#0077FF]/50 hover:bg-[#0077FF]/[0.08]"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0077FF]/15 [&_svg]:h-6 [&_svg]:w-6">
+                <VkIcon />
+              </span>
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block text-[14.5px] font-semibold text-white">Сообщество ВКонтакте</span>
+                <span className="block text-[12.5px] text-white/50">Новости, конкурсы — и можно написать нам</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white/80" />
+            </a>
+            <a
+              href={`https://t.me/${telegramBot}`}
+              target="_blank"
+              rel="noreferrer"
+              className="group flex min-w-0 items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[#2AABEE]/50 hover:bg-[#2AABEE]/[0.08]"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#2AABEE]/15 [&_svg]:h-6 [&_svg]:w-6">
+                <TelegramIcon />
+              </span>
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block text-[14.5px] font-semibold text-white">Кабинет в Telegram</span>
+                <span className="block text-[12.5px] text-white/50">Релизы, смарт-ссылки и поддержка в один тап</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white/80" />
+            </a>
+          </div>
+        </div>
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-8 text-[12.5px] text-white/45 sm:flex-row sm:px-8">
           <div className="flex items-center gap-2.5">
             <span className="relative flex h-7 shrink-0 items-center">

@@ -30,6 +30,7 @@ import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
 import { getActivePartnerAccount, partnerCabinetRedirect } from "@/lib/partner-account";
 import { PartnerCabinetGuard, PartnerCover } from "@/components/dashboard/partner-cabinet-guard";
+import { TelegramMiniAppBridge } from "@/components/telegram/telegram-mini-app-bridge";
 
 export const dynamic = "force-dynamic";
 
@@ -275,6 +276,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <PartnerCover url={partnerAccount.coverUrl} light={partnerAccount.theme === "light"} />
             ) : null}
             <DashboardPrefetch />
+            <TelegramMiniAppBridge />
             <DashboardVerificationStatusModal initialStatus={contractStatus} />
             <LuckyWheelPopup />
             <DashboardTopbar

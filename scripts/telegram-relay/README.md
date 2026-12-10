@@ -40,3 +40,21 @@ The same Worker also forwards `POST /method/messages.send` and
 VK_API_BASE="https://icm-telegram-relay.<account>.workers.dev"
 VK_RELAY_SECRET="<the same relay secret>"
 ```
+
+## Cabinet bot webhook (Telegram → server)
+
+If Telegram cannot reach the server directly, point the cabinet bot's webhook at the Worker:
+
+```bash
+npx wrangler@3 secret put APP_BOT_WEBHOOK_URL   # https://www.icecreammusic.net/api/telegram/app-bot
+npx wrangler@3 deploy
+```
+
+then run `scripts/telegram-app-bot-setup.mjs --webhook https://icm-telegram-relay.<account>.workers.dev/tg-app-webhook`.
+The Worker passes the body and Telegram's secret header through; the server checks the secret.
+
+## Cabinet bot: photos, buttons and files
+
+The cabinet bot also sends `sendPhoto` (release accepted), `answerCallbackQuery` (stops the button
+spinner) and reads files the artist sends it for the cover check: `POST getFile`, then
+`GET /file/bot<token>/<path>` with the same `X-Relay-Secret`. Redeploy the Worker after pulling.

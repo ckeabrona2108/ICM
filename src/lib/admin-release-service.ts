@@ -24,6 +24,7 @@ import {
   readReleaseCopySourceId,
   getReleaseResubmission
 } from "@/lib/release-resubmission";
+import { notifyAppBotReleaseApproved } from "@/lib/telegram-app-bot-notify";
 
 export const upcSchema = z
   .string()
@@ -482,6 +483,8 @@ export async function approveReleaseByAdmin(params: {
     sendEmail: false,
     resetReadState: true
   });
+  // Cabinet bot (Telegram Mini App): the cover with "Релиз принят!" and a confetti screen.
+  await notifyAppBotReleaseApproved(params.prisma, { id: release.id, userId: release.userId });
   // Promo requests open with the approval: tell the artist until when pitching is still possible.
   await notifyArtistPromoOpen(params.prisma, release);
 

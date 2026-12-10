@@ -74,6 +74,7 @@ import {
   getAiStudioParamOptionLabel,
   parseAiStudioAspect
 } from "@/lib/ai-studio-ui";
+import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
 const WORKSPACE_TABS: Array<{
   id: AiStudioWorkspaceTab;
@@ -656,7 +657,7 @@ export function AiStudioPage({
 
       setPurchaseConfirmPackage(null);
       setPurchaseModalOpen(false);
-      window.location.assign(payload.confirmationUrl);
+      openPaymentPage(payload.confirmationUrl);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Не удалось перейти к оплате AI-токенов.");
     } finally {

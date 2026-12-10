@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CreditCard, Loader2, RefreshCw, X } from "lucide-react";
 
 import type { ReleasePrice, ReleasePriceLine } from "@/lib/release-pricing";
+import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
 const LINE_HINTS: Record<ReleasePriceLine["kind"], string> = {
   base: "Отправка на площадки и модерация",
@@ -62,7 +63,8 @@ export function ReleasePaymentPanel({
         setPaying(false);
         return;
       }
-      window.location.href = confirmationUrl;
+      // Inside Telegram the payment opens in the browser; this panel stays usable.
+      if (openPaymentPage(confirmationUrl)) setPaying(false);
     } catch {
       setError("Сервис оплаты временно недоступен. Попробуйте ещё раз через минуту.");
       setPaying(false);

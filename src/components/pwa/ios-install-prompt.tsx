@@ -37,6 +37,17 @@ function isStandaloneMode(): boolean {
   return standaloneByNavigator || standaloneByMedia;
 }
 
+/** Inside the Telegram Mini App the cabinet already is an app: no "add to home screen". */
+function isTelegramMiniApp(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname === "/tg" || window.location.hash.includes("tgWebAppData")) return true;
+  try {
+    return Boolean(window.sessionStorage.getItem("icm-tg-init-data"));
+  } catch {
+    return false;
+  }
+}
+
 function isDismissedForever(): boolean {
   if (typeof window === "undefined") return false;
   return window.localStorage.getItem(IOS_INSTALL_PROMPT_DISMISSED_KEY) === "1";
@@ -59,6 +70,7 @@ export function IosInstallPrompt() {
 
     if (!isIosSafari()) return;
     if (isStandaloneMode()) return;
+    if (isTelegramMiniApp()) return;
     if (isDismissedForever()) return;
 
     setVisible(true);

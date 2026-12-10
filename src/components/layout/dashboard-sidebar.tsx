@@ -12,6 +12,7 @@ import {
   Bookmark,
   BookOpenText,
   ChevronDown,
+  Code2,
   CreditCard,
   ExternalLink,
   Gift,
@@ -33,7 +34,7 @@ import {
   Wallet,
   CalendarDays,
   Link2,
-  Code2,
+  Users,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -119,6 +120,7 @@ function buildNav(
     ...(isPartner
       ? [
           { type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake },
+          { type: "leaf" as const, href: "/dashboard/partner/artists", label: "Артисты", icon: Users },
           { type: "leaf" as const, href: "/dashboard/partner/calendar", label: "Календарь релизов", icon: CalendarDays },
           { type: "leaf" as const, href: "/dashboard/partner/links", label: "Ссылки лейбла", icon: Link2 },
           { type: "leaf" as const, href: "/dashboard/studio", label: "Студия", icon: Headphones }
@@ -301,7 +303,7 @@ function buildNav(
   return [...leading, ...visible.filter((item) => rank(item) < 0)];
 }
 
-const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/partner/calendar", "/dashboard/partner/links", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
+const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
 
 /** Name, logo and colour of the partner account the cabinet belongs to. */
 export interface DashboardPartnerBrand {

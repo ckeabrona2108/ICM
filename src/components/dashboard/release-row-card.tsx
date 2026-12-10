@@ -58,6 +58,7 @@ import { ReleaseChangesNotice } from "./release-changes-notice";
 import { ModerationTimingNotice } from "./moderation-timing-notice";
 import { ReleaseModerationStepper } from "./release-moderation-stepper";
 import { readValidIsrc } from "@/lib/track-isrc";
+import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
 interface ReleaseRowCardProps {
   release: CabinetRelease;
@@ -577,7 +578,7 @@ function ReleaseRowCardBase({
         return;
       }
 
-      window.location.href = confirmationUrl;
+      openPaymentPage(confirmationUrl);
     } catch {
       setPayError("Сервис оплаты временно недоступен. Повторите позже.");
     } finally {

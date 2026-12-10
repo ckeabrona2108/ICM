@@ -6,6 +6,7 @@ import { readNotificationSettings } from "@/lib/notification-settings";
 import { toNotificationStorageId } from "@/lib/notification-storage-id";
 import { sendDashboardEventEmail } from "@/lib/user-event-email";
 import { isVkNotificationKind } from "@/lib/vk-messages";
+import { appBotReplacesLoginBotMessage, sendAppBotUserNotification } from "@/lib/telegram-app-bot-notify";
 import { isTelegramNotificationKind, sendTelegramUserNotification } from "@/lib/telegram-notification-channel";
 import { sendVkUserNotification } from "@/lib/vk-notification-channel";
 
@@ -167,7 +168,10 @@ export async function deliverUserNotification(
     deliveries.push(sendVkUserNotification(prisma, event));
   }
   if (wantsTelegram && settings?.telegram) {
-    deliveries.push(sendTelegramUserNotification(prisma, event));
+    // The cabinet bot (Mini App) sends it with an "open in the cabinet" button; when it is the same bot as
+    // the login bot, its message replaces the plain text one.
+    if (!appBotReplacesLoginBotMessage(event.kind)) deliveries.push(sendTelegramUserNotification(prisma, event));
+    deliveries.push(sendAppBotUserNotification(prisma, event));
   }
   await Promise.all(deliveries);
 }

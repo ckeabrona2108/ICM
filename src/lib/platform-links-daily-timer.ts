@@ -3,6 +3,7 @@ import { runPartnerMonthlyJob } from "@/lib/partner-monthly-job";
 import { runDailyPlatformLinkJob } from "@/lib/platform-link-discovery-service";
 import { prisma } from "@/lib/prisma";
 import { runReleaseTipsJob } from "@/lib/release-tips";
+import { runAppBotWeeklyDigest } from "@/lib/telegram-app-bot-digest";
 import { runZvonkoLinkJob } from "@/lib/zvonko-link-service";
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
@@ -60,6 +61,13 @@ async function tickTips(day: string, hour: number) {
     console.info("[release-tips]", await runReleaseTipsJob(prisma));
   } catch (error) {
     console.error("[release-tips] run failed", error);
+  }
+  // Monday streams summary in the cabinet bot (acts on Mondays only, once per artist a week).
+  try {
+    const digest = await runAppBotWeeklyDigest(prisma);
+    if (digest.sent > 0) console.info("[tg-app-digest]", digest);
+  } catch (error) {
+    console.error("[tg-app-digest] run failed", error);
   } finally {
     tipsRunning = false;
   }

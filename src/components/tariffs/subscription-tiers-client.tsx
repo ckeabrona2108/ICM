@@ -10,6 +10,7 @@ import type {
 } from "@/lib/api/contracts";
 import { getIcmTariffs } from "@/lib/icm-tariffs";
 import type { SubscriptionBillingPeriod } from "@/lib/subscription-billing";
+import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
 type TariffId = "standard" | "pro" | "enterprise";
 
@@ -73,7 +74,7 @@ export function SubscriptionTiersClient({
       }
 
       const parsed = (await response.json()) as SubscriptionCheckoutResponse;
-      window.location.href = parsed.confirmationUrl;
+      openPaymentPage(parsed.confirmationUrl);
     } catch {
       setError("Сервис оплаты временно недоступен. Повторите позже.");
     } finally {

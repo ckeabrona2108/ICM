@@ -28,6 +28,7 @@ import {
   type OAuthProviderId
 } from "@/lib/oauth-login";
 import { getTelegramLoginConfig, verifyTelegramLogin, type TelegramLoginConfig } from "@/lib/telegram-login";
+import { getTelegramAppBotConfig, verifyTelegramInitData, type TelegramAppBotConfig } from "@/lib/telegram-mini-app";
 import { markTelegramMessagesReachable } from "@/lib/telegram-notification-channel";
 import { exchangeVkIdCode, fetchVkIdUserInfo, getVkIdClientId, type VkIdUserInfo } from "@/lib/vk-id";
 
@@ -255,6 +256,35 @@ function TelegramProvider(config: TelegramLoginConfig): Provider {
   });
 }
 
+// The cabinet opened inside Telegram (Mini App): Telegram signs the launch data with the cabinet
+// bot's token, the check is local (telegram-mini-app.ts). The Telegram account is the same
+// "telegram" link as the Login Widget, so a cabinet that linked Telegram opens itself.
+export async function authorizeTelegramMiniApp(initData: unknown, config: TelegramAppBotConfig) {
+  const check = verifyTelegramInitData(initData, config.botToken);
+  if (!check.ok) throw new Error("TelegramLoginInvalid");
+
+  const rateLimit = consumeRateLimit({ key: `auth:telegram:${check.telegramUserId}`, limit: 20, windowMs: 15 * 60_000 });
+  if (!rateLimit.allowed) throw new Error("TelegramLoginInvalid");
+
+  const resolution = await resolveOAuthUser(
+    { provider: "telegram", providerAccountId: check.telegramUserId, email: null, name: check.name },
+    { isAdminEmail }
+  );
+  if (!resolution.ok) throw new Error(resolution.error);
+  return toSessionUser(resolution.user);
+}
+
+function TelegramMiniAppProvider(config: TelegramAppBotConfig): Provider {
+  return CredentialsProvider({
+    id: "telegram-miniapp",
+    name: "Telegram Mini App",
+    credentials: { initData: { label: "Telegram", type: "text" } },
+    async authorize(credentials) {
+      return authorizeTelegramMiniApp(credentials?.initData, config);
+    }
+  });
+}
+
 const SESSION_COOKIES = [SHARED_SESSION_COOKIE, "__Secure-next-auth.session-token", "next-auth.session-token"];
 
 // Reads the "connect this provider to my cabinet" intent set by /api/user/linked-accounts/link.
@@ -293,6 +323,8 @@ function buildOAuthProviders(): Provider[] {
   if (vkClientId) providers.push(VkIdProvider(vkClientId));
   const telegram = getTelegramLoginConfig();
   if (telegram) providers.push(TelegramProvider(telegram));
+  const telegramApp = getTelegramAppBotConfig();
+  if (telegramApp) providers.push(TelegramMiniAppProvider(telegramApp));
   return providers;
 }
 

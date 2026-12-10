@@ -170,6 +170,10 @@ function appButton(deps: AppBotDeps, text: string, to: MiniAppDestination): Inli
 
 const BACK: InlineButton = { text: "‹ Меню", callback_data: "menu" };
 
+/** The label's news channel: new features, contests, releases of the week. */
+export const NEWS_CHANNEL_URL = "https://t.me/icecreammusicnews";
+const NEWS_BUTTON: InlineButton = { text: "📣 Новости ICECREAMMUSIC", url: NEWS_CHANNEL_URL };
+
 function escapeHtml(value: string): string {
   return value.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
 }
@@ -187,6 +191,7 @@ function menuKeyboard(deps: AppBotDeps): Keyboard {
         { text: "💬 Поддержка", callback_data: "support" }
       ],
       ...(deps.inlineSharing ? [[{ text: "📤 Поделиться релизом в чате", switch_inline_query: "" }]] : []),
+      [NEWS_BUTTON],
       [appButton(deps, "👤 Открыть кабинет", "home")]
     ]
   };
@@ -200,6 +205,8 @@ export const APP_BOT_WELCOME = [
   "— статусы модерации, UPC и смарт-линки в чате;",
   "— баланс и вывод денег;",
   "— поддержка в один тап.",
+  "",
+  "Новости, конкурсы и фишки — в канале @icecreammusicnews.",
   "",
   "Нажмите «Открыть кабинет» — войти можно через Telegram, без пароля."
 ].join("\n");
@@ -236,7 +243,7 @@ function notLinkedScreen(deps: AppBotDeps): Screen {
       "Откройте кабинет кнопкой ниже: создайте новый или войдите в свой — Telegram привяжется, и здесь появятся баланс, релизы и смарт-линки."
     ].join("\n"),
     keyboard: {
-      inline_keyboard: [[appButton(deps, "👤 Открыть кабинет", "home")], [BACK]]
+      inline_keyboard: [[appButton(deps, "👤 Открыть кабинет", "home")], [NEWS_BUTTON], [BACK]]
     }
   };
 }
@@ -608,6 +615,12 @@ export async function handleAppBotUpdate(update: TelegramUpdate, deps: AppBotDep
 
   const text = (message.text ?? "").trim();
   const command = text.startsWith("/") ? (text.split(/\s+/u)[0]?.replace(/@\w+$/u, "").toLowerCase() ?? "") : "";
+  if (command === "/news") {
+    return sendScreen(chatId, {
+      text: "<b>📣 Новости ICECREAMMUSIC</b>\n\nНовые функции, конкурсы, подборки и полезное для артистов — подпишитесь, чтобы ничего не пропустить.",
+      keyboard: { inline_keyboard: [[{ text: "Подписаться на канал", url: NEWS_CHANNEL_URL }], [BACK]] }
+    });
+  }
   if (command === "/new") {
     return sendScreen(chatId, {
       text: "Откройте мастер релиза — обложка, треки и площадки в одном месте.",

@@ -75,7 +75,8 @@ await call("setMyCommands", {
     { command: "releases", description: "Статусы релизов" },
     { command: "balance", description: "Баланс" },
     { command: "links", description: "Смарт-линки" },
-    { command: "support", description: "Написать в поддержку" }
+    { command: "support", description: "Написать в поддержку" },
+    { command: "news", description: "Новости ICECREAMMUSIC" }
   ]
 });
 

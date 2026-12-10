@@ -229,3 +229,19 @@ test("without a separate cabinet bot the artists' login bot is used, never the a
     process.env = saved;
   }
 });
+
+test("the news channel is in the menu, on the not-linked screen and behind /news", async () => {
+  const { NEWS_CHANNEL_URL } = await import("@/lib/telegram-app-bot");
+  const buttons = (reply: unknown) =>
+    JSON.stringify((reply as { reply_markup?: unknown } | null)?.reply_markup ?? null);
+  const menu = await handleAppBotUpdate({ message: { message_id: 1, chat: PRIVATE, from: { id: 5 }, text: "/menu" } }, makeDeps([]));
+  assert.ok(buttons(menu).includes(NEWS_CHANNEL_URL));
+  const guest = await handleAppBotUpdate(
+    { message: { message_id: 1, chat: PRIVATE, from: { id: 5 }, text: "/balance" } },
+    makeDeps([], { linked: false })
+  );
+  assert.ok(buttons(guest).includes(NEWS_CHANNEL_URL));
+  const news = await handleAppBotUpdate({ message: { message_id: 1, chat: PRIVATE, from: { id: 5 }, text: "/news" } }, makeDeps([]));
+  assert.match(String(news?.text), /Новости ICECREAMMUSIC/u);
+  assert.ok(buttons(news).includes("https://t.me/icecreammusicnews"));
+});

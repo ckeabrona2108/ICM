@@ -20,7 +20,7 @@ export const SITE_URL = normalizeSiteUrl(
   process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXTAUTH_URL
 );
 export const SITE_DESCRIPTION =
-  "Дистрибуция музыки на 240+ площадок, аналитика, выплаты, продвижение и AI-инструменты для независимых артистов.";
+  "Дистрибуция музыки на 150+ площадок, аналитика, выплаты, продвижение и AI-инструменты для независимых артистов.";
 
 export function absoluteSiteUrl(path = "/"): string {
   return new URL(path, `${SITE_URL}/`).toString();

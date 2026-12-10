@@ -723,7 +723,7 @@ export async function SmartLinkPublicView({
                     Выпусти свой первый трек
                   </span>
                   <span className={`mt-0.5 block text-[12px] leading-snug ${mutedText}`}>
-                    Яндекс Музыка, VK Музыка и ещё 240+ площадок с ICECREAMMUSIC
+                    Яндекс Музыка, VK Музыка и ещё 150+ площадок с ICECREAMMUSIC
                   </span>
                 </span>
                 <span

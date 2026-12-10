@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
+import { TermsOfUseText } from "@/components/legal/terms-of-use-text";
 
 const inputClassName =
   "h-14 rounded-2xl border-0 bg-white/[0.05] px-5 text-[15px] text-white placeholder:text-white/30 focus-visible:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-white/25";
@@ -356,31 +357,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[14px] leading-7 text-white/75 sm:px-8 sm:py-7">
-              <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <h3 className="mb-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-white/55">
-                  1. В случае возникновения проблем с LKPO
-                </h3>
-                <p>
-                  Сторона ICECREAMMUSIC предоставляет сайт и услуги на условиях
-                  «как есть» и «по доступности». ICECREAMMUSIC не заявляет и не
-                  гарантирует, что сайт или их использование: (i) будут
-                  бесперебойными, (ii) будут без неточностей или ошибок, (iii)
-                  будут отвечать вашим требованиям или (iv) будут работать в
-                  конфигурации или с оборудованием либо программным обеспечением,
-                  которое вы используете. ICECREAMMUSIC не предоставляет никаких
-                  гарантий, за исключением явно указанных в настоящем соглашении,
-                  и настоящим отказывается от любых и всех подразумеваемых
-                  гарантий, включая, без ограничений, гарантии пригодности для
-                  определенной цели, товарной пригодности и не нарушения прав.
-                  Исключение ущерба. ICECREAMMUSIC не несет ответственности перед
-                  вами или любыми третьим лицами за какой-либо побочный,
-                  случайный, косвенный, штрафной или особый ущерб, включая убытки,
-                  связанные с упущенной выгодой, потерей данных или нематериальных
-                  активов, возникший в результате использования сервиса
-                  ICECREAMMUSIC или связанный с ним, с любым основанием для иска,
-                  даже в случае предупреждения о возможности такого ущерба.
-                </p>
-              </section>
+              <TermsOfUseText />
             </div>
           </div>
         </div>

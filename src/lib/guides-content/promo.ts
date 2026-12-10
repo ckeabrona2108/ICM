@@ -819,7 +819,7 @@ export const PROMO_GUIDES: Guide[] = [
       },
       {
         type: "cta",
-        title: "Релизы в YouTube Music и ещё на 240+ площадок",
+        title: "Релизы в YouTube Music и ещё на 150+ площадок",
         text: "ICECREAMMUSIC доставляет релизы в YouTube Music вместе с остальными площадками. Если нужен официальный канал артиста, напишите в поддержку кабинета."
       }
     ],

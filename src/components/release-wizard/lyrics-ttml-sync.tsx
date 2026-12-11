@@ -24,8 +24,42 @@ function escapeXml(s: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function formatTtmlSeconds(sec: number): string {
-  return `${Math.max(0, sec).toFixed(3)}s`;
+/** TTML clock-time HH:MM:SS.mmm — distributors (Zvonko / Apple) reject offset-time like "12.345s"
+ * with "Invalid String Time". */
+export function formatTtmlClock(sec: number): string {
+  const totalMs = Math.round(Math.max(0, Number.isFinite(sec) ? sec : 0) * 1000);
+  const ms = totalMs % 1000;
+  const totalSec = Math.floor(totalMs / 1000);
+  const s = totalSec % 60;
+  const m = Math.floor(totalSec / 60) % 60;
+  const h = Math.floor(totalSec / 3600);
+  const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`;
+}
+
+/** Lines in time order, on a millisecond grid, none overlapping the next one ("Time Crossing"):
+ * a line that runs past the next line's start is cut at that start; empty / zero-length lines go. */
+export function normalizeSyncedLines(lines: SyncedLine[]): { beginMs: number; endMs: number; text: string }[] {
+  const sorted = lines
+    .map((l) => ({
+      beginMs: Math.round(Math.max(0, Number(l.begin) || 0) * 1000),
+      endMs: Math.round(Math.max(0, Number(l.end) || 0) * 1000),
+      text: (l.text ?? "").trim()
+    }))
+    .filter((l) => l.text)
+    .sort((a, b) => a.beginMs - b.beginMs);
+  const out: { beginMs: number; endMs: number; text: string }[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const cur = sorted[i]!;
+    const prev = out[out.length - 1];
+    const beginMs = prev ? Math.max(cur.beginMs, prev.endMs) : cur.beginMs;
+    let endMs = cur.endMs;
+    const next = sorted[i + 1];
+    if (next && endMs > next.beginMs) endMs = next.beginMs;
+    if (endMs - beginMs < 10) continue;
+    out.push({ beginMs, endMs, text: cur.text });
+  }
+  return out;
 }
 
 /** Отображение как в караоке-плеерах: MM:SS:hh (минуты : секунды : сотые) */
@@ -65,23 +99,26 @@ export function metadataToXmlLang(lang: string): string {
 }
 
 export function buildTtmlDocument(lines: SyncedLine[], xmlLang: string): string {
-  const paragraphs = lines
-    .map((line, i) => {
-      const b = formatTtmlSeconds(line.begin);
-      const e = formatTtmlSeconds(line.end);
-      return `      <p xml:id="L${i}" begin="${b}" end="${e}">${escapeXml(line.text)}</p>`;
-    })
+  const norm = normalizeSyncedLines(lines);
+  const clock = (ms: number) => formatTtmlClock(ms / 1000);
+  const paragraphs = norm
+    .map(
+      (line, i) =>
+        `      <p begin="${clock(line.beginMs)}" end="${clock(line.endMs)}" itunes:key="L${i + 1}">${escapeXml(line.text)}</p>`
+    )
     .join("\n");
+  const first = norm[0];
+  const last = norm[norm.length - 1];
+  const divTiming = first && last ? ` begin="${clock(first.beginMs)}" end="${clock(last.endMs)}"` : "";
+  const bodyDur = last ? ` dur="${clock(last.endMs)}"` : "";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xml:lang="${escapeXml(xmlLang)}">
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" itunes:timing="Line" xml:lang="${escapeXml(xmlLang)}">
   <head>
-    <layout>
-      <region xml:id="karaoke" tts:origin="4% 78%" tts:extent="92% 18%" tts:displayAlign="center" tts:textAlign="center"/>
-    </layout>
+    <metadata/>
   </head>
-  <body>
-    <div region="karaoke">
+  <body${bodyDur}>
+    <div${divTiming}>
 ${paragraphs}
     </div>
   </body>

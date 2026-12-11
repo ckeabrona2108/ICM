@@ -47,8 +47,8 @@ export const subscriptionTariffs: SubscriptionTariffConfig[] = [
   tariff({
     id: "standard",
     plan: "STANDARD" as SubscriptionPlan,
-    monthlyAmountRub: 350,
-    previousAmountsRub: { monthly: [550], yearly: [5490] }
+    monthlyAmountRub: 349,
+    previousAmountsRub: { monthly: [550, 350], yearly: [5490, 2520] }
   }),
   tariff({
     id: "pro",

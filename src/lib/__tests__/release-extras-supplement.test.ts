@@ -55,7 +55,7 @@ test("resolveReleaseAmountDue charges the supplement only, and the full price wi
   });
   const full = resolveReleaseAmountDue({}, [withLyrics]);
   assert.equal(full.supplement, false);
-  assert.equal(full.price.totalRub, 450 + 75);
+  assert.equal(full.price.totalRub, 449 + 75);
 });
 
 test("a paid supplement no longer prices the release; labels follow", () => {

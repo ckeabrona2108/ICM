@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+import styles from "./partner-cover.module.css";
+import type { CabinetAppearance } from "@/lib/partner-appearance";
 import { isPartnerHiddenPath, PARTNER_HOME_PATH } from "@/lib/partner-cabinet-scope";
 
 /**
@@ -34,26 +35,36 @@ export function PartnerCabinetGuard({ theme }: { theme: "dark" | "light" }) {
  * The partner's picture behind the page header ("Добрый день", the page title): darkened and fading
  * out downwards so it never competes with the content. It scrolls away with the page.
  */
-export function PartnerCover({ url, light }: { url: string; light: boolean }) {
+export function PartnerCover({ url, light, shade, blur, position, preview }: {
+  url: string;
+  light: boolean;
+  preview?: boolean;
+} & Pick<CabinetAppearance, "shade" | "blur" | "position">) {
   // One mask on the whole block: picture and shade fade out together, so there is no edge
   // where the picture ends and the page background begins.
   const fade = "linear-gradient(180deg, #000 0%, rgba(0,0,0,0.85) 35%, rgba(0,0,0,0.35) 70%, transparent 100%)";
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] overflow-hidden"
+      className={`pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden ${preview ? "h-full" : "h-[560px]"}`}
       style={{ maskImage: fade, WebkitMaskImage: fade }}
     >
       <div
-        className={cn("absolute inset-0 bg-cover bg-center", light ? "opacity-[0.22]" : "opacity-[0.5]")}
-        style={{ backgroundImage: `url(${JSON.stringify(url)})` }}
+        key={url}
+        className={`absolute inset-0 bg-cover ${styles.photo}`}
+        style={{
+          backgroundImage: `url(${JSON.stringify(url)})`,
+          backgroundPosition: position,
+          filter: `blur(${blur}px)`,
+          opacity: light ? 0.22 : 0.5
+        }}
       />
       <div
         className="absolute inset-0"
         style={{
           background: light
-            ? "linear-gradient(180deg, rgba(244,245,249,0.35), rgba(244,245,249,0.6))"
-            : "linear-gradient(180deg, rgba(9,11,22,0.55), rgba(9,11,22,0.75))"
+            ? `linear-gradient(180deg, rgba(244,245,249,${(shade - 20) / 100}), rgba(244,245,249,${(shade + 5) / 100}))`
+            : `linear-gradient(180deg, rgba(9,11,22,${shade / 100}), rgba(9,11,22,${Math.min(1, (shade + 20) / 100)}))`
         }}
       />
     </div>

@@ -1,3 +1,4 @@
+import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
 import { describePendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import type { Prisma, PrismaClient, verification_status } from "@prisma/client";
 import { z } from "zod";
@@ -25,6 +26,7 @@ import {
   getReleaseResubmission
 } from "@/lib/release-resubmission";
 import { notifyAppBotReleaseApproved } from "@/lib/telegram-app-bot-notify";
+import { queueLegacySync } from "@/lib/legacy/sync";
 
 export const upcSchema = z
   .string()
@@ -352,6 +354,7 @@ export async function approveReleaseByAdmin(params: {
     select: {
       id: true,
       title: true,
+      labelName: true,
       date: true,
       status: true,
       confirmed: true,
@@ -374,6 +377,14 @@ export async function approveReleaseByAdmin(params: {
   const lifecycle = getReleaseLifecycleStatus(release.status, release.roles);
   if (!canApproveReleaseStatus(release.status) || (lifecycle !== "moderation" && lifecycle !== "approved")) {
     return { releaseId: params.releaseId, error: "STATUS_TRANSITION_NOT_ALLOWED" } as const;
+  }
+  if (lifecycle === "moderation") {
+    // An imprint can be suspended while a release is waiting for review.
+    const submitted = asRecord(asRecord(release.roles)?.submissionData)?.label;
+    const label = await resolveReleaseImprint(release.userId, { label: submitted ?? release.labelName }, params.prisma);
+    if (!label || (release.labelName && release.labelName !== label)) {
+      return { releaseId: params.releaseId, error: IMPRINT_DENIED } as const;
+    }
   }
   // Extras added in an edit of a paid release must be paid (or marked paid by an admin) first.
   const supplementLabel = describePendingExtrasSupplement(release.roles, Boolean(release.confirmed));
@@ -487,6 +498,8 @@ export async function approveReleaseByAdmin(params: {
   await notifyAppBotReleaseApproved(params.prisma, { id: release.id, userId: release.userId });
   // Promo requests open with the approval: tell the artist until when pitching is still possible.
   await notifyArtistPromoOpen(params.prisma, release);
+  // ICECREAMMUSIC LEGACY: approval may open achievements (off until LEGACY_ENABLED=1, never throws).
+  queueLegacySync(params.prisma, "ARTIST", release.userId);
 
   return {
     releaseId: params.releaseId,

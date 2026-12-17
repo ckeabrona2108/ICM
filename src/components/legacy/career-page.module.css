@@ -1,0 +1,286 @@
+.page {
+  --legacy-accent: #ead3ff;
+  --legacy-halo: #b172ee;
+  color: #f9f6ff;
+  display: grid;
+  gap: 1.15rem;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Partners share the site's purple (the cabinet accent #7b61ff / #ad99ff), not a colour of their own. */
+.page[data-owner="PARTNER"] {
+  --legacy-accent: #d6ccff;
+  --legacy-halo: #7b61ff;
+}
+
+.hero {
+  background:
+    linear-gradient(120deg, #1d1727 3%, #171521 54%, transparent 100%),
+    radial-gradient(ellipse at 86% 30%, #462d62, #1a1621 68%);
+  border: 1px solid #ffffff20;
+  border-radius: 1.65rem;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+.page[data-owner="PARTNER"] .hero {
+  background:
+    linear-gradient(120deg, #161427 3%, #131224 54%, transparent 100%),
+    radial-gradient(ellipse at 86% 30%, #352a6b, #15142a 68%);
+}
+
+.hero::after {
+  background: repeating-linear-gradient(123deg, transparent 0 52px, #ffffff07 53px 54px, transparent 55px 69px);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(6.6rem, 27vw, 18rem);
+  gap: clamp(.5rem, 2vw, 2rem);
+  align-items: center;
+  min-height: 21rem;
+  padding: clamp(1rem, 3.8vw, 3.2rem);
+}
+
+.heroEmblem {
+  align-items: center;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--legacy-halo), transparent 49%), transparent 58%),
+    repeating-radial-gradient(circle, transparent 0 12%, #ffffff12 12.4% 12.8%, #ffffff00 13.2% 16%);
+  border: 1px solid #ffffff18;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  padding: clamp(.5rem, 2vw, 2.2rem);
+}
+
+.meter {
+  background: #ffffff19;
+  border-radius: 10px;
+  height: .4rem;
+  overflow: hidden;
+}
+
+.meter > span {
+  background: linear-gradient(90deg, var(--legacy-halo, #a67bea), var(--legacy-accent, #ead3ff));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.nav {
+  display: flex;
+  gap: .25rem;
+  align-items: stretch;
+  overflow-x: auto;
+  padding: .3rem;
+  border: 1px solid #ffffff15;
+  border-radius: 1rem;
+  background: #121119;
+  scrollbar-width: thin;
+}
+
+.nav button {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  color: #c5bfd3;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: .813rem;
+  font-weight: 550;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .4rem .7rem;
+}
+
+.nav button:hover,
+.nav button:focus-visible {
+  background: #ffffff0f;
+  color: #fff;
+}
+
+.nav button[aria-current] {
+  background: color-mix(in srgb, var(--legacy-halo), transparent 78%);
+  border-color: color-mix(in srgb, var(--legacy-halo), transparent 62%);
+  color: var(--legacy-accent);
+}
+
+.badgeGrid {
+  display: grid;
+  gap: .8rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+
+.badge {
+  align-items: stretch;
+  background: linear-gradient(152deg, color-mix(in srgb, var(--rarity), #16131d 94%), #14121a 70%);
+  border: 1px solid #ffffff20;
+  border-radius: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+  padding: .85rem;
+  text-align: left;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.badge:hover,
+.badge:focus-visible {
+  background-color: #20192d;
+  border-color: color-mix(in srgb, var(--rarity), transparent 49%);
+  outline: 1px solid transparent;
+}
+
+.badgeArt,
+.collectionArt {
+  background:
+    radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--rarity, #b6a1e9), transparent 83%), transparent 67%),
+    repeating-linear-gradient(135deg, #ffffff00 0px, #ffffff00 9px, #ffffff08 9px, #ffffff08 10px);
+  border: 1px solid #ffffff13;
+  border-radius: .92rem;
+  display: grid;
+  height: 6.6rem;
+  min-width: 0;
+  place-items: center;
+}
+
+.collectionArt {
+  height: 7rem;
+}
+
+.badgeCompact {
+  align-items: center;
+  flex-direction: row;
+  padding: .65rem;
+  width: 100%;
+}
+
+.badgeCompact .badgeArt {
+  height: 3.4rem;
+  width: 3.4rem;
+  flex: 0 0 auto;
+}
+
+.timeline {
+  position: relative;
+  display: grid;
+  gap: 1.4rem;
+}
+
+.timeline li {
+  position: relative;
+}
+
+.timeline li:not(:last-child)::before {
+  background: #ffffff20;
+  bottom: -1.4rem;
+  content: "";
+  left: 1.375rem;
+  position: absolute;
+  top: 2.35rem;
+  width: 1px;
+}
+
+.dialog {
+  background: #181420;
+  border: 1px solid #eccbff42;
+  border-radius: 1.6rem;
+  color: white;
+  max-height: min(42rem, calc(100dvh - 2rem));
+  margin: auto;
+  width: min(30rem, calc(100% - 1.8rem));
+}
+
+.dialog::backdrop {
+  background: #09070dd1;
+  backdrop-filter: blur(7px);
+}
+
+@media (max-width: 550px) {
+  .heroGrid {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .heroGrid > :first-child {
+    z-index: 1;
+    isolation: isolate;
+  }
+
+  .heroGrid h1 {
+    max-width: 75%;
+    overflow-wrap: anywhere;
+  }
+
+  .heroEmblem {
+    position: absolute;
+    top: 1.4rem;
+    right: .75rem;
+    width: clamp(4.8rem, 25vw, 7rem);
+  }
+
+  .badgeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge { transition: none; }
+}
+
+.signature {
+  bottom: .45rem;
+  color: #b6a4cc;
+  display: grid;
+  min-height: 2.45rem;
+  min-width: 2.45rem;
+  opacity: .46;
+  place-items: center;
+  position: absolute;
+  right: .45rem;
+}
+
+.signature:hover,
+.signature:focus-visible {
+  opacity: 1;
+}
+
+.connectCover {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 3vw, 2rem);
+  border: 1px solid #c8b0ff35;
+  border-radius: 1.4rem;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  background:
+    radial-gradient(ellipse at 4% 5%, #6330bc4a, transparent 56%),
+    radial-gradient(ellipse at 105% 110%, #2f99c42e, transparent 50%),
+    #171420;
+}
+
+.connectArt {
+  display: grid;
+  place-items: center;
+  width: 9.5rem;
+  height: 8rem;
+  background:
+    repeating-radial-gradient(circle, transparent 0 11px, #d6cbff22 12px, transparent 13px),
+    radial-gradient(circle, #ac87ff66, transparent 65%);
+  mask-image: radial-gradient(ellipse, black 54%, transparent 76%);
+}
+
+@media (max-width: 640px) {
+  .connectCover { flex-direction: column; align-items: stretch; }
+  .connectArt { margin-inline: auto; }
+}

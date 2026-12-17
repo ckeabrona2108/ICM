@@ -20,6 +20,7 @@ import {
   releasePlatformDefinitions
 } from "@/lib/release-platforms";
 
+import { ImprintField, type useImprintAccess } from "./imprint-field";
 import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
@@ -106,8 +107,10 @@ async function readAsDataUrl(file: File): Promise<string> {
 }
 
 export function StepInfo({
-  section = "basics"
+  section = "basics",
+  imprintAccess
 }: {
+  imprintAccess?: ReturnType<typeof useImprintAccess>;
   section?: "cover" | "basics" | "persons" | "codes" | "stores";
 }) {
   const { data, set, patch } = useWizard();
@@ -256,7 +259,6 @@ export function StepInfo({
     (person) => person.name.trim().length > 0 && person.role.trim().length > 0
   );
 
-  const normalizedDefaultLabel = React.useMemo(() => data.label.trim().toUpperCase() === "ICECREAMMUSIC", [data.label]);
 
   const applyPartnerCode = React.useCallback(async () => {
     const rawCode = data.partnerCode.trim();
@@ -406,7 +408,7 @@ export function StepInfo({
                   Обложка и информация о релизе
                 </h3>
                 <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Загрузите обложку, укажите название, жанр, язык и лейбл. Вся логика валидации и сохранения осталась прежней.
+                  Укажите название, жанр и язык. Стандартный лейбл доступен всем.
                 </p>
               </div>
 
@@ -480,29 +482,7 @@ export function StepInfo({
                         placeholder="Выберите язык"
                       />
                     </div>
-                    <div className="min-w-0">
-                      <FieldLabel required>Лейбл</FieldLabel>
-                      <TextInput
-                        value={data.label}
-                        onChange={(e) =>
-                          patch({
-                            label: e.target.value,
-                            customLabel:
-                              e.target.value.trim().length > 0 &&
-                              e.target.value.trim().toUpperCase() !== "ICECREAMMUSIC"
-                          })
-                        }
-                      />
-                      {!normalizedDefaultLabel ? (
-                        <button
-                          type="button"
-                          onClick={() => patch({ label: "ICECREAMMUSIC", customLabel: false })}
-                          className="mt-3 inline-flex h-10 items-center rounded-[14px] border border-white/[0.1] bg-white/[0.03] px-4 text-[12.5px] font-medium text-white/70 transition hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white"
-                        >
-                          Вернуть лейбл ICECREAMMUSIC
-                        </button>
-                      ) : null}
-                    </div>
+                    <ImprintField access={imprintAccess} />
                   </div>
                 </div>
               </div>

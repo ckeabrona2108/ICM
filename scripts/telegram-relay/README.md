@@ -63,3 +63,18 @@ spinner) and reads files the artist sends it for the cover check: `POST getFile`
 
 Telegram cannot fetch pictures from the server either, so the /start banner is served as
 `GET /brand/<name>.jpg|png|webp` from the site's `/brand/` folder (origin of `APP_BOT_WEBHOOK_URL`).
+
+## Partner Connect (partners' own bots)
+
+The Worker also carries Partner Connect, both ways:
+
+- server → Telegram: `POST /connect/bot<token>/<method>` for getMe, getWebhookInfo,
+  setWebhook, deleteWebhook, sendMessage, sendDocument, answerCallbackQuery, getFile,
+  getManagedBotToken, setMyProfilePhoto, setMyDescription, setMyShortDescription (bot avatar and texts), and `GET /connect/file/bot<token>/<path>` (files up to 20 MB),
+  with the same `X-Relay-Secret`. The app uses them when `TELEGRAM_API_BASE` is set.
+- Telegram → server: `POST /connect-hook/<channel id>` and `POST /connect-manager` are
+  forwarded with Telegram's secret header to `/api/connect/hook/<id>` and
+  `/api/connect/manager` on `CONNECT_ORIGIN` (defaults to the origin of `APP_BOT_WEBHOOK_URL`).
+
+Set on the server: `PARTNER_CONNECT_TELEGRAM_HOOK_BASE="https://icm-telegram-relay.<account>.workers.dev/connect-hook"`.
+Redeploy the Worker (`npx wrangler@3 deploy`) before turning Partner Connect on.

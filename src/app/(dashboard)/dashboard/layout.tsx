@@ -29,6 +29,9 @@ import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
 import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
 import { getActivePartnerAccount, partnerCabinetRedirect } from "@/lib/partner-account";
+import { withCabinetAppearance } from "@/lib/partner-appearance-server";
+import { readPartnerStudioAvailability } from "@/lib/partner-onboarding";
+import { partnerWorkspaceEnabled } from "@/lib/partner-project-schema";
 import { PartnerCabinetGuard, PartnerCover } from "@/components/dashboard/partner-cabinet-guard";
 import { TelegramMiniAppBridge } from "@/components/telegram/telegram-mini-app-bridge";
 
@@ -54,6 +57,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getServerSession(authOptions);
 
   if (!session) {
+    const workspacePath = partnerWorkspaceEnabled()
+      ? /^\/dashboard\/projects\?invite=([A-Za-z0-9_-]{43})$/u.exec(headers().get("x-icm-pathname") ?? "")
+      : null;
+    if (workspacePath) redirect(`/login?callbackUrl=${encodeURIComponent(`/dashboard/projects?invite=${workspacePath[1]}`)}`);
     redirect("/login");
   }
 
@@ -197,10 +204,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   // A partner account sees its own name, logo and colour; the cabinet opens without them if unreadable.
-  const partnerAccount = await getActivePartnerAccount(prisma, session.user.id).catch((error) => {
+  const basePartner = await getActivePartnerAccount(prisma, session.user.id).catch((error) => {
     console.error("[dashboard] partner account unavailable", error);
     return null;
   });
+  const partnerAccount = await withCabinetAppearance(prisma, basePartner);
   // A partner's cabinet lives on its subdomain, everyone else's on www (sessions are per host,
   // so moving between them asks to sign in again there).
   const requestHeaders = headers();
@@ -214,6 +222,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const partnerBrand = partnerAccount
     ? { brandName: partnerAccount.brandName, logoUrl: partnerAccount.logoUrl, accentColor: partnerAccount.accentColor }
     : null;
+  const partnerShowcaseEnabled = process.env.PARTNERS_V2_ENABLED === "true";
+  const partnerStudioAvailable = !partnerAccount || !partnerShowcaseEnabled
+    || await readPartnerStudioAvailability(prisma, partnerAccount.id).catch(() => false);
   const partnerStyle = partnerAccount
     ? ({
         "--ux-accent": partnerAccount.accentColor,
@@ -257,23 +268,30 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div
       style={partnerStyle}
       data-partner-theme={partnerAccount?.theme}
-      className={`dashboard-ui relative min-h-screen overflow-x-clip ${
-        partnerAccount?.theme === "light"
-          ? "bg-[#f4f5f9]"
-          : "bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)]"
-      } text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
+      className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
     >
       {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}
       {/* ambient corner glow (top-right) */}
-      <div className="partner-ambient pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
-      <div className="partner-ambient pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
+      <div style={{ opacity: (partnerAccount?.glow ?? 100) / 100 }} className="partner-ambient pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
+      <div style={{ opacity: (partnerAccount?.glow ?? 100) / 100 }} className="partner-ambient pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
 
       <div className="relative h-screen min-w-0 overflow-hidden">
-        <DashboardSidebar counts={sidebarCounts} contractStatus={contractStatus} partner={partnerBrand} />
+        <DashboardSidebar
+          counts={sidebarCounts}
+          contractStatus={contractStatus}
+          partner={partnerBrand}
+          partnerShowcaseEnabled={partnerShowcaseEnabled}
+          partnerAnalyticsEnabled={partnerShowcaseEnabled && process.env.PARTNER_ANALYTICS_ENABLED === "true"}
+          partnerWorkspaceEnabled={Boolean(partnerAccount) && partnerWorkspaceEnabled()}
+          partnerRequestsEnabled={partnerShowcaseEnabled && process.env.PARTNER_REQUESTS_ENABLED === "true"}
+          partnerStudioAvailable={partnerStudioAvailable}
+          legacyEnabled={process.env.LEGACY_ENABLED === "1" || session.user.role === "ADMIN"}
+        />
         <div className="h-screen min-w-0 lg:pl-[258px]">
           <div className="perf-scroll-shell relative isolate h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
             {partnerAccount?.coverUrl ? (
-              <PartnerCover url={partnerAccount.coverUrl} light={partnerAccount.theme === "light"} />
+              <PartnerCover url={partnerAccount.coverUrl} light={false}
+                shade={partnerAccount.shade} blur={partnerAccount.blur} position={partnerAccount.position} />
             ) : null}
             <DashboardPrefetch />
             <TelegramMiniAppBridge />

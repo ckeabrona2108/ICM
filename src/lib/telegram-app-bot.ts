@@ -135,6 +135,7 @@ export interface AppBotDeps {
   getBalance: (userId: string) => Promise<AppBotBalance | null>;
   /** Top of the main screen; without it the menu only greets. */
   getHomeSummary?: (userId: string) => Promise<AppBotHomeSummary>;
+  getCareer?: (userId: string) => Promise<{ text: string; url: string; passportUrl?: string } | null>;
   /** Adds the artist's text to their ticket. */
   sendSupportMessage?: (userId: string, ticketId: string, text: string) => Promise<SupportSendResult>;
   /** Opens a new ticket with the artist's text; null when support storage is down. */
@@ -156,7 +157,7 @@ type InlineButton =
   | { text: string; url: string };
 type Keyboard = { inline_keyboard: InlineButton[][] };
 
-export const APP_BOT_SCREENS = ["menu", "balance", "releases", "links", "support"] as const;
+export const APP_BOT_SCREENS = ["menu", "balance", "releases", "links", "support", "career"] as const;
 export type AppBotScreen = (typeof APP_BOT_SCREENS)[number];
 
 interface Screen {
@@ -190,6 +191,7 @@ function menuKeyboard(deps: AppBotDeps): Keyboard {
         { text: "🔗 Смарт-линки", callback_data: "links" },
         { text: "💬 Поддержка", callback_data: "support" }
       ],
+      ...(deps.getCareer ? [[{ text: "🏆 Моя карьера", callback_data: "career" }]] : []),
       ...(deps.inlineSharing ? [[{ text: "📤 Поделиться релизом в чате", switch_inline_query: "" }]] : []),
       [NEWS_BUTTON],
       [appButton(deps, "👤 Открыть кабинет", "home")]
@@ -333,6 +335,16 @@ async function screenFor(name: AppBotScreen, user: AppBotUser | null, deps: AppB
   if (name === "menu") return menuScreen(deps, user);
   if (!user) return notLinkedScreen(deps);
   if (name === "support") return supportScreen(deps);
+  if (name === "career") {
+    const career = await deps.getCareer?.(user.id);
+    return {
+      text: career?.text ?? "Карьерная статистика сейчас недоступна.",
+      keyboard: { inline_keyboard: career
+        ? [[{ text: "🏆 Моя карьера", web_app: { url: career.url } }],
+          ...(career.passportUrl ? [[{ text: "Карьерный паспорт", url: career.passportUrl }]] : []), [BACK]]
+        : [[BACK]] }
+    };
+  }
 
   if (name === "releases") {
     const { releases, drafts } = await deps.listRecentReleases(user.id);
@@ -426,7 +438,8 @@ const COMMAND_SCREENS: Record<string, AppBotScreen> = {
   "/releases": "releases",
   "/status": "releases",
   "/links": "links",
-  "/support": "support"
+  "/support": "support",
+  "/career": "career"
 };
 
 const UUID_IN_TICKET_LINK = /[?&]ticket=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/iu;

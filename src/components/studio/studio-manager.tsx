@@ -20,6 +20,7 @@ export function StudioManager({
   initialSettings,
   initialSlots,
   publicUrl,
+  guidedSetup = false,
   brandName,
   logoUrl,
   accent,
@@ -28,6 +29,7 @@ export function StudioManager({
   initialSettings: PartnerStudioSettings;
   initialSlots: StudioSlot[];
   publicUrl: string;
+  guidedSetup?: boolean;
   brandName: string;
   logoUrl: string | null;
   accent: string;
@@ -47,6 +49,7 @@ export function StudioManager({
   const [focusId, setFocusId] = React.useState<string | null>(null);
 
   const dirty = JSON.stringify(settings) !== JSON.stringify(saved);
+  const showBookingControls = !guidedSetup || Boolean(saved.title) || saved.enabled;
 
   React.useEffect(() => {
     if (!message?.ok) return;
@@ -107,8 +110,8 @@ export function StudioManager({
               <span className={cn("h-2.5 w-2.5 rounded-full", saved.enabled ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]" : "bg-white/25")} />
               {saved.enabled ? "Запись открыта" : "Запись закрыта"}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-xl border border-white/[0.1] bg-black/25 px-3 py-2 font-mono text-[13px] text-white/85">{publicUrl.replace(/^https:\/\//u, "")}</span>
+            {showBookingControls ? <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="max-w-full break-all rounded-xl border border-white/[0.1] bg-black/25 px-3 py-2 font-mono text-[13px] text-white/85">{publicUrl.replace(/^https?:\/\//u, "")}</span>
               <PartnerCopyButton value={publicUrl} label="Скопировать ссылку записи" />
               <a
                 href={publicUrl}
@@ -117,11 +120,13 @@ export function StudioManager({
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-[13px] font-semibold text-white/85 hover:text-white"
               >
                 <ExternalLink className="h-4 w-4" />
-                Открыть
+                Открыть страницу записи
               </a>
-            </div>
+            </div> : (
+              <p className="mt-2 text-sm leading-6 text-white/75">Сохраните название студии и добавьте интервалы в календарь, чтобы открыть запись.</p>
+            )}
           </div>
-          <button
+          {showBookingControls ? <button
             type="button"
             disabled={saving}
             onClick={toggle}
@@ -133,15 +138,15 @@ export function StudioManager({
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {saved.enabled ? "Закрыть запись" : "Открыть запись"}
-          </button>
+          </button> : null}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        {showBookingControls || slots.length > 0 ? <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
           <Stat label="Новые заявки" value={fresh} tone={fresh > 0 ? "warn" : undefined} onClick={() => go("bookings")} />
           <Stat label="Сессий впереди" value={upcoming} onClick={() => go("bookings")} />
           <Stat label="Свободно на 7 дней" value={freeWeek} onClick={() => go("calendar")} />
           <Stat label="Сессий за 30 дней" value={heldMonth} />
-        </div>
+        </div> : null}
       </section>
 
       <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-1.5 sm:w-fit">

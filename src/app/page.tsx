@@ -17,6 +17,7 @@ import { HeroCollage } from "@/components/landing/hero-collage";
 import { IcmHeader } from "@/components/landing/icm-header";
 import { LandingSubscriptionSection } from "@/components/landing/landing-subscription-section";
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
+import { PartnerProgramTile } from "@/components/landing/partner-program-tile";
 import { SnippetShowcase } from "@/components/landing/snippet-showcase";
 import { TestimonialsColumns } from "@/components/landing/testimonials-columns";
 import { StandaloneSessionRedirect } from "@/components/pwa/standalone-session-redirect";
@@ -516,6 +517,8 @@ export default async function HomePage() {
           </Stagger>
         </div>
       </section>
+
+      <PartnerProgramTile />
 
       <section id="platforms" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
         <Reveal className={`overflow-hidden rounded-[36px] py-10 sm:py-12 ${SURFACE_PANEL_GLOW}`}>

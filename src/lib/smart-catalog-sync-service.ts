@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { markLegacyStale } from "@/lib/legacy/stale";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import * as XLSX from "xlsx";
@@ -3400,6 +3401,13 @@ export async function applyFinancialImport(params: {
       include: FINANCIAL_IMPORT_INCLUDE
     });
   }
+
+  // ICECREAMMUSIC LEGACY: artists with new royalties are re-checked by the next scheduled batch.
+  await markLegacyStale(
+    prisma,
+    "ARTIST",
+    Array.from(new Set(importJob.rows.map((row) => row.user_id).filter((id): id is string => Boolean(id))))
+  );
 
   await createAdminLog(prisma, {
     adminId: params.adminId,

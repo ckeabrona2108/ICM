@@ -52,7 +52,10 @@ const DASHBOARD_NOTIFICATION_KINDS = new Set<DashboardNotificationKind>([
   "release_promo_status",
   "release_payment_transferred",
   "account_contract_approved",
-  "account_contract_rejected"
+  "account_contract_rejected",
+  "partner_request_confirmed",
+  "partner_showcase_review",
+  "partner_project_update"
 ]);
 const RELEASE_NOTIFICATION_KINDS = new Set<DashboardNotificationKind>([
   "release_approved",

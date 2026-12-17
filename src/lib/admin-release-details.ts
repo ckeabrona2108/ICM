@@ -21,6 +21,8 @@ import {
   getReleaseCoverAsset
 } from "@/lib/release-cover";
 import { resolveTrackAudioAsset } from "@/lib/release-media-asset";
+import { partnerReleaseMasterReleaseId } from "@/lib/partner-project-release";
+import { partnerReleaseMasterExists } from "@/lib/partner-project-storage";
 import { getReleaseDeletionState } from "@/lib/release-deletion-state";
 import {
   describeTrackPerformerMismatch,
@@ -518,29 +520,35 @@ async function diagnoseMediaAsset(input: {
   discoveryNames?: Array<unknown>;
   discoveryCandidates?: Array<unknown>;
 }): Promise<MediaDiagnosisSummary> {
-  const initialStatus: MediaDiagnosisStatus = input.storageKey ? "broken_db_path" : "no_preview";
-  const probe = input.storageKey
-    ? await probeStorageKeyDiagnostics({
-        storageKey: input.storageKey,
-        publicUrl: input.resolvedUrl
-      })
-    : null;
-  const status = (probe?.finalDiagnosis ?? initialStatus) as MediaDiagnosisStatus;
+  const { storageKey } = input;
+  const masterReleaseId = input.kind === "audio" && storageKey ? partnerReleaseMasterReleaseId(storageKey) : null;
+  let status: MediaDiagnosisStatus = storageKey ? "broken_db_path" : "no_preview";
+  if (storageKey && masterReleaseId) {
+    try {
+      status = await partnerReleaseMasterExists({ releaseId: masterReleaseId, key: storageKey }) ? "ok" : "missing_file";
+    } catch {
+      status = "access_denied";
+    }
+  } else if (storageKey) {
+    const probe = await probeStorageKeyDiagnostics({ storageKey, publicUrl: input.resolvedUrl });
+    status = (probe?.finalDiagnosis ?? status) as MediaDiagnosisStatus;
+  }
 
+  const canDiscover = status !== "ok" && !masterReleaseId;
   const rootFilenameMatch =
-    status === "ok"
-      ? { key: null, ambiguous: false as const }
-      : await discoverStorageKeyByRootFilename({
+    canDiscover
+      ? await discoverStorageKeyByRootFilename({
           kind: input.kind,
           filenames: [input.fileName, ...(input.discoveryNames ?? [])]
-        });
+        })
+      : { key: null, ambiguous: false as const };
   const siblingMatch =
-    status === "ok" || rootFilenameMatch.key
-      ? { key: null, ambiguous: false as const }
-      : await discoverStorageKeyBySiblingFolder({
+    canDiscover && !rootFilenameMatch.key
+      ? await discoverStorageKeyBySiblingFolder({
           kind: input.kind,
           candidates: [input.storageKey, ...(input.discoveryCandidates ?? [])]
-        });
+        })
+      : { key: null, ambiguous: false as const };
 
   const suggestedStorageKey = rootFilenameMatch.key ?? siblingMatch.key ?? null;
   const suggestedSource =

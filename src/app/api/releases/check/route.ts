@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { recordReleaseCheckPassed } from "@/lib/legacy/service";
+import { isLegacyEnabled } from "@/lib/legacy/sync";
 import { checkReleaseOnServer, type ReleaseServerCheckRequest } from "@/lib/release-server-check";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,10 @@ export async function POST(request: Request) {
       userId: session.user.id,
       request: body
     });
+    // ICECREAMMUSIC LEGACY «Чистый звук»: a full pass with every audio file already on the server.
+    if (isLegacyEnabled() && result.ok && !(body.pendingLocalAudioIndexes?.length)) {
+      await recordReleaseCheckPassed(prisma as unknown as PrismaClient, session.user.id);
+    }
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     console.error("[release-check] failed", error);

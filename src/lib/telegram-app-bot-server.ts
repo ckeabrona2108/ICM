@@ -26,6 +26,9 @@ import {
 } from "@/lib/telegram-app-bot";
 import { getTelegramAppBotConfig } from "@/lib/telegram-mini-app";
 import { buildMiniAppUrl, getMiniAppBaseUrl } from "@/lib/telegram-mini-app-url";
+import { getOwnerView, listPublicLinks, resolveOwner } from "@/lib/legacy/service";
+import { isLegacyEnabled } from "@/lib/legacy/sync";
+import { careerPath, formatCareerSummary } from "@/lib/legacy/telegram";
 
 const STATUS_LABEL: Record<CabinetReleaseStatus, string> = {
   draft: "📝 Черновик",
@@ -253,6 +256,20 @@ function welcomePhotoUrl(): string {
   return `${relay || getMiniAppBaseUrl()}/brand/tg-welcome.jpg`;
 }
 
+async function getCareer(userId: string) {
+  const owner = await resolveOwner(prisma, userId, "PARTNER") ?? await resolveOwner(prisma, userId, "ARTIST");
+  if (!owner) return null;
+  const [view, links] = await Promise.all([getOwnerView(prisma, owner), listPublicLinks(prisma, owner)]);
+  const token = links[0]?.token;
+  return {
+    text: formatCareerSummary(view),
+    url: buildMiniAppUrl(careerPath(owner.ownerType)),
+    passportUrl: token && /^[A-Za-z0-9_-]{16}$/u.test(token)
+      ? new URL(`/legacy/p/${token}`, getMiniAppBaseUrl()).href
+      : undefined
+  };
+}
+
 export const appBotDeps: AppBotDeps = {
   welcomePhotoUrl: welcomePhotoUrl(),
   miniAppUrl: buildMiniAppUrl,
@@ -261,6 +278,7 @@ export const appBotDeps: AppBotDeps = {
   listSmartLinks,
   getBalance,
   getHomeSummary,
+  getCareer: isLegacyEnabled() ? getCareer : undefined,
   sendSupportMessage,
   openSupportTicket,
   checkCover,

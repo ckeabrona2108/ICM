@@ -208,7 +208,7 @@ function isPlaceholderValue(value: string | undefined): boolean {
   );
 }
 
-function getClient() {
+function getClient(options?: { requestChecksumCalculation: "WHEN_REQUIRED" }) {
   if (
     !endpoint ||
     !region ||
@@ -222,6 +222,7 @@ function getClient() {
   }
 
   return new S3Client({
+    ...options,
     region,
     endpoint,
     forcePathStyle: true,
@@ -231,6 +232,8 @@ function getClient() {
     }
   });
 }
+
+export { getClient as getConfiguredS3Client };
 
 function buildBucketCandidates(): string[] {
   const candidates = [configuredBucket, ...FALLBACK_BUCKET_CANDIDATES]

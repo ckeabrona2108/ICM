@@ -1,3 +1,4 @@
+import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
 import { getServerSession } from "next-auth";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -148,7 +149,6 @@ export async function PATCH(
     | null;
   const title = asString(body?.title);
   const subtitle = typeof body?.subtitle === "string" ? body.subtitle.trim() : "";
-  const label = typeof body?.label === "string" ? body.label.trim() : "";
 
   if (!title) {
     return NextResponse.json({ error: "Название релиза обязательно." }, { status: 400 });
@@ -185,6 +185,11 @@ export async function PATCH(
   }
   // What the page showed before this edit: used to tell which track fields still follow the release.
   const before = mapAdminReleaseDetails(release);
+  const label = typeof body?.label === "string" ? body.label.trim() || "ICECREAMMUSIC" : before.release.label;
+  // Preserve unchanged historical metadata. Any replacement must belong to the artist.
+  if (label !== before.release.label && !(await resolveReleaseImprint(release.userId, { label }))) {
+    return NextResponse.json({ error: IMPRINT_DENIED }, { status: 403 });
+  }
 
   const releaseGroups = normalizePersonGroups(body?.roles);
   const rolesRoot = asRecord(release.roles);

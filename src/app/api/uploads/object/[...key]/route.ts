@@ -5,7 +5,11 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
+import { canManageReleasesSession } from "@/lib/admin-release-service";
 import { parseHttpByteRange } from "@/lib/http-byte-range";
+import { PARTNER_RELEASE_MASTER_PREFIX, readPartnerReleaseMaster } from "@/lib/partner-project-release";
+import { PartnerProjectStorageError, signPartnerReleaseMasterDownload } from "@/lib/partner-project-storage";
+import { prisma } from "@/lib/prisma";
 import { isPublicStreamableStorageKey } from "@/lib/storage-object-access";
 import {
   authorizeStorageReadRequest,
@@ -115,6 +119,23 @@ export async function GET(
   context: { params: { key?: string[] } }
 ) {
   const session = await getServerSession(authOptions);
+  if (context.params.key?.[0] === PARTNER_RELEASE_MASTER_PREFIX) {
+    const headers = { "Cache-Control": "private, no-store" };
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
+    const master = await readPartnerReleaseMaster(context.params.key.join("/"));
+    if (!master || (master.userId !== session.user.id && !(await canManageReleasesSession({
+      prisma, userId: session.user.id, role: session.user.role
+    })))) {
+      return NextResponse.json({ error: "File not found" }, { status: 404, headers });
+    }
+    try {
+      const signed = await signPartnerReleaseMasterDownload({ ...master, inline: true });
+      return NextResponse.redirect(signed.url, { status: 302, headers });
+    } catch (error) {
+      if (!(error instanceof PartnerProjectStorageError)) throw error;
+      return NextResponse.json({ error: error.message }, { status: error.status, headers });
+    }
+  }
   const requestedAccess = authorizeStorageReadRequest(context.params.key, session?.user?.id ?? null);
   if (!requestedAccess.allowed) return requestedAccess.response;
   const segments = requestedAccess.segments;

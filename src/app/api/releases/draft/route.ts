@@ -1,3 +1,4 @@
+import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
@@ -51,11 +52,6 @@ function readGenre(data: Record<string, unknown>): string {
 function readLanguage(data: Record<string, unknown>): string {
   const value = typeof data.language === "string" ? data.language.trim() : "";
   return value || "Russian";
-}
-
-function readLabel(data: Record<string, unknown>): string | null {
-  const value = typeof data.label === "string" ? data.label.trim() : "";
-  return value || null;
 }
 
 function readPerformer(data: Record<string, unknown>): string | null {
@@ -183,36 +179,38 @@ export async function POST(request: Request) {
     submissionDataCover
   });
 
-  const columns = {
-    preview,
-    title: readTitle(data),
-    date: releaseDate,
-    language: readLanguage(data),
-    subtitle: typeof data.subtitle === "string" ? data.subtitle : null,
-    performer: readPerformer(data),
-    feat: typeof data.feat === "string" ? data.feat : null,
-    remixer: typeof data.remixer === "string" ? data.remixer : null,
-    genre: readGenre(data),
-    labelName: readLabel(data),
-    startDate,
-    preorderDate,
-    type: readReleaseTypeFromSubmissionData(data),
-    earlyStartInRussia: data.earlyRussiaStart === true,
-    realTimeDelivery: data.realTimeDelivery === true,
-    yandexSoonNewRelease: parseDate(data.yandexPreReleaseDate, releaseDate),
-    confirmed: false,
-    status: "moderating" as const,
-    roles: withReleaseLifecycleState(
-      withDraftPersistenceState(
-        copySourceId ? withReleaseCopySource(initialRoles, copySourceId) : initialRoles,
-        payload.data as Record<string, unknown>,
-        now
-      ),
-      "draft"
-    ) as Prisma.InputJsonValue
-  };
-
   const saved = await prisma.$transaction(async (tx) => {
+    const labelName = await resolveReleaseImprint(session.user.id, data, tx);
+    if (!labelName) return { denied: true };
+    data.label = labelName;
+    const columns = {
+      preview,
+      title: readTitle(data),
+      date: releaseDate,
+      language: readLanguage(data),
+      subtitle: typeof data.subtitle === "string" ? data.subtitle : null,
+      performer: readPerformer(data),
+      feat: typeof data.feat === "string" ? data.feat : null,
+      remixer: typeof data.remixer === "string" ? data.remixer : null,
+      genre: readGenre(data),
+      labelName,
+      startDate,
+      preorderDate,
+      type: readReleaseTypeFromSubmissionData(data),
+      earlyStartInRussia: data.earlyRussiaStart === true,
+      realTimeDelivery: data.realTimeDelivery === true,
+      yandexSoonNewRelease: parseDate(data.yandexPreReleaseDate, releaseDate),
+      confirmed: false,
+      status: "moderating" as const,
+      roles: withReleaseLifecycleState(
+        withDraftPersistenceState(
+          copySourceId ? withReleaseCopySource(initialRoles, copySourceId) : initialRoles,
+          payload.data as Record<string, unknown>,
+          now
+        ),
+        "draft"
+      ) as Prisma.InputJsonValue
+    };
     if (!copySourceId) {
       return tx.release.create({ data: { id: newReleaseId, userId: session.user.id, ...columns }, select: { id: true } });
     }
@@ -228,6 +226,7 @@ export async function POST(request: Request) {
     }
     return tx.release.create({ data: { id: newReleaseId, userId: session.user.id, ...columns }, select: { id: true } });
   });
+  if ("denied" in saved) return NextResponse.json({ error: IMPRINT_DENIED }, { status: 403 });
   if ("conflict" in saved) return NextResponse.json({ error: saved.conflict }, { status: 409 });
   const created = saved;
 
@@ -328,6 +327,9 @@ export async function PATCH(request: Request) {
     if (current.status !== existing.status || currentLifecycle !== lifecycle) {
       return { status: 409, error: "Релиз уже изменился (например, отправлен на модерацию). Обновите страницу." };
     }
+    const labelName = await resolveReleaseImprint(session.user.id, data, tx);
+    if (!labelName) return { status: 403, error: IMPRINT_DENIED };
+    data.label = labelName;
     await tx.release.update({
       where: { id: payload.releaseId },
       data: {
@@ -340,7 +342,7 @@ export async function PATCH(request: Request) {
         feat: typeof data.feat === "string" ? data.feat : null,
         remixer: typeof data.remixer === "string" ? data.remixer : null,
         genre: readGenre(data),
-        labelName: readLabel(data),
+        labelName,
         startDate,
         preorderDate,
         type: readReleaseTypeFromSubmissionData(data),

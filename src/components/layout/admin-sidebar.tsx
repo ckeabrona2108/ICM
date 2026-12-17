@@ -19,6 +19,7 @@ import {
   Music2,
   Percent,
   Sparkles,
+  Trophy,
 	  UserRound,
   Verified
 } from "lucide-react";
@@ -36,6 +37,8 @@ const items = [
   { href: "/admin/ai-tokens", label: "AI-токены пользователей", icon: CreditCard },
   { href: "/admin/ai-generations", label: "Работы AI-студии", icon: Sparkles },
   { href: "/admin/partners", label: "Партнёры", icon: UserRound },
+  { href: "/admin/imprints", label: "Импринты", icon: Music2 },
+  { href: "/admin/legacy", label: "Legacy Management", icon: Trophy },
   { href: "/admin/partner-codes", label: "Партнёрские коды", icon: Ticket },
   { href: "/admin/referrals", label: "Приглашения", icon: Ticket },
   { href: "/admin/lucky-wheel", label: "Новогодняя рулетка", icon: Ticket },

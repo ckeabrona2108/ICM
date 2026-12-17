@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { describeOnboarding, normalizeOnboarding, PartnerOnboardingError } from "../partner-onboarding";
+import {
+  describeOnboarding,
+  normalizeOnboarding,
+  PartnerOnboardingError,
+  readPartnerStudioAvailability
+} from "../partner-onboarding";
 
 const now = new Date("2026-12-08T10:00:00Z");
 
@@ -23,4 +28,35 @@ test("skipping keeps the old name; answering needs a name", () => {
   assert.equal(skipped.brandName, "Old");
   assert.equal(describeOnboarding(skipped), "Пропустил опрос");
   assert.throws(() => normalizeOnboarding({ brandName: " " }, { currentBrandName: "Old", now }), PartnerOnboardingError);
+});
+
+test("settings keep multiple specialties and release choices using the survey storage format", () => {
+  const value = normalizeOnboarding({
+    brandName: "Night Shift",
+    specialties: ["Битмейкер", "Студия звукозаписи", "Битмейкер", "unknown"],
+    releaseMode: "own",
+    releaseChannel: "other",
+    releasesPerMonth: "1–4"
+  }, { currentBrandName: "Old", now });
+  assert.deepEqual(value.specialties, ["Студия звукозаписи", "Битмейкер"]);
+  assert.equal(value.releaseMode, "own");
+  assert.equal(value.releaseChannel, "other");
+  assert.equal(value.releasesPerMonth, "1–4");
+});
+
+test("studio access follows specialty and preserves an existing calendar", async () => {
+  const normalize = (specialties: string[]) => normalizeOnboarding(
+    { brandName: "Night Shift", specialties },
+    { currentBrandName: "Old", now }
+  );
+  const partnerId = "e19d6aa9-d334-4e16-bc01-4588dcfe660b";
+  let hasWindows = false;
+  const db = {
+    platform_settings: { findUnique: async () => null },
+    $queryRaw: async () => [{ present: hasWindows }]
+  } as unknown as Parameters<typeof readPartnerStudioAvailability>[0];
+  assert.equal(await readPartnerStudioAvailability(db, partnerId, normalize(["Битмейкер"])), false);
+  assert.equal(await readPartnerStudioAvailability(db, partnerId, normalize(["Битмейкер", "Студия звукозаписи"])), true);
+  hasWindows = true;
+  assert.equal(await readPartnerStudioAvailability(db, partnerId, normalize(["Битмейкер"])), true);
 });

@@ -232,6 +232,23 @@ export async function notifyAdminReleaseSubmitted(
   return sendTelegramMessage(buildReleaseModerationTelegramText(payload));
 }
 
+export function buildShowcaseSubmittedTelegramText(payload: { brandName: string; partnerSlug: string }): string {
+  const adminUrl = `${resolveAppUrl().replace(/\/$/, "")}/admin/partners/showcases`;
+  return [
+    "Витрина партнёра на проверку",
+    "",
+    `Партнёр: ${payload.brandName} (${payload.partnerSlug})`,
+    "",
+    "Открыть проверку витрин:",
+    adminUrl
+  ].join("\n");
+}
+
+/** A partner sent a new or changed showcase for review: it stays unpublished until an admin approves it. */
+export async function notifyAdminShowcaseSubmitted(payload: { brandName: string; partnerSlug: string }): Promise<boolean> {
+  return sendTelegramMessage(buildShowcaseSubmittedTelegramText(payload));
+}
+
 export interface TelegramPayoutRequestNotificationPayload {
   artistName: string;
   userEmail: string;

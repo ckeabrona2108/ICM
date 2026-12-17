@@ -390,32 +390,6 @@ export function AdminPartnersClient() {
                 <option value="label">Лейбл · 0%</option>
               </select>
             </label>
-            <label className="col-span-2 block">
-              <span className="mb-1 block text-[12px] text-white/55">Тема кабинета</span>
-              <div className="grid grid-cols-2 gap-2">
-                {(["dark", "light"] as const).map((theme) => (
-                  <button
-                    key={theme}
-                    type="button"
-                    onClick={() => set("theme", theme)}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition ${
-                      form.theme === theme ? "border-white/40 bg-white/[0.08] text-white" : "border-white/[0.1] text-white/60 hover:text-white"
-                    }`}
-                  >
-                    <span
-                      className="h-6 w-9 shrink-0 rounded-md border border-black/20"
-                      style={{
-                        background:
-                          theme === "dark"
-                            ? `linear-gradient(135deg, #101322 60%, ${form.accentColor} 60%)`
-                            : `linear-gradient(135deg, #f5f6fa 60%, ${form.accentColor} 60%)`
-                      }}
-                    />
-                    {theme === "dark" ? "Тёмная" : "Светлая"}
-                  </button>
-                ))}
-              </div>
-            </label>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -110,11 +110,16 @@ const KIND_ICON: Array<[string, string]> = [
   ["report_", "📊"],
   ["account_", "👤"]
 ];
+const PARTNER_KIND_ICON = new Map([
+  ["partner_request_confirmed", "💬"],
+  ["partner_showcase_review", "📋"],
+  ["partner_project_update", "🎚"]
+]);
 
 /** Cabinet events the cabinet bot repeats. "Release accepted" has its own photo message. */
 export function isAppBotNotificationKind(kind: string): boolean {
   if (kind === "release_approved") return false;
-  return KIND_ICON.some(([prefix]) => kind.startsWith(prefix));
+  return PARTNER_KIND_ICON.has(kind) || KIND_ICON.some(([prefix]) => kind.startsWith(prefix));
 }
 
 /** A notification link as a cabinet path the Mini App may open, or null for outside links. */
@@ -145,7 +150,8 @@ export interface AppBotNotificationEvent {
  * with the ticket id in the text: replying to the message continues that ticket.
  */
 export function buildAppBotNotification(event: AppBotNotificationEvent, siteOrigin: string) {
-  const icon = KIND_ICON.find(([prefix]) => event.kind.startsWith(prefix))?.[1] ?? "🔔";
+  const icon = PARTNER_KIND_ICON.get(event.kind) ??
+    KIND_ICON.find(([prefix]) => event.kind.startsWith(prefix))?.[1] ?? "🔔";
   const path = cabinetPathOf(event.href, siteOrigin);
   const body = escapeHtml((event.vkMessage ?? event.message).trim());
   const lines = [`${icon} <b>${escapeHtml(event.title.trim())}</b>`];

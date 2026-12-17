@@ -1,4 +1,6 @@
 import { buildStoredFileRouteUrl, normalizeStoredFileKey } from "@/lib/file-resolver";
+import { PARTNER_RELEASE_MASTER_PREFIX, partnerReleaseMasterUrl, readPartnerReleaseMaster } from "@/lib/partner-project-release";
+import { partnerReleaseMasterExists } from "@/lib/partner-project-storage";
 import { readStoreCoverUrl } from "@/lib/release-cover";
 import {
   ALLOWED_S3_AUDIO_CANDIDATE_PREFIXES,
@@ -398,6 +400,19 @@ export async function resolveTrackAudioAsset(input: AudioResolutionInput): Promi
   const audioUploadValue = input.audioUpload;
   const audioUrlValue = input.audioUrl;
   const audioValue = input.audio;
+  const privateMasterKey = [audioFileValue, audioUploadValue, audioUrlValue, audioValue, trackValue]
+    .map(normalizeStoredFileKey)
+    .find((key) => key?.startsWith(`${PARTNER_RELEASE_MASTER_PREFIX}/`));
+  if (privateMasterKey) {
+    const missing: ResolvedMediaAsset = {
+      storageKey: null, url: null, downloadUrl: null, candidateUrls: [], source: "not_found"
+    };
+    if (input.requireReachable && !input.userId) return missing;
+    const master = await readPartnerReleaseMaster(privateMasterKey, input.userId ?? undefined);
+    if (!master || (input.requireReachable && !await partnerReleaseMasterExists(master))) return missing;
+    const url = partnerReleaseMasterUrl(master.key);
+    return { storageKey: master.key, url, downloadUrl: url, candidateUrls: [url], source: "exact" };
+  }
   const exactCandidates = buildCandidateUrls([
     audioFileValue,
     audioUploadValue,

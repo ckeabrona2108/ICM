@@ -2511,3 +2511,230 @@ model release_submission_requests {
   @@id([user_id, idempotency_key])
   @@schema("icecream")
 }
+
+model partner_showcases {
+  partner_id        String                     @id @db.Uuid
+  draft_slug        String                     @unique @db.VarChar(50)
+  draft             Json
+  revision          Int                        @default(1)
+  review_status     String                     @default("empty") @db.VarChar(24)
+  review_reason     String?
+  approved_revision Int?
+  approved          Json?
+  published_slug    String?                    @unique @db.VarChar(50)
+  published         Json?
+  updated_at        DateTime                   @updatedAt @db.Timestamptz(6)
+  services          partner_showcase_services[]
+  portfolio         partner_showcase_portfolio[]
+  moderation        partner_showcase_moderation[]
+
+  @@index([review_status, partner_id])
+  @@schema("icecream")
+}
+
+model partner_showcase_services {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partner_id String            @db.Uuid
+  slug       String            @db.VarChar(50)
+  content    Json
+  archived   Boolean           @default(false)
+  hidden     Boolean           @default(false)
+  showcase   partner_showcases @relation(fields: [partner_id], references: [partner_id], onDelete: Cascade)
+
+  @@unique([partner_id, slug])
+  @@schema("icecream")
+}
+
+model partner_showcase_portfolio {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partner_id String            @db.Uuid
+  content    Json
+  showcase   partner_showcases @relation(fields: [partner_id], references: [partner_id], onDelete: Cascade)
+
+  @@index([partner_id])
+  @@schema("icecream")
+}
+
+model partner_showcase_moderation {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partner_id String            @db.Uuid
+  actor_id   String            @db.Uuid
+  service_id String?           @db.Uuid
+  revision   Int
+  action     String            @db.VarChar(24)
+  reason     String?
+  created_at DateTime          @default(now()) @db.Timestamptz(6)
+  showcase   partner_showcases @relation(fields: [partner_id], references: [partner_id], onDelete: Cascade)
+
+  @@index([partner_id, created_at])
+  @@schema("icecream")
+}
+
+model partner_requests {
+  id                String    @id @db.Uuid
+  partner_id        String    @db.Uuid
+  service_id        String?   @db.Uuid
+  service_title     String?
+  client_user_id    String?   @db.Uuid
+  client_name       String
+  client_email      String
+  description       String
+  details           String
+  budget            String
+  desired_date      DateTime? @db.Date
+  status            String    @default("awaiting_email") @db.VarChar(24)
+  note              String    @default("")
+  ip_digest         String    @db.Char(64)
+  dedup_digest      String    @db.Char(64)
+  visitor_digest    String?   @db.Char(64)
+  code_digest       String?   @db.Char(64)
+  code_expires_at   DateTime  @db.Timestamptz(6)
+  code_attempts     Int       @default(0)
+  confirmed_at      DateTime? @db.Timestamptz(6)
+  spam_reported_at  DateTime? @db.Timestamptz(6)
+  spam_resolution   String?   @db.VarChar(12)
+  spam_resolved_by  String?   @db.Uuid
+  spam_resolved_at  DateTime? @db.Timestamptz(6)
+  spam_reason       String?
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  history           partner_request_history[]
+
+  @@index([partner_id, confirmed_at, id])
+  @@index([partner_id, status, id])
+  @@index([client_email, created_at])
+  @@index([ip_digest, created_at])
+  @@index([dedup_digest, created_at])
+  @@index([partner_id, visitor_digest, confirmed_at])
+  @@index([created_at])
+  @@index([spam_reported_at, id])
+  @@schema("icecream")
+}
+
+model partner_request_history {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String           @db.Uuid
+  actor_id   String?          @db.Uuid
+  status     String           @db.VarChar(24)
+  created_at DateTime         @default(now()) @db.Timestamptz(6)
+  request    partner_requests @relation(fields: [request_id], references: [id], onDelete: Cascade)
+
+  @@index([request_id, created_at])
+  @@schema("icecream")
+}
+
+model partner_notification_events {
+  id           String    @id
+  state        String
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at DateTime? @db.Timestamptz(6)
+  error        String?
+
+  @@schema("icecream")
+}
+
+model partner_showcase_views {
+  id             String   @id @db.Char(64)
+  partner_id     String   @db.Uuid
+  service_id     String?  @db.Uuid
+  service_title  String?
+  visitor_digest String   @db.Char(64)
+  source         String?  @db.VarChar(180)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([partner_id, created_at])
+  @@index([partner_id, visitor_digest, created_at])
+  @@schema("icecream")
+}
+
+model partner_showcase_attributions {
+  user_id    String   @id @db.Uuid
+  partner_id String   @db.Uuid
+  request_id String?  @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([partner_id, created_at])
+  @@schema("icecream")
+}
+
+model partner_projects {
+  id               String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partner_id       String                     @db.Uuid
+  partner_user_id  String                     @db.Uuid
+  client_user_id   String?                    @db.Uuid
+  request_id       String?                    @unique @db.Uuid
+  title            String
+  description      String
+  deadline         DateTime?                  @db.Date
+  status           String                     @db.VarChar(24)
+  invite_email     String
+  invite_hash      String?                    @unique @db.Char(64)
+  invite_expires_at DateTime?                 @db.Timestamptz(6)
+  invited_at       DateTime?                  @db.Timestamptz(6)
+  proposed_file_id String?                    @db.Uuid
+  approved_file_id String?                    @db.Uuid
+  release_id       String?                    @unique @db.Uuid
+  release_drafted_at DateTime?                @db.Timestamptz(6)
+  partner_read_at  DateTime?                  @db.Timestamptz(6)
+  client_read_at   DateTime?                  @db.Timestamptz(6)
+  partner_unread   Boolean                    @default(false)
+  client_unread    Boolean                    @default(false)
+  created_at       DateTime                   @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime                   @updatedAt @db.Timestamptz(6)
+  files            partner_project_files[]
+  messages         partner_project_messages[]
+  reviews          partner_project_reviews[]
+
+  @@index([partner_id, updated_at])
+  @@index([partner_user_id, updated_at])
+  @@index([client_user_id, updated_at])
+  @@schema("icecream")
+}
+
+model partner_project_messages {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id     String           @db.Uuid
+  author_id      String           @db.Uuid
+  body           String
+  attachment_ids String[]        @db.Uuid
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  project        partner_projects @relation(fields: [project_id], references: [id], onDelete: Cascade)
+
+  @@index([project_id, created_at, id])
+  @@schema("icecream")
+}
+
+model partner_project_files {
+  id                String           @id @db.Uuid
+  project_id        String           @db.Uuid
+  author_id         String           @db.Uuid
+  name              String
+  mime              String
+  size_bytes        Int
+  kind              String           @db.VarChar(12)
+  label             String
+  comment           String
+  storage_key       String           @unique
+  state             String           @db.VarChar(12)
+  upload_expires_at DateTime         @db.Timestamptz(6)
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  project           partner_projects @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  reviews           partner_project_reviews[]
+
+  @@index([project_id, state, created_at])
+  @@schema("icecream")
+}
+
+model partner_project_reviews {
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id  String                @db.Uuid
+  file_id     String                @db.Uuid
+  actor_id    String                @db.Uuid
+  decision    String                @db.VarChar(12)
+  comment     String
+  created_at  DateTime              @default(now()) @db.Timestamptz(6)
+  project     partner_projects      @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  file        partner_project_files @relation(fields: [file_id], references: [id], onDelete: Cascade)
+
+  @@index([project_id, created_at])
+  @@schema("icecream")
+}

@@ -1,6 +1,7 @@
 // Quick links to the parts of the profile page, so it is clear what is where.
 const SECTIONS = [
   { id: "profile", label: "Профиль", hint: "имя, аватар, договор" },
+  { id: "imprint", label: "Мой импринт", hint: "название лейбла" },
   { id: "security", label: "Email и пароль", hint: "смена и восстановление" },
   { id: "linked-accounts", label: "Способы входа", hint: "Яндекс, VK, Telegram" },
   { id: "notifications", label: "Уведомления", hint: "куда приходят" },

@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .photo {
+    animation: reveal 350ms ease-out;
+    transition: filter 180ms ease, background-position 180ms ease;
+  }
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+}

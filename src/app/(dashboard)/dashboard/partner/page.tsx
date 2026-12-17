@@ -1,3 +1,6 @@
+import { getPartnerLegacyIntro } from "@/lib/legacy/intro";
+import { readExperience } from "@/lib/partner-experience-server";
+import { withCabinetAppearance } from "@/lib/partner-appearance-server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "next-auth";
@@ -8,16 +11,22 @@ import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banne
 import { PartnerCabinetPanels } from "@/components/dashboard/partner-cabinet-panels";
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
 import { PartnerCoverImage } from "@/components/dashboard/partner-cover-image";
+import { PartnerSetupWizard } from "@/components/dashboard/partner-setup-wizard";
 import { PartnerWelcome } from "@/components/dashboard/partner-welcome";
+import { PartnerWorkbench } from "@/components/dashboard/partner-workbench";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { LuckyWheelBanner } from "@/components/lucky-wheel/lucky-wheel-banner";
 import { authOptions } from "@/lib/auth";
 import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { getActivePartnerAccount, moscowMonthBounds, shiftMonth } from "@/lib/partner-account";
+import { readPartnerOverviewMetrics } from "@/lib/partner-analytics";
 import { loadPartnerCabinet, type PartnerCabinetView } from "@/lib/partner-cabinet";
 import { readPartnerOnboarding } from "@/lib/partner-onboarding";
 import { relativeDayLabel } from "@/lib/partner-release-plan";
+import { readShowcaseLegacyAwards } from "@/lib/legacy/service";
+import { readShowcaseCabinet, readShowcasePreview } from "@/lib/partner-showcase";
+import { partnerSiteUrl } from "@/lib/partner-site";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -64,19 +73,24 @@ function StreamsChart({ daily }: { daily: PartnerCabinetView["daily"] }) {
   );
 }
 
-export default async function PartnerCabinetPage() {
+export default async function PartnerCabinetPage({ searchParams }: { searchParams?: { setup?: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
-  const partner = await getActivePartnerAccount(prisma, session.user.id);
+  const partner = await withCabinetAppearance(prisma, await getActivePartnerAccount(prisma, session.user.id));
   if (!partner) redirect("/dashboard");
 
   const now = new Date();
-  const [view, notice, partnerNotice, onboarding] = await Promise.all([
+  const showcaseEnabled = process.env.PARTNERS_V2_ENABLED === "true";
+  const [view, notice, partnerNotice, onboarding, metrics, showcase] = await Promise.all([
     loadPartnerCabinet(prisma, partner, now),
     readCabinetNotice(prisma).then(visibleCabinetNotice),
     readCabinetNotice(prisma, "partners").then(visibleCabinetNotice),
-    readPartnerOnboarding(prisma, partner.id)
+    readPartnerOnboarding(prisma, partner.id),
+    showcaseEnabled ? readPartnerOverviewMetrics(partner).catch(() => null) : null,
+    showcaseEnabled ? readShowcaseCabinet(partner.id).catch(() => null) : null
   ]);
+  const experience = showcaseEnabled ? await readExperience(partner.id) : null;
+  const setup = showcaseEnabled && showcase && (searchParams?.setup === "1" || (!showcase.draft && !onboarding));
   const monthName = MONTHS[Number(view.month.slice(5, 7)) - 1] ?? "этом месяце";
   const paused = view.planPaused;
   const planDone = paused || view.acceptedThisMonth >= view.minimum;
@@ -86,7 +100,8 @@ export default async function PartnerCabinetPage() {
   const left = Math.max(0, view.minimum - view.acceptedThisMonth);
   const since = new Date(partner.createdAt);
   const sinceLabel = `${since.getDate()} ${MONTHS_GENITIVE[since.getMonth()]} ${since.getFullYear()}`;
-  const light = partner.theme === "light";
+  // The cabinet is dark only.
+  const light = false;
   const change = view.totals.streamsChangePercent;
   const sendByText =
     !paused && !planDone && view.deadline.sendBy
@@ -97,7 +112,49 @@ export default async function PartnerCabinetPage() {
 
   return (
     <DashboardShell>
-      {onboarding ? null : (
+      {setup ? (
+        <PartnerSetupWizard
+          partnerId={partner.id}
+          brandName={showcase?.draft?.brandName ?? partner.brandName}
+          saved={experience?.draft ?? null}
+          legacy={await getPartnerLegacyIntro(partner.id)}
+          previousSurvey={experience?.survey ?? (onboarding ? {releaseMode:onboarding.releaseMode??undefined,releaseChannel:onboarding.releaseChannel??undefined,artists:onboarding.artistsPerMonth??undefined,releases:onboarding.releasesPerMonth??undefined} : undefined)}
+          previewData={{
+            existing: showcase?.draft ? await readShowcasePreview(partner) : null,
+            siteUrl: partnerSiteUrl(partner.slug),
+            published: Boolean(showcase?.publishedSlug),
+            awards: await readShowcaseLegacyAwards(prisma, partner.slug).catch(() => [])
+          }}
+          initialDetails={{accent:showcase?.draft?.accent, schedule:showcase?.draft?.schedule, studio:showcase?.draft?.studioDetails}}
+          initialSpecialties={onboarding?.specialties.length ? onboarding.specialties : showcase?.draft?.specialties ?? []}
+          draft={showcase?.draft ?? null}
+          initialArtists={onboarding?.artistsPerMonth ?? null}
+          initialReleases={onboarding?.releasesPerMonth ?? null}
+          existingServices={showcase?.services.filter((item) => !item.archived).map(({ slug, title }) => ({ slug, title })) ?? []}
+        />
+      ) : null}
+      {showcaseEnabled ? (
+        <PartnerWorkbench
+          partnerId={partner.id}
+          logoUrl={partner.logoUrl}
+          hasPortfolio={Boolean(showcase?.portfolio.length)}
+          survey={experience?.survey}
+          brand={partner.brandName}
+          specialties={onboarding?.specialties.length ? onboarding.specialties : showcase?.draft?.specialties ?? []}
+          setupComplete={Boolean(onboarding?.specialties.length || showcase?.draft?.specialties.length)}
+          showcaseReady={Boolean(showcase?.publishedSlug || (
+            showcase?.draft?.summary
+            && (showcase.draft.coverUrl || showcase.draft.logoUrl || showcase.draft.photos.length)
+          ))}
+          publishedSlug={showcase?.publishedSlug ?? null}
+          siteUrl={partnerSiteUrl(partner.slug)}
+          reviewStatus={showcase?.reviewStatus ?? "empty"}
+          serviceCount={showcase?.services.filter((service) => !service.archived).length ?? 0}
+          newRequests={metrics?.newRequests ?? null}
+          activeProjects={metrics?.activeProjects ?? null}
+          showcaseViews={metrics?.showcaseViews ?? null}
+        />
+      ) : onboarding ? null : (
         <PartnerWelcome
           userName={session.user.name ?? null}
           brandName={partner.brandName}
@@ -130,7 +187,7 @@ export default async function PartnerCabinetPage() {
       </Suspense>
 
       {/* Brand card: whose cabinet this is, its address and the code on every release. */}
-      <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08]">
+      <section id="privileges" className="relative scroll-mt-24 overflow-hidden rounded-[28px] border border-white/[0.08]">
         <div
           aria-hidden
           className="absolute inset-0"
@@ -162,9 +219,18 @@ export default async function PartnerCabinetPage() {
                 />
               ) : null}
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--ux-accent)]">Партнёрский кабинет</p>
-                <h1 className="mt-1 truncate text-[28px] font-semibold leading-tight text-white sm:text-[34px]">{partner.brandName}</h1>
-                <p className="mt-1 text-[13.5px] text-white/60">{partner.tagline || "Лейбл-партнёр ICECREAMMUSIC"}</p>
+                {showcaseEnabled ? (
+                  <>
+                    <h2 className="text-[24px] font-semibold leading-tight text-white sm:text-[30px]">Партнёрская дистрибуция</h2>
+                    <p className="mt-1 text-[13.5px] text-white/60">Условия выпуска музыки, ссылки и прогресс за месяц.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--ux-accent)]">Партнёрский кабинет</p>
+                    <h1 className="mt-1 truncate text-[28px] font-semibold leading-tight text-white sm:text-[34px]">{partner.brandName}</h1>
+                    <p className="mt-1 text-[13.5px] text-white/60">{partner.tagline || "Лейбл-партнёр ICECREAMMUSIC"}</p>
+                  </>
+                )}
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
@@ -195,13 +261,13 @@ export default async function PartnerCabinetPage() {
               >
                 Все релизы
               </Link>
-              <Link
+              {!showcaseEnabled ? <Link
                 href="/dashboard/studio"
                 className="inline-flex h-11 items-center gap-2 rounded-2xl border border-white/[0.12] bg-black/20 px-5 text-[14px] font-semibold text-white/85 hover:text-white"
               >
                 <Mic className="h-4 w-4" />
                 Запись на студию
-              </Link>
+              </Link> : null}
             </div>
           </div>
 

@@ -22,8 +22,13 @@ const PARTNER_RESERVED = new Set([
   "staging", "test", "beta", "help", "support", "status", "blog", "docs", "pay", "auth", "login", "icm", "icecream",
   "icecreammusic", "partner", "partners"
 ]);
+/** A local server answers northline.localhost the same way, so partner addresses can be tried locally. */
+const LOCAL_SUFFIX = ".localhost";
+function isLocalPartnerHost(host: string | undefined): boolean {
+  return process.env.NODE_ENV !== "production" && Boolean(host?.endsWith(LOCAL_SUFFIX));
+}
 function partnerSlug(host: string | undefined): string | null {
-  const suffix = `.${BARE_HOST}`;
+  const suffix = isLocalPartnerHost(host) ? LOCAL_SUFFIX : `.${BARE_HOST}`;
   if (!host || !host.endsWith(suffix)) return null;
   const label = host.slice(0, -suffix.length);
   if (!label || label.includes(".") || PARTNER_RESERVED.has(label)) return null;
@@ -77,11 +82,21 @@ function route(request: NextRequest): NextResponse {
   const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
   const { pathname, search } = request.nextUrl;
 
-  // A partner subdomain is the partner's cabinet with the partner's sign-in page; the opening page is the dashboard, and public pages of the main site move to www.
+  // A partner subdomain is the partner's site: the showcase on the opening page and its services,
+  // the cabinet with the partner's sign-in page; public pages of the main site move to www.
   const slug = partnerSlug(host);
   if (slug) {
     if (pathname.startsWith("/api/")) return NextResponse.next();
-    if (pathname === "/") return NextResponse.redirect(new URL("/dashboard", request.url), 307);
+    if (pathname === "/") {
+      // Without a published showcase the page sends visitors on to the cabinet, as before.
+      if (process.env.PARTNERS_V2_ENABLED === "true") return NextResponse.rewrite(new URL(`/site/${slug}${search}`, request.url));
+      return NextResponse.redirect(new URL("/dashboard", request.url), 307);
+    }
+    const service = /^\/services\/([a-z0-9-]{1,64})\/?$/u.exec(pathname);
+    if (service && process.env.PARTNERS_V2_ENABLED === "true") {
+      return NextResponse.rewrite(new URL(`/site/${slug}/services/${service[1]}${search}`, request.url));
+    }
+    if (pathname === "/partner/preview") return NextResponse.redirect(new URL(`/dashboard/partner/showcase/preview${search}`, request.url), 307);
     // The partner's studio booking page lives at /studio on the subdomain.
     if (pathname === "/studio" || pathname === "/studio/") {
       return NextResponse.rewrite(new URL(`/studio/${slug}`, request.url));
@@ -99,6 +114,8 @@ function route(request: NextRequest): NextResponse {
     if (PARTNER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
       return withPathHeader(request);
     }
+    // Locally the dev server turns any loopback redirect into a path on this host: show the page here instead.
+    if (isLocalPartnerHost(host)) return NextResponse.next();
     return NextResponse.redirect(`https://${CANONICAL_HOST}${pathname}${search}`, 307);
   }
 

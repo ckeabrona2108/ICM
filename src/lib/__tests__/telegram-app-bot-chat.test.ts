@@ -49,6 +49,21 @@ function makeDeps(calls: string[], options: { linked?: boolean; ticketStatus?: "
   };
 }
 
+test("/career shows authorized Legacy progress only for the linked cabinet", async () => {
+  const calls: string[] = [];
+  const getCareer: AppBotDeps["getCareer"] = async (id) => {
+    calls.push(id);
+    return { text: "Уровень 4 · 2 000 XP", url: "https://icecreammusic.net/tg?to=career" };
+  };
+  const input = { message: { message_id: 1, chat: PRIVATE, from: { id: 5 }, text: "/career" } };
+  const guest = await handleAppBotUpdate(input, { ...makeDeps([], { linked: false }), getCareer });
+  assert.doesNotMatch(String(guest?.text), /2 000 XP/u);
+  assert.deepEqual(calls, []);
+  const signedIn = await handleAppBotUpdate(input, { ...makeDeps([]), getCareer });
+  assert.match(String(signedIn?.text), /2 000 XP/u);
+  assert.deepEqual(calls, ["user-1"]);
+});
+
 test("plain text offers to send it to support; the button sends the replied text as a ticket", async () => {
   const calls: string[] = [];
   const offer = await handleAppBotUpdate({ message: { message_id: 10, chat: PRIVATE, from: { id: 5 }, text: "Где мой релиз?" } }, makeDeps(calls));

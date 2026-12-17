@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requirePartner } from "@/lib/partner-studio-auth";
+import { requireStudioPartner } from "@/lib/partner-studio-auth";
 import { listPartnerSlots, PartnerStudioError, type StudioSlotAction, updatePartnerSlot } from "@/lib/partner-studio";
 import { prisma } from "@/lib/prisma";
 
@@ -10,7 +10,7 @@ const ACTIONS: StudioSlotAction[] = ["confirm", "cancel", "remove", "done", "no_
 
 /** { action, note? } on one of the partner's windows: confirm, cancel, remove, done, no_show or note. */
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  const auth = await requirePartner();
+  const auth = await requireStudioPartner();
   if ("error" in auth) return auth.error;
   if (!/^[0-9a-f-]{36}$/iu.test(params.id)) return NextResponse.json({ error: "Окно не найдено." }, { status: 404 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

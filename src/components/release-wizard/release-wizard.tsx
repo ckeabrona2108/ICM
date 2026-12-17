@@ -21,6 +21,7 @@ import { StepIntro } from "./step-intro";
 import { StepChanges, StepLyrics } from "./change-request";
 import { StepNumberContext } from "./step-number";
 import { PaidTwinNotice, ServerBusyNotice, ServerCheckSummary, type ServerCheckState } from "./server-check";
+import { LegacyImprintNotice, useImprintAccess } from "./imprint-field";
 import { StepInfo } from "./step-info";
 import { StepTracks } from "./step-tracks";
 import { StepExtras } from "./step-extras";
@@ -587,8 +588,11 @@ function WizardInner({
   unpaidResubmit?: boolean;
 }) {
   const router = useRouter();
+  const imprintAccess = useImprintAccess();
   const pathname = usePathname();
   const { step, setStep, set, updateTracks, data, submissionMode } = useWizard();
+  const [canMeasureStoredAudio, setCanMeasureStoredAudio] = React.useState(false);
+  React.useEffect(() => setCanMeasureStoredAudio(true), []);
   // Pre-save dates follow their start date: when it changes, they go back to 7 days before it.
   const vkStartDate = resolveVkStartDate(data);
   const previousStartDatesRef = React.useRef({ common: data.startDate, vk: vkStartDate });
@@ -859,10 +863,6 @@ function WizardInner({
       anchorId: issues[0] ? resolveValidationAnchor(issues[0]) : null
     };
   }, [data.changeRequest, data.type, issuesByStep, step, stepIssues]);
-
-  const getStepLabel = React.useCallback((stepId: WizardValidatedStep) => {
-    return steps.find((stepMeta) => stepMeta.id === stepId)?.label ?? stepLabelOf(stepId);
-  }, [steps]);
 
   const scrollToAnchor = React.useCallback((anchorId: WizardAnchorId | null) => {
     if (!anchorId || typeof document === "undefined") return;
@@ -1491,6 +1491,7 @@ function WizardInner({
     prepareSubmissionDataWithUploads,
     persistDraft,
     setStep,
+    submissionData,
     submissionDataSnapshot,
     sourceReleaseId,
     submissionMode,
@@ -1751,6 +1752,28 @@ function WizardInner({
   return (
     <TrackUploadStatusContext.Provider value={trackUploadStatusValue}>
     <div ref={wizardRootRef} className="pb-16 pt-2">
+      {canMeasureStoredAudio && data.tracks.map(({ id, hasAudio, audioUpload, durationSec }) => {
+        const key = audioUpload?.storageKey;
+        const url = audioUpload?.url;
+        if (!hasAudio || durationSec || !key?.startsWith("release-masters/") || !url) return null;
+        return (
+          <audio
+            key={`${id}:${key}`}
+            src={url}
+            preload="metadata"
+            hidden
+            onLoadedMetadata={({ currentTarget }) => {
+              const duration = currentTarget.duration;
+              if (!Number.isFinite(duration) || duration <= 0) return;
+              updateTracks((tracks) => tracks.map((track) => (
+                track.id === id && track.audioUpload?.storageKey === key && !track.durationSec
+                  ? { ...track, durationSec: duration }
+                  : track
+              )));
+            }}
+          />
+        );
+      })}
       <div className="mx-auto w-full max-w-[960px] space-y-6">
         <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">
@@ -1778,6 +1801,7 @@ function WizardInner({
 
         <div className="mx-auto w-full max-w-[860px] space-y-5">
           <ReleaseWizardTimeline items={timelineItems} activeIndex={timelineIndex} />
+          <LegacyImprintNotice access={imprintAccess} />
 
           {warningVisible ? (
             <div className="relative rounded-[26px] border border-[#4d2d26] bg-[linear-gradient(180deg,rgba(88,37,29,0.34),rgba(22,19,18,0.96))] px-5 py-4 text-[#efe6dc] shadow-[0_20px_46px_-32px_rgba(0,0,0,0.95)] sm:px-6">
@@ -1842,7 +1866,7 @@ function WizardInner({
               {step === "changes" ? <StepChanges /> : null}
               {step === "intro" ? <StepIntro /> : null}
               {step === "cover" ? <StepInfo section="cover" /> : null}
-              {step === "info" ? <StepInfo section="basics" /> : null}
+              {step === "info" ? <StepInfo section="basics" imprintAccess={imprintAccess} /> : null}
               {step === "persons" ? <StepInfo section="persons" /> : null}
               {step === "codes" ? <StepInfo section="codes" /> : null}
               {step === "stores" ? <StepInfo section="stores" /> : null}

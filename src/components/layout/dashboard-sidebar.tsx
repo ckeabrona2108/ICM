@@ -11,6 +11,7 @@ import {
   Bell,
   Bookmark,
   BookOpenText,
+  Briefcase,
   ChevronDown,
   Code2,
   CreditCard,
@@ -20,6 +21,8 @@ import {
   Headphones,
   Headset,
   HelpCircle,
+  Inbox,
+  MessagesSquare,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -29,12 +32,17 @@ import {
   PanelLeftClose,
   Rocket,
   Sparkles,
+  Trophy,
   Store,
+  Globe,
   UserRound,
   Wallet,
   CalendarDays,
   Link2,
+  LineChart,
   Users,
+  Palette,
+  Settings2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -102,7 +110,14 @@ interface NavGroup {
   children: NavChild[];
 }
 
-type NavItem = NavLeaf | NavGroup;
+/** A small heading over a block of the menu, used to split the partner menu into sections. */
+interface NavSection {
+  type: "section";
+  id: string;
+  label: string;
+}
+
+type NavItem = NavLeaf | NavGroup | NavSection;
 
 function buildNav(
   counts: {
@@ -113,24 +128,64 @@ function buildNav(
     supportUnreadCount: number;
     aiEnabled: boolean;
   },
-  isPartner = false
+  isPartner = false,
+  partnerShowcaseEnabled = false,
+  partnerRequestsEnabled = false,
+  partnerAnalyticsEnabled = false,
+  partnerWorkspaceEnabled = false,
+  partnerStudioAvailable = true,
+  legacyEnabled = false
 ): NavItem[] {
   const base: NavItem[] = [
     { type: "leaf", href: "/dashboard", label: "Обзор", icon: LayoutDashboard },
+    ...(legacyEnabled ? [{
+      type: "leaf" as const,
+      href: isPartner ? "/dashboard/partner/legacy" : "/dashboard/career",
+      label: isPartner ? "Карьера партнёра" : "Моя карьера",
+      icon: Trophy
+    }] : []),
     ...(isPartner
       ? [
-          { type: "leaf" as const, href: "/dashboard/partner", label: "Партнёрский кабинет", icon: Handshake },
-          { type: "leaf" as const, href: "/dashboard/partner/artists", label: "Артисты", icon: Users },
-          { type: "leaf" as const, href: "/dashboard/partner/calendar", label: "Календарь релизов", icon: CalendarDays },
-          { type: "leaf" as const, href: "/dashboard/partner/links", label: "Ссылки лейбла", icon: Link2 },
-          { type: "leaf" as const, href: "/dashboard/studio", label: "Студия", icon: Headphones }
+          { type: "leaf" as const, href: "/dashboard/partner", label: partnerShowcaseEnabled ? "Кабинет партнёра" : "Главная партнёра", icon: Handshake },
+          { type: "leaf" as const, href: "/dashboard/partner/connect", label: "Partner Connect", icon: MessagesSquare },
+          { type: "leaf" as const, href: "/dashboard/partner/settings", label: "Настройки", icon: Settings2 },
+          ...(partnerShowcaseEnabled
+            ? [
+                { type: "leaf" as const, href: "/dashboard/partner/showcase", label: "Витрина и услуги", icon: Globe },
+                // Logo and background of the cabinet: the same fields the admin can set, now in the partner's own hands.
+                { type: "leaf" as const, href: "/dashboard/partner/appearance", label: "Оформление", icon: Palette },
+                ...(partnerRequestsEnabled ? [{ type: "leaf" as const, href: "/dashboard/partner/requests", label: "Заявки", icon: Inbox }] : []),
+                ...(partnerWorkspaceEnabled ? [{ type: "leaf" as const, href: "/dashboard/projects", label: "Проекты", icon: Briefcase }] : []),
+                ...(partnerAnalyticsEnabled ? [{ type: "leaf" as const, href: "/dashboard/partner/analytics", label: "Аналитика витрины", icon: LineChart }] : [])
+              ]
+            : []),
+          ...(!partnerShowcaseEnabled || partnerStudioAvailable
+            ? [{ type: "leaf" as const, href: "/dashboard/studio", label: partnerShowcaseEnabled ? "Моя студия" : "Студия", icon: Headphones }]
+            : []),
+          ...(partnerShowcaseEnabled
+            ? [{
+                type: "group" as const, id: "partner-label", label: "Лейбл", icon: Users,
+                children: [
+                  { href: "/dashboard/partner/artists", label: "Артисты", icon: Users },
+                  { href: "/dashboard/partner/calendar", label: "Календарь релизов", icon: CalendarDays },
+                  { href: "/dashboard/partner/links", label: "Ссылки лейбла", icon: Link2 }
+                ]
+              }]
+            : [
+                { type: "leaf" as const, href: "/dashboard/partner/artists", label: "Артисты", icon: Users },
+                { type: "leaf" as const, href: "/dashboard/partner/calendar", label: "Календарь релизов", icon: CalendarDays },
+                { type: "leaf" as const, href: "/dashboard/partner/links", label: "Ссылки лейбла", icon: Link2 }
+              ])
         ]
+      : []),
+    ...(partnerWorkspaceEnabled && isPartner && !partnerShowcaseEnabled
+      ? [{ type: "leaf" as const, href: "/dashboard/projects", label: "Рабочие проекты", icon: Briefcase }]
       : []),
     { type: "leaf", href: "/dashboard/news", label: "Новости", icon: Bell },
     {
       type: "group",
       id: "music",
-      label: "Ваша музыка",
+      label: isPartner && partnerShowcaseEnabled ? "Дистрибуция" : "Ваша музыка",
       icon: Music2,
       children: [
         {
@@ -167,7 +222,7 @@ function buildNav(
     {
       type: "leaf",
       href: "/dashboard/statistics",
-      label: "Аналитика",
+      label: isPartner && partnerShowcaseEnabled ? "Статистика релизов" : "Аналитика",
       icon: BarChart3
     },
     {
@@ -292,18 +347,90 @@ function buildNav(
   if (!isPartner) return base;
   // A partner cabinet drops AI, plugins, tariffs and referrals; a group with nothing left goes too.
   const visible = base.flatMap((item): NavItem[] => {
+    if (item.type === "section") return [item];
     if (item.type === "leaf") return isPartnerHiddenPath(item.href) ? [] : [item];
     const children = item.children.filter((child) => !isPartnerHiddenPath(child.href));
     return children.length ? [{ ...item, children }] : [];
   });
+  const key = (item: NavItem) => (item.type === "leaf" ? item.href : `${item.type}:${item.id}`);
+  if (partnerShowcaseEnabled) return partnerSections(visible, key);
   // A partner's menu leads with the label's own work: news, music, studio, AI, then everything else as usual.
-  const key = (item: NavItem) => (item.type === "leaf" ? item.href : `group:${item.id}`);
   const rank = (item: NavItem) => PARTNER_NAV_ORDER.indexOf(key(item));
   const leading = visible.filter((item) => rank(item) >= 0).sort((a, b) => rank(a) - rank(b));
   return [...leading, ...visible.filter((item) => rank(item) < 0)];
 }
 
-const PARTNER_NAV_ORDER = ["/dashboard/partner", "/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links", "/dashboard/news", "group:music", "/dashboard/studio", "group:ai"];
+/**
+ * The partner menu in a few named blocks, so the many pages stay easy to find: the account, work with
+ * clients, distribution (AI tools included), the showcase, then the label. News, FAQ and the rest go to «Ещё».
+ */
+const PARTNER_SECTIONS: Array<{ id: string; label: string; keys: string[]; labels?: Record<string, string> }> = [
+  {
+    id: "account", label: "Аккаунт",
+    keys: ["/dashboard/partner", "/dashboard/partner/legacy", "/dashboard/finance", "/dashboard/profile", "/dashboard/partner/settings", "/dashboard/support"],
+    labels: { "/dashboard/partner": "Главная" }
+  },
+  {
+    id: "clients", label: "Работа с клиентами",
+    keys: ["/dashboard/partner/requests", "/dashboard/partner/connect", "/dashboard/projects", "/dashboard/studio"],
+    labels: { "/dashboard/partner/connect": "Чаты с клиентами" }
+  },
+  {
+    id: "distribution", label: "Дистрибуция",
+    keys: ["group:music", "/dashboard/statistics", "/dashboard/promo", "/dashboard/smart-links", "/dashboard/playlists", "/dashboard/karaoke", "group:ai"],
+    labels: { "group:music": "Релизы" }
+  },
+  {
+    id: "showcase", label: "Витрина",
+    keys: ["/dashboard/partner/showcase", "/dashboard/partner/appearance", "/dashboard/partner/analytics"],
+    labels: { "/dashboard/partner/showcase": "Витрина и услуги", "/dashboard/partner/analytics": "Просмотры и заявки" }
+  },
+  { id: "label", label: "Лейбл", keys: ["/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links"] }
+];
+
+function partnerSections(visible: NavItem[], key: (item: NavItem) => string): NavItem[] {
+  // The label's pages come as one group from buildNav; here they are shown as plain rows of their block.
+  const items = visible.flatMap((item): NavItem[] => item.type === "group" && item.id === "partner-label"
+    ? item.children.map((child) => ({ type: "leaf" as const, ...child }))
+    : [item]);
+  const byKey = new Map(items.map((item) => [key(item), item]));
+  const used = new Set<string>();
+  const result: NavItem[] = [];
+  for (const section of PARTNER_SECTIONS) {
+    const rows = section.keys.flatMap((name) => {
+      const item = byKey.get(name);
+      if (!item || used.has(name)) return [];
+      used.add(name);
+      const label = section.labels?.[name];
+      return [label ? { ...item, label } as NavItem : item];
+    });
+    if (rows.length) result.push({ type: "section", id: section.id, label: section.label }, ...rows);
+  }
+  const rest = items.filter((item) => item.type !== "section" && !used.has(key(item)));
+  if (rest.length) result.push({ type: "section", id: "more", label: "Ещё" }, ...rest);
+  return result;
+}
+
+const PARTNER_NAV_ORDER = [
+  "/dashboard/partner",
+  "/dashboard/partner/legacy",
+  "/dashboard/partner/showcase",
+  "/dashboard/partner/requests",
+  "/dashboard/partner/connect",
+  "/dashboard/projects",
+  "/dashboard/partner/analytics",
+  "/dashboard/studio",
+  "group:partner-label",
+  "/dashboard/partner/artists",
+  "/dashboard/partner/calendar",
+  "/dashboard/partner/links",
+  "/dashboard/news",
+  "group:music",
+  "group:ai"
+];
+
+/** Leaves that own their sub-pages, so the menu stays lit inside them. */
+const SECTION_LEAVES = new Set(["/dashboard/projects", "/dashboard/partner/showcase", "/dashboard/partner/requests", "/dashboard/partner/connect"]);
 
 /** Name, logo and colour of the partner account the cabinet belongs to. */
 export interface DashboardPartnerBrand {
@@ -315,9 +442,21 @@ export interface DashboardPartnerBrand {
 export function DashboardSidebar({
   counts,
   contractStatus,
-  partner = null
+  partner = null,
+  partnerShowcaseEnabled = false,
+  partnerRequestsEnabled = false,
+  partnerAnalyticsEnabled = false,
+  partnerWorkspaceEnabled = false,
+  partnerStudioAvailable = true,
+  legacyEnabled = false
 }: {
   partner?: DashboardPartnerBrand | null;
+  partnerShowcaseEnabled?: boolean;
+  partnerRequestsEnabled?: boolean;
+  partnerAnalyticsEnabled?: boolean;
+  partnerWorkspaceEnabled?: boolean;
+  partnerStudioAvailable?: boolean;
+  legacyEnabled?: boolean;
   counts: {
     totalReleases: number;
     draftsCount: number;
@@ -342,7 +481,10 @@ export function DashboardSidebar({
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [unavailableToast, setUnavailableToast] = React.useState<string | null>(null);
   const unavailableToastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const nav = React.useMemo(() => buildNav(liveCounts, Boolean(partner)), [liveCounts, partner]);
+  const nav = React.useMemo(
+    () => buildNav(liveCounts, Boolean(partner), partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled),
+    [liveCounts, partner, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled]
+  );
   const activePath = optimisticPath ?? pathname;
   const handleLogout = React.useCallback(async () => {
     try {
@@ -573,7 +715,7 @@ export function DashboardSidebar({
     const map: Record<string, boolean> = {};
     for (const item of nav) {
       if (item.type === "group") {
-        map[item.id] = false;
+        map[item.id] = item.defaultOpen ?? false;
       }
     }
     return map;
@@ -597,14 +739,21 @@ export function DashboardSidebar({
     setMobileMenuOpen(false);
   }, []);
   const mobileNavItems = React.useMemo(
-    () => [
+    () => partner && partnerShowcaseEnabled ? [
+      { href: "/dashboard/partner", label: "Главная", icon: LayoutDashboard },
+      { href: "/dashboard/partner/showcase", label: "Витрина", icon: Globe },
+      { href: "/dashboard/partner/connect", label: "Чаты", icon: MessagesSquare },
+      ...(partnerRequestsEnabled ? [{ href: "/dashboard/partner/requests", label: "Заявки", icon: Inbox }] : []),
+      ...(partnerWorkspaceEnabled ? [{ href: "/dashboard/projects", label: "Проекты", icon: Briefcase }] : []),
+      { href: "/dashboard/releases", label: "Релизы", icon: Package }
+    ] : [
       { href: "/dashboard", label: "Обзор", icon: LayoutDashboard },
       { href: "/dashboard/releases", label: "Релизы", icon: Package },
       { href: "/dashboard/statistics", label: "Аналитика", icon: BarChart3 },
       { href: "/dashboard/finance", label: "Кошелёк", icon: Wallet },
       { href: "/dashboard/profile", label: "Профиль", icon: UserRound }
     ],
-    []
+    [partner, partnerRequestsEnabled, partnerShowcaseEnabled, partnerWorkspaceEnabled]
   );
 
   React.useEffect(() => {
@@ -666,7 +815,17 @@ export function DashboardSidebar({
       </Link>
 
       <nav className="flex-1 space-y-0.5">
-        {nav.map((item) => {
+        {nav.map((item, index) => {
+          if (item.type === "section") {
+            return (
+              <p
+                key={`section-${item.id}`}
+                className={cn("px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35", index ? "pt-5" : "pt-1")}
+              >
+                {item.label}
+              </p>
+            );
+          }
           if (item.type === "leaf") {
             return (
               <NavLink
@@ -800,17 +959,18 @@ export function DashboardSidebar({
         ) : null}
       </AnimatePresence>
 
-      <nav className="perf-fixed-layer fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.1] bg-[#0d0f16]/96 px-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-1.5 backdrop-blur-[6px] lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+      <nav aria-label="Быстрая навигация кабинета" className="perf-fixed-layer fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.1] bg-[#0d0f16]/96 px-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-1.5 backdrop-blur-[6px] lg:hidden">
+        <div className={cn("mx-auto grid max-w-xl gap-1", mobileNavItems.length === 6 ? "grid-cols-6" : mobileNavItems.length === 4 ? "grid-cols-4" : "grid-cols-5")}>
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              activePath === item.href || (item.href !== "/dashboard" && activePath.startsWith(`${item.href}/`));
+            const isOverview = item.href === "/dashboard" || item.href === "/dashboard/partner";
+            const active = activePath === item.href || (!isOverview && activePath.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch
+                aria-current={active ? "page" : undefined}
                 data-bypass-wizard-guard="true"
                 onClick={() => startNavigation(item.href)}
                 className={cn(
@@ -872,7 +1032,8 @@ function NavLink({
   onPrefetch?: (href: string) => void;
 }) {
   const Icon = item.icon;
-  const active = pathname === item.href;
+  const active = pathname === item.href
+    || (SECTION_LEAVES.has(item.href) && pathname.startsWith(`${item.href}/`));
 
   return (
     <Link

@@ -1,0 +1,595 @@
+"use client";
+
+import Link from "next/link";
+import { Archive, ChevronDown, Copy, ExternalLink, MoreHorizontal, Plus, Store, Trash2 } from "lucide-react";
+import { useState, type FormEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+
+import { PartnerShowcasePhotoField } from "@/components/dashboard/partner-showcase-photo-field";
+import { PageSection } from "@/components/layout/dashboard-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { sanitizeArtistProfileSlugSegment } from "@/lib/artist-profile-shared";
+import {
+  SPECIALTIES,
+  type Portfolio,
+  type Profile,
+  type Service,
+  type ShowcaseMutation as MutationInput
+} from "@/lib/partner-showcase-schema";
+
+type ServiceRow = Service & { id: string; archived: boolean; hidden: boolean };
+type PortfolioRow = Portfolio & { id: string };
+
+export type ShowcaseData = {
+  draft: Profile | null;
+  services: ServiceRow[];
+  portfolio: PortfolioRow[];
+  reviewStatus: string;
+  reason: string | null;
+  publishedSlug: string | null;
+  publishedServices: Record<string, string>;
+  canPublish: boolean;
+};
+
+export type ShowcaseMutation = (input: MutationInput, successMessage: string) => Promise<boolean>;
+
+const workModes = [
+  { value: "online", label: "Онлайн" },
+  { value: "offline", label: "Офлайн" },
+  { value: "hybrid", label: "Онлайн и офлайн" }
+];
+const priceTypes = [
+  { value: "fixed", label: "Фиксированная цена" },
+  { value: "from", label: "От указанной суммы" },
+  { value: "hourly", label: "Почасовая оплата" },
+  { value: "quote", label: "Индивидуальный расчёт" },
+  { value: "free", label: "Бесплатно" }
+];
+const portfolioKinds = [
+  { value: "audio", label: "Аудиозапись" },
+  { value: "release", label: "Музыкальный релиз" },
+  { value: "image", label: "Изображение" },
+  { value: "video", label: "Видеоссылка" },
+  { value: "platform", label: "Музыкальная площадка" },
+  { value: "icm", label: "Релиз ICECREAMMUSIC" }
+];
+
+const formGrid = "grid min-w-0 gap-4 sm:grid-cols-2";
+const fieldClass = "ux-control min-w-0 font-normal";
+const read = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+const readNumber = (form: FormData, key: string) => {
+  const value = read(form, key);
+  return value === "" ? null : Number(value);
+};
+const readLines = (form: FormData, key: string) =>
+  [...new Set(read(form, key).split(/\r?\n/u).map((value) => value.trim()).filter(Boolean))];
+
+function revealInvalidField(event: FormEvent<HTMLFormElement>) {
+  const field = event.target;
+  const group = field instanceof HTMLElement ? field.closest("details") : null;
+  if (group) group.open = true;
+}
+
+function suggestAddress(title: string, suffix: string): string {
+  if (!title.trim()) return "";
+  const result = sanitizeArtistProfileSlugSegment(title).slice(0, 50).replace(/-+$/u, "");
+  return result.length < 3 || result === "preview" ? `${result}-${suffix}` : result;
+}
+
+function formatPrice(service: Service): string {
+  if (service.priceType === "free") return "Бесплатно";
+  if (service.amount === null) return "Цена по запросу";
+
+  const amount = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: service.currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(service.amount);
+  if (service.priceType === "from") return `от ${amount}`;
+  if (service.priceType === "hourly") return `${amount} / час`;
+  return amount;
+}
+
+function MoreFields({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group min-w-0 rounded-2xl border border-white/10 [&_summary::-webkit-details-marker]:hidden sm:col-span-2">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-white hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ux-accent)]">
+        {label}<ChevronDown className="size-4 shrink-0 text-white/55 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className={`${formGrid} border-t border-white/10 p-4`}>{children}</div>
+    </details>
+  );
+}
+
+function Field({ label, wide = false, hint, children }: { label: string; wide?: boolean; hint?: string; children: ReactNode }) {
+  return (
+    <label className={`block min-w-0 space-y-1.5 text-sm font-medium text-white ${wide ? "sm:col-span-2" : ""}`}>
+      <span className="block">{label}</span>
+      {children}
+      {hint ? <span className="block text-xs font-normal leading-relaxed text-white/60">{hint}</span> : null}
+    </label>
+  );
+}
+
+function TextField({ label, wide, hint, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; wide?: boolean; hint?: string }) {
+  return <Field label={label} wide={wide} hint={hint}><Input className={fieldClass} {...input} /></Field>;
+}
+
+function TextAreaField({ label, name, value, maxLength, wide = false, hint }: {
+  label: string; name: string; value?: string; maxLength: number; wide?: boolean; hint?: string;
+}) {
+  return (
+    <Field label={label} wide={wide} hint={hint}>
+      <Textarea name={name} defaultValue={value} maxLength={maxLength} className={fieldClass} />
+    </Field>
+  );
+}
+
+function CheckboxField({ name, label, checked, required }: { name: string; label: string; checked?: boolean; required?: boolean }) {
+  return (
+    <label className="flex items-start gap-2.5 text-sm leading-5 text-white">
+      <input type="checkbox" name={name} defaultChecked={checked} required={required} className="mt-0.5 size-4 shrink-0 accent-[var(--ux-accent)]" />
+      {label}
+    </label>
+  );
+}
+
+function WorkModeField({ value }: { value?: Profile["workMode"] }) {
+  return (
+    <Field label="Формат работы">
+      <Select name="workMode" options={workModes} defaultValue={value ?? "online"} className={fieldClass} />
+    </Field>
+  );
+}
+
+function AddressField({ value, onChange, label = "Адрес страницы" }: {
+  value: string; onChange: (value: string) => void; label?: string;
+}) {
+  return (
+    <TextField
+      label={label}
+      name="slug"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      minLength={3}
+      maxLength={50}
+      pattern="[A-Za-z0-9][A-Za-z0-9\x2D]{1,48}[A-Za-z0-9]"
+      hint="От 3 до 50 латинских букв, цифр или дефисов."
+      autoCapitalize="none"
+      spellCheck={false}
+    />
+  );
+}
+
+export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties, pending, mutate, onEdit }: {
+  draft: Profile | null; suggestedName?: string; suggestedSpecialties?: Profile["specialties"];
+  pending: boolean; mutate: ShowcaseMutation; onEdit: () => void;
+}) {
+  const [specialties, setSpecialties] = useState<Profile["specialties"]>(draft?.specialties ?? suggestedSpecialties ?? []);
+  const [specialtyError, setSpecialtyError] = useState(false);
+  const [brandName, setBrandName] = useState(draft?.brandName ?? suggestedName ?? "");
+  const [address, setAddress] = useState<string | null>(draft?.slug ?? null);
+  const generatedAddress = address ?? suggestAddress(brandName, "profile");
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!specialties.length) {
+      setSpecialtyError(true);
+      const field = event.currentTarget.querySelector<HTMLInputElement>("input[name=specialties]");
+      if (field) {
+        const group = field.closest("details");
+        if (group) group.open = true;
+        field.focus();
+      }
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    const profile: Profile = {
+      accent: draft?.accent,
+      schedule: draft?.schedule,
+      studioDetails: draft?.studioDetails,
+      slug: read(form, "slug") || suggestAddress(brandName, "profile"),
+      brandName: read(form, "brandName"),
+      logoUrl: read(form, "logoUrl"),
+      coverUrl: read(form, "coverUrl"),
+      summary: read(form, "summary"),
+      bio: read(form, "bio"),
+      specialties,
+      genres: readLines(form, "genres"),
+      experience: read(form, "experience"),
+      country: read(form, "country"),
+      city: read(form, "city"),
+      workMode: read(form, "workMode") as Profile["workMode"],
+      languages: readLines(form, "languages"),
+      socialLinks: readLines(form, "socialLinks"),
+      contacts: readLines(form, "contacts"),
+      photos: readLines(form, "photos")
+    };
+    void mutate({ action: "saveProfile", profile }, "Черновик витрины сохранён.");
+  }
+
+  return (
+    <PageSection>
+      <h2 id="showcase-profile" className="scroll-mt-24 text-xl font-semibold text-white">Что увидят клиенты</h2>
+      <p className="mb-6 mt-1 text-sm leading-6 text-white/65">Добавьте имя, несколько слов о работе и фотографии, по которым вас узнают.</p>
+      <form onSubmit={save} onInvalid={revealInvalidField} onChange={({ target }) => {
+        if ((target instanceof HTMLInputElement && target.type !== "file" && target.name) ||
+          ((target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && target.name)) onEdit();
+      }} aria-label="Профиль витрины">
+        <fieldset className={formGrid} disabled={pending}>
+          <div id="photos" className="min-w-0 scroll-mt-24 space-y-6 rounded-3xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
+            <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+              <PartnerShowcasePhotoField name="logoUrl" label="Аватар или логотип" hint="Квадрат, видно в шапке и в ссылках" shape="square" value={draft?.logoUrl} onEdit={onEdit} />
+              <PartnerShowcasePhotoField name="coverUrl" label="Обложка" hint="Широкое фото студии или с сессии" value={draft?.coverUrl} onEdit={onEdit} />
+            </div>
+            <PartnerShowcasePhotoField name="photos" label="Фотографии" hint="Студия, оборудование, вы за работой — до 12 штук" values={draft?.photos} limit={12} onEdit={onEdit} />
+          </div>
+          <TextField label="Имя или название бренда" name="brandName" value={brandName} onChange={(event) => setBrandName(event.target.value)} required maxLength={100} wide placeholder="Например, Northline Studio" />
+          <TextField label="Чем вы помогаете артистам?" name="summary" defaultValue={draft?.summary} required maxLength={200} wide placeholder="Например, свожу вокал для независимых артистов" />
+          <TextAreaField label="Подробнее о вашей работе" name="bio" value={draft?.bio} maxLength={4000} wide />
+          <fieldset className="min-w-0 space-y-2.5 sm:col-span-2" aria-describedby={specialtyError ? "showcase-specialties-error" : undefined}>
+            <legend className="text-sm font-medium text-white">Что вы делаете?</legend>
+            <p className="text-sm text-white/60">Выберите направления, которые видят клиенты. Рабочие возможности меняются в <Link href="/dashboard/partner/settings" className="text-white underline underline-offset-2">настройках партнёра</Link>.</p>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {SPECIALTIES.map((specialty) => (
+                <label key={specialty} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2 text-sm leading-5 text-white has-[:checked]:border-[var(--ux-accent)] has-[:checked]:bg-white/[0.07]">
+                  <input
+                    type="checkbox"
+                    name="specialties"
+                    checked={specialties.includes(specialty)}
+                    aria-invalid={specialtyError || undefined}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSpecialties((current) => checked ? [...current, specialty] : current.filter((value) => value !== specialty));
+                      setSpecialtyError(false);
+                    }}
+                    className="size-4 shrink-0 accent-[var(--ux-accent)]"
+                  />
+                  {specialty}
+                </label>
+              ))}
+            </div>
+            {specialtyError ? <p id="showcase-specialties-error" role="alert" className="text-sm text-rose-300">Выберите хотя бы одну специализацию.</p> : null}
+          </fieldset>
+          <WorkModeField value={draft?.workMode} />
+          <TextField label="Город" name="city" defaultValue={draft?.city} maxLength={80} />
+          <MoreFields label="Адрес, контакты и дополнительные сведения">
+            <AddressField value={generatedAddress} onChange={setAddress} />
+            <TextField label="Страна" name="country" defaultValue={draft?.country} maxLength={80} />
+            <TextField label="Опыт работы" name="experience" defaultValue={draft?.experience} maxLength={220} wide />
+            <TextAreaField label="Музыкальные жанры" name="genres" value={draft?.genres.join("\n")} maxLength={500} hint="Один жанр на строку, до 12." />
+            <TextAreaField label="Языки общения" name="languages" value={draft?.languages.join("\n")} maxLength={500} hint="Один язык на строку, до 12." />
+            <TextAreaField label="Социальные сети" name="socialLinks" value={draft?.socialLinks.join("\n")} maxLength={5010} hint="Одна ссылка HTTPS на строку, до 10." />
+            <TextAreaField label="Публичные контакты" name="contacts" value={draft?.contacts.join("\n")} maxLength={5010} hint="Телефон, email или HTTPS-ссылка. Контакты будут видны на витрине." />
+          </MoreFields>
+          <div className="sm:col-span-2">
+            <Button type="submit" className="ux-button-primary min-h-11 w-full sm:w-auto">Сохранить черновик</Button>
+          </div>
+        </fieldset>
+      </form>
+    </PageSection>
+  );
+}
+
+function ServiceForm({ service, pending, onCancel, onSave }: {
+  service?: Service;
+  pending: boolean;
+  onCancel: () => void;
+  onSave: (service: Service) => void;
+}) {
+  const [priceType, setPriceType] = useState<Service["priceType"]>(service?.priceType ?? "quote");
+  const [title, setTitle] = useState(service?.title ?? "");
+  const [address, setAddress] = useState<string | null>(service?.slug ?? null);
+  const needsAmount = priceType !== "free" && priceType !== "quote";
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    onSave({
+      slug: read(form, "slug") || suggestAddress(title, "service"),
+      title: read(form, "title"),
+      category: read(form, "category"),
+      summary: read(form, "summary"),
+      description: read(form, "description"),
+      imageUrl: read(form, "imageUrl"),
+      amount: needsAmount ? readNumber(form, "amount") : null,
+      currency: read(form, "currency") as Service["currency"],
+      priceType,
+      turnaround: read(form, "turnaround"),
+      revisions: readNumber(form, "revisions"),
+      workMode: read(form, "workMode") as Service["workMode"],
+      included: read(form, "included"),
+      requirements: read(form, "requirements"),
+      options: read(form, "options"),
+      visible: form.has("visible"),
+      position: readNumber(form, "position") ?? 0,
+      studio: form.has("studio")
+    });
+  }
+
+  return (
+    <form onSubmit={save} onInvalid={revealInvalidField} aria-label="Параметры услуги">
+      <fieldset className={formGrid} disabled={pending}>
+        <TextField label="Название услуги" name="title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} wide placeholder="Например, сведение вокала" />
+        <TextField label="Что получает клиент?" name="summary" defaultValue={service?.summary} maxLength={240} wide placeholder="Например, готовый микс вокала и инструментала" />
+        <Field label="Как вы берёте оплату?" wide>
+          <Select name="priceType" options={priceTypes} value={priceType} onChange={(event) => setPriceType(event.target.value as Service["priceType"])} className={fieldClass} />
+        </Field>
+        {needsAmount ? <TextField label="Стоимость" name="amount" type="number" step="0.01" min="0.01" max="100000000" defaultValue={service?.amount ?? ""} required /> : null}
+        <Field label="Валюта" wide={!needsAmount}>
+          <Select name="currency" defaultValue={service?.currency ?? "RUB"} options={["RUB", "EUR", "USD"].map((value) => ({ value, label: value }))} className={fieldClass} />
+        </Field>
+        <TextField label="Срок выполнения" name="turnaround" defaultValue={service?.turnaround} maxLength={120} placeholder="Например, 5 рабочих дней" />
+        <WorkModeField value={service?.workMode} />
+        <MoreFields label="Фото, описание и условия">
+          <div className="min-w-0 sm:col-span-2"><PartnerShowcasePhotoField name="imageUrl" label="Фото услуги" value={service?.imageUrl} /></div>
+          <TextAreaField label="Описание услуги" name="description" value={service?.description} maxLength={4000} wide />
+          <TextField label="Категория" name="category" defaultValue={service?.category} maxLength={100} placeholder="Например, сведение" />
+          <TextField label="Количество включённых правок" name="revisions" type="number" min={0} max={500} defaultValue={service?.revisions ?? ""} />
+          <TextAreaField label="Что входит в стоимость" name="included" value={service?.included} maxLength={2000} />
+          <TextAreaField label="Что предоставить клиенту" name="requirements" value={service?.requirements} maxLength={2000} />
+          <TextAreaField label="Дополнительные опции" name="options" value={service?.options} maxLength={2000} />
+          <TextField label="Порядок показа" name="position" type="number" min={0} max={10000} defaultValue={service?.position ?? 0} hint="Меньшее число поднимает услугу выше." />
+          <AddressField value={address ?? suggestAddress(title, "service")} onChange={setAddress} label="Адрес услуги" />
+          <div className="sm:col-span-2"><CheckboxField name="studio" label="Связать услугу с моей студией" checked={service?.studio} /></div>
+        </MoreFields>
+        <div className="sm:col-span-2">
+          <CheckboxField name="visible" label="Показывать на витрине после публикации" checked={service?.visible ?? true} />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <Button type="submit" className="ux-button-primary min-h-11">Сохранить услугу</Button>
+          <Button type="button" variant="outline" className="min-h-11" onClick={onCancel}>Отмена</Button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+const menuItem = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-white hover:bg-white/[0.07] disabled:opacity-40";
+
+export function ShowcaseServicesEditor({ services, pending, mutate, publicUrl, publishedServices }: {
+  services: ServiceRow[]; pending: boolean; mutate: ShowcaseMutation; publicUrl: string | null; publishedServices: Record<string, string>;
+}) {
+  const [editing, setEditing] = useState<{ id?: string; value?: Service } | null>(null);
+  const [draftKey, setDraftKey] = useState(0);
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const activeServices = services.filter((service) => !service.archived);
+  const archivedCount = services.length - activeServices.length;
+  const visibleServices = includeArchived ? services : activeServices;
+
+  function openEditor(next: { id?: string; value?: Service }) {
+    setEditing(next);
+    setDraftKey((current) => current + 1);
+  }
+
+  function duplicate(service: ServiceRow) {
+    const suffix = services.length + 1;
+    const prefix = service.slug.slice(0, 40);
+    let version = suffix;
+    while (services.some((entry) => entry.slug === `${prefix}-${version}`)) version += 1;
+    openEditor({
+      value: {
+        ...service,
+        title: `${service.title.slice(0, 110)} (копия)`,
+        slug: `${prefix}-${version}`,
+        visible: false
+      }
+    });
+  }
+
+  async function save(service: Service) {
+    if (await mutate({ action: "saveService", id: editing?.id, service }, "Услуга сохранена.")) setEditing(null);
+  }
+
+  return (
+    <PageSection className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-white">Ваши предложения</h2>
+          <p className="mt-1 text-sm leading-6 text-white/65">У каждой опубликованной услуги будет своя ссылка для клиентов.</p>
+        </div>
+        <Button type="button" disabled={pending || Boolean(editing)} className="ux-button-primary min-h-11 w-full sm:w-auto" onClick={() => openEditor({})}>
+          <Plus aria-hidden /> Добавить услугу
+        </Button>
+      </div>
+      {editing ? (
+        <div className="ux-surface-soft space-y-4 rounded-2xl p-4 sm:p-5">
+          <h3 className="text-base font-semibold text-white">{editing.id ? "Редактирование услуги" : "Новая услуга"}</h3>
+          <ServiceForm key={draftKey} service={editing.value} pending={pending} onCancel={() => setEditing(null)} onSave={(service) => void save(service)} />
+        </div>
+      ) : null}
+      {!visibleServices.length && !editing ? (
+        <div className="rounded-2xl border border-dashed border-white/15 p-5 text-sm text-white/65">
+          <Store aria-hidden className="mb-3 size-5 text-[var(--ux-accent)]" />
+          Добавьте первую услугу. Например, запись вокала, создание бита или разбор демо.
+        </div>
+      ) : null}
+      {visibleServices.length ? (
+        <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.07]">
+          {visibleServices.map((service) => {
+            const publishedSlug = publishedServices[service.id];
+            const url = publicUrl && publishedSlug ? `${publicUrl.replace(/\/$/u, "")}/services/${publishedSlug}` : null;
+            const [status, dot] = service.archived ? ["В архиве", "bg-white/30"]
+              : service.hidden ? ["Скрыта модерацией", "bg-rose-400"]
+              : url ? ["На витрине", "bg-emerald-400"]
+              : service.visible ? ["Появится после публикации", "bg-sky-400"]
+              : ["Скрыта", "bg-white/30"];
+            const closeMenu = (event: MouseEvent) => (event.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open");
+            return (
+              <li key={service.id} className={`flex min-w-0 items-center gap-3 bg-white/[0.02] px-4 py-3.5 sm:gap-4 ${service.archived ? "opacity-60" : ""}`}>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-[15px] font-semibold text-white">{service.title}</h3>
+                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-white/50">
+                    <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
+                    <span className="shrink-0">{status}</span>
+                    {service.summary ? <span className="hidden truncate sm:inline">· {service.summary}</span> : null}
+                  </p>
+                </div>
+                <div className="hidden shrink-0 text-right sm:block">
+                  <p className="text-sm font-semibold tabular-nums text-white">{formatPrice(service)}</p>
+                  {service.turnaround ? <p className="text-xs text-white/45">{service.turnaround}</p> : null}
+                </div>
+                {!service.archived ? (
+                  <button type="button" disabled={pending || Boolean(editing)} onClick={() => openEditor({ id: service.id, value: service })} className="inline-flex min-h-9 shrink-0 items-center rounded-lg bg-white/[0.07] px-3 text-sm font-medium text-white hover:bg-white/[0.12] disabled:opacity-40">
+                    Изменить
+                  </button>
+                ) : null}
+                <details className="relative shrink-0">
+                  <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg text-white/55 hover:bg-white/[0.08] hover:text-white" aria-label={`Действия с услугой «${service.title}»`}>
+                    <MoreHorizontal className="size-4" aria-hidden />
+                  </summary>
+                  <div className="absolute right-0 z-20 mt-1 w-56 rounded-2xl border border-white/10 bg-[#1a1b24] p-1.5 shadow-2xl">
+                    {url ? (
+                      <button type="button" className={menuItem} onClick={(event) => { void navigator.clipboard?.writeText(url); closeMenu(event); }}>
+                        <Copy className="size-4" aria-hidden /> Скопировать ссылку
+                      </button>
+                    ) : null}
+                    {!service.archived && !service.hidden && service.visible ? (
+                      <Link href={`/dashboard/partner/showcase/preview?service=${encodeURIComponent(service.slug)}`} target="_blank" rel="noopener" className={menuItem}>
+                        <ExternalLink className="size-4" aria-hidden /> Предпросмотр
+                      </Link>
+                    ) : null}
+                    <button type="button" className={menuItem} disabled={pending || Boolean(editing)} onClick={(event) => { closeMenu(event); duplicate(service); }}>
+                      <Copy className="size-4" aria-hidden /> Дублировать
+                    </button>
+                    {!service.archived ? (
+                      <button type="button" className={`${menuItem} text-rose-300`} disabled={pending || Boolean(editing)} onClick={(event) => {
+                        closeMenu(event);
+                        if (window.confirm(`Архивировать услугу «${service.title}»? Её публичная страница станет недоступна.`)) {
+                          void mutate({ action: "archiveService", id: service.id }, "Услуга перемещена в архив.");
+                        }
+                      }}>
+                        <Archive className="size-4" aria-hidden /> В архив
+                      </button>
+                    ) : null}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {archivedCount ? (
+        <Button type="button" variant="ghost" aria-pressed={includeArchived} onClick={() => setIncludeArchived((current) => !current)}>
+          <Archive aria-hidden /> {includeArchived ? "Скрыть архив" : `Показать архив (${archivedCount})`}
+        </Button>
+      ) : null}
+    </PageSection>
+  );
+}
+
+function PortfolioForm({ item, pending, onCancel, onSave }: {
+  item?: PortfolioRow;
+  pending: boolean;
+  onCancel: () => void;
+  onSave: (item: Portfolio) => void;
+}) {
+  const [kind, setKind] = useState<Portfolio["kind"]>(item?.kind ?? "audio");
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    onSave({
+      title: read(form, "title"),
+      client: read(form, "client"),
+      coverUrl: read(form, "coverUrl"),
+      description: read(form, "description"),
+      role: read(form, "role"),
+      url: read(form, "url"),
+      genre: read(form, "genre"),
+      year: readNumber(form, "year"),
+      kind: read(form, "kind") as Portfolio["kind"],
+      bpm: readNumber(form, "bpm") ?? undefined,
+      musicalKey: read(form, "musicalKey"),
+      serviceSlug: item?.serviceSlug,
+      featured: form.has("featured"),
+      rightsConfirmed: form.has("rightsConfirmed")
+    });
+  }
+
+  return (
+    <form onSubmit={save} aria-label="Данные работы">
+      <fieldset className={formGrid} disabled={pending}>
+        <TextField label="Название работы" name="title" maxLength={120} defaultValue={item?.title} required />
+        <TextField label="Исполнитель или клиент" name="client" maxLength={120} defaultValue={item?.client} />
+        <Field label="Тип материала"><Select name="kind" options={portfolioKinds} value={kind} onChange={(event) => setKind(event.target.value as Portfolio["kind"])} className={fieldClass} /></Field>
+        {kind === "image" ? (
+          <PartnerShowcasePhotoField name="url" label="Изображение работы" value={item?.kind === "image" ? item.url : undefined} />
+        ) : (
+          <TextField label="Ссылка на материал" name="url" type="url" required maxLength={500} defaultValue={item?.kind === "image" ? undefined : item?.url} placeholder="https://" />
+        )}
+        <PartnerShowcasePhotoField name="coverUrl" label="Обложка работы" value={item?.coverUrl} />
+        <TextField label="Ваша роль" name="role" maxLength={200} defaultValue={item?.role} />
+        <TextField label="Жанр" name="genre" maxLength={60} defaultValue={item?.genre} />
+        <TextField label="BPM" name="bpm" type="number" min={1} max={999} defaultValue={item?.bpm ?? ""} />
+        <TextField label="Тональность" name="musicalKey" maxLength={24} defaultValue={item?.musicalKey} />
+        <TextField label="Год создания" name="year" type="number" min={1900} max={new Date().getFullYear() + 1} defaultValue={item?.year ?? ""} />
+        <TextAreaField label="Описание работы" name="description" maxLength={2000} value={item?.description} wide />
+        <div className="space-y-3 sm:col-span-2">
+          <CheckboxField name="featured" label="Отметить работу как избранную" checked={item?.featured} />
+          <CheckboxField name="rightsConfirmed" label="Подтверждаю, что у меня есть право разместить этот материал на публичной странице" checked={item?.rightsConfirmed} required />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <Button type="submit" className="ux-button-primary">Сохранить работу</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>Отмена</Button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: PortfolioRow[]; pending: boolean; mutate: ShowcaseMutation }) {
+  const [editing, setEditing] = useState<PortfolioRow | "new" | null>(null);
+
+  async function save(item: Portfolio) {
+    const id = typeof editing === "object" ? editing?.id : undefined;
+    if (await mutate({ action: "savePortfolio", id, item }, "Работа сохранена в портфолио.")) setEditing(null);
+  }
+
+  return (
+    <PageSection className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="showcase-portfolio" className="scroll-mt-24 text-xl font-semibold text-white">Примеры работ</h2>
+          <p className="mt-1 text-sm text-white/65">Покажите клиентам готовые треки, релизы или изображения.</p>
+        </div>
+        <Button type="button" variant="outline" disabled={pending || Boolean(editing)} onClick={() => setEditing("new")}>
+          <Plus aria-hidden /> Добавить работу
+        </Button>
+      </div>
+      {editing ? (
+        <div className="ux-surface-soft rounded-2xl p-4 sm:p-5">
+          <PortfolioForm item={editing === "new" ? undefined : editing} pending={pending} onCancel={() => setEditing(null)} onSave={(item) => void save(item)} />
+        </div>
+      ) : null}
+      {!items.length && !editing ? <p className="text-sm text-white/65">Добавьте работы, которые можно показать клиентам.</p> : null}
+      {items.length ? (
+        <ul className="divide-y divide-white/10">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <h3 className="break-words font-medium text-white">{item.title}</h3>
+                <p className="text-sm text-white/65">
+                  {portfolioKinds.find(({ value }) => value === item.kind)?.label}
+                  {item.featured ? " · Избранная работа" : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={pending || Boolean(editing)} onClick={() => setEditing(item)}>Изменить</Button>
+                <Button type="button" size="sm" variant="outline" disabled={pending || Boolean(editing)} onClick={() => {
+                  if (window.confirm(`Удалить работу «${item.title}» из витрины?`)) {
+                    void mutate({ action: "deletePortfolio", id: item.id }, "Работа удалена из портфолио.");
+                  }
+                }}>
+                  <Trash2 aria-hidden /> Удалить
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </PageSection>
+  );
+}

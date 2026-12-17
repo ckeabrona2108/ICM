@@ -1,3 +1,4 @@
+import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
 import type { PrismaClient } from "@prisma/client";
 
 import { getUserContractStatus } from "@/lib/contract-verification";
@@ -58,12 +59,17 @@ export async function checkReleaseOnServer(params: {
     })
     .map((issue) => issue.message);
 
+  if (!(await resolveReleaseImprint(params.userId, params.request.data as Record<string, unknown>, params.prisma))) {
+    issues.push(IMPRINT_DENIED);
+  }
+
   // Audio that is already in storage must really be there.
   const missingAudio = await Promise.all(
     data.tracks.map(async (track, index) => {
       if (pendingAudio.has(index) || !track.audioFile) return null;
       try {
         const asset = await resolveTrackAudioAsset({
+          userId: params.userId,
           trackId: `check-${index + 1}`,
           audioFile: track.audioFile,
           track: track.fileName,

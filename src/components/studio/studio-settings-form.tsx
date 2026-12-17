@@ -3,6 +3,7 @@
 import * as React from "react";
 import { BadgePercent, ImagePlus, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
 
+import { PARTNER_PHOTO_ACCEPT, preparePartnerPhoto } from "@/lib/partner-photo-client";
 import { formatRubles, type PartnerStudioSettings, STUDIO_MAX_PHOTOS, type StudioContacts, studioContactLinks, studioSlotPrice } from "@/lib/partner-studio";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +58,7 @@ export function StudioSettingsForm({
   fallbackCover
 }: {
   settings: PartnerStudioSettings;
-  onChange: (settings: PartnerStudioSettings) => void;
+  onChange: React.Dispatch<React.SetStateAction<PartnerStudioSettings>>;
   onSave: () => void;
   saving: boolean;
   dirty: boolean;
@@ -70,15 +71,19 @@ export function StudioSettingsForm({
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [gear, setGear] = React.useState("");
 
-  const set = <K extends keyof PartnerStudioSettings>(key: K, value: PartnerStudioSettings[K]) => onChange({ ...settings, [key]: value });
-  const setContact = (key: keyof StudioContacts, value: string) => onChange({ ...settings, contacts: { ...settings.contacts, [key]: value } });
+  const set = <K extends keyof PartnerStudioSettings>(key: K, value: PartnerStudioSettings[K]) =>
+    onChange((current) => ({ ...current, [key]: value }));
+  const setContact = (key: keyof StudioContacts, value: string) =>
+    onChange((current) => ({ ...current, contacts: { ...current.contacts, [key]: value } }));
 
   const [photoUploading, setPhotoUploading] = React.useState(false);
   const [photoError, setPhotoError] = React.useState<string | null>(null);
 
   const sendPhoto = async (file: File): Promise<string> => {
+    const photo = await preparePartnerPhoto(file);
+    const extension = photo.type === "image/webp" ? "webp" : photo.type === "image/png" ? "png" : "jpg";
     const body = new FormData();
-    body.append("file", file);
+    body.append("file", photo, `studio.${extension}`);
     const response = await fetch("/api/partner/studio/cover", { method: "POST", body });
     const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
     if (!response.ok || !payload?.url) throw new Error(payload?.error ?? "Не удалось загрузить фото.");
@@ -108,7 +113,9 @@ export function StudioSettingsForm({
     } catch (error) {
       setPhotoError(error instanceof Error ? error.message : "Не удалось загрузить фото.");
     } finally {
-      if (added.length > 0) set("photos", [...settings.photos, ...added].slice(0, STUDIO_MAX_PHOTOS));
+      if (added.length > 0) {
+        onChange((current) => ({ ...current, photos: [...current.photos, ...added].slice(0, STUDIO_MAX_PHOTOS) }));
+      }
       setPhotoUploading(false);
     }
   };
@@ -165,7 +172,8 @@ export function StudioSettingsForm({
                 {settings.coverUrl ? "Заменить фото" : "Загрузить фото студии"}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={PARTNER_PHOTO_ACCEPT}
+                  disabled={uploading}
                   className="hidden"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -175,12 +183,12 @@ export function StudioSettingsForm({
                 />
               </label>
               {settings.coverUrl ? (
-                <button type="button" onClick={() => set("coverUrl", "")} className="text-[13px] text-white/50 hover:text-white">
+                <button type="button" disabled={uploading} onClick={() => set("coverUrl", "")} className="text-[13px] text-white/50 hover:text-white">
                   Убрать
                 </button>
               ) : null}
             </div>
-            <p className="mt-1.5 text-[12px] text-white/40">Горизонтальное фото комнаты или пульта, JPG/PNG до 8 МБ. Сверху ляжет затемнение — текст будет читаться.</p>
+            <p className="mt-1.5 text-[12px] text-white/40">Выберите горизонтальное фото комнаты или пульта. Подойдут JPEG, PNG, WebP и фото HEIC из Safari на iPhone.</p>
             {uploadError ? <p className="mt-1 text-[12.5px] text-rose-300">{uploadError}</p> : null}
           </div>
 
@@ -212,7 +220,8 @@ export function StudioSettingsForm({
                   <input
                     type="file"
                     multiple
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={PARTNER_PHOTO_ACCEPT}
+                    disabled={photoUploading}
                     className="hidden"
                     onChange={(event) => {
                       const files = Array.from(event.target.files ?? []);
@@ -503,7 +512,7 @@ export function StudioSettingsForm({
         <div className="mt-3 rounded-[20px] border border-white/[0.07] bg-white/[0.03] p-4">
           <button
             type="button"
-            disabled={saving || !dirty}
+            disabled={saving || uploading || photoUploading || !dirty}
             onClick={onSave}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             style={{ background: accent }}

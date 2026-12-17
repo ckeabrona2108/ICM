@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { markLegacyStale } from "@/lib/legacy/stale";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { applyAnalyticsPeriodVariant, normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
@@ -1820,6 +1821,12 @@ export async function importAnalyticsCsvReport(params: {
         reportProgress(30 + Math.floor((done / total) * 69), `Пересчитываем итоги · ${done} из ${total} дат`);
       }
     });
+  }
+  // ICECREAMMUSIC LEGACY: artists whose listening data changed are re-checked by the next scheduled batch.
+  if (touchedByDate.size > 0) {
+    const touchedUsers = new Set<string>();
+    for (const touched of touchedByDate.values()) for (const userId of touched.userIds) touchedUsers.add(userId);
+    await markLegacyStale(params.prisma, "ARTIST", [...touchedUsers]);
   }
 
   devLog("import-summary", {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requirePartner } from "@/lib/partner-studio-auth";
+import { requireStudioPartner } from "@/lib/partner-studio-auth";
 import { addPartnerSlots, isStudioTableMissing, listPartnerSlots, PartnerStudioError, removeFreeSlotsOnDay } from "@/lib/partner-studio";
 import { prisma } from "@/lib/prisma";
 
@@ -17,7 +17,7 @@ function failure(error: unknown, fallback: string) {
 
 /** Opens windows: { dates: ["2026-12-20", …], times: "12:00, 15:00", minutes: 120 }. */
 export async function POST(request: Request) {
-  const auth = await requirePartner();
+  const auth = await requireStudioPartner();
   if ("error" in auth) return auth.error;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const dates = Array.isArray(body?.dates) ? body.dates.map(String) : body?.date ? [String(body.date)] : [];
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
 /** Closes a day: removes its free windows, bookings stay. ?date=2026-12-20 */
 export async function DELETE(request: Request) {
-  const auth = await requirePartner();
+  const auth = await requireStudioPartner();
   if ("error" in auth) return auth.error;
   const date = new URL(request.url).searchParams.get("date") ?? "";
   try {

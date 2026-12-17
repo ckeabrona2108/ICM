@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { PlusSquare, Share, Smartphone, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 
@@ -61,6 +62,12 @@ function dismissForever(setVisible: React.Dispatch<React.SetStateAction<boolean>
 }
 
 export function IosInstallPrompt() {
+  const pathname = usePathname() ?? "";
+  const focusedDashboardRoute = pathname === "/dashboard/career"
+    || pathname === "/dashboard/partner/legacy"
+    || pathname === "/dashboard/partner/settings"
+    || pathname === "/dashboard/partner/showcase"
+    || pathname.startsWith("/dashboard/partner/showcase/");
   const [mounted, setMounted] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -76,7 +83,7 @@ export function IosInstallPrompt() {
     setVisible(true);
   }, []);
 
-  if (!mounted || !visible) {
+  if (!mounted || !visible || focusedDashboardRoute) {
     return null;
   }
 

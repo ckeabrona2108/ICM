@@ -206,6 +206,23 @@ export async function readStudioSettings(db: Db, partnerId: string): Promise<Par
   return normalizeStudioSettings(row?.value_json);
 }
 
+/** A saved studio or a booking calendar must remain accessible when a partner broadens their profile. */
+export async function hasPartnerStudioWorkspace(db: Db, partnerId: string): Promise<boolean> {
+  const settings = await db.platform_settings.findUnique({ where: { key: settingsKey(partnerId) }, select: { id: true } });
+  if (settings) return true;
+  try {
+    const [row] = await db.$queryRaw<{ present: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM icecream.partner_studio_slots WHERE partner_id = ${partnerId}::uuid
+      ) AS present
+    `;
+    return row?.present ?? false;
+  } catch (error) {
+    if (isStudioTableMissing(error)) return false;
+    throw error;
+  }
+}
+
 export async function writeStudioSettings(db: Db, params: { partnerId: string; userId: string; value: unknown }) {
   const settings = normalizeStudioSettings(params.value);
   if (settings.enabled && !settings.title) throw new PartnerStudioError("Укажите название студии.");

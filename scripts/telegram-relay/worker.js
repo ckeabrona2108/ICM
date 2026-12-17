@@ -19,6 +19,20 @@ const APP_WEBHOOK_PATH = "/tg-app-webhook";
 // welcome banner is passed through from the site's /brand/ folder (pictures only, GET only).
 const BRAND_PATH = /^\/brand\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/;
 
+// Partner Connect (partners' own bots). Server → Telegram: the methods the cabinet needs, body and
+// Content-Type passed through unchanged (form data, multipart documents); files sent to those bots.
+const CONNECT_PATH = /^\/connect\/bot\d+:[A-Za-z0-9_-]+\/(getMe|getWebhookInfo|setWebhook|deleteWebhook|sendMessage|sendDocument|answerCallbackQuery|getFile|getManagedBotToken|setMyProfilePhoto|setMyDescription|setMyShortDescription)$/;
+const CONNECT_FILE_PATH = /^\/connect\/file\/bot\d+:[A-Za-z0-9_-]+\/[A-Za-z0-9_\-./]+$/;
+// Telegram → server: partner bots' updates and the manager bot's. Telegram's secret header is
+// forwarded and checked by the server, so no relay secret is needed here.
+const CONNECT_HOOK_PATH = /^\/connect-hook\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const CONNECT_MANAGER_PATH = "/connect-manager";
+
+function connectOrigin(env) {
+  const source = env.CONNECT_ORIGIN || env.APP_BOT_WEBHOOK_URL;
+  return source ? new URL(source).origin : null;
+}
+
 function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
@@ -29,6 +43,47 @@ function timingSafeEqual(a, b) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "POST" && (CONNECT_HOOK_PATH.test(url.pathname) || url.pathname === CONNECT_MANAGER_PATH)) {
+      const origin = connectOrigin(env);
+      if (!origin) return new Response("Not found", { status: 404 });
+      const target = url.pathname === CONNECT_MANAGER_PATH
+        ? `${origin}/api/connect/manager`
+        : `${origin}/api/connect/hook/${url.pathname.slice("/connect-hook/".length)}`;
+      const upstream = await fetch(target, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Bot-Api-Secret-Token": request.headers.get("X-Telegram-Bot-Api-Secret-Token") || ""
+        },
+        body: await request.text()
+      });
+      return new Response(upstream.body, { status: upstream.status });
+    }
+    if (url.pathname.startsWith("/connect/")) {
+      if (!env.RELAY_SECRET || !timingSafeEqual(request.headers.get("X-Relay-Secret"), env.RELAY_SECRET)) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      if (request.method === "GET" && CONNECT_FILE_PATH.test(url.pathname) && !url.pathname.includes("..")) {
+        const file = await fetch(`${TELEGRAM_API_BASE}${url.pathname.slice("/connect".length)}`);
+        return new Response(file.body, {
+          status: file.status,
+          headers: {
+            "Content-Type": file.headers.get("Content-Type") || "application/octet-stream",
+            ...(file.headers.get("Content-Length") ? { "Content-Length": file.headers.get("Content-Length") } : {})
+          }
+        });
+      }
+      if (request.method !== "POST" || !CONNECT_PATH.test(url.pathname)) return new Response("Not found", { status: 404 });
+      const upstream = await fetch(`${TELEGRAM_API_BASE}${url.pathname.slice("/connect".length)}`, {
+        method: "POST",
+        headers: { "Content-Type": request.headers.get("Content-Type") || "application/x-www-form-urlencoded" },
+        body: request.body
+      });
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json" }
+      });
+    }
     if (request.method === "POST" && url.pathname === APP_WEBHOOK_PATH) {
       if (!env.APP_BOT_WEBHOOK_URL) return new Response("Not found", { status: 404 });
       const upstream = await fetch(env.APP_BOT_WEBHOOK_URL, {

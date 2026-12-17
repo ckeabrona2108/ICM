@@ -29,7 +29,8 @@ import { ReleaseGridCard } from "./release-grid-card";
 import { ReleaseRowCard } from "./release-row-card";
 
 type ReleasesView = "list" | "grid";
-const VIEW_STORAGE_KEY = "icm:releases-view";
+// v2: everyone starts on the list again (the grid confused people); a later choice is remembered.
+const VIEW_STORAGE_KEY = "icm:releases-view-v2";
 
 type SortKey = "createdAt" | "releaseDate" | "title";
 
@@ -77,11 +78,11 @@ export function ReleasesListShell({
   const [sort, setSort] = React.useState<SortKey>("createdAt");
   const [perPage, setPerPage] = React.useState(20);
   const [page, setPage] = React.useState(1);
-  const [view, setView] = React.useState<ReleasesView>("grid");
+  const [view, setView] = React.useState<ReleasesView>("list");
 
   React.useEffect(() => {
     try {
-      if (window.localStorage.getItem(VIEW_STORAGE_KEY) === "list") setView("list");
+      if (window.localStorage.getItem(VIEW_STORAGE_KEY) === "grid") setView("grid");
     } catch {
       // без localStorage остаёмся на списке
     }

@@ -1,3 +1,4 @@
+import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -278,6 +279,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     rawSubmissionData.tracks.map(async (track, index) => {
       try {
         const asset = await resolveTrackAudioAsset({
+          userId: session.user.id,
           trackId: `submit-${index + 1}`,
           trackTitle: track.title,
           audioFile: track.audioFile,
@@ -325,6 +327,8 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     return NextResponse.json({ error: "Релиз не найден" }, { status: 404 });
   }
 
+  const labelName = await resolveReleaseImprint(session.user.id, data, db);
+  if (!labelName) return NextResponse.json({ error: IMPRINT_DENIED }, { status: 403 });
   const lifecycle = getReleaseLifecycleStatus(existing.status, existing.roles) ?? "draft";
   if (payload.mode !== "edit" && lifecycle === "moderation") {
     const response: ReleaseSubmitSuccessResponse = {
@@ -379,6 +383,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
   const quota = await getUserReleaseQuota(session.user.id, db);
   const submissionData: ReleaseSubmissionData = {
     ...rawSubmissionData,
+    label: labelName,
     priorityRelease: sanitizePriorityReleaseFlag({
       requested: data.priorityRelease,
       plan: quota.plan,
@@ -401,6 +406,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     title: typeof data.title === "string" && data.title.trim() ? data.title.trim() : "Новый релиз"
   });
   const baseReleaseData = {
+    labelName,
     title: typeof data.title === "string" && data.title.trim() ? data.title.trim() : "Новый релиз",
     subtitle: typeof data.subtitle === "string" ? data.subtitle : null,
     performer: readPerformer(data),

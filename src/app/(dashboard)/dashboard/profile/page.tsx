@@ -1,3 +1,4 @@
+import { ImprintSettings } from "@/components/imprint-settings";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -191,6 +192,7 @@ export default async function ProfilePage() {
       <div id="profile" className="scroll-mt-28">
         <UserProfileForm contractStatus={contractStatus} />
       </div>
+      <ImprintSettings />
       <AccountSecurityCard />
       <LinkedAccountsCard />
       <div id="subscription" className="scroll-mt-28">

@@ -123,6 +123,7 @@ export async function POST(request:Request) {
     },{timeout:30000});
     return result ?? list(partner,await logoOf(auth.partner));
   } catch (e) {
+    console.error("[connect] channel " + action + " failed:", e instanceof Error ? e.message : String(e));
     return fail(e instanceof ProviderError ? e.message : "Не удалось изменить канал. Повторите попытку.",502);
   }
 }

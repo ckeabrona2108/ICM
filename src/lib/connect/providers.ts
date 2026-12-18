@@ -86,7 +86,7 @@ async function transport(url:string, body?:string|AsyncIterable<Uint8Array>, typ
         ...(relayed ? {"X-Relay-Secret":secret} : {})
       }
     },resolve);
-    req.once("error",()=>reject(new ProviderError()));
+    req.once("error",(error)=>{ console.error("[connect] request failed: " + error.message); reject(new ProviderError()); });
     if (typeof body === "string" || !body) req.end(body);
     else void pipeline(body,req).catch(()=>reject(new ProviderError()));
   });
@@ -105,7 +105,13 @@ export async function call(channel:Channel,token:string,method:string,args:Recor
       json += chunk;
       if (json.length > 256000) throw new ProviderError();
     }
-    const result = JSON.parse(json);
+    let result: ReturnType<typeof JSON.parse>;
+    try { result = JSON.parse(json); }
+    catch {
+      // A relay or proxy page instead of the provider's answer: log the status, never the token.
+      console.error("[connect] " + channel + " " + method + ": not JSON, HTTP " + response.statusCode + ": " + json.slice(0, 80));
+      throw new ProviderError();
+    }
     if (response.statusCode === 200 && (tg ? result.ok === true : result.response != null)) {
       return tg ? result.result : result.response;
     }
@@ -114,7 +120,10 @@ export async function call(channel:Channel,token:string,method:string,args:Recor
     if (tg ? code === 403 : [901,902].includes(code)) throw new ProviderError("Клиент запретил сообщения.");
     if (tg ? code === 429 : code === 6) throw new ProviderError("Лимит запросов.",false,Math.max(1,Number(result.parameters?.retry_after)||2));
     throw new ProviderError("Провайдер отклонил запрос.");
-  } catch (e) { throw e instanceof ProviderError ? e : new ProviderError(); }
+  } catch (e) {
+    if (!(e instanceof ProviderError)) console.error("[connect] " + channel + " " + method + ": " + (e instanceof Error ? e.message : String(e)));
+    throw e instanceof ProviderError ? e : new ProviderError();
+  }
 }
 
 export async function identity(channel:Channel, token:string, groupId?:string) {

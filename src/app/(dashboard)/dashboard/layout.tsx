@@ -218,6 +218,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     partnerSlug: partnerAccount?.slug ?? null
   });
   if (cabinetRedirect) redirect(cabinetRedirect);
+  // A partner's home is the partner page. Sent here and not from the overview page: that page sits
+  // inside loading.tsx, and a redirect from there arrives after the spinner and breaks the app's router.
+  if (partnerAccount && (requestHeaders.get("x-icm-pathname") ?? "").split("?")[0].replace(/\/+$/, "") === "/dashboard") {
+    redirect("/dashboard/partner");
+  }
 
   const partnerBrand = partnerAccount
     ? { brandName: partnerAccount.brandName, logoUrl: partnerAccount.logoUrl, accentColor: partnerAccount.accentColor }

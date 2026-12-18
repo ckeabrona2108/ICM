@@ -80,9 +80,10 @@ async function transport(url:string, body?:string|AsyncIterable<Uint8Array>, typ
   return new Promise<IncomingMessage>((resolve,reject)=>{
     const req = request(url,{
       // A file of up to 200 MB is streamed through: give it time on a slow line.
-      method:body ? "POST":"GET", signal:AbortSignal.timeout(typeof body === "string" ? 10000 : 900000),
+      // An empty form (getMe) is still a POST: the relay passes only POST to Telegram.
+      method:body !== undefined ? "POST":"GET", signal:AbortSignal.timeout(typeof body === "string" ? 10000 : 900000),
       headers:{
-        ...(body ? {"Content-Type":type!, "Content-Length":length ?? Buffer.byteLength(body as string)} : {}),
+        ...(body !== undefined ? {"Content-Type":type!, "Content-Length":length ?? Buffer.byteLength(body as string)} : {}),
         ...(relayed ? {"X-Relay-Secret":secret} : {})
       }
     },resolve);

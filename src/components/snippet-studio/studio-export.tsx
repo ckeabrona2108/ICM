@@ -101,6 +101,7 @@ export function StudioExport(props: {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    let made = false;
     // Snapshot everything: edits made while rendering must not leak into the file.
     const settings = structuredClone(props.settings);
     const assets = { ...props.assets };
@@ -152,6 +153,7 @@ export function StudioExport(props: {
         });
         const url = URL.createObjectURL(blob);
         objectUrlsRef.current.push(url);
+        made = true;
         updateJob(format, {
           status: "done",
           progress: 100,
@@ -171,6 +173,13 @@ export function StudioExport(props: {
       }
     }
     if (abortRef.current === controller) abortRef.current = null;
+    // Career: a finished video counts as a snippet (once per release and fragment, whatever the formats).
+    if (made) {
+      void fetch("/api/legacy/snippet", {
+        method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+        body: JSON.stringify({ releaseId: props.releaseId, clipStart: props.clipStart })
+      }).catch(() => null);
+    }
   };
 
   const putIntoSmartLink = async (job: ExportJob) => {

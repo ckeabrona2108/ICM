@@ -206,6 +206,12 @@ export async function recordEasterEgg(db: PrismaClient, ownerId: string): Promis
   return recordEvent(db, { ownerType: "ARTIST", ownerId, key: "easter_egg", dedupKey: `easter_egg:ARTIST:${ownerId}` });
 }
 
+/** A finished snippet: one per release and fragment start, however many formats were rendered. */
+export async function recordSnippetMade(db: PrismaClient, userId: string, releaseId: string | null, clipStart: number): Promise<boolean> {
+  const fragment = Math.max(0, Math.round(clipStart));
+  return recordEvent(db, { ownerType: "ARTIST", ownerId: userId, key: "snippet_made", dedupKey: `snippet:${userId}:${releaseId ?? "file"}:${fragment}` });
+}
+
 export async function recordReleaseCheckPassed(db: PrismaClient, userId: string): Promise<void> {
   await recordEvent(db, { ownerType: "ARTIST", ownerId: userId, key: "release_check_passed", dedupKey: `release_check:${userId}` }).catch(() => false);
 }

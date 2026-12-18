@@ -30,24 +30,31 @@ export const MODULE_STATUS: Record<LegacyModule, { live: boolean; note: string }
   referrals: { live: true, note: "referrals + partner_showcase_attributions" },
   presence_tracking: { live: true, note: "legacy_profiles.last_seen_at, только с запуска Legacy" },
   easter_egg: { live: true, note: "скрытая пасхалка в разделе «Моя карьера»" },
-  snippets_saved: { live: false, note: "Snippet Studio ничего не сохраняет на сервере" },
+  snippets_saved: { live: true, note: "Отметка готового сниппета из Snippet Studio (релиз + начало фрагмента), только с запуска Legacy" },
   ai_reports: { live: false, note: "История AI-анализа и AI-отчётов не хранится" },
   glaze_activations: { live: false, note: "Активации лицензий GLAZE не записываются" },
-  editorial_playlists: { live: false, note: "У размещений нет признака редакторского плейлиста" },
+  editorial_playlists: { live: true, note: "playlist_placements: размещения вносит редакция ICECREAMMUSIC, считаются разные плейлисты" },
   promo_campaigns: { live: false, note: "Нет отдельной сущности промокампании" },
   collab_credits: { live: false, note: "Кредиты на чужих релизах хранятся именами, не пользователями" },
   collab_countries: { live: false, note: "Страна соавторов неизвестна" },
   user_timezone: { live: false, note: "Часовой пояс пользователя не хранится" },
   registration_date: { live: false, note: "У пользователя нет даты регистрации" },
   partner_reviews: { live: false, note: "Системы отзывов нет (вне рамок задачи)" },
-  partner_schedule: { live: false, note: "Рабочего графика и заявленного срока ответа нет" }
+  partner_schedule: { live: true, note: "График и срок ответа из витрины; время ответа = первое действие партнёра по заявке в кабинете, по рабочим часам" }
 };
 
 export function isModuleLive(module: LegacyModule): boolean {
   return MODULE_STATUS[module]?.live ?? false;
 }
 
-/** Live = every module it needs is live. An admin can still switch a live achievement off. */
-export function isDefinitionLive(definition: Pick<AchievementDefinition, "modules">): boolean {
+/**
+ * Taken out by the owner on 2026-12-17: they stay in the catalogue (ids never change) but are never
+ * counted or shown, even if their data appears later.
+ */
+export const DROPPED_ACHIEVEMENTS: ReadonlySet<string> = new Set(["A090", "A092", "A102", "A103", "A105", "A116", "A118"]);
+
+/** Live = every module it needs is live and the owner kept it. An admin can still switch a live achievement off. */
+export function isDefinitionLive(definition: Pick<AchievementDefinition, "modules"> & { id?: string }): boolean {
+  if (definition.id && DROPPED_ACHIEVEMENTS.has(definition.id)) return false;
   return definition.modules.every(isModuleLive);
 }

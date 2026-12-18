@@ -72,6 +72,8 @@ export interface ArtistRaw {
   telegramLinkedAt: Date | null | undefined;
   pitches: Date[] | null;
   placements: Date[] | null;
+  /** Each playlist the artist got into, first time: placements are added by ICECREAMMUSIC editors. */
+  editorialPlaylists: Date[] | null;
   platformMatches: Array<{ releaseId: string; count: number }> | null;
   clientProjects: Array<{ partnerId: string; completedAt: Date | null; releaseId: string | null }> | null;
   events: Map<string, Date[]>;
@@ -91,6 +93,24 @@ function timelineOf(roles: unknown): Record<string, Date | null> {
 }
 
 const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/gu, " ");
+
+/**
+ * The artist's own names: the first name in the performer field of each release (the main artist,
+ * aliases included), plus, from 3 releases on, a name that stands on more than half of them. A guest written in
+ * the performer field («Алекс Вейв, Гость») is not an own name, so the track counts as a collaboration.
+ */
+export function artistOwnNames(performers: Array<string | null>): Set<string> {
+  const own = new Set<string>();
+  const seen = new Map<string, number>();
+  for (const performer of performers) {
+    const names = [...new Set(splitNames(performer).map(norm))];
+    if (names[0]) own.add(names[0]);
+    for (const name of names) seen.set(name, (seen.get(name) ?? 0) + 1);
+  }
+  // A permanent duo shows up on almost every release; with few releases a guest could look the same.
+  if (performers.length >= 3) for (const [name, count] of seen) if (count * 2 > performers.length) own.add(name);
+  return own;
+}
 
 function splitNames(value: string | null): string[] {
   return (value ?? "")
@@ -190,7 +210,7 @@ export function buildArtistFacts(raw: ArtistRaw, now: Date): Facts {
   set("ttml.tracks", { value: new Set(lyricTracks.filter((track) => track.hasTtml).map((track) => track.isrc ?? track.id)).size, reachedAt: () => null });
 
   // --- collaborations (performer names on released tracks; the artist's own names are not collaborators)
-  const ownNames = new Set(released.flatMap((release) => splitNames(release.performer)).map(norm));
+  const ownNames = artistOwnNames(released.map((release) => release.performer));
   const collabDates: Date[] = [];
   const collaborators = new Map<string, Date>();
   let maxPerformers = 0;
@@ -289,6 +309,8 @@ export function buildArtistFacts(raw: ArtistRaw, now: Date): Facts {
   if (raw.telegramLinkedAt !== undefined) set("telegram.linked", flagMetric(Boolean(raw.telegramLinkedAt), raw.telegramLinkedAt ?? null));
   if (raw.pitches) set("promo.pitches", countMetric(raw.pitches));
   if (raw.placements) set("playlists.placements", countMetric(raw.placements));
+  if (raw.editorialPlaylists) set("playlists.editorial", countMetric(raw.editorialPlaylists));
+  set("snippets.count", countMetric(raw.events.get("snippet_made") ?? []));
   if (raw.platformMatches) {
     const counts = raw.platformMatches.filter((row) => releasedIds.has(row.releaseId)).map((row) => row.count);
     set("release.platforms_max", { value: Math.max(0, ...counts), reachedAt: () => null });
@@ -392,6 +414,10 @@ export async function collectArtistRaw(db: LegacyDb, userId: string): Promise<Ar
     SELECT created_at AS at FROM icecream.promo_submissions WHERE user_id = ${userId}::uuid`);
   const placements = await optional(() => db.$queryRaw<Array<{ at: Date }>>`
     SELECT "createdAt" AS at FROM icecream.playlist_placements WHERE "userId" = ${userId}::uuid`);
+  // One per playlist (the same playlist with another track is not a new one), dated by the first placement.
+  const editorial = await optional(() => db.$queryRaw<Array<{ at: Date }>>`
+    SELECT MIN("createdAt") AS at FROM icecream.playlist_placements
+    WHERE "userId" = ${userId}::uuid AND "playlistUrl" <> '' GROUP BY lower("playlistUrl")`);
   // A project counts as completed only when the client (this artist) approved the final master.
   const clientProjects = await optional(() => db.$queryRaw<Array<{ partnerId: string; completedAt: Date | null; releaseId: string | null }>>`
     SELECT p.partner_id::text AS "partnerId", p.release_id::text AS "releaseId",
@@ -442,6 +468,7 @@ export async function collectArtistRaw(db: LegacyDb, userId: string): Promise<Ar
     telegramLinkedAt: telegramAccounts?.[0]?.created_at ?? (telegramAccounts ? null : undefined),
     pitches: pitches?.map((row) => new Date(row.at)) ?? null,
     placements: placements?.map((row) => new Date(row.at)) ?? null,
+    editorialPlaylists: editorial?.map((row) => new Date(row.at)) ?? null,
     platformMatches: releases.map((row) => ({ releaseId: row.id, count: countVerifiedPlatforms(row.platforms ?? []) })),
     clientProjects: clientProjects?.map((row) => ({ ...row, completedAt: asDate(row.completedAt) })) ?? null,
     events

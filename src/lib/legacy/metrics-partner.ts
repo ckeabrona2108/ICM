@@ -17,6 +17,7 @@ import { asDate, asRecord, num, optional, type LegacyDb } from "./db";
 import { readOwnerEvents, uniqueReleased, type ArtistReleaseRow } from "./metrics-artist";
 import { releasePublicationJoin } from "./publication";
 import { countMetric, flagMetric, streakMetric, tenureMetric } from "./series";
+import { promisedReplyMinutes, scheduleSchema, workingMinutesBetween, type PartnerSchedule } from "@/lib/partner-week";
 import type { Facts, MetricValue } from "./types";
 
 export interface PartnerRaw {
@@ -25,7 +26,9 @@ export interface PartnerRaw {
   account: { id: string; userId: string; status: string; createdAt: Date };
   showcase: { reviewedAt: Date | null; publishedSlug: string | null; published: unknown } | null | undefined;
   studioEnabled: boolean | null;
-  requests: Array<{ id: string; clientKey: string; status: string; confirmedAt: Date | null; valid: boolean; service?: string | null }> | null;
+  requests: Array<{ id: string; clientKey: string; status: string; confirmedAt: Date | null; valid: boolean; service?: string | null; repliedAt?: Date | null }> | null;
+  /** The partner's working week from the showcase; replies are timed by it. */
+  schedule?: PartnerSchedule | null;
   projects: Array<{
     id: string;
     clientUserId: string | null;
@@ -88,6 +91,15 @@ export function buildPartnerFacts(raw: PartnerRaw, now: Date): Facts {
   if (raw.requests) {
     const valid = raw.requests.filter((request) => request.valid && request.confirmedAt);
     set("partner.requests_confirmed", countMetric(valid.map((request) => request.confirmedAt!)));
+    // Reply speed counts only with a working week: hours outside it are not the partner's time.
+    if (raw.schedule) {
+      const schedule = raw.schedule;
+      const timed = valid.filter((request) => request.repliedAt && request.repliedAt >= request.confirmedAt!)
+        .map((request) => ({ at: request.repliedAt!, minutes: workingMinutesBetween(schedule, request.confirmedAt!, request.repliedAt!) }));
+      set("partner.fast_replies", countMetric(timed.filter((reply) => reply.minutes <= 24 * 60).map((reply) => reply.at)));
+      const promised = promisedReplyMinutes(schedule.response);
+      if (promised !== null) set("partner.sla_replies", countMetric(timed.filter((reply) => reply.minutes <= promised).map((reply) => reply.at)));
+    }
   }
 
   if (raw.projects) {
@@ -163,6 +175,13 @@ export function buildPartnerFacts(raw: PartnerRaw, now: Date): Facts {
   return facts;
 }
 
+async function readSchedule(db: LegacyDb, partnerId: string): Promise<PartnerSchedule | null> {
+  const [row] = (await optional(() => db.$queryRaw<Array<{ schedule: unknown }>>`
+    SELECT draft -> 'schedule' AS schedule FROM icecream.partner_showcases WHERE partner_id = ${partnerId}::uuid`)) ?? [];
+  const parsed = scheduleSchema.safeParse(row?.schedule);
+  return parsed.success ? parsed.data : null;
+}
+
 export async function collectPartnerRaw(db: LegacyDb, partnerId: string): Promise<PartnerRaw | null> {
   const [account] = await db.$queryRaw<Array<{ id: string; user_id: string; status: string; created_at: Date }>>`
     SELECT id::text, user_id::text, status, created_at FROM icecream.partner_accounts WHERE id = ${partnerId}::uuid`;
@@ -177,8 +196,10 @@ export async function collectPartnerRaw(db: LegacyDb, partnerId: string): Promis
 
   const studio = await readStudioSettings(db as Parameters<typeof readStudioSettings>[0], partnerId).catch(() => null);
 
-  const requests = await optional(() => db.$queryRaw<Array<{ id: string; client_user_id: string | null; client_email: string; status: string; confirmed_at: Date | null; valid: boolean; service_title: string | null }>>`
+  const requests = await optional(() => db.$queryRaw<Array<{ id: string; client_user_id: string | null; client_email: string; status: string; confirmed_at: Date | null; valid: boolean; service_title: string | null; replied_at: Date | null }>>`
     SELECT r.id::text, r.client_user_id::text, r.service_title, lower(btrim(r.client_email)) AS client_email, r.status, r.confirmed_at,
+           (SELECT MIN(h.created_at) FROM icecream.partner_request_history h
+             WHERE h.request_id = r.id AND h.actor_id = p.id AND h.status <> 'new' AND h.created_at >= r.confirmed_at) AS replied_at,
            (r.confirmed_at IS NOT NULL AND (r.spam_reported_at IS NULL OR r.spam_resolution = 'legitimate')
              AND r.client_user_id IS DISTINCT FROM p.id
              AND lower(btrim(r.client_email)) IS DISTINCT FROM lower(btrim(p.email))) AS valid
@@ -293,7 +314,8 @@ export async function collectPartnerRaw(db: LegacyDb, partnerId: string): Promis
     account: { id: account.id, userId: account.user_id, status: account.status, createdAt: new Date(account.created_at) },
     showcase: showcaseTable === null ? undefined : showcase ? { reviewedAt: asDate(showcase.reviewed_at), publishedSlug: showcase.published_slug, published: showcase.published } : null,
     studioEnabled: studio ? Boolean(studio.enabled) : null,
-    requests: requests?.map((row) => ({ id: row.id, clientKey: row.client_user_id ?? `email:${row.client_email}`, status: row.status, confirmedAt: asDate(row.confirmed_at), valid: row.valid, service: row.service_title })) ?? null,
+    requests: requests?.map((row) => ({ id: row.id, clientKey: row.client_user_id ?? `email:${row.client_email}`, status: row.status, confirmedAt: asDate(row.confirmed_at), valid: row.valid, service: row.service_title, repliedAt: asDate(row.replied_at) })) ?? null,
+    schedule: await readSchedule(db, partnerId),
     projects: projects?.map((row) => ({
       id: row.id,
       clientUserId: row.client_user_id,

@@ -110,6 +110,7 @@ function artistRaw(overrides: Partial<ArtistRaw> = {}): ArtistRaw {
     telegramLinkedAt: undefined,
     pitches: null,
     placements: null,
+    editorialPlaylists: null,
     platformMatches: null,
     clientProjects: null,
     events: new Map(),
@@ -330,11 +331,11 @@ test("16–17. artist and partner XP are separate, and two partner organizations
 test("18. achievements waiting for a module are hidden and never evaluated", () => {
   const definitions = effectiveCatalog("ARTIST");
   const waiting = definitions.filter((item) => item.awaitingModule).map((item) => item.id);
-  for (const id of ["A079", "A081", "A102", "A105", "A116"]) assert.ok(waiting.includes(id), id);
-  const facts: Facts = new Map([["snippets.count", { value: 99 }]]);
-  assert.equal(evaluateAll(definitions, facts, new Set()).has("A081"), false);
+  for (const id of ["A093", "A102", "A105", "A116", "P056"]) assert.ok(waiting.includes(id) || !definitions.some((item) => item.id === id), id);
+  const facts: Facts = new Map([["ai.track_analyses", { value: 99 }]]);
+  assert.equal(evaluateAll(definitions, facts, new Set()).has("A102"), false);
   const view = viewFor("ARTIST", facts, []);
-  assert.equal(view.achievements.some((card) => card.id === "A081"), false);
+  assert.equal(view.achievements.some((card) => card.id === "A102"), false);
 });
 
 test("19–21. a passport only carries chosen fields allowed by privacy, never money", () => {
@@ -518,6 +519,7 @@ function fullArtistRaw(): ArtistRaw {
     telegramLinkedAt: null,
     pitches: [],
     placements: [],
+    editorialPlaylists: [],
     platformMatches: [],
     clientProjects: [],
     events: new Map()
@@ -536,6 +538,7 @@ function fullPartnerRaw(): PartnerRaw {
     },
     studioEnabled: false,
     requests: [],
+    schedule: { timezone: "Europe/Moscow", days: [null, null, null, null, null, null, null], appointment: false, urgent: false, response: "В течение часа", turnaround: "" },
     projects: [],
     masterApprovals: [],
     clientReleases: [],
@@ -652,3 +655,51 @@ test("Partner Connect collection uses recorded XP, preserves selection and expos
   const passport = buildPassport({ view, owner, fields: ["featured"] });
   assert.deepEqual(passport.featured, [{ id: "P065", title: "Без границ", icon: "connectHandshake", rarity: "UNCOMMON" }]);
 });
+
+test("a guest in the performer field is a collaborator, not the artist's own name", async () => {
+  const { artistOwnNames } = await import("@/lib/legacy/metrics-artist");
+  assert.deepEqual([...artistOwnNames(["Алекс Вейв, Гость"])], ["алекс вейв"]);
+  assert.deepEqual([...artistOwnNames(["Алекс Вейв", "Alex Wave feat. Гость"])].sort(), ["alex wave", "алекс вейв"]);
+  // A duo on every release keeps both names as their own.
+  assert.deepEqual([...artistOwnNames(["A & B", "A & B", "A & B, Гость"])].sort(), ["a", "b"]);
+});
+
+test("the owner's dropped achievements are never live", async () => {
+  const { isDefinitionLive, DROPPED_ACHIEVEMENTS } = await import("@/lib/legacy/modules");
+  for (const id of DROPPED_ACHIEVEMENTS) assert.equal(isDefinitionLive({ id, modules: ["core"] }), false);
+  assert.equal(isDefinitionLive({ id: "A081", modules: ["snippets_saved"] }), true);
+  assert.equal(isDefinitionLive({ id: "A079", modules: ["editorial_playlists"] }), true);
+});
+
+test("partner reply speed is timed by the working week, and by the promised term", async () => {
+  const { workingMinutesBetween, promisedReplyMinutes, defaultWeek } = await import("@/lib/partner-week");
+  const week = { ...defaultWeek(), timezone: "Europe/Moscow", response: "За 2–3 часа" };
+  // Friday 18:00 MSK → Monday 11:00 MSK: 1 h on Friday + 1 h on Monday.
+  assert.equal(workingMinutesBetween(week, new Date("2026-12-18T15:00:00Z"), new Date("2026-12-21T08:00:00Z")), 120);
+  // Saturday night to Saturday noon: nothing worked.
+  assert.equal(workingMinutesBetween(week, new Date("2026-12-19T00:00:00Z"), new Date("2026-12-19T09:00:00Z")), 0);
+  assert.equal(promisedReplyMinutes("За 2–3 часа"), 180);
+  assert.equal(promisedReplyMinutes("по вечерам"), null);
+
+  const request = (id: string, confirmedAt: string, repliedAt: string | null) =>
+    ({ id, clientKey: id, status: "reviewing", confirmedAt: new Date(confirmedAt), valid: true, repliedAt: repliedAt ? new Date(repliedAt) : null });
+  const facts = buildPartnerFacts({
+    ...partnerRawForReplies(),
+    schedule: week,
+    requests: [
+      request("a", "2026-12-18T15:00:00Z", "2026-12-21T08:00:00Z"), // 2 working hours: fast and within the promise
+      request("b", "2026-12-21T07:00:00Z", "2026-12-23T07:00:00Z"), // 18 working hours: fast, too late for the promise
+      request("c", "2026-12-21T07:00:00Z", null)                    // no reply yet
+    ]
+  }, new Date("2026-12-24T00:00:00Z"));
+  assert.equal(facts.get("partner.fast_replies")?.value, 2);
+  assert.equal(facts.get("partner.sla_replies")?.value, 1);
+});
+
+function partnerRawForReplies(): PartnerRaw {
+  return {
+    account: { id: "p", userId: "u", status: "active", createdAt: new Date("2026-01-01T00:00:00Z") },
+    showcase: null, studioEnabled: null, requests: null, projects: null, masterApprovals: null,
+    clientReleases: null, clientStreams: null, attracted: null, showcaseVisitors: null, events: new Map()
+  };
+}

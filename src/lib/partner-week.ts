@@ -79,3 +79,29 @@ export function weekSummary(days: PartnerSchedule["days"]): string {
     return (idx.length === 7 ? "Каждый день" : runs.join(", ")) + " " + hours;
   }).join(", ");
 }
+
+/**
+ * Working minutes between two moments by the partner's week (their time zone and hours): a request
+ * that came in on Friday night and was answered on Monday morning took only the minutes of Monday.
+ * Counted in 5-minute steps and capped at `capMinutes` of working time (more is "slow" anyway).
+ */
+export function workingMinutesBetween(schedule: PartnerSchedule, from: Date, to: Date, capMinutes = 60 * 48): number {
+  if (to <= from) return 0;
+  const STEP = 5 * 60_000;
+  let minutes = 0;
+  // Calendar time is capped too, so a forgotten request never makes this loop long.
+  const end = Math.min(to.getTime(), from.getTime() + 30 * 86_400_000);
+  for (let at = from.getTime(); at < end; at += STEP) {
+    if (inPartnerWeek(schedule, new Date(at))) {
+      minutes += Math.min(5, (end - at) / 60_000);
+      if (minutes >= capMinutes) return capMinutes;
+    }
+  }
+  return Math.round(minutes);
+}
+
+/** The reply time the partner promised, in working minutes; null when they wrote their own words. */
+export function promisedReplyMinutes(response: string): number | null {
+  const promised: Record<string, number> = { "В течение часа": 60, "За 2–3 часа": 180, "В тот же день": 8 * 60, "В течение суток": 24 * 60 };
+  return promised[response.trim()] ?? null;
+}

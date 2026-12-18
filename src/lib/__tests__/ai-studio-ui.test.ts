@@ -95,3 +95,40 @@ test("chat keeps recent history and maps retired model codes", async () => {
   assert.match(withHistory, /Ассистент: Ночной трамвай/u);
   assert.match(withHistory, /Новое сообщение пользователя:\nЕщё вариант$/u);
 });
+
+test("a photo attached to a video becomes the first frame on the image-to-video endpoint", async () => {
+  const { buildStudioModelInput, VIDEO_MODELS, videoModelTakesImage, videoDurationTokens } = await import("@/lib/ai-studio-fal-models");
+  const photo = "https://storage.example/photo.jpg";
+
+  const gemini = buildStudioModelInput({
+    modelId: "google/gemini-omni-flash/v1.2/text-to-video",
+    prompt: "камера медленно наезжает",
+    parameters: { Duration: "8 sec", Quality: "720p", Format: "9:16" },
+    imageUrls: [photo]
+  });
+  assert.equal(gemini?.endpointId, "google/gemini-omni-flash/v1.2/image-to-video");
+  assert.deepEqual(gemini?.input, { prompt: "камера медленно наезжает", duration: 8, resolution: "720p", image_url: photo, aspect_ratio: "9:16" });
+
+  // Kling takes start_image_url and has no aspect_ratio: the clip follows the photo.
+  const kling = buildStudioModelInput({ modelId: "kling/v4/text-to-video", prompt: "x", parameters: { Format: "1:1" }, imageUrls: [photo, "https://other"] });
+  assert.equal(kling?.endpointId, "kling/v4/image-to-video");
+  assert.equal(kling?.input.start_image_url, photo);
+  assert.equal("aspect_ratio" in (kling?.input ?? {}), false);
+
+  const flux = buildStudioModelInput({ modelId: "blackforestlabs/flux-3-max/text-to-video", prompt: "x", imageUrls: [photo] });
+  assert.equal(flux?.endpointId, "blackforestlabs/flux-3-max/image-to-video");
+  assert.equal(flux?.input.aspect_ratio, "auto");
+
+  // Without a photo nothing changes.
+  const plain = buildStudioModelInput({ modelId: "kling/v4/text-to-video", prompt: "x", parameters: { Format: "1:1" } });
+  assert.equal(plain?.endpointId, "kling/v4/text-to-video");
+  assert.equal(plain?.input.aspect_ratio, "1:1");
+
+  for (const model of VIDEO_MODELS) {
+    assert.ok(videoModelTakesImage(model.id), model.id);
+    assert.equal(model.supportsReference, true);
+  }
+  assert.equal(videoModelTakesImage("google/nano-banana-2.1"), false);
+  // The clip price does not depend on the photo.
+  assert.equal(videoDurationTokens(VIDEO_MODELS[0], "5 sec", "480p"), VIDEO_MODELS[0].priceTokens);
+});

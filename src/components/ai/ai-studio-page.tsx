@@ -25,7 +25,7 @@ import {
   X,
   Zap
 } from "lucide-react";
-import { CHAT_MAX_PROMPT_CHARS, imageModelCanEdit } from "@/lib/ai-studio-fal-models";
+import { CHAT_MAX_PROMPT_CHARS, imageModelCanEdit, videoModelTakesImage } from "@/lib/ai-studio-fal-models";
 import type { SongView } from "@/lib/ai-song-details";
 import { SongList, type SongRow } from "@/components/ai/ai-song-list";
 
@@ -890,6 +890,30 @@ export function AiStudioPage({
     },
     [selectedModelBySection.image, showToast]
   );
+  // «Оживить»: the picture becomes the first frame of a clip on the video tab.
+  const animateImageResult = React.useCallback(
+    (row: MediaResultRow) => {
+      if (!row.resultUrl || !GENERATION_ID_PATTERN.test(row.id)) return;
+      setReferenceFilesBySection((current) => ({
+        ...current,
+        video: [
+          {
+            id: `generation:${row.id}`,
+            name: "Картинка из студии",
+            size: 0,
+            kind: "image" as const,
+            storageKey: "",
+            url: row.resultUrl,
+            generationId: row.id
+          }
+        ]
+      }));
+      setPromptBySection((current) => ({ ...current, video: "" }));
+      window.history.pushState(null, "", "/dashboard/ai-studio/video");
+      showToast("Картинка станет первым кадром. Опишите, что в ролике должно двигаться.");
+    },
+    [showToast]
+  );
   // «Ремикс», like Suno: the song's words and style back in the composer, on a model that sings given lyrics.
   const remixSong = React.useCallback(
     (row: SongRow) => {
@@ -1341,6 +1365,43 @@ export function AiStudioPage({
     const section = activeSection;
     if (section !== "image" && section !== "video" && section !== "audio") return;
 
+    // Video: one photo, the first frame of the clip. A new photo replaces the old one.
+    if (section === "video") {
+      const photo = accepted.find((file) => inferUploadContentType(file).startsWith("image/"));
+      if (!photo) {
+        showToast("К видео можно прикрепить только фото: оно станет первым кадром.");
+        return;
+      }
+      setUploadingReferenceCount((current) => current + 1);
+      try {
+        const upload = await uploadReferenceFile(section, photo);
+        setUploadsState((current) => [upload, ...current.filter((item) => item.id !== upload.id)].slice(0, 24));
+        setReferenceFilesBySection((current) => ({
+          ...current,
+          video: [
+            {
+              id: upload.id,
+              name: upload.fileName,
+              size: upload.sizeBytes,
+              kind: "image" as const,
+              storageKey: upload.storageKey,
+              url: upload.url
+            }
+          ]
+        }));
+        showToast(
+          videoModelTakesImage(selectedModelBySection.video)
+            ? "Фото станет первым кадром. Формат кадра возьмётся из фото."
+            : "Фото загружено, но эта модель его не оживит. Выберите другую модель."
+        );
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Не удалось загрузить фото.");
+      } finally {
+        setUploadingReferenceCount((current) => Math.max(0, current - 1));
+      }
+      return;
+    }
+
     const currentCount = referenceFilesBySection[section]?.length ?? 0;
     const availableSlots = Math.max(0, 8 - currentCount);
     if (availableSlots === 0) {
@@ -1397,7 +1458,7 @@ export function AiStudioPage({
     } finally {
       setUploadingReferenceCount((current) => Math.max(0, current - queue.length));
     }
-  }, [activeSection, referenceFilesBySection, selectedModelBySection.image, showToast, uploadReferenceFile]);
+  }, [activeSection, referenceFilesBySection, selectedModelBySection.image, selectedModelBySection.video, showToast, uploadReferenceFile]);
 
   const onRemoveReferenceFile = React.useCallback((id: string) => {
     const section = activeSection;
@@ -1586,7 +1647,7 @@ export function AiStudioPage({
       busy={generationBusy}
       chips={composerControls}
       topChips={formatChips}
-      onAttach={modelWorkspaceSection !== "video" ? onPickReferenceFiles : undefined}
+      onAttach={onPickReferenceFiles}
       attachBusy={uploadingReferenceCount > 0}
       referenceFiles={referenceFiles}
       onRemoveReference={onRemoveReferenceFile}
@@ -1817,7 +1878,7 @@ export function AiStudioPage({
             <section className="flex min-h-[72vh] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] xl:min-h-0">
               {mediaResultRows.length > 0 ? (
                 <>
-                  <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} onEdit={editImageResult} />
+                  <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} onEdit={editImageResult} onAnimate={animateImageResult} />
                   <div className="flex shrink-0 justify-center px-4 pb-4 pt-2 sm:px-6">{mediaComposer}</div>
                 </>
               ) : (
@@ -2569,11 +2630,14 @@ function GeneratingCard({ section }: { section: string }) {
 function MediaChatFeed({
   items,
   onRepeat,
-  onEdit
+  onEdit,
+  onAnimate
 }: {
   items: MediaResultRow[];
   onRepeat: (prompt: string) => void;
   onEdit?: (item: MediaResultRow) => void;
+  /** «Оживить»: the picture as the first frame of a clip. */
+  onAnimate?: (item: MediaResultRow) => void;
 }) {
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   // Oldest at the top, newest right above the composer, like a chat.
@@ -2656,6 +2720,16 @@ function MediaChatFeed({
                       >
                         <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Изменить
+                      </button>
+                    ) : null}
+                    {onAnimate && kind === "image" && item.resultUrl && GENERATION_ID_PATTERN.test(item.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => onAnimate(item)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-[13px] font-medium text-white transition hover:bg-white/[0.08]"
+                      >
+                        <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                        Оживить
                       </button>
                     ) : null}
                   </div>

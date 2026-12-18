@@ -50,6 +50,19 @@ export interface VideoModelSpec extends BaseModelSpec {
   usdPerSecondByResolution: Record<string, number>;
   aspectRatios: string[];
   durationAsString?: boolean;
+  /** Endpoint used when the artist attaches a photo: it becomes the first frame of the clip. */
+  imageToVideo?: VideoImageSpec;
+}
+
+export interface VideoImageSpec {
+  id: string;
+  /** Field that takes the photo link. */
+  imageField: "image_url" | "start_image_url";
+  /**
+   * param: the model takes aspect_ratio from the list below; auto: the model accepts "auto" and
+   * follows the photo; none: no aspect_ratio field, the clip follows the photo.
+   */
+  aspect: "param" | "auto" | "none";
 }
 
 export interface AudioModelSpec extends BaseModelSpec {
@@ -134,13 +147,15 @@ type VideoModelInput = Omit<VideoModelSpec, "priceTokens">;
 // resolution, so these per-resolution figures are the ones to trust. FLUX 3 Max uses its regular
 // rates: the 35% discount ends on 2026-12-08. Seedance 2.5 is left out on purpose: one 10-second
 // 1080p clip costs about $11.6, and Seedance took most of the June 2026 test spend.
+// Image-to-video endpoints (the artist's photo as the first frame) checked against the fal.ai model
+// and pricing API on 2026-12-18: same per-second price as text-to-video, so the clip price is shared.
 const VIDEO_MODEL_INPUTS: VideoModelInput[] = [
-  { section: "video", id: "google/gemini-omni-flash/v1.2/text-to-video", label: "Gemini Omni Flash 1.2", priceVerified: true, usdPerSecondByResolution: { "360p": 0.0273, "720p": 0.0819, "1080p": 0.1229 }, aspectRatios: ["16:9", "9:16"] },
-  { section: "video", id: "kling/v4/text-to-video", label: "Kling 4.0", priceVerified: true, usdPerSecondByResolution: { "720p": 0.157, "1080p": 0.235 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
-  { section: "video", id: "kling/v4/flash/text-to-video", label: "Kling 4.0 Flash", priceVerified: true, usdPerSecondByResolution: { "720p": 0.094 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"] },
-  { section: "video", id: "blackforestlabs/flux-3-max/text-to-video", label: "FLUX 3 Max Video", priceVerified: true, usdPerSecondByResolution: { "720p": 0.17, "1080p": 0.29 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
-  { section: "video", id: "xai/grok-imagine-video/v1.5/text-to-video", label: "Grok Imagine 1.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.08, "720p": 0.14, "1080p": 0.25 }, aspectRatios: ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"] },
-  { section: "video", id: "pixverse/v6/max/text-to-video", label: "PixVerse V6 Max", priceVerified: true, usdPerSecondByResolution: { "360p": 0.081, "540p": 0.099, "720p": 0.135, "1080p": 0.252 }, aspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"] }
+  { section: "video", id: "google/gemini-omni-flash/v1.2/text-to-video", label: "Gemini Omni Flash 1.2", priceVerified: true, usdPerSecondByResolution: { "360p": 0.0273, "720p": 0.0819, "1080p": 0.1229 }, aspectRatios: ["16:9", "9:16"], imageToVideo: { id: "google/gemini-omni-flash/v1.2/image-to-video", imageField: "image_url", aspect: "param" } },
+  { section: "video", id: "kling/v4/text-to-video", label: "Kling 4.0", priceVerified: true, usdPerSecondByResolution: { "720p": 0.157, "1080p": 0.235 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"], imageToVideo: { id: "kling/v4/image-to-video", imageField: "start_image_url", aspect: "none" } },
+  { section: "video", id: "kling/v4/flash/text-to-video", label: "Kling 4.0 Flash", priceVerified: true, usdPerSecondByResolution: { "720p": 0.094 }, aspectRatios: ["16:9", "9:16", "1:1", "21:9"], imageToVideo: { id: "kling/v4/flash/image-to-video", imageField: "start_image_url", aspect: "none" } },
+  { section: "video", id: "blackforestlabs/flux-3-max/text-to-video", label: "FLUX 3 Max Video", priceVerified: true, usdPerSecondByResolution: { "720p": 0.17, "1080p": 0.29 }, aspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], imageToVideo: { id: "blackforestlabs/flux-3-max/image-to-video", imageField: "image_url", aspect: "auto" } },
+  { section: "video", id: "xai/grok-imagine-video/v1.5/text-to-video", label: "Grok Imagine 1.5", priceVerified: true, usdPerSecondByResolution: { "480p": 0.08, "720p": 0.14, "1080p": 0.25 }, aspectRatios: ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"], imageToVideo: { id: "xai/grok-imagine-video/v1.5/image-to-video", imageField: "image_url", aspect: "none" } },
+  { section: "video", id: "pixverse/v6/max/text-to-video", label: "PixVerse V6 Max", priceVerified: true, usdPerSecondByResolution: { "360p": 0.081, "540p": 0.099, "720p": 0.135, "1080p": 0.252 }, aspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"], imageToVideo: { id: "pixverse/v6/max/image-to-video", imageField: "image_url", aspect: "none" } }
 ];
 
 export const VIDEO_DEFAULT_QUALITY = "480p";
@@ -181,6 +196,7 @@ export function videoDurationTokens(
 // Cheapest draft first: the first model is the default, so a new artist starts at ≈100 ₽, not 1 500 ₽.
 export const VIDEO_MODELS: VideoModelSpec[] = VIDEO_MODEL_INPUTS.map((model) => ({
   ...model,
+  supportsReference: Boolean(model.imageToVideo),
   // Shown in the model list: a 5-second clip at the default quality.
   priceTokens: videoDurationTokens(model, "5 sec", VIDEO_DEFAULT_QUALITY)
 })).sort((a, b) => a.priceTokens - b.priceTokens);
@@ -271,7 +287,10 @@ export function buildStudioModelInput(params: {
   modelId: string;
   prompt: string;
   parameters?: Record<string, string>;
-  /** Photos the artist attached (links fal can download). Only image models with `edit` take them. */
+  /**
+   * Photos the artist attached (links fal can download). Image models with `edit` take them all;
+   * video models with `imageToVideo` take the first one as the first frame.
+   */
   imageUrls?: string[];
 }): { endpointId: string; input: Record<string, unknown> } | null {
   const spec = findStudioModelSpec(params.modelId);
@@ -312,15 +331,22 @@ export function buildStudioModelInput(params: {
     const seconds = durationSeconds(parameters.Duration) ?? 5;
     const format = parameters.Format ?? "16:9";
     const portrait = format === "9:16" || format === "3:4" || format === "2:3";
-    return {
-      endpointId: spec.id,
-      input: {
-        prompt,
-        duration: spec.durationAsString ? String(seconds) : seconds,
-        resolution: resolveVideoResolution(spec, parameters.Quality),
-        aspect_ratio: spec.aspectRatios.includes(format) ? format : portrait ? "9:16" : "16:9"
-      }
+    const aspectRatio = spec.aspectRatios.includes(format) ? format : portrait ? "9:16" : "16:9";
+    const input: Record<string, unknown> = {
+      prompt,
+      duration: spec.durationAsString ? String(seconds) : seconds,
+      resolution: resolveVideoResolution(spec, parameters.Quality)
     };
+    // A photo becomes the first frame: the image-to-video endpoint, whose frame follows the photo.
+    const firstFrame = (params.imageUrls ?? []).find(Boolean);
+    if (firstFrame && spec.imageToVideo) {
+      input[spec.imageToVideo.imageField] = firstFrame;
+      if (spec.imageToVideo.aspect === "param") input.aspect_ratio = aspectRatio;
+      if (spec.imageToVideo.aspect === "auto") input.aspect_ratio = "auto";
+      return { endpointId: spec.imageToVideo.id, input };
+    }
+    input.aspect_ratio = aspectRatio;
+    return { endpointId: spec.id, input };
   }
 
   // Music, like Suno: «Описание» (the model writes the words) or «Свой текст» (the prompt is the
@@ -488,6 +514,12 @@ function songModelTokenCost(modelId: string, parameters: Record<string, string> 
 export function imageModelCanEdit(modelId: string): boolean {
   const spec = findStudioModelSpec(modelId);
   return spec?.section === "image" && Boolean(spec.edit);
+}
+
+/** Video models that can start the clip from the artist's photo. */
+export function videoModelTakesImage(modelId: string): boolean {
+  const spec = findStudioModelSpec(modelId);
+  return spec?.section === "video" && Boolean(spec.imageToVideo);
 }
 
 /** Extra tokens for attached photos on models whose provider bills each input image. */

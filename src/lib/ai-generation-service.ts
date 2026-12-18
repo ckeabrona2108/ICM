@@ -6,7 +6,7 @@ import { callFalEndpoint, submitFalQueueRequest } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { getAiTokenBalance, refundAiTokensForGeneration, spendAiTokensForGeneration } from "@/lib/ai-token-service";
 import { resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
-import { buildStudioModelInput, imageModelCanEdit } from "@/lib/ai-studio-fal-models";
+import { buildStudioModelInput, imageModelCanEdit, videoModelTakesImage } from "@/lib/ai-studio-fal-models";
 import { buildAiResultFileUrl, copyAiResultToStorage, readAiResultStorageKey } from "@/lib/ai-result-storage";
 import { createPresignedDownload } from "@/lib/s3";
 import { AI_QUEUE_STATUS_PROCESSING, type StoredFalQueue } from "@/lib/ai-generation-queue";
@@ -346,16 +346,27 @@ export async function createAiStudioGeneration(params: {
     return { ok: false as const, error: "Модель не найдена." };
   }
 
-  // Video models here take text only: a photo would be paid for and ignored, so it is refused.
+  // Video takes one photo, the first frame of the clip. Anything a model would ignore is refused,
+  // so the artist never pays for a reference the model does not see.
   if (params.request.section === "video" && params.request.referenceFiles.length > 0) {
-    return { ok: false as const, error: "К видео пока нельзя прикрепить фото. Уберите его и опишите сцену словами." };
+    if (params.request.referenceFiles.some((file) => file.kind !== "image")) {
+      return { ok: false as const, error: "К видео можно прикрепить только фото. Уберите аудиофайл." };
+    }
+    if (params.request.referenceFiles.length > 1) {
+      return { ok: false as const, error: "К видео можно прикрепить одно фото: оно станет первым кадром. Оставьте одно." };
+    }
+    if (!videoModelTakesImage(selectedModel.id)) {
+      return { ok: false as const, error: "Эта модель не оживляет фото. Выберите другую модель видео." };
+    }
   }
   if (params.request.section === "audio" && params.request.referenceFiles.length > 0) {
     return { ok: false as const, error: "К песне пока нельзя прикрепить файл. Уберите его и опишите звучание словами." };
   }
   const imageReferences =
-    params.request.section === "image" ? params.request.referenceFiles.filter((file) => file.kind === "image") : [];
-  if (imageReferences.length > 0 && !imageModelCanEdit(selectedModel.id)) {
+    params.request.section === "image" || params.request.section === "video"
+      ? params.request.referenceFiles.filter((file) => file.kind === "image")
+      : [];
+  if (params.request.section === "image" && imageReferences.length > 0 && !imageModelCanEdit(selectedModel.id)) {
     return {
       ok: false as const,
       error: "Эта модель не работает с фото. Выберите Nano Banana, Seedream, GPT Image или Ideogram."

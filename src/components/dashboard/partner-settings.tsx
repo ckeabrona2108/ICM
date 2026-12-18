@@ -34,11 +34,13 @@ const labelClassName = "grid gap-2 text-sm font-medium text-white";
 const optionInputClassName = "peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0";
 const optionClassName = "rounded-xl border border-white/10 bg-white/[0.03] transition group-hover:border-white/25 peer-checked:border-[var(--ux-accent)] peer-checked:bg-[var(--ux-accent)]/15 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ux-accent)]";
 
-export function PartnerSettings({ brandName, setup, initialSpecialties, initialStudioAvailable }: {
+export function PartnerSettings({ brandName, setup, initialSpecialties, initialStudioAvailable, studioConfigured = false }: {
   brandName: string;
   setup: PartnerOnboarding | null;
   initialSpecialties: PartnerSpecialty[];
   initialStudioAvailable: boolean;
+  /** The studio card or schedule has been saved once: the button then edits it. */
+  studioConfigured?: boolean;
 }) {
   const router = useRouter();
   const [specialties, setSpecialties] = useState(initialSpecialties);
@@ -205,7 +207,7 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
           </div>
           {studioAvailable ? (
             <Button asChild variant="outline" className="w-full justify-between sm:w-auto">
-              <Link href={studioPath}>Настроить студию <ArrowUpRight aria-hidden /></Link>
+              <Link href={studioPath}>{studioConfigured ? "Редактировать студию" : "Настроить студию"} <ArrowUpRight aria-hidden /></Link>
             </Button>
           ) : null}
         </PageSection>

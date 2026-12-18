@@ -174,6 +174,42 @@ export function normalizePartnerReleaseCode(value: unknown): string | null {
   return code;
 }
 
+/**
+ * Whether another partner already has this address. The caller checks the format first
+ * (normalizePartnerSlug).
+ */
+export async function partnerAddressTaken(db: Db, slug: string, partnerId: string): Promise<boolean> {
+  const rows = await db.$queryRawUnsafe<Array<{ id: string }>>(
+    `SELECT id FROM icecream.partner_accounts WHERE slug = $1 AND id <> $2::uuid LIMIT 1`, slug, partnerId
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Moves a partner to a new address after a moderator approved it. The label code on releases was
+ * the old address in capitals: it is written down first, so releases keep the code they had.
+ */
+export async function changePartnerAddress(db: Db, partnerId: string, requested: string): Promise<{ from: string; to: string } | null> {
+  const to = normalizePartnerSlug(requested);
+  const [row] = await db.$queryRawUnsafe<Array<{ slug: string; release_code: string | null }>>(
+    `SELECT slug, to_jsonb(p) ->> 'release_code' AS release_code FROM icecream.partner_accounts p WHERE id = $1::uuid FOR UPDATE`,
+    partnerId
+  );
+  if (!row) throw new PartnerAccountError("Партнёр не найден.");
+  if (row.slug === to) return null;
+  if (await partnerAddressTaken(db, to, partnerId)) throw new PartnerAccountError(`Адрес ${to} уже у другого партнёра.`);
+  const [column] = await db.$queryRawUnsafe<Array<{ ok: number }>>(
+    `SELECT 1 AS ok FROM information_schema.columns WHERE table_schema = 'icecream' AND table_name = 'partner_accounts' AND column_name = 'release_code'`
+  );
+  if (!column) throw new PartnerAccountError("Смена адреса заработает после обновления базы: иначе изменится код лейбла у релизов.");
+  await db.$executeRawUnsafe(
+    `UPDATE icecream.partner_accounts SET slug = $2, release_code = COALESCE(NULLIF(release_code, ''), upper(slug)), updated_at = now()
+     WHERE id = $1::uuid`,
+    partnerId, to
+  );
+  return { from: row.slug, to };
+}
+
 export function partnerHostFor(slug: string): string {
   return `${slug}.${PARTNER_ROOT_DOMAIN}`;
 }

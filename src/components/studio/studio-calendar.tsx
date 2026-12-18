@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Repeat, Trash2, Wand2 } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Repeat, Trash2 } from "lucide-react";
 
 import { repeatDates, type StudioSlot, windowStartTimes } from "@/lib/partner-studio";
 import { cn } from "@/lib/utils";
@@ -301,7 +301,6 @@ export function StudioCalendar({
                 )}
                 style={start === preset.start && count === preset.count ? { background: accent } : undefined}
               >
-                <Wand2 className="h-3 w-3" />
                 {preset.label}
               </button>
             ))}

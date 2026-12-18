@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { boundedJson, matchesSecret, telegramEvent, vkEvent, downloadLimit, documentLimit } from "@/lib/connect/provider-events";
+import { boundedJson, matchesSecret, telegramEvent, vkEvent, downloadLimit, documentLimits } from "@/lib/connect/provider-events";
 import { openFile, sendDocument, seal, unseal, channelEnabled, type Connection } from "@/lib/connect/providers";
 
 const from = { id:123, first_name:"Alex", is_bot:false };
@@ -25,7 +25,7 @@ test("oversized files retain Telegram metadata and refuse transfer before any IO
   const file = telegramEvent("bot",{update_id:1,message:{...msg,document}})?.attachment;
   assert.deepEqual(file,{fileId:"ref",size:downloadLimit+1,name:"mix.wav",mime:"audio/wav"});
   await assert.rejects(openFile("bot",file!.fileId,file!.size),/облачное/);
-  await assert.rejects(sendDocument("bot","123",new ReadableStream(),"demo",documentLimit+1),/облачное/);
+  await assert.rejects(sendDocument("bot","123",new ReadableStream(),"demo",documentLimits.vk+1),/облачное/);
 });
 
 test("VK accepts private messages and text button actions only for the corresponding peer",()=>{

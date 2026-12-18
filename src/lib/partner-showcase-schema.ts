@@ -54,6 +54,13 @@ export const profileSchema = z.object({
   brandName: requiredText(100),
   logoUrl: optionalPhotoUrl,
   coverUrl: optionalPhotoUrl,
+  /** A picture behind the whole showcase page, darkened so the text stays readable. */
+  backgroundUrl: optionalPhotoUrl,
+  /**
+   * The address the partner asks for (name.icecreammusic.net). It goes to review with the showcase
+   * and replaces the account's address only when a moderator approves it; empty keeps the current one.
+   */
+  requestedAddress: z.string().trim().toLowerCase().max(30).optional(),
   summary: requiredText(200),
   bio: optionalText(4000),
   specialties: z.array(z.enum(SPECIALTIES)).min(1).max(SPECIALTIES.length),

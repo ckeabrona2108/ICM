@@ -108,6 +108,8 @@ export const setupSchema = z.object({
   submitForReview: z.boolean().default(true),
   survey: surveySchema.optional(),
   brandName: z.string().trim().min(2, "Введите название.").max(80),
+  /** A new address the partner asks for; empty keeps the one they have. */
+  requestedAddress: z.string().trim().toLowerCase().max(30).optional(),
   city: z.string().trim().max(80).default(""),
   workMode: z.enum(["online", "offline", "hybrid"]),
   specialties: z.array(z.enum(SPECIALTIES)).min(1, "Выберите, чем вы занимаетесь.").max(SPECIALTIES.length),
@@ -196,6 +198,8 @@ export function buildSetupProfile(answers: SetupAnswers, params: { slug: string;
     brandName: answers.brandName,
     logoUrl: answers.replacePublicFields ? answers.logoUrl : answers.logoUrl || params.prior?.logoUrl || "",
     coverUrl: answers.replacePublicFields ? answers.coverUrl : answers.coverUrl || params.prior?.coverUrl || "",
+    requestedAddress: answers.requestedAddress ?? params.prior?.requestedAddress ?? "",
+    backgroundUrl: params.prior?.backgroundUrl ?? "",
     summary: answers.summary,
     bio: answers.bio,
     specialties: answers.specialties,

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { ChatClientPicker, ProjectInviteResult, type ChatClient, type ProjectInvite } from "@/components/dashboard/partner-project-client";
 import { PartnerProjectUpload, type ProjectFileKind, type ProjectUploadSpec } from "@/components/dashboard/partner-project-upload";
 import { PageHeader } from "@/components/layout/page-header";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,7 @@ type ProjectFile = {
   mime: string; sizeBytes: number; author: Role; createdAt: string;
 };
 type Review = { id: string; fileId: string; decision: "proposed" | "approve" | "changes"; comment: string; author: Role; createdAt: string };
-type Detail = { project: Project; messages: Message[]; files: ProjectFile[]; reviews: Review[]; nextCursor: string | null };
+type Detail = { project: Project; messages: Message[]; files: ProjectFile[]; reviews: Review[]; nextCursor: string | null; storageReady?: boolean };
 type ActionHandler = (input: ProjectAction, message: string) => Promise<boolean>;
 
 const collectionUrl = "/api/partner-projects";
@@ -136,6 +137,79 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  // Clients who wrote to the partner's Telegram or VK bot: a project for them is an order in that chat.
+  const [chats, setChats] = useState<ChatClient[] | null>(null);
+  const [clientKind, setClientKind] = useState<"chat" | "email">("chat");
+  const [contactId, setContactId] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [bots, setBots] = useState<Array<"telegram" | "vk">>([]);
+  const [bot, setBot] = useState<"telegram" | "vk">("telegram");
+  const [projectInvite, setProjectInvite] = useState<(ProjectInvite & { title: string }) | null>(null);
+
+  useEffect(() => {
+    if (!canCreate || !creating || requestId || chats) return;
+    const controller = new AbortController();
+    const read = (url: string) => fetch(url, { signal: controller.signal, cache: "no-store" }).then((response) => response.ok ? response.json() : {});
+    void Promise.all([read("/api/partner/connect"), read("/api/partner/connect/channels")])
+      .then(([talks, links]: [{ conversations?: ChatClient[] }, { channels?: Array<{ provider: "telegram" | "vk"; status: string }> }]) => {
+        const list = (talks.conversations ?? []).filter((chat) => (chat.channel === "telegram" || chat.channel === "vk") && !chat.archived);
+        const connected = (links.channels ?? []).filter((item) => item.status === "connected").map((item) => item.provider);
+        setChats(list);
+        setBots(connected);
+        if (connected.length) setBot(connected[0]);
+        if (!list.length) setInviting(true);
+        if (!list.length && !connected.length) setClientKind("email");
+      })
+      .catch(() => { if (!controller.signal.aborted) { setChats([]); setClientKind("email"); } });
+    return () => controller.abort();
+  }, [canCreate, creating, requestId, chats]);
+
+  async function createInvite(data: FormData) {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      const title = field(data, "title");
+      const response = await fetch("/api/partner/connect/invite", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: bot, title, description: field(data, "description"), deadline: field(data, "deadline") || null })
+      });
+      const result = await response.json().catch(() => null) as (ProjectInvite & { error?: string }) | null;
+      if (!response.ok || !result?.url) throw new Error(result?.error ?? "Не удалось создать ссылку.");
+      setProjectInvite({ ...result, title });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Не удалось создать ссылку.");
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function createInChat(data: FormData) {
+    if (busy.current) return;
+    if (!contactId) return setError("Выберите клиента или пригласите его по ссылке.");
+    busy.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      const title = field(data, "title");
+      const response = await fetch("/api/partner/connect", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create", contactId, title, service: title, description: field(data, "description"),
+          price: null, currency: "RUB", deadline: field(data, "deadline") || null
+        })
+      });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) throw new Error(result?.error ?? "Не удалось создать проект.");
+      router.push("/dashboard/partner/connect?contactId=" + encodeURIComponent(contactId));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Не удалось создать проект.");
+      busy.current = false;
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -204,12 +278,20 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
         </Panel>
       ) : null}
 
-      {canCreate && creating ? (
+      {canCreate && creating && projectInvite ? (
+        <Panel className="p-5 sm:p-6">
+          <ProjectInviteResult invite={projectInvite} title={projectInvite.title} onDone={() => { setProjectInvite(null); setCreating(false); }} />
+        </Panel>
+      ) : canCreate && creating ? (
         <Panel className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-white">{requestId ? "Проект из заявки" : "Новый проект"}</h2>
-              <p className="mt-1 text-sm text-white/55">Приглашение получит только действующий партнёр. Для остальных клиентов проект останется в вашем кабинете.</p>
+              <p className="mt-1 text-sm text-white/55">
+                {requestId || clientKind === "email"
+                  ? "По почте пригласить можно клиента с аккаунтом ICECREAMMUSIC. Если аккаунта нет, проект останется в вашем кабинете."
+                  : "Проект откроется в чате с клиентом: файлы и версии уйдут ему через вашего бота, а он подтвердит результат кнопкой."}
+              </p>
             </div>
             {requestId
               ? <Link href={dashboardPath} className="grid size-9 place-items-center rounded-full text-white/55 hover:bg-white/[0.08] hover:text-white" aria-label="Отмена"><X className="size-4" aria-hidden /></Link>
@@ -218,14 +300,38 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
           <form className="mt-5" onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
+            if (!requestId && clientKind === "chat") return void (inviting ? createInvite(data) : createInChat(data));
             void submit({
               action: "create", title: field(data, "title"), description: field(data, "description"),
               deadline: field(data, "deadline") || undefined, requestId, email: requestId ? undefined : field(data, "email")
             });
           }}>
+            {!requestId ? (
+              <div role="radiogroup" aria-label="Где клиент" className="mb-3 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+                {([["chat", "Telegram или VK"], ["email", "Почта"]] as const).map(([kind, label]) => (
+                  <button key={kind} type="button" role="radio" aria-checked={clientKind === kind} onClick={() => setClientKind(kind)}
+                    className={cn("min-h-9 rounded-lg px-4 text-sm font-medium transition",
+                      clientKind === kind ? "bg-white text-[#12131b]" : "text-white/65 hover:text-white")}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <fieldset disabled={saving} className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <Input name="title" required maxLength={120} placeholder="Название, например «Сведение сингла»" aria-label="Название проекта" className={cn(inputClass, !requestId ? "" : "sm:col-span-2")} />
-              {!requestId ? <Input name="email" type="email" maxLength={254} required placeholder="Почта клиента" aria-label="Почта клиента" className={inputClass} /> : null}
+              <Input name="title" required maxLength={120} placeholder="Название, например «Сведение сингла»" aria-label="Название проекта" className={cn(inputClass, !requestId && clientKind === "email" ? "" : "sm:col-span-2")} />
+              {requestId ? null : clientKind === "email"
+                ? <Input name="email" type="email" maxLength={254} required placeholder="Почта клиента" aria-label="Почта клиента" className={inputClass} />
+                : chats === null
+                  ? <div className={cn(inputClass, "flex items-center gap-2 text-white/50 sm:col-span-2")}><Loader2 className="size-4 animate-spin" aria-hidden /> Загружаем чаты…</div>
+                  : chats.length || bots.length
+                    ? <ChatClientPicker chats={chats} selected={contactId} onSelect={setContactId} inviting={inviting} onInvite={setInviting}
+                        channels={bots} channel={bot} onChannel={setBot} />
+                    : (
+                      <p className="text-sm leading-5 text-white/55 sm:col-span-2">
+                        Чтобы вести проект в Telegram или VK, подключите своего бота.{" "}
+                        <Link href="/dashboard/partner/connect" className="font-semibold text-white underline underline-offset-4">Подключить бота</Link>
+                      </p>
+                    )}
               <Textarea name="description" maxLength={2500} rows={3} placeholder="Что нужно сделать (необязательно)" aria-label="Описание" className={cn(inputClass, "sm:col-span-2")} />
               <label className="flex min-w-0 items-center gap-3 text-sm text-white/65">
                 <Calendar className="size-4 shrink-0" aria-hidden /> Срок
@@ -233,7 +339,8 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
               </label>
               <div className="flex items-center justify-end sm:col-span-1">
                 <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-sm font-semibold text-white hover:brightness-110">
-                  {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Создать проект
+                  {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+                  {!requestId && clientKind === "chat" && inviting ? "Создать ссылку" : "Создать проект"}
                 </button>
               </div>
             </fieldset>
@@ -692,8 +799,14 @@ function Files({ data, pending, mutate, prepare, finish, onUploaded }: {
             {view === "versions" ? "Здесь будут Demo, Mix и Master — каждая версия сохраняется." : "Дорожки, биты, референсы и другие материалы."}
           </p>
         )}
-        {canUpload ? (
+        {canUpload && data.storageReady !== false ? (
           <PartnerProjectUpload key={view} prepare={prepare} finish={finish} onComplete={onUploaded} versionOnly={view === "versions"} />
+        ) : canUpload ? (
+          <p className="rounded-xl bg-white/[0.04] px-3 py-2.5 text-sm leading-5 text-white/60">
+            {project.role === "partner"
+              ? <>Файлы клиенту удобнее отправлять через бота: в <Link href="/dashboard/partner/connect" className="font-semibold text-white underline underline-offset-4">«Чатах с клиентами»</Link> они приходят ему прямо в Telegram или VK, с кнопкой «Подтвердить». Здесь можно отправить ссылку на файл в переписке.</>
+              : "Партнёр пришлёт файлы ссылкой в переписке этого проекта."}
+          </p>
         ) : null}
         {view === "versions" && reviews.length ? (
           <details className="px-2 pb-1">

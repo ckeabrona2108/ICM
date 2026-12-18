@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerAddressField } from "./partner-address-field";
 import {
   PartnerLiveShowcase,
   type SetupPreview,
@@ -198,6 +199,7 @@ export function PartnerSetupWizard({
   legacy,
   partnerId,
   brandName,
+  accountSlug,
   initialSpecialties,
   draft,
   existingServices,
@@ -220,6 +222,8 @@ export function PartnerSetupWizard({
   } | null;
   partnerId: string;
   brandName: string;
+  /** The partner's address now: name.icecreammusic.net. */
+  accountSlug?: string;
 
   initialSpecialties: string[];
   existingServices: { slug: string; title: string }[];
@@ -286,6 +290,7 @@ export function PartnerSetupWizard({
   const [error, setError] = React.useState<string | null>(null);
 
   const [name, setName] = React.useState(saved?.name ?? brandName);
+  const [address, setAddress] = React.useState(draft?.requestedAddress || accountSlug || "");
   const [city, setCity] = React.useState(saved?.city ?? draft?.city ?? "");
   const [workMode, setWorkMode] = React.useState<WorkMode>(
     saved?.workMode ?? draft?.workMode ?? "hybrid",
@@ -559,6 +564,8 @@ export function PartnerSetupWizard({
 
   const answers: SetupAnswers = {
     brandName: name.trim(),
+    // The same name as now means no change of address.
+    requestedAddress: accountSlug && address !== accountSlug ? address : "",
     city: city.trim(),
     workMode,
     specialties: SPECIALTIES.filter((s) => specialties.includes(s)),
@@ -662,6 +669,10 @@ export function PartnerSetupWizard({
                 placeholder="Ваше имя, студия или лейбл"
               />
             </label>
+            {accountSlug ? (
+              <PartnerAddressField name="setupAddress" current={accountSlug} value={address}
+                pendingAddress={draft?.requestedAddress} onChange={setAddress} />
+            ) : null}
             <PartnerShowcasePhotoField
               name="brandLogo"
               label="Публичный логотип"
@@ -1347,18 +1358,22 @@ export function PartnerSetupWizard({
             <button onClick={() => (index ? back(path[index - 1]) : go(0))}>
               <ArrowLeft size={17} /> Назад
             </button>
-            <button
-              data-error={status.startsWith("Не сохранено")}
-              className={styles.status}
-              onClick={() => void persist(serialized)}
-            >
-              {status}
-            </button>
+            {/* Autosave is silent: the footer only speaks up when a draft could not be saved, with a retry. */}
+            {status.startsWith("Не сохранено") && (
+              <button
+                data-error
+                className={styles.status}
+                onClick={() => void persist(serialized)}
+              >
+                {status}
+              </button>
+            )}
             {optional && step !== 5 && (
               <button
                 onClick={() => {
                   if (step === 3 && active.length)
                     setServices(services.map((x) => ({ ...x, on: false })));
+                  if (step === 10) setDetails({ ...details, schedule: undefined });
                   next();
                 }}
               >

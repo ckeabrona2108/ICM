@@ -1,6 +1,6 @@
 import type { PassportBadge, PassportData } from "@/lib/legacy/passport";
 import { RARITY_STYLES } from "@/lib/legacy/rarity";
-import { LegacyEmblem, LevelEmblem } from "./emblem";
+import { LegacyEmblem } from "./emblem";
 
 export const PASSPORT_THEMES: Record<string, { accent: string; peak: string; base: string }> = {
   classic: { accent: "#d8c6ff", peak: "#382b57", base: "#151123" },
@@ -78,7 +78,6 @@ export function LegacyPassportCard({ data }: { data: PassportData }) {
           <h2 className="break-words text-[clamp(1.75rem,4vw,3rem)] font-bold leading-[1.05] tracking-[-0.045em]">{data.name}</h2>
           {data.levelTitle ? <p className="mt-2 text-sm font-medium" style={{ color: theme.accent }}>Уровень {data.level} · {data.levelTitle}</p> : null}
         </div>
-        {data.level ? <div data-passport-level=""><LevelEmblem size={58} level={data.level} ownerType={data.ownerType} still /></div> : null}
       </div>
       {data.specialties?.length ? <p className="mt-4 text-sm text-white/75">{data.specialties.join(" · ")}</p> : null}
       {metrics.length ? (

@@ -49,7 +49,7 @@ export async function audit(db:DB,partnerId:string,kind:string,entityId:string) 
   await db.$executeRaw`INSERT INTO icecream.connect_events(partner_id,kind,entity_id) VALUES(${partnerId}::uuid,${kind},${entityId}::uuid)`;
 }
 
-type OrderState={id:string;partner_id:string;contact_id:string;request_id:string|null;title:string;status:Status};
+export type OrderState={id:string;partner_id:string;contact_id:string;request_id:string|null;title:string;status:Status};
 export async function transition(db:DB,row:OrderState,status:Status,send:boolean) {
   await db.$executeRaw`UPDATE icecream.connect_orders SET status=${status},updated_at=now(),
     approval_hash=CASE WHEN ${status}='in_review' THEN approval_hash ELSE NULL END WHERE id=${row.id}::uuid`;
@@ -109,10 +109,7 @@ export async function editOrder(db:DB,partnerId:string,a:Action,connected:boolea
     await db.$executeRaw`UPDATE icecream.connect_orders SET pending_material_id=${a.materialId}::uuid,
       approval_hash=${digest(code)},approval_expires_at=now()+interval '7 days' WHERE id=${row.id}::uuid`;
     await transition(db,row,"in_review",false);
-    await append(db,c,row.id,`${row.title} · Финальный мастер, версия ${file.version}\n${file.url}\nПроверьте результат в течение 7 дней.`,"out",[
-      {label:"Подтвердить результат",data:"approve_"+code},{label:"Запросить изменения",data:"changes_"+code},
-      {label:"Связаться со специалистом",data:"/contact"}
-    ]);
+    await append(db,c,row.id,`${row.title} · Финальный мастер, версия ${file.version}\n${file.url}\nПроверьте результат в течение 7 дней.`,"out",approvalButtons(code));
   }
 }
 
@@ -125,4 +122,27 @@ export async function decision(db:DB,contactId:string,token:string,approve:boole
   if (!row) return null;
   await transition(db,row,approve?"approved":"changes_requested",true);
   return row.id;
+}
+
+/** The buttons a client gets with a result to accept: the code is stored only as a digest. */
+export const approvalButtons=(code:string)=>[
+  {label:"Подтвердить результат",data:"approve_"+code},{label:"Запросить изменения",data:"changes_"+code},
+  {label:"Связаться со специалистом",data:"/contact"}
+];
+
+/**
+ * A file the studio's bot has already handed to the client, written into the order: a version in
+ * its materials (the file itself stays only in the messenger) and, for a final master, the request
+ * to accept it, answered by the same buttons as a linked master.
+ */
+export async function recordSentFile(db:DB,row:OrderState,file:{title:string;category:string;comment:string;providerId:string},code:string|null) {
+  const [saved]=await db.$queryRaw<{id:string}[]>`INSERT INTO icecream.connect_materials(order_id,title,category,url,author,version,comment)
+    SELECT ${row.id}::uuid,${file.title},${file.category},${"file:"+file.providerId},'Партнёр',COALESCE(MAX(version),0)+1,${file.comment}
+    FROM icecream.connect_materials WHERE order_id=${row.id}::uuid AND category=${file.category} RETURNING id`;
+  if (code) {
+    await db.$executeRaw`UPDATE icecream.connect_orders SET pending_material_id=${saved.id}::uuid,
+      approval_hash=${digest(code)},approval_expires_at=now()+interval '7 days' WHERE id=${row.id}::uuid`;
+    await transition(db,row,"in_review",false);
+  }
+  return saved.id;
 }

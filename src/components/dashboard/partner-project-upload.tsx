@@ -71,7 +71,7 @@ export function PartnerProjectUpload({
     setError(null);
     if (!chosen) return;
     if (!chosen.size) return setError("Файл пустой.");
-    if (chosen.size > MAX_PROJECT_FILE_BYTES) return setError("Максимальный размер файла — 200 МиБ.");
+    if (chosen.size > MAX_PROJECT_FILE_BYTES) return setError("Максимальный размер файла — 200 МБ.");
     const mime = mimeByExtension[chosen.name.split(".").pop()?.toLowerCase() ?? ""];
     if (!mime || (versionOnly && !mime.startsWith("audio/"))) {
       return setError(versionOnly ? "Для версии нужен WAV, FLAC или MP3." : "Подходят WAV, FLAC, MP3, ZIP, изображения и PDF.");
@@ -132,7 +132,7 @@ export function PartnerProjectUpload({
           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 px-4 py-4 text-sm font-medium text-white/70 transition hover:border-white/30 hover:bg-white/[0.03] hover:text-white"
         >
           <Upload className="size-4" aria-hidden /> {versionOnly ? "Загрузить версию" : "Загрузить файл"}
-          <span className="hidden text-white/40 sm:inline">· до 200 МиБ</span>
+          <span className="hidden text-white/40 sm:inline">· до 200 МБ</span>
         </button>
       ) : (
         <fieldset disabled={phase !== "idle"} className="space-y-3 rounded-2xl bg-white/[0.04] p-3">

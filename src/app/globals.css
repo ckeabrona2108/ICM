@@ -57,7 +57,8 @@ body {
   background: #0b0f1a;
   overflow-x: hidden;
   overflow-y: scroll;
-  overscroll-behavior: none;
+  /* No overscroll-behavior here: body is a scroll box of its own (overflow-y above), and «none» stopped the
+     wheel from reaching the page on some pages. The page bounce stays off through html below. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

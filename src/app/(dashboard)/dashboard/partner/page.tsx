@@ -115,6 +115,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       {setup ? (
         <PartnerSetupWizard
           partnerId={partner.id}
+          accountSlug={partner.slug}
           brandName={showcase?.draft?.brandName ?? partner.brandName}
           saved={experience?.draft ?? null}
           legacy={await getPartnerLegacyIntro(partner.id)}
@@ -150,6 +151,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
           siteUrl={partnerSiteUrl(partner.slug)}
           reviewStatus={showcase?.reviewStatus ?? "empty"}
           serviceCount={showcase?.services.filter((service) => !service.archived).length ?? 0}
+          services={showcase?.services.filter((service) => !service.archived && !service.hidden && service.visible) ?? []}
           newRequests={metrics?.newRequests ?? null}
           activeProjects={metrics?.activeProjects ?? null}
           showcaseViews={metrics?.showcaseViews ?? null}

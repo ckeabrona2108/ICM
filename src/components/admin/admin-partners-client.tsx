@@ -188,9 +188,12 @@ export function AdminPartnersClient() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ userId: form.user?.id, ...brand })
           });
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      const payload = (await response.json().catch(() => null)) as { error?: string; invited?: boolean | null } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Не удалось сохранить.");
-      setNotice(form.partnerId ? "Сохранено." : `Партнёр подключён: ${form.slug}.icecreammusic.net`);
+      setNotice(form.partnerId ? "Сохранено." : `Партнёр подключён: ${form.slug}.icecreammusic.net. ${
+        payload?.invited === false
+          ? "Письмо-приглашение не ушло: проверьте почту аккаунта и отправьте его кнопкой «Приглашение» в списке."
+          : payload?.invited ? "Приглашение со ссылкой на кабинет отправлено на почту." : ""}`);
       setForm(emptyForm);
       await load();
     } catch (saveError) {
@@ -198,6 +201,19 @@ export function AdminPartnersClient() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const invite = async (partner: PartnerItem) => {
+    if (!window.confirm(`Отправить «${partner.brandName}» письмо-приглашение со ссылкой на кабинет?`)) return;
+    setError(null);
+    const response = await fetch(`/api/admin/partners/${partner.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "invite" })
+    });
+    const payload = (await response.json().catch(() => null)) as { error?: string; email?: string } | null;
+    if (!response.ok) return setError(payload?.error ?? "Не удалось отправить письмо.");
+    setNotice(`Приглашение отправлено на ${payload?.email ?? "почту партнёра"}.`);
   };
 
   const disable = async (partner: PartnerItem) => {
@@ -484,6 +500,11 @@ export function AdminPartnersClient() {
                       <button type="button" onClick={() => edit(partner)} className="text-[13px] text-[#b79bff] hover:text-white">
                         {partner.status === "active" ? "Изменить" : "Включить снова"}
                       </button>
+                      {partner.status === "active" ? (
+                        <button type="button" onClick={() => void invite(partner)} className="ml-3 text-[13px] text-white/65 hover:text-white">
+                          Приглашение
+                        </button>
+                      ) : null}
                       {partner.status === "active" ? (
                         <button type="button" onClick={() => void disable(partner)} className="ml-3 text-[13px] text-rose-300 hover:text-rose-200">
                           Выключить

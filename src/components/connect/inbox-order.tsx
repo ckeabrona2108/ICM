@@ -1,4 +1,4 @@
-import { Disc3, Link2, Pencil, Plus, X } from "lucide-react";
+import { Disc3, FileUp, Link2, Paperclip, Pencil, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { categories, labels, type Action, type Detail, type Order, type Status } from "@/lib/connect/types";
 import { External } from "./inbox-tools";
@@ -37,7 +37,135 @@ function StudioRelease({ order, contactId }: { order: Order; contactId: string }
   );
 }
 
-export type Controls = { contactId: string; busy: boolean; error: string; run: (action: Action) => Promise<boolean> };
+export type Controls = {
+  contactId: string; busy: boolean; error: string; run: (action: Action) => Promise<boolean>;
+  /** Runs a task with the same busy state and reloads the chat after it. */
+  perform: (task: () => Promise<unknown>) => Promise<boolean>;
+};
+
+const fileLimits = { telegram: 50, vk: 200 } as const;
+
+/** Streams the file to the route with upload progress, so a 200 MB mix does not look frozen. */
+function uploadFile(url: string, file: File, progress: (share: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.upload.onprogress = (event) => event.lengthComputable && progress(event.loaded / event.total);
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let message = "Не удалось отправить файл.";
+      try { message = JSON.parse(xhr.responseText).error || message; } catch { /* keep the plain message */ }
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error("Связь прервалась. Попробуйте ещё раз."));
+    xhr.send(file);
+  });
+}
+
+/**
+ * «Отправить файл»: the studio's bot hands the file to the client in Telegram or VK. Inside an
+ * order it is saved as the next version; a final master can ask the client to accept it.
+ */
+export function FileSender({ channel, clientName, order, contactId, busy, error, perform, compact = false }: Controls & {
+  channel: "telegram" | "vk"; clientName: string; order?: Order; compact?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [category, setCategory] = useState<string>("Версии сведения");
+  const [share, setShare] = useState<number | null>(null);
+  const [local, setLocal] = useState("");
+  const limit = fileLimits[channel];
+  const open = order && !["completed", "cancelled", "approved"].includes(order.status);
+  const canReview = open && category === "Финальный мастер" && order.status !== "in_review";
+  const close = () => { ref.current?.close(); setFile(null); setShare(null); setLocal(""); };
+  return (
+    <>
+      <button type="button" disabled={busy} aria-label="Отправить файл" title="Отправить файл" onClick={() => ref.current?.showModal()}>
+        {compact ? <Paperclip size={17} /> : <><FileUp size={16} />Отправить файл</>}
+      </button>
+      <dialog className={s.modal} ref={ref} aria-label="Отправить файл" onClose={() => { setFile(null); setShare(null); setLocal(""); }}>
+        <div className={s.row}>
+          <h2 className="flex-1 text-lg">Отправить файл</h2>
+          <button type="button" aria-label="Закрыть" onClick={close}><X size={18} /></button>
+        </div>
+        <p className={s.meta}>
+          Бот студии отправит файл {clientName} в {channel === "vk" ? "VK" : "Telegram"}, до {limit} МБ.
+          Мы файл не храним: он останется в переписке клиента, а здесь сохранится запись об отправке.
+        </p>
+        <form
+          className={s.stack}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!file) return setLocal("Выберите файл.");
+            if (file.size > limit * 1024 * 1024) {
+              return setLocal(`Файл больше ${limit} МБ. Загрузите его в облако и прикрепите ссылку.`);
+            }
+            const data = new FormData(e.currentTarget);
+            const value = (key: string) => String(data.get(key) ?? "").trim();
+            const query = new URLSearchParams({ contactId, name: file.name });
+            if (order) query.set("orderId", order.id);
+            if (open) {
+              query.set("title", value("title") || file.name.replace(/\.[^.]+$/u, ""));
+              query.set("category", category);
+              query.set("comment", value("comment"));
+              if (canReview && data.get("review")) query.set("review", "1");
+            }
+            setLocal("");
+            setShare(0);
+            const sent = await perform(() => uploadFile("/api/partner/connect/document?" + query, file, setShare));
+            if (sent) close();
+            else setShare(null);
+          }}
+        >
+          <label>
+            Файл
+            <input type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </label>
+          {open ? (
+            <>
+              <label>
+                Название версии
+                <input name="title" maxLength={120} placeholder={file ? file.name.replace(/\.[^.]+$/u, "") : "Например, Микс v2"} />
+              </label>
+              <label>
+                Что это
+                <select name="category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {categories.map((cat) => <option key={cat}>{cat}</option>)}
+                </select>
+              </label>
+              <label>
+                Комментарий для клиента
+                <textarea name="comment" maxLength={500} placeholder="Например, подняли вокал и убрали шипящие" />
+              </label>
+              {canReview && (
+                <label className="!flex items-start gap-2">
+                  <input type="checkbox" name="review" defaultChecked className="!mt-1 !w-auto" />
+                  <span>Попросить клиента подтвердить результат: придут кнопки «Подтвердить» и «Запросить изменения»</span>
+                </label>
+              )}
+              <p className={s.meta}>Файл сохранится в заказе «{order.title}» как новая версия. Если клиенту что-то не понравится, он ответит в этот чат.</p>
+            </>
+          ) : (
+            <p className={s.meta}>Файл уйдёт обычным сообщением. Чтобы вести версии и просить подтверждение, создайте заказ.</p>
+          )}
+          {share !== null && (
+            <div className="space-y-1">
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-violet-400 transition-[width]" style={{ width: `${Math.round(share * 100)}%` }} />
+              </div>
+              <p className={s.meta}>{share < 1 ? `Загружаем… ${Math.round(share * 100)}%` : "Бот передаёт файл клиенту…"}</p>
+            </div>
+          )}
+          {(local || (share === null && error)) && <p role="alert" className={s.error}>{local || error}</p>}
+          <button disabled={busy || !file} className={s.primary}>
+            {busy ? "Отправляем…" : "Отправить клиенту"}
+          </button>
+        </form>
+      </dialog>
+    </>
+  );
+}
 
 function OrderEditor({ order, contactId, busy, error, run }: Controls & { order?: Order }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -201,8 +329,10 @@ export function OrderPanel({
   order,
   detail,
   connected,
+  channel,
+  clientName,
   ...controls
-}: Controls & { order?: Order; detail: Detail; connected: boolean }) {
+}: Controls & { order?: Order; detail: Detail; connected: boolean; channel?: "telegram" | "vk"; clientName: string }) {
   const { run, contactId, busy } = controls;
   const [materials, setMaterials] = useState(false);
   if (!order)
@@ -245,15 +375,22 @@ export function OrderPanel({
       </div>
       {materials ? (
         <>
-          {connected && !closed && <MaterialEditor {...controls} order={order} key={order.id} />}
-          {!files.length && <p className={s.meta}>Ссылок пока нет</p>}
+          {connected && !closed && (
+            <div className={s.row}>
+              {channel && <FileSender {...controls} channel={channel} clientName={clientName} order={order} key={"f" + order.id} />}
+              <MaterialEditor {...controls} order={order} key={order.id} />
+            </div>
+          )}
+          {!files.length && <p className={s.meta}>Файлов и ссылок пока нет</p>}
           {files.map((m) => (
             <div key={m.id} className={`${s.stack} ${s.material}`}>
               <div>
                 <p className={s.meta}>
                   {m.category} · v{m.version}
                 </p>
-                <External url={m.url} showHost>{m.title}</External>
+                {m.url.startsWith("file:")
+                  ? <p className="flex items-center gap-1.5 font-medium"><Paperclip size={14} aria-hidden />{m.title}<span className={s.meta}>· файл отправлен в чат</span></p>
+                  : <External url={m.url} showHost>{m.title}</External>}
                 <p>{m.comment}</p>
                 <p className={s.meta}>
                   {m.author} · {new Date(m.createdAt).toLocaleDateString("ru-RU")}
@@ -265,7 +402,7 @@ export function OrderPanel({
                 connected &&
                 !closed &&
                 order.status !== "approved" &&
-                m.category === "Финальный мастер" && (
+                m.category === "Финальный мастер" && !m.url.startsWith("file:") && (
                   <button
                     className={s.primary}
                     disabled={busy}

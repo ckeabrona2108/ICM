@@ -362,12 +362,13 @@ function buildNav(
 
 /**
  * The partner menu in a few named blocks, so the many pages stay easy to find: the account, work with
- * clients, distribution (AI tools included), the showcase, then the label. News, FAQ and the rest go to «Ещё».
+ * clients, distribution (AI tools included), the showcase, then the label. News opens the account block;
+ * FAQ and the rest go to «Ещё».
  */
 const PARTNER_SECTIONS: Array<{ id: string; label: string; keys: string[]; labels?: Record<string, string> }> = [
   {
     id: "account", label: "Аккаунт",
-    keys: ["/dashboard/partner", "/dashboard/partner/legacy", "/dashboard/finance", "/dashboard/profile", "/dashboard/partner/settings", "/dashboard/support"],
+    keys: ["/dashboard/news", "/dashboard/partner", "/dashboard/partner/legacy", "/dashboard/finance", "/dashboard/profile", "/dashboard/partner/settings", "/dashboard/support"],
     labels: { "/dashboard/partner": "Главная" }
   },
   {

@@ -14,7 +14,7 @@ async function logoOf(partner:PartnerAccount) {
   if (partner.logoUrl) return partner.logoUrl;
   return (await readShowcaseCabinet(partner.id).catch(()=>null))?.draft?.logoUrl || null;
 }
-import { managedBotsEnabled, startBotCreation } from "@/lib/connect/managed";
+import { managedBotsReady, startBotCreation } from "@/lib/connect/managed";
 import { call, channelEnabled, type Connection, hookUrl, identity, ProviderError, seal, unseal } from "@/lib/connect/providers";
 
 const providers = ["telegram","vk"] as const;
@@ -34,10 +34,11 @@ async function list(partnerId:string, logoUrl:string|null) {
     FROM icecream.connect_channels c WHERE partner_id=${partnerId}::uuid
     ORDER BY channel,(status='disconnected'),updated_at DESC` : [];
   const avatars = await readBotProfiles(rows.filter(r=>r.channel==="telegram").map(r=>r.id)).catch(()=>new Map<string,string>());
+  const managerReady = await managedBotsReady();
   const channels = providers.map(provider=>{
     if (!channelEnabled(provider)) return {provider,status:"development"};
     const row = rows.find(r=>r.channel===provider);
-    const canCreateBot = provider==="telegram" && managedBotsEnabled();
+    const canCreateBot = provider==="telegram" && managerReady;
     if (!row) return {provider,status:"not_connected",canCreateBot};
     return { provider,id:row.id,status:row.status,externalId:row.external_id,username:row.username,
       settings:partnerConnectSettingsSchema.parse(row.settings),canCreateBot,
@@ -66,7 +67,7 @@ export async function POST(request:Request) {
   if (action!=="disconnect" && !channelEnabled(provider)) return fail("Канал недоступен.",403);
   try {
     if (action==="create_bot") {
-      if (provider!=="telegram" || !managedBotsEnabled()) return fail("Создание бота пока недоступно.",403);
+      if (provider!=="telegram" || !await managedBotsReady()) return fail("Создание бота пока недоступно.",403);
       return Response.json({url:await startBotCreation(partner)},{headers:{"Cache-Control":"private, no-store"}});
     }
     const account = action==="connect" && token ? await identity(provider,token,groupId) : null;

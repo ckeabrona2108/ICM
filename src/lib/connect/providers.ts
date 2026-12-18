@@ -6,7 +6,7 @@ import { Readable } from "node:stream";
 import { prisma } from "@/lib/prisma";
 import { vkRandomIdFor } from "@/lib/vk-messages";
 import type { Button, Channel } from "./types";
-import { cloudWarning, documentLimit, downloadLimit } from "./provider-events";
+import { cloudWarning, documentLimits, downloadLimit } from "./provider-events";
 
 type Credentials = { token:string; secret:string; confirmationCode?:string };
 export type Connection = {
@@ -79,7 +79,8 @@ async function transport(url:string, body?:string|AsyncIterable<Uint8Array>, typ
   const relayed = Boolean(secret) && url.startsWith(base + "/");
   return new Promise<IncomingMessage>((resolve,reject)=>{
     const req = request(url,{
-      method:body ? "POST":"GET", signal:AbortSignal.timeout(typeof body === "string" ? 10000 : 120000),
+      // A file of up to 200 MB is streamed through: give it time on a slow line.
+      method:body ? "POST":"GET", signal:AbortSignal.timeout(typeof body === "string" ? 10000 : 900000),
       headers:{
         ...(body ? {"Content-Type":type!, "Content-Length":length ?? Buffer.byteLength(body as string)} : {}),
         ...(relayed ? {"X-Relay-Secret":secret} : {})
@@ -145,23 +146,26 @@ async function authorized<T>(row:Connection, send:(token:string)=>Promise<T>) {
   }
 }
 
+const telegramMarkup = (buttons:Button[]) => JSON.stringify({inline_keyboard:buttons.map(b=>[
+  {text:b.label,callback_data:b.data,url:b.url}
+])});
+const vkKeyboard = (buttons:Button[]) => JSON.stringify({inline:true,buttons:buttons.map(b=>[
+  {action:b.url ? {type:"open_link",label:b.label,link:b.url} : {type:"text",label:b.label,payload:JSON.stringify({action:b.data})}}
+])});
+
 export async function sendText(row:Connection,peer:string,text:string,buttons:Button[]=[],messageId:string=randomUUID()):Promise<string> {
   return authorized(row,async token=>{
     if (row.channel==="telegram") {
       const result = await call("telegram",token,"sendMessage",{
         chat_id:peer,text,link_preview_options:'{"is_disabled":true}',
-        ...(buttons.length ? {reply_markup:JSON.stringify({inline_keyboard:buttons.map(b=>[
-          {text:b.label,callback_data:b.data,url:b.url}
-        ])})} : {})
+        ...(buttons.length ? {reply_markup:telegramMarkup(buttons)} : {})
       });
       if (!result?.message_id) throw new ProviderError();
       return String(result.message_id);
     }
     const result = await call("vk",token,"messages.send",{
       peer_id:peer,message:text,random_id:String(vkRandomIdFor(messageId)||1),dont_parse_links:"1",
-      ...(buttons.length ? {keyboard:JSON.stringify({inline:true,buttons:buttons.map(b=>[
-        {action:b.url ? {type:"open_link",label:b.label,link:b.url} : {type:"text",label:b.label,payload:JSON.stringify({action:b.data})}}
-      ])})} : {})
+      ...(buttons.length ? {keyboard:vkKeyboard(buttons)} : {})
     });
     if (!Number.isSafeInteger(result)) throw new ProviderError();
     return String(result);
@@ -181,13 +185,28 @@ async function transfer<T>(fn:()=>Promise<T>) {
   try { return await fn(); } finally { transfers--; }
 }
 
-export async function sendDocument(channelId:string,peer:string,stream:ReadableStream<Uint8Array>,name:string,size:number) {
-  if (!Number.isSafeInteger(size) || size<=0 || size>documentLimit) throw new ProviderError(cloudWarning);
+type DocumentNote = { caption?:string; buttons?:Button[]; messageId?:string };
+
+/**
+ * Hands one file to the client through the studio's bot. The bytes pass straight through to the
+ * provider and are never kept by ICECREAMMUSIC. Telegram takes the file in one call; VK needs it
+ * uploaded to its document server first, then sent as an attachment.
+ */
+export async function sendDocument(channelId:string,peer:string,stream:ReadableStream<Uint8Array>,name:string,size:number,note:DocumentNote={}) {
+  // Nothing larger than any bot accepts is even looked up; the channel's own limit is checked next.
+  if (!Number.isSafeInteger(size) || size<=0 || size>Math.max(...Object.values(documentLimits))) throw new ProviderError(cloudWarning);
   const row = await activeConnection(channelId);
-  if (row?.status!=="connected" || row.channel!=="telegram") throw new ProviderError("Канал недоступен.");
+  if (row?.status!=="connected") throw new ProviderError("Канал недоступен.");
+  if (size>documentLimits[row.channel]) throw new ProviderError(cloudWarning);
   const boundary = randomUUID();
   const filename = name.slice(0,180).replace(/[\r\n"\\/]/g,"_");
-  const start = Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n${peer}\r\n--${boundary}\r\nContent-Disposition: form-data; name="document"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`);
+  const field = (key:string,value:string) => `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${value}\r\n`;
+  const buttons = note.buttons ?? [];
+  const caption = (note.caption ?? "").slice(0, row.channel==="telegram" ? 1024 : 4000);
+  const fields = row.channel==="telegram"
+    ? field("chat_id",peer) + (caption ? field("caption",caption) : "") + (buttons.length ? field("reply_markup",telegramMarkup(buttons)) : "")
+    : "";
+  const start = Buffer.from(fields + `--${boundary}\r\nContent-Disposition: form-data; name="${row.channel==="telegram" ? "document" : "file"}"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`);
   const end = Buffer.from("\r\n--"+boundary+"--\r\n");
   async function* multipart() {
     yield start;
@@ -205,12 +224,37 @@ export async function sendDocument(channelId:string,peer:string,stream:ReadableS
       yield end;
     } finally { await reader.cancel(); }
   }
+  const upload = { data:multipart(), type:"multipart/form-data; boundary="+boundary, length:start.length + size + end.length };
   return transfer(()=>authorized(row,async token=>{
-    const result = await call("telegram",token,"sendDocument",{},{
-      data:multipart(),type:"multipart/form-data; boundary="+boundary,length:start.length + size + end.length
+    if (row.channel==="telegram") {
+      const result = await call("telegram",token,"sendDocument",{},upload);
+      if (!result?.message_id) throw new ProviderError();
+      return String(result.message_id);
+    }
+    const server = await call("vk",token,"docs.getMessagesUploadServer",{type:"doc",peer_id:peer});
+    if (typeof server?.upload_url !== "string" || !server.upload_url.startsWith("https://")) throw new ProviderError();
+    const response = await transport(server.upload_url,upload.data,upload.type,upload.length);
+    let text = "";
+    response.setEncoding("utf8");
+    for await (const chunk of response) {
+      text += chunk;
+      if (text.length > 64000) throw new ProviderError();
+    }
+    const uploaded = JSON.parse(text || "{}") as { file?:string; error?:string };
+    if (!uploaded.file) {
+      // VK refuses some formats for documents, MP3 among them.
+      throw new ProviderError(/ext|type|format/i.test(uploaded.error ?? "") ? "VK не принимает такой формат документа. Упакуйте файл в ZIP или пришлите WAV." : "VK не принял файл.");
+    }
+    const saved = await call("vk",token,"docs.save",{file:uploaded.file,title:filename});
+    const doc = saved?.doc ?? saved?.[0];
+    if (!doc?.id || !doc?.owner_id) throw new ProviderError();
+    const sent = await call("vk",token,"messages.send",{
+      peer_id:peer,message:caption,attachment:`doc${doc.owner_id}_${doc.id}`,
+      random_id:String(vkRandomIdFor(note.messageId ?? randomUUID())||1),dont_parse_links:"1",
+      ...(buttons.length ? {keyboard:vkKeyboard(buttons)} : {})
     });
-    if (!result?.message_id) throw new ProviderError();
-    return String(result.message_id);
+    if (!Number.isSafeInteger(sent)) throw new ProviderError();
+    return String(sent);
   }));
 }
 

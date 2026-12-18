@@ -10,7 +10,6 @@ import {
   MessageSquare,
   MessagesSquare,
   PanelRight,
-  Paperclip,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -18,7 +17,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { labels, type Action, type Conversation, type Detail, type Message, type Status } from "@/lib/connect/types";
 import { cn } from "@/lib/utils";
-import { MaterialEditor, OrderPanel } from "./inbox-order";
+import { FileSender, MaterialEditor, OrderPanel } from "./inbox-order";
 import { cloudRequest, External, QuickReplies } from "./inbox-tools";
 import s from "./inbox.module.css";
 
@@ -262,7 +261,7 @@ function Bubble({
         <div className="my-2">
           <p className={s.row}>
             <FileText size={16} />
-            {file.name} · {(file.size / 1048576).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} МБ
+            {file.name} · {file.size < 1048576 ? Math.max(1, Math.round(file.size / 1024)) + " КБ" : (file.size / 1048576).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " МБ"}
           </p>
           {msg.kind === "in" &&
             contact.channel === "telegram" &&
@@ -307,7 +306,6 @@ function Thread({ contact, back, refresh }: { contact: Conversation; back: () =>
   const [draft, setDraft] = useState("");
   const [memo, setMemo] = useState("");
   const feed = useRef<HTMLDivElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
   const follow = useRef(true);
@@ -385,7 +383,8 @@ function Thread({ contact, back, refresh }: { contact: Conversation; back: () =>
       setBusy(false);
     }
   }
-  const controls = { contactId, busy, error, run: (action: Action) => perform(() => post(action)) };
+  const controls = { contactId, busy, error, perform, run: (action: Action) => perform(() => post(action)) };
+  const fileChannel = contact.connected && (contact.channel === "telegram" || contact.channel === "vk") ? contact.channel : undefined;
   const order = detail?.orders.find((o) => o.id === detail.activeOrderId) ?? detail?.orders[0];
   const insert = (text: string) => {
     setNote(false);
@@ -491,51 +490,14 @@ function Thread({ contact, back, refresh }: { contact: Conversation; back: () =>
                       ) : (
                         <button onClick={() => insert("https://")}>Ссылка</button>
                       )}
-                      {contact.channel === "telegram" && (
-                        <>
-                          <button
-                            aria-label="Отправить документ"
-                            title="Отправить документ"
-                            disabled={busy}
-                            onClick={() => file.current?.click()}
-                          >
-                            <Paperclip size={17} />
-                          </button>
-                          <input
-                            ref={file}
-                            type="file"
-                            className="!hidden"
-                            onChange={(e) => {
-                              const selected = e.target.files?.[0];
-                              e.target.value = "";
-                              if (!selected) return;
-                              if (selected.size > 50 * 1048576) {
-                                setError("Документ больше 50 МБ. Загрузите файл в облако и отправьте ссылку.");
-                                return;
-                              }
-                              if (
-                                !window.confirm(
-                                  "Отправить документ «" + selected.name + "» клиенту " + contact.name + "?",
-                                )
-                              )
-                                return;
-                              const query = new URLSearchParams({ contactId, name: selected.name });
-                              if (order) query.set("orderId", order.id);
-                              void perform(() =>
-                                request(endpoint + "/document?" + query, {
-                                  method: "POST",
-                                  body: selected,
-                                  headers: { "Content-Type": "application/octet-stream" },
-                                }),
-                              );
-                            }}
-                          />
-                        </>
+                      {fileChannel && (
+                        <FileSender {...controls} compact channel={fileChannel} clientName={contact.name}
+                          order={order} key={"file" + (order?.id ?? "")} />
                       )}
                     </>
                   )}
                   <button
-                    className={cn(s.primary, "ml-auto")}
+                    className={cn(s.primary, !privateMode && s.send, "ml-auto")}
                     disabled={busy || !body.trim() || body.length > 3500}
                     aria-label={privateMode ? "Сохранить заметку" : "Отправить сообщение"}
                     onClick={async () => {
@@ -558,7 +520,7 @@ function Thread({ contact, back, refresh }: { contact: Conversation; back: () =>
                       <ChevronDown size={14} />
                       Ограничения Telegram
                     </summary>
-                    Входящие файлы до 20 МБ, отправка документов до 50 МБ. Внешние файлы могут стать недоступны.
+                    Входящие файлы до 20 МБ, отправка файлов до 50 МБ. Файл тяжелее загрузите в облако и прикрепите ссылку.
                   </details>
                 )}
               </div>
@@ -584,7 +546,7 @@ function Thread({ contact, back, refresh }: { contact: Conversation; back: () =>
         {open && error && <p className={s.error}>{error}</p>}
         {detail && (
           <>
-            <OrderPanel detail={detail} order={order} connected={contact.connected} {...controls} />
+            <OrderPanel detail={detail} order={order} connected={contact.connected} channel={fileChannel} clientName={contact.name} {...controls} />
             <button
               disabled={busy}
               onClick={() => void controls.run({ action: "archive", contactId, archived: !contact.archived })}

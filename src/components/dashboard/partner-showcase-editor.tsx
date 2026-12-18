@@ -22,13 +22,13 @@ const servicesPath = `${dashboardPath}/services`;
 
 function publicationDescription(status: string, publicUrl: string | null, hasDraft: boolean, canPublish: boolean) {
   if (!hasDraft) return "Заполните и сохраните профиль, чтобы открыть предпросмотр.";
-  if (status === "pending") return "Проверяем новую версию. Здесь появится решение модератора.";
+  if (status === "pending") return "Витрину смотрит модератор ICECREAMMUSIC: так клиенты видят только настоящие студии. После одобрения здесь появится кнопка «Опубликовать», и ссылка заработает.";
   if (canPublish) return "Проверка пройдена. Нажмите «Опубликовать», когда будете готовы показать страницу.";
   if (status === "rejected" || status === "changes_requested") return "Обновите черновик с учётом замечаний и отправьте его снова.";
   if (status === "suspended") return "Витрина временно скрыта. Причина указана ниже.";
   if (publicUrl && status === "empty") return "Посетители пока видят предыдущую версию. Отправьте правки на проверку.";
   if (publicUrl) return "Страница открыта. Ссылку можно отправить клиенту или добавить в соцсети.";
-  return "Откройте предпросмотр. Если всё готово, отправьте витрину на проверку.";
+  return "Откройте предпросмотр. Если всё готово, отправьте витрину на проверку: модератор ICECREAMMUSIC её посмотрит, и после одобрения ссылка заработает.";
 }
 
 async function readShowcase(options?: RequestInit): Promise<ShowcaseData> {
@@ -44,9 +44,11 @@ export function PartnerShowcaseEditor({
   mode,
   siteUrl,
   suggestedName,
-  suggestedSpecialties
+  suggestedSpecialties,
+  accountSlug
 }: {
   mode: "profile" | "services";
+  accountSlug?: string;
   /** The partner's own address, where the published showcase opens. */
   siteUrl: string;
   suggestedName?: string;
@@ -183,7 +185,7 @@ export function PartnerShowcaseEditor({
         <div className="min-w-0 space-y-5 lg:order-1">
           {mode === "profile" ? (
             <>
-              <ShowcaseProfileForm draft={data.draft} suggestedName={suggestedName} suggestedSpecialties={suggestedSpecialties} pending={pending} mutate={mutate} onEdit={() => setProfileEdited(true)} />
+              <ShowcaseProfileForm accountSlug={accountSlug} draft={data.draft} suggestedName={suggestedName} suggestedSpecialties={suggestedSpecialties} pending={pending} mutate={mutate} onEdit={() => setProfileEdited(true)} />
               {data.draft ? <ShowcasePortfolioEditor items={data.portfolio} pending={pending} mutate={mutate} /> : null}
             </>
           ) : data.draft ? (

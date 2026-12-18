@@ -225,6 +225,7 @@ export async function readProject(id: string, userId: string, before?: string) {
     }
     const author = (authorId: string) => authorId === row.partner_user_id ? "partner" as const : "client" as const;
     return {
+      storageReady: (await import("@/lib/partner-project-storage")).partnerProjectStorageReady(),
       project: {
         ...summary(row, role), internal: await isInternal(db, row), releaseId: role === "client" ? row.release_id : null,
         proposedId: row.proposed_file_id, approvedId: row.approved_file_id,

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { authOptions } from "@/lib/auth";
 import { getActivePartnerAccount } from "@/lib/partner-account";
 import { readPartnerOnboarding, readPartnerStudioAvailability } from "@/lib/partner-onboarding";
+import { hasPartnerStudioWorkspace } from "@/lib/partner-studio";
 import { readShowcaseCabinet } from "@/lib/partner-showcase";
 import { prisma } from "@/lib/prisma";
 
@@ -21,7 +22,10 @@ export default async function PartnerSettingsPage() {
     readPartnerOnboarding(prisma, partner.id),
     readShowcaseCabinet(partner.id)
   ]);
-  const studioAvailable = await readPartnerStudioAvailability(prisma, partner.id, setup);
+  const [studioAvailable, studioConfigured] = await Promise.all([
+    readPartnerStudioAvailability(prisma, partner.id, setup),
+    hasPartnerStudioWorkspace(prisma, partner.id).catch(() => false)
+  ]);
 
   return (
     <DashboardShell>
@@ -34,6 +38,7 @@ export default async function PartnerSettingsPage() {
         setup={setup}
         initialSpecialties={setup?.specialties.length ? setup.specialties : showcase.draft?.specialties ?? []}
         initialStudioAvailable={studioAvailable}
+        studioConfigured={studioConfigured}
       />
     </DashboardShell>
   );

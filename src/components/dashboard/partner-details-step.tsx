@@ -1,12 +1,13 @@
 "use client";
 
+import * as React from "react";
 import { CheckCircle2, ChevronDown, Link2, Plus, Trash2 } from "lucide-react";
 
 import { StudioCard } from "@/components/studio/studio-card";
 import { portfolioSource } from "@/lib/partner-embed";
 import type { PartnerDetails, Portfolio } from "@/lib/partner-showcase-schema";
 import { EMPTY_STUDIO_SETTINGS } from "@/lib/partner-studio";
-import { defaultWeek, weekdays } from "@/lib/partner-week";
+import { COMMON_ZONES, defaultWeek, type PartnerSchedule, weekdays, weekSummary, zoneLabel } from "@/lib/partner-week";
 import { PartnerShowcasePhotoField } from "./partner-showcase-photo-field";
 
 type Props = {
@@ -100,6 +101,9 @@ function Works({ value, onChange, services, existingServices = [] }: Props) {
             {source.plays ? <CheckCircle2 aria-hidden className="size-4" /> : <Link2 aria-hidden className="size-4" />}
             {source.plays ? `${source.name}: будет играть прямо на витрине` : `${source.name}: на витрине будет кнопка «Послушать»`}
           </span>}
+          {source?.name === "VK" && <span className="mt-1 block text-sm text-white/60">
+            VK не разрешает проигрывать свои треки на других сайтах. Чтобы трек играл прямо на витрине, вставьте ссылку на него в Яндекс Музыке, SoundCloud, Spotify или Apple Music.
+          </span>}
         </label>
         <div className={grid}>
           <Text title="Название" value={work.title} limit={120} change={(title) => patch({ title })} />
@@ -138,35 +142,127 @@ function Works({ value, onChange, services, existingServices = [] }: Props) {
   </div>;
 }
 
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
+const PRESETS: ReadonlyArray<{ title: string; days: PartnerSchedule["days"] }> = [
+  { title: "Будни 10–19", days: weekdays.map((_, d) => d < 5 ? { start: "10:00", end: "19:00" } : null) },
+  { title: "Каждый день 10–22", days: weekdays.map(() => ({ start: "10:00", end: "22:00" })) },
+  { title: "Круглосуточно", days: weekdays.map(() => ({ start: "00:00", end: "23:59" })) }
+];
+const REPLIES = ["В течение часа", "За 2–3 часа", "В тот же день", "В течение суток"];
+const chip = "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors";
+const chipOn = " border-[#a491ff] bg-[#30294c] text-white";
+const dayOn = " !border-[#b5a5ff] !bg-[#b5a5ff] !text-[#15131f]";
+const chipOff = " !border-[#414250] !bg-[#1e1f2a] text-white/85 hover:!border-white/40";
+const panel = "space-y-5 rounded-2xl border border-[#343541] bg-[#16171f] p-4 sm:p-6";
+
+function Clock({ value, end, label, onChange }: { value: string; end?: boolean; label: string; onChange: (value: string) => void }) {
+  const options = end ? [...HALF_HOURS.slice(1), "23:59"] : HALF_HOURS;
+  const list = options.includes(value) ? options : [...options, value].sort();
+  return <select aria-label={label} className={control + " !mt-0 !w-[96px] !px-3 tabular-nums sm:!w-[112px]"} value={value} onChange={(e) => onChange(e.target.value)}>
+    {list.map((time) => <option key={time} value={time}>{time === "23:59" ? "24:00" : time}</option>)}
+  </select>;
+}
+
+function Switch({ checked, title, hint, onChange }: { checked: boolean; title: string; hint: string; onChange: (value: boolean) => void }) {
+  return <label className="flex min-w-0 cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#343541] bg-[#1e1f2a] p-4">
+    <span className="min-w-0"><span className="block text-sm font-semibold text-white">{title}</span><span className="mt-1 block text-sm text-white/60">{hint}</span></span>
+    <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <span aria-hidden className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-[#414250] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#b5a5ff] peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#b5a5ff]" />
+  </label>;
+}
+
 function Week({ value, onChange, services, onTurnaround }: Props) {
   const week = value.schedule ?? defaultWeek();
-  const patch = (change: Partial<typeof week>) => onChange({ ...value, schedule: { ...week, ...change } });
-  const zones = [...new Set([week.timezone, "UTC", ...(Intl.supportedValuesOf?.("timeZone") ?? ["Europe/Moscow", "Europe/Madrid", "Asia/Almaty"])])];
-  return <div className="space-y-4">
-    <p className="text-sm font-semibold">Дни и часы работы</p>
-    <label className={label}>Часовой пояс<select className={control} value={week.timezone} onChange={(e) => patch({ timezone: e.target.value })}>
-      {zones.map((zone) => <option key={zone}>{zone}</option>)}
-    </select></label>
-    <div className="divide-y divide-white/10">{week.days.map((day, i) => {
-      const set = (next: typeof day) => patch({ days: week.days.map((d, j) => i === j ? next : d) });
-      return <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2 py-1.5">
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={!!day} onChange={(e) => set(e.target.checked ? { start: "10:00", end: "19:00" } : null)} />{weekdays[i]}</label>
-        {day ? (["start", "end"] as const).map((field) => <input key={field} type="time" aria-label={weekdays[i] + (field === "start" ? " начало" : " окончание")} className={control + " !mt-0 !px-1"} value={day[field]} onChange={(e) => set({ ...day, [field]: e.target.value })} />)
-          : <span className="col-span-2 text-center text-sm text-white/55">Выходной</span>}
-      </div>;
-    })}</div>
-    {!value.schedule && <button className={button} type="button" onClick={() => patch({})}>Подходит, сохранить такой график</button>}
-    <p className="pt-2 text-sm font-semibold">Сроки для клиентов</p>
-    <div className={grid}>
-      <label className={label}><input type="checkbox" checked={week.appointment} onChange={(e) => patch({ appointment: e.target.checked })} /> По предварительной договорённости</label>
-      <label className={label}><input type="checkbox" checked={week.urgent} onChange={(e) => patch({ urgent: e.target.checked })} /> Принимаю срочные заказы</label>
-      <Text title="Обычно отвечаю за" value={week.response} hint="2 часа" limit={80} change={(response) => patch({ response })} />
-      <Text title="Средний срок выполнения" value={week.turnaround} hint="3 рабочих дня" limit={120} change={(turnaround) => patch({ turnaround })} />
-      {services.map((s) => onTurnaround
-        ? <Text key={s.id} title={s.title} value={s.turnaround} limit={120} change={(v) => onTurnaround(s.id, v)} />
-        : <p key={s.id} className={label}>{s.title} · {s.turnaround || "По договорённости"}</p>)}
-    </div>
-    <p className={label}>График только показывает, когда ты на связи. Свободные окна для записи в студию настраиваются отдельно, в разделе «Студия».</p>
+  const patch = (change: Partial<PartnerSchedule>) => onChange({ ...value, schedule: { ...week, ...change } });
+  // The step opens with a ready schedule: «Дальше» keeps it, «Пропустить» removes it.
+  React.useEffect(() => { if (!value.schedule) onChange({ ...value, schedule: defaultWeek() }); });
+  const open = week.days.filter(Boolean) as Array<{ start: string; end: string }>;
+  const same = open.every((d) => d.start === open[0].start && d.end === open[0].end);
+  const [perDay, setPerDay] = React.useState(!same);
+  const shared = open[0] ?? { start: "10:00", end: "19:00" };
+  const preset = PRESETS.findIndex((p) => JSON.stringify(p.days) === JSON.stringify(week.days));
+  const setDays = (days: PartnerSchedule["days"]) => patch({ days });
+  const fix = (d: { start: string; end: string }) => d.start < d.end ? d : { start: d.start, end: HALF_HOURS.find((t) => t > d.start) ?? "23:59" };
+  const zones = [...new Set([week.timezone, ...COMMON_ZONES.map(([zone]) => zone)])];
+  const others = (Intl.supportedValuesOf?.("timeZone") ?? []).filter((zone) => !zones.includes(zone));
+  const customReply = !!week.response && !REPLIES.includes(week.response);
+  const [otherReply, setOtherReply] = React.useState(customReply);
+
+  return <div className="space-y-6">
+    <section className={panel}>
+      <div>
+        <h3 className="text-base font-semibold">Когда ты на связи</h3>
+        <p className="mt-1 text-sm text-white/60">Выбери готовый вариант или отметь дни сам.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {PRESETS.map((p, i) => <button key={p.title} type="button" aria-pressed={preset === i} className={chip + (preset === i ? chipOn : chipOff)}
+          onClick={() => { setPerDay(false); setDays(p.days); }}>{p.title}</button>)}
+      </div>
+      <div>
+        <p className="text-sm text-white/75">Рабочие дни</p>
+        <div className="mt-2 grid grid-cols-7 gap-1.5 sm:max-w-md">
+          {weekdays.map((name, i) => {
+            const on = !!week.days[i];
+            return <button key={name} type="button" aria-pressed={on} aria-label={name + (on ? ", рабочий" : ", выходной")}
+              className={"min-h-11 rounded-xl border text-sm font-semibold transition-colors" + (on ? dayOn : chipOff + (i > 4 ? " text-white/50" : ""))}
+              onClick={() => setDays(week.days.map((d, j) => j !== i ? d : d ? null : { ...shared }))}>{name}</button>;
+          })}
+        </div>
+      </div>
+      {open.length > 0 && (!perDay ? <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm text-white/75">Часы</span>
+        <Clock label="Начало работы" value={shared.start} onChange={(start) => setDays(week.days.map((d) => d && fix({ ...shared, start })))} />
+        <span className="text-white/40">—</span>
+        <Clock end label="Конец работы" value={shared.end} onChange={(end) => setDays(week.days.map((d) => d && fix({ ...shared, end })))} />
+        <button type="button" className="ml-auto text-sm text-[#cfc6ff] underline-offset-4 hover:underline" onClick={() => setPerDay(true)}>Разные часы по дням</button>
+      </div> : <div className="space-y-2">
+        {week.days.map((day, i) => day && <div key={i} className="flex items-center gap-2 sm:gap-3">
+          <span className="w-8 text-sm font-semibold">{weekdays[i]}</span>
+          <Clock label={weekdays[i] + ", начало"} value={day.start} onChange={(start) => setDays(week.days.map((d, j) => j === i && d ? fix({ ...d, start }) : d))} />
+          <span className="text-white/40">—</span>
+          <Clock end label={weekdays[i] + ", конец"} value={day.end} onChange={(end) => setDays(week.days.map((d, j) => j === i && d ? fix({ ...d, end }) : d))} />
+        </div>)}
+        {same && <button type="button" className="text-sm text-[#cfc6ff] underline-offset-4 hover:underline" onClick={() => setPerDay(false)}>Одинаковые часы для всех дней</button>}
+      </div>)}
+      <label className={label}>Часовой пояс
+        <select className={control} value={week.timezone} onChange={(e) => patch({ timezone: e.target.value })}>
+          {zones.map((zone) => <option key={zone} value={zone}>{zoneLabel(zone)}</option>)}
+          {others.length > 0 && <optgroup label="Другие">{others.map((zone) => <option key={zone} value={zone}>{zoneLabel(zone)}</option>)}</optgroup>}
+        </select>
+      </label>
+      <p className="rounded-xl bg-[#b5a5ff]/10 px-4 py-3 text-sm text-[#e6e0ff]">
+        <span className="text-white/60">Клиенты увидят: </span>{weekSummary(week.days)} · {zoneLabel(week.timezone)}
+      </p>
+    </section>
+
+    <section className={panel}>
+      <div>
+        <h3 className="text-base font-semibold">Ответ и сроки</h3>
+        <p className="mt-1 text-sm text-white/60">Можно не заполнять. Чем точнее, тем спокойнее клиенту.</p>
+      </div>
+      <div>
+        <p className="text-sm text-white/75">Обычно отвечаю</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {REPLIES.map((reply) => <button key={reply} type="button" aria-pressed={!otherReply && week.response === reply} className={chip + (!otherReply && week.response === reply ? chipOn : chipOff)}
+            onClick={() => { setOtherReply(false); patch({ response: week.response === reply ? "" : reply }); }}>{reply}</button>)}
+          <button type="button" aria-pressed={otherReply} className={chip + (otherReply ? chipOn : chipOff)}
+            onClick={() => { setOtherReply(!otherReply); if (!otherReply) patch({ response: "" }); }}>Другое</button>
+        </div>
+        {otherReply && <input className={control} maxLength={80} autoFocus placeholder="Например, по вечерам" value={week.response} onChange={(e) => patch({ response: e.target.value })} />}
+      </div>
+      <Text title="Средний срок выполнения работы" value={week.turnaround} hint="Например, 3 рабочих дня" limit={120} change={(turnaround) => patch({ turnaround })} />
+      {services.length > 0 && <div className="space-y-3">
+        <p className="text-sm text-white/75">Сроки по услугам</p>
+        <div className={grid}>{services.map((s) => onTurnaround
+          ? <Text key={s.id} title={s.title} value={s.turnaround} hint="По договорённости" limit={120} change={(v) => onTurnaround(s.id, v)} />
+          : <p key={s.id} className={label}>{s.title} · {s.turnaround || "По договорённости"}</p>)}</div>
+      </div>}
+      <div className={grid}>
+        <Switch checked={week.urgent} title="Беру срочные заказы" hint="Клиент увидит, что можно сделать быстрее." onChange={(urgent) => patch({ urgent })} />
+        <Switch checked={week.appointment} title="Только по записи" hint="Сначала договариваемся о времени, потом работаем." onChange={(appointment) => patch({ appointment })} />
+      </div>
+    </section>
+    <p className="text-sm text-white/55">График показывает, когда ты на связи. Если клиент напишет в нерабочее время, бот ответит, когда ты вернёшься. Свободные окна для записи в студию настраиваются отдельно, в разделе «Студия».</p>
   </div>;
 }
 

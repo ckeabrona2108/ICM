@@ -42,6 +42,16 @@ export class PartnerProjectStorageError extends Error {
   }
 }
 
+/** Whether the private bucket for project files is set up; without it projects work without uploads. */
+export function partnerProjectStorageReady(): boolean {
+  try {
+    privateStorage();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function privateStorage() {
   const bucket = process.env.PARTNER_PROJECT_STORAGE_BUCKET?.trim();
   const client = getConfiguredS3Client({ requestChecksumCalculation: "WHEN_REQUIRED" });
@@ -86,7 +96,7 @@ export function getPartnerProjectUploadSpec(input: FileInput) {
     throw new PartnerProjectStorageError(415, "Тип файла не соответствует его расширению.");
   }
   if (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > MAX_PROJECT_FILE_BYTES) {
-    throw new PartnerProjectStorageError(413, "Допустимый размер файла — до 200 МиБ.");
+    throw new PartnerProjectStorageError(413, "Допустимый размер файла — до 200 МБ.");
   }
   return { fileName, sizeBytes: input.sizeBytes, contentType, kind };
 }

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Prisma } from "@prisma/client";
 
 import { publicChannels } from "@/lib/connect/links";
-import { type PartnerAccount } from "@/lib/partner-account";
+import { changePartnerAddress, normalizePartnerSlug, partnerAddressTaken, PartnerAccountError, type PartnerAccount } from "@/lib/partner-account";
 import { parseShowcasePhotoPath } from "@/lib/partner-showcase-photo";
 import {
   portfolioSchema, profileSchema, serviceSchema, showcaseSlug,
@@ -31,6 +31,8 @@ export type AdminShowcaseRow = Snapshot & {
   reviewStatus: string;
   reason: string | null;
   publishedSlug: string | null;
+  /** The partner's address now; the draft's profile.requestedAddress is what they ask for. */
+  accountSlug: string;
   history: { action: string; actorId: string; serviceId: string | null; revision: number; reason: string | null; createdAt: string }[];
 };
 
@@ -60,7 +62,8 @@ function readDraft(row: DraftRow): Snapshot {
 
 function publicDraft(draft: Snapshot): Snapshot {
   return {
-    profile: draft.profile,
+    // What address the partner asked for is between them and the moderator.
+    profile: { ...draft.profile, requestedAddress: undefined },
     services: draft.services.filter((service) => service.visible && !service.archived && !service.hidden),
     portfolio: draft.portfolio.filter((item) => item.rightsConfirmed)
   };
@@ -174,11 +177,23 @@ export async function readPublicShowcase(slug: string, by: "showcase" | "partner
 }
 
 async function lockAccount(db: Db, partnerId: string) {
-  const [partner] = await db.$queryRaw<{ status: string; user_id: string }[]>`
-    SELECT status, user_id FROM icecream.partner_accounts WHERE id = ${partnerId}::uuid FOR UPDATE
+  const [partner] = await db.$queryRaw<{ status: string; user_id: string; slug: string }[]>`
+    SELECT status, user_id, slug FROM icecream.partner_accounts WHERE id = ${partnerId}::uuid FOR UPDATE
   `;
   if (!partner) throw new ShowcaseError(404, "Партнёр не найден.");
   return partner;
+}
+
+/** The address a partner asks for: a valid name nobody else has. Checked again on approval. */
+async function checkRequestedAddress(db: Db, requested: string, partnerId: string) {
+  let address: string;
+  try {
+    address = normalizePartnerSlug(requested);
+  } catch (error) {
+    if (error instanceof PartnerAccountError) throw new ShowcaseError(400, error.message);
+    throw error;
+  }
+  if (await partnerAddressTaken(db, address, partnerId)) throw new ShowcaseError(409, `Адрес ${address}.icecreammusic.net уже занят. Выберите другой.`);
 }
 
 function recordReview(db: Db, partnerId: string, actorId: string, revision: number, action: string, reason?: string, serviceId?: string) {
@@ -212,7 +227,7 @@ async function saveSetupWorks(db: Db, partner: PartnerAccount, existing: Portfol
 
 export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMutation, setupWorks: Portfolio[] = []) {
   const imageUrls = input.action === "saveProfile" ? [
-    input.profile.coverUrl, input.profile.logoUrl, ...input.profile.photos,
+    input.profile.coverUrl, input.profile.logoUrl, input.profile.backgroundUrl, ...input.profile.photos,
     ...(input.profile.studioDetails?.photos ?? []), ...setupWorks.flatMap((item) => [item.coverUrl, item.url])
   ]
     : input.action === "saveService" ? [input.service.imageUrl]
@@ -223,6 +238,7 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
     return photo && photo.partnerId !== partner.id;
   })) throw new ShowcaseError(400, "Выберите фотографию из своего кабинета.");
   let submitted = false;
+  let requestedAddress: string | null = null;
   try {
     await prisma.$transaction(async (db) => {
       const partnerId = partner.id;
@@ -236,6 +252,9 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
           where: { published_slug: profile.slug, partner_id: { not: partnerId } }, select: { partner_id: true }
         });
         if (occupied) throw new ShowcaseError(409, "Этот адрес уже занят.");
+        if (profile.requestedAddress && profile.requestedAddress !== account.slug) {
+          await checkRequestedAddress(db, profile.requestedAddress, partnerId);
+        }
         if (!row) {
           await db.partner_showcases.create({ data: { ...where, draft_slug: profile.slug, draft: profile } });
           if (setupWorks.length) await saveSetupWorks(db, partner, [], setupWorks);
@@ -302,6 +321,7 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
           await db.partner_showcases.update({ where, data: { review_status: "pending", review_reason: null } });
           await recordReview(db, partnerId, partner.userId, row.revision, "submit");
           submitted = true;
+          requestedAddress = readDraft(row).profile.requestedAddress || null;
           return;
         case "publish":
           if (row.review_status !== "approved" || row.approved_revision !== row.revision || !row.approved) {
@@ -337,7 +357,7 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
     throw error;
   }
   if (submitted) {
-    void notifyAdminShowcaseSubmitted({ brandName: partner.brandName, partnerSlug: partner.slug }).catch((error) => {
+    void notifyAdminShowcaseSubmitted({ brandName: partner.brandName, partnerSlug: partner.slug, requestedAddress }).catch((error) => {
       console.error("[partner-showcase] admin notification failed", error);
     });
   }
@@ -351,10 +371,14 @@ export async function listShowcaseReviews(cursor?: string) {
     orderBy: { partner_id: "asc" }, take: limit + 1,
     include: { ...relationData, moderation: { take: 25, orderBy: { created_at: "desc" } } }
   });
+  const ids = rows.map((row) => row.partner_id);
+  const accounts = new Map((ids.length ? await prisma.$queryRaw<{ id: string; slug: string }[]>`
+    SELECT id::text, slug FROM icecream.partner_accounts WHERE id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})` : [])
+    .map(({ id, slug }) => [id, slug] as const));
   return {
     rows: rows.slice(0, limit).map((row): AdminShowcaseRow => ({
       ...readDraft(row), partnerId: row.partner_id, revision: row.revision, reviewStatus: row.review_status,
-      reason: row.review_reason, publishedSlug: row.published_slug,
+      reason: row.review_reason, publishedSlug: row.published_slug, accountSlug: accounts.get(row.partner_id) ?? "",
       history: row.moderation.map(({ action, actor_id, service_id, revision, reason, created_at }) => ({
         action, actorId: actor_id, serviceId: service_id, revision, reason, createdAt: created_at.toISOString()
       }))
@@ -368,6 +392,7 @@ export async function moderateShowcase({ partnerId, adminId, revision, reason, a
 }) {
   return prisma.$transaction(async (db) => {
     const account = await lockAccount(db, partnerId);
+    let movedTo: string | null = null;
     const where = { partner_id: partnerId };
     const row = await db.partner_showcases.findUnique({ where, include: relationData });
     if (!row) throw new ShowcaseError(404, "Витрина не найдена.");
@@ -394,6 +419,22 @@ export async function moderateShowcase({ partnerId, adminId, revision, reason, a
       }
       const approved = action === "approve";
       const status = approved ? "approved" : action === "reject" ? "rejected" : "changes_requested";
+      // Approving the showcase approves the address the partner asked for with it.
+      const requested = readDraft(row).profile.requestedAddress;
+      if (approved && requested && requested !== account.slug) {
+        try {
+          movedTo = (await changePartnerAddress(db, partnerId, requested))?.to ?? null;
+        } catch (error) {
+          if (error instanceof PartnerAccountError) throw new ShowcaseError(409, error.message + " Попросите партнёра выбрать другой адрес.");
+          throw error;
+        }
+      }
+      if (approved && requested) {
+        // Done with: the request should not come back if the address is changed again later.
+        const { requestedAddress: _done, ...profile } = readDraft(row).profile;
+        void _done;
+        await db.partner_showcases.update({ where, data: { draft: profile } });
+      }
       await db.partner_showcases.update({
         where, data: {
           review_status: status, review_reason: reason || null,
@@ -403,7 +444,7 @@ export async function moderateShowcase({ partnerId, adminId, revision, reason, a
       });
     }
     const review = await recordReview(db, partnerId, adminId, revision, action, reason, serviceId);
-    return { eventId: review.id, userId: account.user_id };
+    return { eventId: review.id, userId: account.user_id, movedTo };
   });
 }
 

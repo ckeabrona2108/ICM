@@ -6,7 +6,7 @@ import { partnerSiteUrl } from "@/lib/partner-site";
 import { partnerConnectSettingsSchema, type PartnerConnectSettings } from "@/lib/partner-connect-settings";
 import { prisma } from "@/lib/prisma";
 import { digest } from "./links";
-import { decision, extractLinks } from "./orders";
+import { decision, extractLinks, transition, type OrderState } from "./orders";
 import { append, demoMode, drain, notify, type DB } from "./outbox";
 import { cloudWarning, downloadLimit } from "./provider-events";
 import { confirmRelease, requestStudioRelease } from "./release";
@@ -118,6 +118,25 @@ async function linkRequest(db: DB, contact: Contact, event: Incoming, code: stri
   return order.id;
 }
 
+/** An invitation from the partner: one-time, for 30 days, bound to this channel. Returns the project title. */
+async function acceptInvite(db: DB, contact: Contact, event: Incoming, code: string): Promise<string | null> {
+  const [invite] = await db.$queryRaw<{ hash: string; title: string; description: string; deadline: Date | null }[]>`
+    UPDATE icecream.connect_invites SET used_at=now()
+    WHERE hash=${digest(code)} AND channel_id=${event.channelId}::uuid AND partner_id=${contact.partner_id}::uuid
+      AND used_at IS NULL AND expires_at>now()
+    RETURNING hash, title, description, deadline`;
+  if (!invite) return null;
+  const [order] = await db.$queryRaw<OrderState[]>`
+    INSERT INTO icecream.connect_orders(partner_id,contact_id,title,description,service,deadline)
+    VALUES(${contact.partner_id}::uuid,${contact.id}::uuid,${invite.title},${invite.description},${invite.title},${invite.deadline}::date)
+    RETURNING id,partner_id,contact_id,request_id,title,status`;
+  await db.$executeRaw`UPDATE icecream.connect_invites SET order_id=${order.id}::uuid WHERE hash=${invite.hash}`;
+  await db.$executeRaw`UPDATE icecream.connect_contacts SET active_order_id=${order.id}::uuid WHERE id=${contact.id}::uuid`;
+  contact.active_order_id = order.id;
+  await transition(db, order, "new", false);
+  return invite.title;
+}
+
 export async function receiveExternal(event: Incoming, demo = false): Promise<void> {
   const notices: Array<{ contactId: string; text: string }> = [];
   let contactId: string | null = null;
@@ -143,6 +162,7 @@ export async function receiveExternal(event: Incoming, demo = false): Promise<vo
     const text = event.text.trim();
     const start = /^\/start(?:\s+(\S{1,64}))?$/u.exec(text);
     const code = start?.[1]?.startsWith("icm_") ? start[1] : /^icm_[\w-]{20,60}$/u.test(text) ? text : null;
+    const invite = start?.[1]?.startsWith("inv_") ? start[1] : /^inv_[\w-]{20,60}$/u.test(text) ? text : null;
     const command = /^\/(services|price|order|contact|help)$/u.exec(text)?.[1] ?? null;
     const callback = /^(approve|changes)_([\w-]{20,60})$/u.exec(text);
 
@@ -157,9 +177,27 @@ export async function receiveExternal(event: Incoming, demo = false): Promise<vo
     } else if (attachment && !body) body = `Файл «${attachment.name}»`;
     if (callback) body = callback[1] === "approve" ? "Нажал «Подтвердить результат»" : "Нажал «Запросить изменения»";
     if (code) body = "Перешёл по ссылке из заявки";
+    if (invite) body = "Открыл приглашение в проект";
     if (/^release_[\w-]{43}$/u.test(text)) body = "Отправил код привязки аккаунта";
     const studio = /^studio_[\w-]{43}$/u.test(text);
     if (studio) body = "Нажал «Выпустить через студию»";
+
+    // The first thing the client writes after «Запросить изменения» is what to change: it is marked
+    // as such in the chat and sent to the partner in full, so the request never arrives empty.
+    let changesFor: string | null = null;
+    if (!callback && !code && !invite && !command && !start && !studio && !/^release_/u.test(text) && contact.active_order_id) {
+      const [open] = await db.$queryRaw<{ title: string }[]>`
+        SELECT o.title FROM icecream.connect_orders o
+        WHERE o.id=${contact.active_order_id}::uuid AND o.status='changes_requested'
+          AND NOT EXISTS (SELECT 1 FROM icecream.connect_messages m WHERE m.contact_id=${contact.id}::uuid AND m.order_id=o.id
+            AND m.kind='in' AND m.body NOT LIKE 'Нажал «%' AND m.created_at>(
+              SELECT MAX(x.created_at) FROM icecream.connect_messages x WHERE x.contact_id=${contact.id}::uuid
+                AND x.order_id=o.id AND x.kind='status' AND x.body=o.title||' · '||${labels.changes_requested}))`;
+      if (open) {
+        changesFor = open.title;
+        body = "Что поправить:\n" + body;
+      }
+    }
 
     const saved = await db.$executeRaw`
       INSERT INTO icecream.connect_messages(contact_id,order_id,kind,body,provider_id,attachment)
@@ -174,7 +212,19 @@ export async function receiveExternal(event: Incoming, demo = false): Promise<vo
     const reply = (message: string, buttons?: Button[]) => append(db, contact.id, contact.active_order_id, message, "out", buttons);
     let auto = false;
 
-    if (code) {
+    if (invite) {
+      const project = await acceptInvite(db, contact, event, invite);
+      if (project) {
+        legacyPartnerId = contact.partner_id;
+        await append(db, contact.id, contact.active_order_id,
+          `${greeting(contact, settings)}\n\nПроект «${project}» открыт. Сюда специалист будет присылать файлы и версии, а вы сможете подтвердить результат кнопкой. Пишите в этот чат, если есть вопросы.`,
+          "out", menu(contact, settings));
+        notices.push({ contactId: contact.id, text: `Клиент принял приглашение в проект «${project}».` });
+        auto = true;
+      } else {
+        await reply("Приглашение устарело или уже использовано. Напишите сюда, и специалист ответит.");
+      }
+    } else if (code) {
       const orderId = await linkRequest(db, contact, event, code);
       if (orderId) {
         legacyPartnerId = contact.partner_id;
@@ -187,7 +237,12 @@ export async function receiveExternal(event: Incoming, demo = false): Promise<vo
     } else if (callback) {
       const orderId = await decision(db, contact.id, callback[2], callback[1] === "approve");
       if (!orderId) await reply("Эта кнопка больше не действует. Если нужно, напишите специалисту.");
-      else notices.push({ contactId: contact.id, text: callback[1] === "approve" ? "Клиент подтвердил результат." : "Клиент попросил изменения." });
+      else if (callback[1] === "approve") notices.push({ contactId: contact.id, text: "Клиент подтвердил результат." });
+      else {
+        const [order] = await db.$queryRaw<{ title: string }[]>`SELECT title FROM icecream.connect_orders WHERE id=${orderId}::uuid`;
+        await reply(`Понял, нужны правки в «${order?.title ?? "заказе"}». Напишите одним сообщением, что именно изменить: например, «вокал громче, убрать шипение на 0:45, припев короче». Можно приложить файл или ссылку.`);
+        notices.push({ contactId: contact.id, text: "Клиент попросил изменения и сейчас опишет, что поправить." });
+      }
     } else if (studio) {
       const order = await requestStudioRelease(contact.id, text);
       if (!order) await reply("Эта кнопка больше не действует. Если нужно, напишите специалисту.");
@@ -218,11 +273,14 @@ export async function receiveExternal(event: Incoming, demo = false): Promise<vo
       if (contact.created) {
         await reply(greeting(contact, settings), menu(contact, settings));
         auto = true;
-      } else if (settings.awayMessage && !quiet && !(week.success ? inPartnerWeek(week.data) : withinHours(settings.workingHours))) {
+      } else if (settings.awayMessage && !quiet && !changesFor && !(week.success ? inPartnerWeek(week.data) : withinHours(settings.workingHours))) {
         await reply(settings.awayMessage);
         auto = true;
       }
-      notices.push({ contactId: contact.id, text: `Новое сообщение: ${body.slice(0, 120)}` });
+      if (changesFor) {
+        await reply("Спасибо, передал специалисту. Он ответит здесь и пришлёт новую версию.");
+        notices.push({ contactId: contact.id, text: `Правки в «${changesFor}»: ${event.text.slice(0, 300)}` });
+      } else notices.push({ contactId: contact.id, text: `Новое сообщение: ${body.slice(0, 120)}` });
     }
     // Automatic replies at most once in a few hours, so two bots can never answer each other in a loop.
     if (auto) await db.$executeRaw`UPDATE icecream.connect_contacts SET last_auto_at=now() WHERE id=${contact.id}::uuid`;

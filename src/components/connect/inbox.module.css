@@ -29,6 +29,20 @@
   border-radius: 11px;
   border: 1px solid var(--ux-border-strong);
 }
+/* The browser's own select arrow sat on the rounded border: one drawn arrow, inside the field, everywhere. */
+.root select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23ffffffa6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
 .root :is(button, input, select, textarea, a):focus-visible {
   outline: 2px solid var(--ux-accent-strong);
   outline-offset: -2px;
@@ -179,6 +193,22 @@
 .composer textarea {
   background: transparent;
   border: 0;
+  /* No drag corner over the send button: the field scrolls once the text is long. */
+  resize: none;
+  min-height: 48px;
+}
+.root button.send {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  border-radius: 999px;
+  flex-shrink: 0;
+  transition: background 0.15s, opacity 0.15s;
+}
+.root button.send:disabled {
+  opacity: 0.35;
 }
 .side {
   background: var(--dashboard-surface);

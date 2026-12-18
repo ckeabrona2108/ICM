@@ -15,6 +15,7 @@ export default async function PartnerShowcasePage() {
   return (
     <PartnerShowcaseEditor
       mode="profile"
+      accountSlug={partner?.slug}
       siteUrl={partner ? partnerSiteUrl(partner.slug) : ""}
       suggestedName={setup?.brandName || partner?.brandName}
       suggestedSpecialties={setup?.specialties}

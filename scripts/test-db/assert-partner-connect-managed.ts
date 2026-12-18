@@ -22,9 +22,11 @@ test("Managed bots: one-time pairing, expiry, other accounts ignored, never a to
   });
   const { prisma } = await import("../../src/lib/prisma");
   const { enablePartnerAccount } = await import("../../src/lib/partner-account");
-  const { managedBotsEnabled, managerUpdate, startBotCreation, suggestedUsername } = await import("../../src/lib/connect/managed");
+  const { managedBotsEnabled, managedBotsReady, managerUpdate, startBotCreation, suggestedUsername } = await import("../../src/lib/connect/managed");
 
   assert.equal(managedBotsEnabled(), true);
+  // Telegram does not confirm the manager bot here, so partners never see «Создать бота».
+  assert.equal(await managedBotsReady(), false);
   assert.equal(suggestedUsername("northline"), "northline_bot");
   assert.equal(suggestedUsername("9-studio--msk"), "studio_msk_bot");
   assert.match(suggestedUsername("x"), /^x_studio_bot$/);

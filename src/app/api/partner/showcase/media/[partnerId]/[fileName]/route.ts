@@ -15,7 +15,7 @@ async function isPublishedPhoto(partnerId: string, exactPath: string) {
   });
   const visible = showcase?.published_slug ? await readPublicShowcase(showcase.published_slug) : null;
   if (!visible) return false;
-  return visible.profile.coverUrl === exactPath || visible.profile.logoUrl === exactPath ||
+  return visible.profile.coverUrl === exactPath || visible.profile.logoUrl === exactPath || visible.profile.backgroundUrl === exactPath ||
     visible.profile.studioDetails?.photos?.includes(exactPath) || visible.profile.photos.includes(exactPath) || visible.services.some((service) => service.imageUrl === exactPath) ||
     visible.portfolio.some((item) => item.coverUrl === exactPath || (item.kind === "image" && item.url === exactPath));
 }

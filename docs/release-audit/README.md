@@ -208,6 +208,7 @@
 20261215140000_connect_studio_release
 20261216150000_custom_imprint
 20261216173000_legacy_catalog_exclusions
+20261218190000_connect_project_invites
 ```
 
 Все добавляют новые таблицы и индексы (`CREATE TABLE IF NOT EXISTS`), существующие данные не удаляют. Порядок:

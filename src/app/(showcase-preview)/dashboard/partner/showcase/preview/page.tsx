@@ -46,7 +46,7 @@ export default async function ShowcasePreviewPage({ searchParams }: { searchPara
           </Link>
           <span className="ml-auto inline-flex min-w-0 items-center gap-2 rounded-full bg-[#7b61ff]/15 px-3 py-1 text-xs font-semibold text-[#d6cbff]">
             <Eye className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">Черновик · {partnerSiteLabel(partner.slug)}</span>
+            <span className="truncate">Предпросмотр · так клиенты увидят {partnerSiteLabel(partner.slug)} после публикации</span>
           </span>
         </div>
       </div>

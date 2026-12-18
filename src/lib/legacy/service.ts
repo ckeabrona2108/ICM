@@ -38,7 +38,9 @@ export interface ResolvedOwner {
 }
 
 /** The artist owner is the user; the partner owner is the user's partner account (organization). */
-export async function resolveOwner(db: PrismaClient, userId: string, ownerType: OwnerType): Promise<ResolvedOwner | null> {
+export async function resolveOwner(
+  db: PrismaClient, userId: string, ownerType: OwnerType, { draftLogo = true }: { draftLogo?: boolean } = {}
+): Promise<ResolvedOwner | null> {
   if (ownerType === "ARTIST") {
     const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, avatar: true, emailVerified: true } });
     if (!user) return null;
@@ -47,14 +49,17 @@ export async function resolveOwner(db: PrismaClient, userId: string, ownerType: 
   }
   const account = await getPartnerAccountByUser(db, userId).catch(() => null);
   if (!account || account.status !== "active") return null;
-  const [showcase] = (await optional(() => db.$queryRaw<Array<{ published: unknown }>>`
-    SELECT published FROM icecream.partner_showcases WHERE partner_id = ${account.id}::uuid`)) ?? [];
+  const [showcase] = (await optional(() => db.$queryRaw<Array<{ published: unknown; draft: unknown }>>`
+    SELECT published, draft FROM icecream.partner_showcases WHERE partner_id = ${account.id}::uuid`)) ?? [];
   const profile = (showcase?.published as { profile?: { specialties?: string[]; logoUrl?: string } } | null)?.profile;
+  // The career page is the partner's own: before the showcase is published, the logo from its draft is shown.
+  // A public passport never shows a logo that is still only in the draft.
+  const pending = draftLogo ? (showcase?.draft as { logoUrl?: unknown } | null)?.logoUrl : null;
   return {
     ownerType,
     ownerId: account.id,
     name: account.brandName,
-    avatar: profile?.logoUrl ?? account.logoUrl ?? null,
+    avatar: profile?.logoUrl || account.logoUrl || (typeof pending === "string" && pending ? pending : null),
     joinedAt: account.createdAt,
     specialties: Array.isArray(profile?.specialties) ? profile.specialties.slice(0, 4) : []
   };
@@ -157,7 +162,7 @@ export async function resolvePublicPassportOwner(db: PrismaClient, link: { owner
   const [partner] = await db.$queryRaw<Array<{ userId: string }>>`
     SELECT user_id::text AS "userId" FROM icecream.partner_accounts WHERE id = ${link.owner_id}::uuid AND status = 'active'`;
   if (!partner) return null;
-  const owner = await resolveOwner(db, partner.userId, "PARTNER");
+  const owner = await resolveOwner(db, partner.userId, "PARTNER", { draftLogo: false });
   return owner?.ownerId === link.owner_id ? owner : null;
 }
 

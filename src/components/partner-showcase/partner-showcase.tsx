@@ -18,11 +18,12 @@ import { SmartLinkShareButton } from "@/components/smart-link/smart-link-share-b
 import type { PassportBadge } from "@/lib/legacy/passport";
 import type { readPublicShowcase } from "@/lib/partner-showcase";
 import { embedHeight, portfolioEmbed } from "@/lib/partner-embed";
-import { weekdays } from "@/lib/partner-week";
+import { weekdays, zoneLabel } from "@/lib/partner-week";
 import type { Portfolio, Profile, Service } from "@/lib/partner-showcase-schema";
 import { showcaseContact, showcaseMediaUrl, showcaseShareLinks } from "./showcase-links";
 import { channelNames } from "./channel-notice";
 import { ShowcaseRequestForm } from "./showcase-request-form";
+import { ShowcaseSheet } from "./showcase-sheet";
 
 type Showcase = NonNullable<Awaited<ReturnType<typeof readPublicShowcase>>>;
 
@@ -48,7 +49,7 @@ const secondary = `inline-flex min-h-12 items-center justify-center gap-2 rounde
 const eyebrow = "text-[11px] font-semibold uppercase tracking-[0.2em] text-[#c4b5fd]";
 const sectionTitle = "text-[26px] font-semibold tracking-[-0.03em] text-white sm:text-[30px]";
 
-function servicePrice(service: Service): string {
+export function servicePrice(service: Pick<Service, "priceType" | "amount" | "currency">): string {
   if (service.priceType === "free") return "Бесплатно";
   if (service.priceType === "quote" || service.amount == null) return "По договорённости";
   const price = new Intl.NumberFormat("ru-RU", {
@@ -101,7 +102,15 @@ function ShowcaseFrame({ profile, siteUrl, share, actions, children }: {
   return (
     <main style={{ "--showcase-accent": profile.accent ?? "#7b61ff" } as CSSProperties} className="relative min-h-screen bg-[radial-gradient(circle_at_50%_0%,rgba(94,76,255,0.2),transparent_32%),linear-gradient(180deg,#0a0b12_0%,#090a10_100%)] text-white">
       {share && <LandingScrollUnlock />}
-      <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[min(900px,100%)] -translate-x-1/2 rounded-full bg-[var(--showcase-accent)] opacity-20 blur-[120px]" aria-hidden />
+      {showcaseMediaUrl(profile.backgroundUrl ?? "") ? (
+        // The partner's own background stays still behind the page, darkened so cards and text read on any picture.
+        <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute -inset-4 blur-[3px]"><ShowcaseImage src={profile.backgroundUrl ?? ""} alt="" sizes="100vw" eager /></div>
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,10,16,0.62)_0%,rgba(9,10,16,0.82)_40%,rgba(9,10,16,0.9)_100%)]" />
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[min(900px,100%)] -translate-x-1/2 rounded-full bg-[var(--showcase-accent)] opacity-20 blur-[120px]" aria-hidden />
+      )}
       <div className="relative mx-auto max-w-[1120px] px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
         <nav className="mb-5 flex min-w-0 items-center justify-between gap-3" aria-label="Витрина">
           <a href={siteUrl} className={`flex min-w-0 items-center gap-2.5 rounded-xl ${focus}`}>
@@ -149,13 +158,68 @@ function hasContacts(profile: Profile) {
 }
 
 function ContactCard({ profile }: { profile: Profile }) {
-  const channels = [...new Set([...profile.contacts, ...profile.socialLinks])]
-    .filter(Boolean)
-    .map((value) => ({ value, ...showcaseContact(value) }));
-  if (!channels.length) return null;
+  if (!hasContacts(profile)) return null;
   return (
     <section id="contacts" className={`scroll-mt-6 p-5 ${card}`}>
       <h2 className="text-base font-semibold">Контакты</h2>
+      <ContactList profile={profile} />
+    </section>
+  );
+}
+
+/** Everything a client needs to reach the partner, shown in the «Связаться» window. */
+function ContactPanel({ showcase, preview, canRequest, serviceSlug }: {
+  showcase: Showcase; preview: boolean; canRequest: boolean; serviceSlug?: string;
+}) {
+  const { profile, services } = showcase;
+  const channels = preview ? [] : showcase.channels ?? [];
+  const contacts = hasContacts(profile);
+  const service = serviceSlug ? services.find((item) => item.slug === serviceSlug) : undefined;
+  return (
+    <div className="space-y-6">
+      <p className="text-[15px] leading-relaxed text-white/70">
+        {service ? <>Услуга: <b className="font-semibold text-white">{service.title}</b>. </> : null}
+        {canRequest
+          ? "Оставьте заявку: опишите задачу, и студия ответит удобным для вас способом. Или напишите напрямую."
+          : contacts || channels.length ? "Напишите студии напрямую, удобным для вас способом." : "Студия пока не добавила контакты."}
+      </p>
+      {channels.length ? (
+        <div className="flex flex-wrap gap-2">
+          {channels.map(({ channel, url }) => (
+            <a key={channel} href={url} target="_blank" rel="noreferrer" className={primary}>
+              Написать в {channelNames[channel]} <ArrowUpRight aria-hidden className="size-4" />
+            </a>
+          ))}
+        </div>
+      ) : null}
+      {contacts ? (
+        <section>
+          <h3 className="text-sm font-semibold text-white/60">Контакты</h3>
+          <ContactList profile={profile} />
+        </section>
+      ) : null}
+      {canRequest ? (
+        <ShowcaseRequestForm
+          partnerSlug={profile.slug}
+          channels={showcase.channels?.map(({ channel }) => channel)}
+          serviceSlug={serviceSlug}
+          services={serviceSlug ? undefined : services.map((item) => ({ slug: item.slug, title: `${item.title} · ${servicePrice(item)}` }))}
+        />
+      ) : preview ? (
+        <p className="rounded-2xl border border-dashed border-white/15 p-4 text-sm leading-relaxed text-white/60">
+          Это предпросмотр. На опубликованной витрине здесь будет форма заявки: клиент опишет задачу и оставит контакт,
+          а заявка придёт в кабинет в раздел «Заявки».
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ContactList({ profile }: { profile: Profile }) {
+  const channels = [...new Set([...profile.contacts, ...profile.socialLinks])]
+    .filter(Boolean)
+    .map((value) => ({ value, ...showcaseContact(value) }));
+  return (
       <ul className="mt-3 space-y-1.5">
         {channels.map(({ value, label, href }) => (
           <li key={value}>
@@ -175,13 +239,57 @@ function ContactCard({ profile }: { profile: Profile }) {
           </li>
         ))}
       </ul>
-    </section>
   );
 }
 
-function ServiceCard({ service, href }: { service: Service; href: string }) {
+/** The whole service, as it opens in its window from the showcase. */
+function ServiceDetails({ service, showcase }: { service: Service; showcase: Showcase }) {
+  const image = showcaseMediaUrl(service.imageUrl) ? service.imageUrl : null;
+  const terms = [
+    { label: "Что входит", value: service.included },
+    { label: "Что подготовить", value: service.requirements },
+    { label: "Дополнительно", value: service.options }
+  ].filter(({ value }) => value);
   return (
-    <a href={href} className={`group flex min-w-0 flex-col overflow-hidden ${card} transition hover:-translate-y-0.5 hover:border-[#7b61ff]/40 hover:bg-white/[0.05] ${focus}`}>
+    <div className="space-y-5">
+      {image ? (
+        <div className="relative -mx-5 -mt-5 aspect-[2/1] bg-white/[0.04] sm:-mx-6">
+          <ShowcaseImage src={image} alt="" sizes="640px" />
+        </div>
+      ) : null}
+      <div>
+        {service.category ? <p className={eyebrow}>{service.category}</p> : null}
+        <h3 className="mt-1.5 break-words text-[26px] font-semibold leading-tight tracking-[-0.03em]">{service.title}</h3>
+        {service.summary ? <p className="mt-2 break-words text-[15px] leading-relaxed text-white/70">{service.summary}</p> : null}
+      </div>
+      <section className={`p-4 ${card}`}>
+        <p className="text-sm text-white/50">Стоимость</p>
+        <p className="mt-0.5 text-[24px] font-semibold tracking-tight">{servicePrice(service)}</p>
+        <div className="mt-3">
+          <Facts items={[
+            ["Срок", service.turnaround],
+            ["Правки", service.revisions != null ? String(service.revisions) : ""],
+            ["Формат", workModes[service.workMode]]
+          ]} />
+        </div>
+      </section>
+      {service.description ? <section><h4 className="mb-2 font-semibold">Об услуге</h4><Notes text={service.description} /></section> : null}
+      {terms.map(({ label, value }) => <section key={label}><h4 className="mb-2 font-semibold">{label}</h4><Notes text={value} /></section>)}
+      {service.studio && showcase.studioUrl ? (
+        <a href={showcase.studioUrl} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold text-[#c4b5fd] hover:text-white ${focus}`}>
+          <Mic2 aria-hidden className="size-3.5" /> Выбрать время в студии
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+function ServiceCard({ service, href, details, contact, contactLabel }: {
+  service: Service; href: string; details: ReactNode; contact: ReactNode; contactLabel: string;
+}) {
+  return (
+    <ShowcaseSheet href={href} title={service.title} details={details} contact={contact} contactLabel={contactLabel}
+      className={`group flex min-w-0 flex-col overflow-hidden ${card} transition hover:-translate-y-0.5 hover:border-[#7b61ff]/40 hover:bg-white/[0.05] ${focus}`}>
       {showcaseMediaUrl(service.imageUrl) ? (
         <div className="relative aspect-[16/9] bg-white/[0.04]">
           <ShowcaseImage src={service.imageUrl} alt="" sizes="(min-width: 768px) 360px, 100vw" />
@@ -202,8 +310,9 @@ function ServiceCard({ service, href }: { service: Service; href: string }) {
             <ArrowRight aria-hidden className="size-4" />
           </span>
         </div>
+        <span className="mt-3 text-[13px] font-semibold text-[#c4b5fd]">Подробнее и заказать →</span>
       </div>
-    </a>
+    </ShowcaseSheet>
   );
 }
 
@@ -281,9 +390,9 @@ function StudioDetails({ studio }: { studio: NonNullable<Profile["studioDetails"
 function Schedule({ week }: { week: NonNullable<Profile["schedule"]> }) {
   return <section className={`space-y-3 p-5 ${card}`}>
     <h2 className="text-base font-semibold">График работы</h2>
-    <p className="text-sm text-white/70">{week.timezone}</p>
+    <p className="text-sm text-white/70">Время: {zoneLabel(week.timezone)}</p>
     <dl>{week.days.map((d, i) => <div key={i} className="flex justify-between py-1 text-sm">
-      <dt>{weekdays[i]}</dt><dd>{d ? d.start + "–" + d.end : "Выходной"}</dd>
+      <dt>{weekdays[i]}</dt><dd>{d ? d.start + "–" + (d.end === "23:59" ? "24:00" : d.end) : "Выходной"}</dd>
     </div>)}</dl>
     <Facts items={[["Время ответа", week.response], ["Срок работы", week.turnaround],
       ["Срочные заказы", week.urgent ? "Да" : "Нет"]]} />
@@ -324,18 +433,24 @@ export function PartnerShowcase({
 }) {
   const { profile, services, portfolio, studioUrl } = showcase;
   const place = [profile.city, profile.country].filter(Boolean).join(", ");
-  const contacts = hasContacts(profile);
   const partnerName = profile.brandName || "Ваша витрина";
   const canRequest = requestsEnabled && !preview;
   const cover = showcaseMediaUrl(profile.coverUrl);
   const photos = [...new Set([...profile.photos, ...(profile.studioDetails?.photos ?? [])])].filter((src) => Boolean(showcaseMediaUrl(src)));
+  const contactLabel = canRequest ? "Оставить заявку" : "Связаться";
+  const contactSheet = (className: string) => (
+    <ShowcaseSheet href="#contacts" title={contactLabel} contactLabel={contactLabel} className={className}
+      contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} />}>
+      {contactLabel}
+    </ShowcaseSheet>
+  );
 
   return (
     <ShowcaseFrame
       profile={profile}
       siteUrl={siteUrl}
       share={preview ? null : siteUrl}
-      actions={canRequest ? <a href="#request" className={`hidden h-10 items-center rounded-xl bg-[var(--showcase-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 sm:inline-flex ${focus}`}>Оставить заявку</a> : null}
+      actions={contactSheet(`hidden h-10 items-center rounded-xl bg-[var(--showcase-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 sm:inline-flex ${focus}`)}
     >
       <header className={`overflow-hidden ${card} rounded-[32px]`}>
         <div className="relative h-40 bg-[radial-gradient(circle_at_20%_20%,color-mix(in_srgb,var(--showcase-accent)_60%,transparent),transparent_55%),radial-gradient(circle_at_85%_30%,rgba(82,208,255,0.25),transparent_45%),linear-gradient(135deg,#1b1640,#0f1020)] sm:h-64">
@@ -361,9 +476,8 @@ export function PartnerShowcase({
             <span className="inline-flex items-center gap-1.5"><Globe2 aria-hidden className="size-4 shrink-0" />{workModes[profile.workMode]}</span>
           </div>
           <div className="mt-7 flex flex-wrap gap-2.5">
-            {canRequest ? <a href="#request" className={primary}>Заказать услугу</a> : null}
-            {services.length ? <a href="#services" className={canRequest ? secondary : primary}>Услуги и цены</a> : null}
-            {!canRequest && contacts ? <a href="#contacts" className={secondary}>Контакты</a> : null}
+            {contactSheet(primary)}
+            {services.length ? <a href="#services" className={secondary}>Услуги и цены</a> : null}
           </div>
           {!preview ? <ChannelLinks channels={showcase.channels} /> : null}
         </div>
@@ -385,7 +499,10 @@ export function PartnerShowcase({
             <section id="services" className="scroll-mt-6" aria-labelledby="showcase-services-heading">
               <h2 id="showcase-services-heading" className={sectionTitle}>Услуги</h2>
               <div className="mt-5 grid gap-4 md:grid-cols-2">
-                {services.map((service) => <ServiceCard key={service.id} service={service} href={serviceHref(service.slug)} />)}
+                {services.map((service) => <ServiceCard key={service.id} service={service} href={serviceHref(service.slug)}
+                  contactLabel={canRequest ? "Заказать услугу" : "Связаться"}
+                  details={<ServiceDetails service={service} showcase={showcase} />}
+                  contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} serviceSlug={service.slug} />} />)}
               </div>
             </section>
           ) : null}
@@ -403,26 +520,22 @@ export function PartnerShowcase({
               </div>
             </section>
           ) : null}
-          {canRequest ? (
-            <ShowcaseRequestForm
-              partnerSlug={profile.slug}
-              channels={showcase.channels?.map(({ channel }) => channel)}
-              services={services.map((service) => ({ slug: service.slug, title: `${service.title} · ${servicePrice(service)}` }))}
-            />
-          ) : null}
         </div>
         <aside aria-label="О партнёре и контакты" className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
-          {profile.bio || profile.experience || profile.genres.length || profile.languages.length ? (
+          {profile.bio || profile.experience || profile.genres.length || preview ? (
             <section id="about" className={`p-5 ${card}`}>
               <h2 className="text-base font-semibold">О нас</h2>
               {profile.bio ? <div className="mt-2"><Notes text={profile.bio} /></div> : null}
-              <div className={profile.bio ? "mt-4 border-t border-white/[0.06] pt-4" : "mt-3"}>
-                <Facts items={[
-                  ["Опыт", profile.experience],
-                  ["Жанры", profile.genres.join(", ")],
-                  ["Языки", profile.languages.join(", ")]
-                ]} />
-              </div>
+              {preview && !profile.bio && !profile.experience && !profile.genres.length
+                ? <p className="mt-2 text-sm text-white/50">Пока пусто. Заполните блок «О нас» в разделе «Витрина и услуги».</p> : null}
+              {profile.experience || profile.genres.length ? (
+                <div className={profile.bio ? "mt-4 border-t border-white/[0.06] pt-4" : "mt-3"}>
+                  <Facts items={[
+                    ["Опыт", profile.experience],
+                    ["Жанры", profile.genres.join(", ")]
+                  ]} />
+                </div>
+              ) : null}
             </section>
           ) : null}
           {profile.schedule && <Schedule week={profile.schedule} />}
@@ -459,7 +572,6 @@ export function ShowcaseService({
   serviceUrl: string;
 }) {
   const { profile, studioUrl } = showcase;
-  const contacts = hasContacts(profile);
   const serviceImage = showcaseMediaUrl(service.imageUrl) ? service.imageUrl : profile.coverUrl;
   const canRequest = requestsEnabled && !preview;
   const terms = [
@@ -470,8 +582,9 @@ export function ShowcaseService({
 
   return (
     <ShowcaseFrame profile={profile} siteUrl={siteUrl} share={preview ? null : serviceUrl}>
-      <a href={siteUrl} className={`mb-4 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-white/60 hover:text-white ${focus}`}>
-        <ArrowLeft aria-hidden className="size-4" /> Все услуги
+      <a href={siteUrl.includes("?") || siteUrl.includes("#") ? siteUrl : siteUrl + "#services"}
+        className={`mb-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 text-sm font-semibold text-white/85 hover:bg-white/[0.08] hover:text-white ${focus}`}>
+        <ArrowLeft aria-hidden className="size-4" /> Все услуги {profile.brandName ? `«${profile.brandName}»` : "студии"}
       </a>
       <header className={`overflow-hidden rounded-[32px] ${card}`}>
         {showcaseMediaUrl(serviceImage) ? (
@@ -500,13 +613,6 @@ export function ShowcaseService({
               <Notes text={value} />
             </section>
           ))}
-          {canRequest ? (
-            <ShowcaseRequestForm
-              partnerSlug={profile.slug}
-              channels={showcase.channels?.map(({ channel }) => channel)}
-              serviceSlug={service.slug}
-            />
-          ) : null}
         </div>
         <aside aria-label="Стоимость и контакты" className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           <section className={`p-5 sm:p-6 ${card}`}>
@@ -519,9 +625,11 @@ export function ShowcaseService({
                 ["Формат", workModes[service.workMode]]
               ]} />
             </div>
-            {canRequest ? <a href="#request" className={`mt-6 w-full ${primary}`}>Заказать услугу</a> : null}
-            {!canRequest && contacts ? <a href="#contacts" className={`mt-6 w-full ${secondary}`}>Связаться</a> : null}
-            {!preview ? <ChannelLinks channels={showcase.channels} /> : null}
+            <ShowcaseSheet href="#contacts" title={service.title} contactLabel={canRequest ? "Заказать услугу" : "Связаться"}
+              className={`mt-6 w-full ${primary}`}
+              contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} serviceSlug={service.slug} />}>
+              {canRequest ? "Заказать услугу" : "Связаться"}
+            </ShowcaseSheet>
             {service.studio && studioUrl ? (
               <a href={studioUrl} className={`mt-3 flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold text-[#c4b5fd] hover:text-white ${focus}`}>
                 <Mic2 aria-hidden className="size-3.5" /> Выбрать время в студии

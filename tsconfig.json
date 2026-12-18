@@ -37,7 +37,8 @@
     ".next-e2e/partners-check/types/**/*.ts",
     ".next-e2e/partners-dev/types/**/*.ts",
     ".next-e2e/partners-smoke/types/**/*.ts",
-    ".next-e2e/connect-build/types/**/*.ts"
+    ".next-e2e/connect-build/types/**/*.ts",
+    ".next-e2e/audit/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -4,6 +4,8 @@ import type { Incoming } from "./types";
 
 export const downloadLimit = 20 * 1024 * 1024;
 export const documentLimit = 50 * 1024 * 1024;
+/** What each bot can pass on in one file: Telegram bots stop at 50 MB, VK documents at 200 MB. */
+export const documentLimits = { telegram: documentLimit, vk: 200 * 1024 * 1024 } as const;
 export const cloudWarning = "Размер файла превышает допустимый лимит Partner Connect. Загрузите его на Яндекс Диск, Google Drive, Dropbox или другое облачное хранилище и отправьте ссылку в этот чат";
 
 export function matchesSecret(actual: unknown, expected: string) {

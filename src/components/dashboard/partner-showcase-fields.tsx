@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerAddressField } from "./partner-address-field";
 import Link from "next/link";
 import { Archive, ChevronDown, Copy, ExternalLink, MoreHorizontal, Plus, Store, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
@@ -164,8 +165,10 @@ function AddressField({ value, onChange, label = "Адрес страницы" }
   );
 }
 
-export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties, pending, mutate, onEdit }: {
+export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties, pending, mutate, onEdit, accountSlug }: {
   draft: Profile | null; suggestedName?: string; suggestedSpecialties?: Profile["specialties"];
+  /** The partner's address now (name.icecreammusic.net). */
+  accountSlug?: string;
   pending: boolean; mutate: ShowcaseMutation; onEdit: () => void;
 }) {
   const [specialties, setSpecialties] = useState<Profile["specialties"]>(draft?.specialties ?? suggestedSpecialties ?? []);
@@ -195,6 +198,9 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
       brandName: read(form, "brandName"),
       logoUrl: read(form, "logoUrl"),
       coverUrl: read(form, "coverUrl"),
+      backgroundUrl: read(form, "backgroundUrl"),
+      // The same name as now means no change of address.
+      requestedAddress: accountSlug && read(form, "requestedAddress") !== accountSlug ? read(form, "requestedAddress") : "",
       summary: read(form, "summary"),
       bio: read(form, "bio"),
       specialties,
@@ -225,11 +231,23 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
               <PartnerShowcasePhotoField name="logoUrl" label="Аватар или логотип" hint="Квадрат, видно в шапке и в ссылках" shape="square" value={draft?.logoUrl} onEdit={onEdit} />
               <PartnerShowcasePhotoField name="coverUrl" label="Обложка" hint="Широкое фото студии или с сессии" value={draft?.coverUrl} onEdit={onEdit} />
             </div>
+            <PartnerShowcasePhotoField name="backgroundUrl" label="Фон страницы" hint="Картинка за всей витриной. Мы затемним её, чтобы текст хорошо читался. Без фона будет фирменный тёмный." value={draft?.backgroundUrl} onEdit={onEdit} />
             <PartnerShowcasePhotoField name="photos" label="Фотографии" hint="Студия, оборудование, вы за работой — до 12 штук" values={draft?.photos} limit={12} onEdit={onEdit} />
           </div>
           <TextField label="Имя или название бренда" name="brandName" value={brandName} onChange={(event) => setBrandName(event.target.value)} required maxLength={100} wide placeholder="Например, Northline Studio" />
+          {accountSlug ? <PartnerAddressField current={accountSlug} value={draft?.requestedAddress || accountSlug} pendingAddress={draft?.requestedAddress} /> : null}
           <TextField label="Чем вы помогаете артистам?" name="summary" defaultValue={draft?.summary} required maxLength={200} wide placeholder="Например, свожу вокал для независимых артистов" />
-          <TextAreaField label="Подробнее о вашей работе" name="bio" value={draft?.bio} maxLength={4000} wide />
+          <div id="about" className="min-w-0 scroll-mt-24 space-y-4 rounded-3xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
+            <div>
+              <h3 className="font-semibold text-white">Блок «О нас»</h3>
+              <p className="mt-1 text-sm leading-6 text-white/60">Его видят клиенты справа на витрине: пара абзацев о вас, опыт и жанры. Пустые поля на витрине не показываются.</p>
+            </div>
+            <TextAreaField label="Текст о вас" name="bio" value={draft?.bio} maxLength={4000} hint="Кто вы, как работаете, чем отличаетесь. Можно разбить на абзацы." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField label="Опыт" name="experience" defaultValue={draft?.experience} maxLength={220} placeholder="Например, 8 лет, 300+ треков" />
+              <TextAreaField label="Жанры" name="genres" value={draft?.genres.join("\n")} maxLength={500} hint="Один жанр на строку, до 12." />
+            </div>
+          </div>
           <fieldset className="min-w-0 space-y-2.5 sm:col-span-2" aria-describedby={specialtyError ? "showcase-specialties-error" : undefined}>
             <legend className="text-sm font-medium text-white">Что вы делаете?</legend>
             <p className="text-sm text-white/60">Выберите направления, которые видят клиенты. Рабочие возможности меняются в <Link href="/dashboard/partner/settings" className="text-white underline underline-offset-2">настройках партнёра</Link>.</p>
@@ -257,10 +275,9 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
           <WorkModeField value={draft?.workMode} />
           <TextField label="Город" name="city" defaultValue={draft?.city} maxLength={80} />
           <MoreFields label="Адрес, контакты и дополнительные сведения">
-            <AddressField value={generatedAddress} onChange={setAddress} />
+            {/* The showcase's inner name: the public address is the partner's own, above. */}
+            {accountSlug ? <input type="hidden" name="slug" value={generatedAddress} /> : <AddressField value={generatedAddress} onChange={setAddress} />}
             <TextField label="Страна" name="country" defaultValue={draft?.country} maxLength={80} />
-            <TextField label="Опыт работы" name="experience" defaultValue={draft?.experience} maxLength={220} wide />
-            <TextAreaField label="Музыкальные жанры" name="genres" value={draft?.genres.join("\n")} maxLength={500} hint="Один жанр на строку, до 12." />
             <TextAreaField label="Языки общения" name="languages" value={draft?.languages.join("\n")} maxLength={500} hint="Один язык на строку, до 12." />
             <TextAreaField label="Социальные сети" name="socialLinks" value={draft?.socialLinks.join("\n")} maxLength={5010} hint="Одна ссылка HTTPS на строку, до 10." />
             <TextAreaField label="Публичные контакты" name="contacts" value={draft?.contacts.join("\n")} maxLength={5010} hint="Телефон, email или HTTPS-ссылка. Контакты будут видны на витрине." />

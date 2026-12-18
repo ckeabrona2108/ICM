@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Send } from "lucide-react";
+import { Send, X } from "lucide-react";
 
 import { TEAM_TELEGRAM_URL } from "@/lib/team-contact";
 import { partnerConnectSettingsSchema, type PartnerConnectSettings } from "@/lib/partner-connect-settings";
@@ -33,10 +33,16 @@ type Channel = {
 };
 
 /** Telegram takes a bot avatar only as JPG: the logo is drawn on a square dark canvas in the browser. */
-async function logoAsJpeg(url: string) {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error("Не удалось открыть логотип.");
-  const image = await createImageBitmap(await response.blob());
+async function logoAsJpeg(source: string | Blob) {
+  let blob = source;
+  if (typeof source === "string") {
+    const response = await fetch(source, { cache: "no-store" });
+    if (!response.ok) throw new Error("Не удалось открыть логотип.");
+    blob = await response.blob();
+  }
+  const image = await createImageBitmap(blob as Blob).catch(() => {
+    throw new Error("Не получилось открыть картинку. Подойдёт JPG или PNG.");
+  });
   const size = 640;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -200,6 +206,49 @@ function Preferences({ channel, submit }: { channel: Channel; submit: (event: Fo
   );
 }
 
+/**
+ * The whole setup of one channel opens on its own layer, like a sheet in Telegram: on a phone it fills the
+ * screen, on a computer it is a centred window. A native modal dialog sits above the setup wizard too.
+ */
+function Sheet({ open, onClose, title, icon, status, children }: {
+  open: boolean; onClose: () => void; title: string; icon: ReactNode; status: ReactNode; children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}
+      // Escape closes only this window, never the setup wizard underneath.
+      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:!m-auto sm:h-fit sm:max-h-[min(860px,calc(100dvh-48px))] sm:max-w-[600px] sm:rounded-3xl">
+      {open && <div className="flex h-full max-h-[inherit] flex-col bg-[#12131b] sm:rounded-3xl sm:border sm:border-white/10">
+        <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+          {icon}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold leading-6">{title}</h2>
+            <div className="mt-1">{status}</div>
+          </div>
+          <button type="button" aria-label="Закрыть" onClick={onClose}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
+            <X aria-hidden className="size-5" />
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 text-sm leading-6 [overflow-wrap:anywhere]">{children}</div>
+        <footer className="border-t border-white/10 px-5 py-3">
+          <button type="button" onClick={onClose} className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-semibold text-white/90 hover:border-white/40">
+            {"Готово"}
+          </button>
+        </footer>
+      </div>}
+    </dialog>
+  );
+}
+
 function ChannelCard({ initial, onboarding, onStarted }: {
   initial: Channel; onboarding: boolean; onStarted?: (started: boolean) => void;
 }) {
@@ -215,13 +264,16 @@ function ChannelCard({ initial, onboarding, onStarted }: {
   const autoBranded = useRef(false);
   const live = provider === "telegram" && channel.id && (status === "connected" || status === "verifying");
 
-  async function brand() {
-    if (!channel.logoUrl) return;
+  async function brand(file?: File) {
+    const source = file ?? channel.logoUrl;
+    if (!source) return;
+    if (file && file.size > 15 * 1024 * 1024) { setError("Картинка больше 15 МБ."); return; }
     setError("");
     setNotice("");
     setBusy(true);
     try {
-      const jpeg = await logoAsJpeg(channel.logoUrl);
+      const jpeg = await logoAsJpeg(source);
+      if (file) setPicked(URL.createObjectURL(jpeg));
       const response = await fetch(endpoint + "/profile", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: jpeg });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error || "Не удалось обновить бота.");
@@ -267,6 +319,9 @@ function ChannelCard({ initial, onboarding, onStarted }: {
   }
   const telegram = provider === "telegram";
   const [failedLogo, setFailedLogo] = useState<string>();
+  /** A logo chosen right here for the bot avatar, when the studio has none yet (or wants another). */
+  const [picked, setPicked] = useState<string>();
+  const [open, setOpen] = useState(false);
 
   async function update(action: "connect" | "disconnect" | "settings" | "refresh", data?: FormData) {
     setError("");
@@ -327,6 +382,30 @@ function ChannelCard({ initial, onboarding, onStarted }: {
       {status === "development" ? (
         <p className="border-t border-white/10 pt-3 text-white/75">Пока подключение недоступно. Клиенты могут оставлять заявки на витрине.</p>
       ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={status === "connected" ? secondary + " px-4" : button} onClick={() => {
+            setOpen(true);
+            // Nothing connected yet and no «create bot» choice: the window opens straight on the steps.
+            if ((!channel.id || status === "disconnected") && !canCreateBot) setEditing(true);
+          }}>
+            {status === "connected" ? "Настройки" : status === "verifying" || creating ? "Продолжить подключение" : `Подключить ${telegram ? "Telegram" : "VK"}`}
+          </button>
+          {(status === "error" || status === "reauth") && <span className="text-rose-200">Нужно внимание</span>}
+        </div>
+      )}
+      {!open && error && <p role="alert" className="rounded-xl bg-rose-400/10 p-3 text-rose-200">{error}</p>}
+      <Sheet open={open} onClose={() => setOpen(false)} title={telegram ? "Подключение Telegram" : "Подключение ВКонтакте"}
+        icon={<span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${telegram ? "bg-[#2aabee]/15 text-[#6fcaf6]" : "bg-[#0077ff]/15 text-[#7fb4ff]"}`}>
+            {telegram ? <Send className="size-5" /> : <span className="text-[13px] font-bold tracking-tight">VK</span>}
+          </span>}
+        status={<span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${busy ? tones.verifying : tones[status]}`}>
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
+              {busy ? "Обновление…" : statuses[status]}
+            </span>}>
+        <div className="space-y-4">
+      {status === "development" ? (
+        <p className="border-t border-white/10 pt-3 text-white/75">Пока подключение недоступно. Клиенты могут оставлять заявки на витрине.</p>
+      ) : (
         <fieldset disabled={busy} className="min-w-0 space-y-3">
           {(status === "error" || status === "reauth") && <p className="rounded-xl bg-rose-400/10 p-3 text-rose-200">
             {status === "reauth" ? "Ключ больше не действует. Замените его, чтобы возобновить переписку." : "Проверка не удалась. Проверьте права доступа и подключите канал заново."}
@@ -357,7 +436,7 @@ function ChannelCard({ initial, onboarding, onStarted }: {
               <button type="button" className={secondary} onClick={() => update("refresh")}>Я создал бота, обновить статус</button>
             </div>
           )}
-          {editing ? <Credentials telegram={telegram} cancel={() => {setEditing(false); setError("");}}
+          {editing ? <Credentials telegram={telegram} cancel={() => {setEditing(false); setError(""); if (!channel.id || status === "disconnected") setOpen(false);}}
             submit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
@@ -380,21 +459,34 @@ function ChannelCard({ initial, onboarding, onStarted }: {
           )}
           {live && !editing && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-black/20 p-3">
-              {channel.logoUrl && failedLogo !== channel.logoUrl ? (
+              {picked ? (
+                // eslint-disable-next-line @next/next/no-img-element -- the picture the partner just chose
+                <img src={picked} alt="Новый аватар бота" className="size-12 shrink-0 rounded-full border border-white/10 object-cover" />
+              ) : channel.logoUrl && failedLogo !== channel.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the partner's own uploaded logo
                 <img src={channel.logoUrl} alt="Предпросмотр аватара с логотипом студии" onError={() => setFailedLogo(channel.logoUrl ?? undefined)}
                   className="size-12 shrink-0 rounded-full border border-white/10 bg-[#101322] object-contain p-[5px]" />
               ) : null}
               <p className="min-w-0 flex-[1_1_10rem] text-white/75">
-                {channel.logoUrl
-                  ? channel.avatarAt ? <>Аватар отправлен в Telegram {new Date(channel.avatarAt).toLocaleDateString("ru-RU")}. Если логотип изменился, обновите аватар.</> : "Поставьте логотип студии на аватар бота и добавьте описание."
-                  : <>Загрузите логотип в <a href="/dashboard/partner/showcase#photos" className="text-violet-300 underline">«Витрина и услуги»</a>, чтобы поставить его на аватар бота.</>}
+                {channel.avatarAt
+                  ? <>Аватар отправлен в Telegram {new Date(channel.avatarAt).toLocaleDateString("ru-RU")}. Можно поменять в любой момент.</>
+                  : channel.logoUrl ? "Поставьте логотип студии на аватар бота и добавьте описание." : "Выберите картинку для аватара бота: логотип студии или фото. Подойдёт JPG или PNG."}
               </p>
-              {channel.logoUrl && (
-                <button type="button" className={secondary} onClick={() => void brand()}>
-                  {channel.avatarAt ? "Обновить аватар и описание" : "Поставить логотип на аватар"}
-                </button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {channel.logoUrl && !picked && (
+                  <button type="button" className={secondary} onClick={() => void brand()}>
+                    {channel.avatarAt ? "Обновить аватар" : "Поставить логотип"}
+                  </button>
+                )}
+                <label className={(channel.logoUrl && !picked ? secondary : button) + " inline-flex cursor-pointer items-center px-4"}>
+                  {channel.logoUrl || picked ? "Другая картинка" : "Загрузить картинку"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void brand(file);
+                  }} />
+                </label>
+              </div>
             </div>
           )}
           {!onboarding && status === "connected" && !editing && <Preferences channel={channel} submit={(event) => {
@@ -405,6 +497,8 @@ function ChannelCard({ initial, onboarding, onStarted }: {
       )}
       {error && <p role="alert" className="rounded-xl bg-rose-400/10 p-3 text-rose-200">{error}</p>}
       {notice && <p role="status" className="text-violet-200">{notice}</p>}
+        </div>
+      </Sheet>
     </article>
   );
 }

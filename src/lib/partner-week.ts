@@ -35,3 +35,47 @@ export function inPartnerWeek(schedule: PartnerSchedule, now = new Date()) {
   const time = part("hour") + ":" + part("minute");
   return !!day && time >= day.start && time < day.end;
 }
+
+/** Time zones artists and studios actually pick, with Russian city names. Any other zone still works. */
+export const COMMON_ZONES: ReadonlyArray<readonly [string, string]> = [
+  ["Europe/Kaliningrad", "Калининград"], ["Europe/Moscow", "Москва"], ["Europe/Samara", "Самара"],
+  ["Asia/Yekaterinburg", "Екатеринбург"], ["Asia/Omsk", "Омск"], ["Asia/Novosibirsk", "Новосибирск"],
+  ["Asia/Krasnoyarsk", "Красноярск"], ["Asia/Irkutsk", "Иркутск"], ["Asia/Yakutsk", "Якутск"],
+  ["Asia/Vladivostok", "Владивосток"], ["Asia/Magadan", "Магадан"], ["Asia/Kamchatka", "Камчатка"],
+  ["Europe/Minsk", "Минск"], ["Europe/Kyiv", "Киев"], ["Asia/Almaty", "Алматы"], ["Asia/Tashkent", "Ташкент"],
+  ["Asia/Bishkek", "Бишкек"], ["Asia/Tbilisi", "Тбилиси"], ["Asia/Yerevan", "Ереван"], ["Asia/Baku", "Баку"],
+  ["Europe/Istanbul", "Стамбул"], ["Asia/Dubai", "Дубай"], ["Europe/Berlin", "Берлин"], ["Europe/Madrid", "Мадрид"],
+  ["Europe/Paris", "Париж"], ["Europe/London", "Лондон"], ["America/New_York", "Нью-Йорк"], ["America/Los_Angeles", "Лос-Анджелес"]
+];
+
+/** «Москва · UTC+3»; an unknown zone shows its last part («Lisbon · UTC+0»). */
+export function zoneLabel(timeZone: string, now = new Date()): string {
+  const city = COMMON_ZONES.find(([zone]) => zone === timeZone)?.[1] ?? timeZone.split("/").pop()!.replace(/_/g, " ");
+  try {
+    const offset = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
+      .formatToParts(now).find((p) => p.type === "timeZoneName")?.value.replace("GMT", "UTC") ?? "";
+    return city + (offset ? " · " + (offset === "UTC" ? "UTC+0" : offset) : "");
+  } catch { return city; }
+}
+
+/** «Пн–Пт 10:00–19:00, Сб 12:00–16:00»: days with the same hours are grouped, runs are joined with a dash. */
+export function weekSummary(days: PartnerSchedule["days"]): string {
+  const groups: Array<{ hours: string; idx: number[] }> = [];
+  days.forEach((day, i) => {
+    if (!day) return;
+    const hours = day.start + "–" + (day.end === "23:59" ? "24:00" : day.end);
+    const group = groups.find((g) => g.hours === hours);
+    if (group) group.idx.push(i); else groups.push({ hours, idx: [i] });
+  });
+  if (!groups.length) return "Все дни выходные";
+  return groups.map(({ hours, idx }) => {
+    const runs: string[] = [];
+    for (let k = 0; k < idx.length; k++) {
+      let end = k;
+      while (end + 1 < idx.length && idx[end + 1] === idx[end] + 1) end++;
+      runs.push(end - k >= 2 ? weekdays[idx[k]] + "–" + weekdays[idx[end]] : idx.slice(k, end + 1).map((d) => weekdays[d]).join(", "));
+      k = end;
+    }
+    return (idx.length === 7 ? "Каждый день" : runs.join(", ")) + " " + hours;
+  }).join(", ");
+}

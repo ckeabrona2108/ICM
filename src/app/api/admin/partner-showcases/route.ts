@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { partnerSiteLabel } from "@/lib/partner-site";
 import { z } from "zod";
 
 import { requireAdminSession } from "@/lib/admin-api-auth";
@@ -79,7 +80,8 @@ export async function POST(request: Request) {
       suspend: "Публикация витрины приостановлена."
     };
     const { action } = body.data;
-    const message = action === "hide_service" || action === "restore_service" ? null : decisions[action];
+    const moved = result?.movedTo ? ` Ваш новый адрес: ${partnerSiteLabel(result.movedTo)}. Входите в кабинет уже по нему.` : "";
+    const message = action === "hide_service" || action === "restore_service" ? null : decisions[action] + moved;
     if (result && message && process.env.PARTNER_REQUESTS_ENABLED === "true") {
       await sendPartnerNotification({
         id: result.eventId, userId: result.userId, kind: "partner_showcase_review", message,

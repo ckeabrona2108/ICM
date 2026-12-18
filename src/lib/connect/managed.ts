@@ -37,6 +37,23 @@ export function managedBotsEnabled() {
   return channelEnabled("telegram") && manager() !== null;
 }
 
+// The manager bot is asked who it is at most every 10 minutes: a wrong token or name hides «Создать бота»
+// instead of sending partners to a bot Telegram does not know.
+let checked: { at: number; key: string; ok: boolean } | null = null;
+export async function managedBotsReady(): Promise<boolean> {
+  const bot = manager();
+  if (!bot || !channelEnabled("telegram")) return false;
+  const key = bot.username + ":" + digest(bot.token);
+  if (checked && checked.key === key && Date.now() - checked.at < 10 * 60_000) return checked.ok;
+  let ok = false;
+  try {
+    const me = await call("telegram", bot.token, "getMe");
+    ok = String(me?.username ?? "").toLowerCase() === bot.username.toLowerCase();
+  } catch { ok = false; }
+  checked = { at: Date.now(), key, ok };
+  return ok;
+}
+
 export function managerSecret() {
   return manager()?.secret ?? null;
 }
@@ -133,8 +150,11 @@ export async function managerUpdate(data: unknown): Promise<void> {
       await say(bot, message.chat.id, "Ссылка устарела или уже использована. Нажмите «Создать бота студии» в кабинете ещё раз.");
       return;
     }
+    // An older Telegram app shows a message with the new «create bot» button as an empty bubble, text included.
+    // The explanation goes first on its own, so it is readable on any version.
     await say(bot, message.chat.id,
-      `Создадим бота для «${row.brand_name}». Нажмите кнопку ниже: Telegram предложит название и адрес, их можно изменить. Токен останется у ICECREAMMUSIC в зашифрованном виде, вам не нужно его копировать.`,
+      `Создадим бота для «${row.brand_name}». Нажмите кнопку «Создать бота студии» ниже: Telegram предложит название и адрес, их можно изменить. Токен останется у ICECREAMMUSIC в зашифрованном виде, вам не нужно его копировать.\n\nЕсли кнопки нет или ниже пустое сообщение, обновите Telegram до последней версии или откройте этот чат на телефоне.`);
+    await say(bot, message.chat.id, "👇 Создать бота студии",
       {
         keyboard: [[{
           text: "Создать бота студии",

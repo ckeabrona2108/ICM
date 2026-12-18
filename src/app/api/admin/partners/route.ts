@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 
 import { createAdminLog } from "@/lib/admin-log-service";
 import { authOptions } from "@/lib/auth";
-import { enablePartnerAccount, listPartnerAccounts, PartnerAccountError } from "@/lib/partner-account";
+import { enablePartnerAccount, getPartnerAccountByUser, listPartnerAccounts, PartnerAccountError } from "@/lib/partner-account";
+import { sendPartnerInviteEmail } from "@/lib/partner-invite-email";
 import { PARTNER_FEATURE_LABEL, PARTNER_FEATURES, readAllPartnerInterests } from "@/lib/partner-interest";
 import { describeOnboarding, readAllPartnerOnboardings } from "@/lib/partner-onboarding";
 import { prisma } from "@/lib/prisma";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
   const userId = String(body?.userId ?? "").trim();
   if (!userId) return NextResponse.json({ error: "Выберите аккаунт партнёра." }, { status: 400 });
   try {
+    const before = await getPartnerAccountByUser(prisma, userId);
     const partner = await enablePartnerAccount(prisma, {
       userId,
       adminId: auth.session.user.id,
@@ -65,7 +67,13 @@ export async function POST(request: Request) {
       targetId: userId,
       payload: { partnerId: partner.id, slug: partner.slug, tier: partner.tier }
     });
-    return NextResponse.json({ ok: true, partner });
+    // Someone who becomes a partner (not a re-save of an active one) gets a letter with the cabinet link.
+    let invited: boolean | null = null;
+    if (before?.status !== "active") {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+      invited = await sendPartnerInviteEmail({ to: user?.email, name: user?.name, brandName: partner.brandName, slug: partner.slug });
+    }
+    return NextResponse.json({ ok: true, partner, invited });
   } catch (error) {
     if (error instanceof PartnerAccountError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error("[admin/partners] enable failed", error);

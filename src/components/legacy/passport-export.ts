@@ -124,10 +124,10 @@ export async function sharePassport(data: PassportData, format: PassportFormat, 
   text(ctx, "ICECREAMMUSIC LEGACY", pad, headY, landscape ? 19 : 23, colors.accent, headWidth, 800);
   const avatarPromise = drawAvatar(ctx, data, pad, headY + 28, avatarSize);
   const nameX = pad + avatarSize + 22;
-  const nameLimit = headWidth - avatarSize - (data.level ? badgeSize : 0) - 42;
+  // The level is written under the name; the passport has no level badge.
+  const nameLimit = headWidth - avatarSize - 42;
   text(ctx, data.name, nameX, headY + (landscape ? 66 : 87), landscape ? 41 : 60, "#fff", nameLimit, 800);
   if (data.levelTitle) text(ctx, `Уровень ${data.level} · ${data.levelTitle}`, nameX, headY + (landscape ? 94 : 124), landscape ? 21 : 26, colors.accent, nameLimit);
-  const levelPromise = drawEmblem(ctx, preview.querySelector("[data-passport-level] svg"), pad + headWidth - badgeSize, headY + 30, badgeSize);
   if (data.specialties?.length) text(ctx, data.specialties.join(" · "), pad, headY + (landscape ? 140 : 190), landscape ? 17 : 23, "#e5dcee", headWidth);
 
   const items = passportMetrics(data);
@@ -180,7 +180,7 @@ export async function sharePassport(data: PassportData, format: PassportFormat, 
   }
   text(ctx, data.slogan, pad, height - 42, landscape ? 16 : 22, colors.accent, width - pad * 2, 800);
 
-  await Promise.all([avatarPromise, levelPromise, ...badges]);
+  await Promise.all([avatarPromise, ...badges]);
   return sharePng(canvas, `icecreammusic-legacy-${format}`);
 }
 

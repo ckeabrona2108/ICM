@@ -232,12 +232,14 @@ export async function notifyAdminReleaseSubmitted(
   return sendTelegramMessage(buildReleaseModerationTelegramText(payload));
 }
 
-export function buildShowcaseSubmittedTelegramText(payload: { brandName: string; partnerSlug: string }): string {
+export function buildShowcaseSubmittedTelegramText(payload: { brandName: string; partnerSlug: string; requestedAddress?: string | null }): string {
   const adminUrl = `${resolveAppUrl().replace(/\/$/, "")}/admin/partners/showcases`;
   return [
     "Витрина партнёра на проверку",
     "",
     `Партнёр: ${payload.brandName} (${payload.partnerSlug})`,
+    ...(payload.requestedAddress && payload.requestedAddress !== payload.partnerSlug
+      ? [`Просит новый адрес: ${payload.requestedAddress} (сейчас ${payload.partnerSlug})`] : []),
     "",
     "Открыть проверку витрин:",
     adminUrl
@@ -245,7 +247,7 @@ export function buildShowcaseSubmittedTelegramText(payload: { brandName: string;
 }
 
 /** A partner sent a new or changed showcase for review: it stays unpublished until an admin approves it. */
-export async function notifyAdminShowcaseSubmitted(payload: { brandName: string; partnerSlug: string }): Promise<boolean> {
+export async function notifyAdminShowcaseSubmitted(payload: { brandName: string; partnerSlug: string; requestedAddress?: string | null }): Promise<boolean> {
   return sendTelegramMessage(buildShowcaseSubmittedTelegramText(payload));
 }
 

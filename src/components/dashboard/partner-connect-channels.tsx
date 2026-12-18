@@ -225,7 +225,7 @@ function Sheet({ open, onClose, title, icon, status, children }: {
       // Escape closes only this window, never the setup wizard underneath.
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:!m-auto sm:h-fit sm:max-h-[min(860px,calc(100dvh-48px))] sm:max-w-[600px] sm:rounded-3xl">
+      className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/80 sm:!m-auto sm:h-fit sm:max-h-[min(860px,calc(100dvh-48px))] sm:max-w-[600px] sm:rounded-3xl">
       {open && <div className="flex h-full max-h-[inherit] flex-col bg-[#12131b] sm:rounded-3xl sm:border sm:border-white/10">
         <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
           {icon}

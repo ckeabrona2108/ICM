@@ -46,7 +46,7 @@ export function ShowcaseSheet({ href, className, children, title, details, conta
       </a>
       <dialog ref={dialog} aria-label={title} onCancel={(event) => { event.preventDefault(); close(); }}
         onClick={(event) => { if (event.target === event.currentTarget) close(); }}
-        className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:!m-auto sm:h-fit sm:max-h-[min(900px,calc(100dvh-48px))] sm:max-w-[640px] sm:rounded-[28px]">
+        className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/80 sm:!m-auto sm:h-fit sm:max-h-[min(900px,calc(100dvh-48px))] sm:max-w-[640px] sm:rounded-[28px]">
         {open && <div className="flex h-full max-h-[inherit] flex-col bg-[#11121a] sm:rounded-[28px] sm:border sm:border-white/10">
           <header className="flex items-center gap-2 border-b border-white/[0.08] px-3 py-3 sm:px-4">
             {details && view === "contact" ? (

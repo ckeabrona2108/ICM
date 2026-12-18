@@ -126,6 +126,9 @@ function ShowcaseExample() {
   );
 }
 
+// The switch is read when the page is opened: at build time the server's settings are not there yet.
+export const dynamic = "force-dynamic";
+
 export default async function PartnersPage() {
   if (process.env.PARTNERS_V2_ENABLED !== "true") notFound();
 

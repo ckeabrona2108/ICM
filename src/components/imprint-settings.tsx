@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { getImprintState } from "@/lib/imprint";
 import { DEFAULT_IMPRINT, imprintStatuses } from "@/lib/imprint-policy";
-import { ownLabelHref } from "@/lib/legacy/unlocks";
 
 type State = Awaited<ReturnType<typeof getImprintState>>;
 
@@ -64,9 +63,7 @@ export function ImprintSettings() {
         {state.reason && <p className="break-words">{state.reason}</p>}
         {!state.active ? (
           state.revision ? <p>Право на собственный импринт отозвано. Обратитесь в поддержку.</p> :
-          <p>Подтверждённые прослушивания · {state.streams.toLocaleString("ru-RU")} / {state.threshold.toLocaleString("ru-RU")}.{" "}
-            <a className="underline" href={ownLabelHref(state.ownerType)}>Подробнее о достижении</a>
-          </p>
+          <p>Собственный импринт пока недоступен. Мы сообщим, когда его можно будет подключить.</p>
         ) : state.status !== "SUSPENDED" && <>
           {state.status === "APPROVED" && !state.approvedName && <p>Название зарезервировано. Обратитесь в поддержку.</p>}
           {state.status !== "PENDING" && <>

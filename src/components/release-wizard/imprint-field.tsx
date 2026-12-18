@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { DEFAULT_IMPRINT } from "@/lib/imprint-policy";
 import type { getImprintState } from "@/lib/imprint";
-import { ownLabelHref } from "@/lib/legacy/unlocks";
 import { useWizard } from "./wizard-context";
 import { FieldLabel, Select, TextInput } from "./wizard-ui";
 
@@ -37,7 +36,6 @@ export function useImprintAccess() {
 export function ImprintField({ access }: { access: Access }) {
   const { data, patch } = useWizard();
   const approved = access?.approvedName;
-  const format = (count: number) => count.toLocaleString("ru-RU");
   return (
     <div className="min-w-0 space-y-2 text-[13px] leading-5 text-white/65">
       <FieldLabel required>Музыкальный лейбл / Imprint</FieldLabel>
@@ -62,12 +60,7 @@ export function ImprintField({ access }: { access: Access }) {
         </>
       ) : (
         <>
-          <p>{access.streams < access.threshold
-            ? `Собственный импринт станет доступен после ${format(access.threshold)} подтверждённых прослушиваний.`
-            : "Доступ к собственному импринту пока закрыт."}</p>
-          <progress className="block h-1.5 w-full accent-violet-400" aria-label="Подтверждённые прослушивания" value={Math.min(access.streams, access.threshold)} max={access.threshold} />
-          <p className="tabular-nums">{format(access.streams)} / {format(access.threshold)} · Осталось {format(Math.max(0, access.threshold - access.streams))}</p>
-          <Link className="inline-block text-violet-300 underline" href={ownLabelHref(access.ownerType)} target="_blank">Подробнее о достижении</Link>
+          <p>Собственный импринт пока недоступен. Мы сообщим, когда его можно будет подключить.</p>
         </>
       )}
     </div>

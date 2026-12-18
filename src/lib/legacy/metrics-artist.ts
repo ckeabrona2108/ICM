@@ -396,10 +396,13 @@ export async function collectArtistRaw(db: LegacyDb, userId: string): Promise<Ar
     WHERE user_id = ${userId}::uuid AND reversed_at IS NULL AND upper(currency) = 'RUB'
     GROUP BY 1 ORDER BY 1`);
 
-  const paidPayouts = await optional(() => db.$queryRaw<Array<{ at: Date }>>`
-    SELECT COALESCE("paidAt", "updatedAt") AS at FROM icecream."payoutRequest" WHERE "userId" = ${userId}::uuid AND status = 'PAID'
-    UNION ALL
+  // Each payout table on its own: the production base has only "payouts", and one missing table
+  // must not hide the paid payouts in the other.
+  const payoutsNow = await optional(() => db.$queryRaw<Array<{ at: Date }>>`
     SELECT COALESCE("paidAt", "updatedAt", "createdAt") AS at FROM icecream.payouts WHERE "userId" = ${userId}::uuid AND status = 'PAID'`);
+  const payoutsOld = await optional(() => db.$queryRaw<Array<{ at: Date }>>`
+    SELECT COALESCE("paidAt", "updatedAt") AS at FROM icecream."payoutRequest" WHERE "userId" = ${userId}::uuid AND status = 'PAID'`);
+  const paidPayouts = payoutsNow || payoutsOld ? [...(payoutsNow ?? []), ...(payoutsOld ?? [])] : null;
 
   const smartLinks = await optional(() => db.$queryRaw<Array<{ releaseId: string }>>`
     SELECT pl."releaseId"::text AS "releaseId" FROM icecream.promo_links pl

@@ -32,7 +32,7 @@ type Channel = {
   logoUrl?: string | null;
 };
 
-/** Telegram takes a bot avatar only as JPG: the logo is drawn on a square dark canvas in the browser. */
+/** Telegram takes a bot avatar only as JPG: the logo is drawn on a square canvas in the browser. */
 async function logoAsJpeg(source: string | Blob) {
   let blob = source;
   if (typeof source === "string") {
@@ -50,8 +50,9 @@ async function logoAsJpeg(source: string | Blob) {
   if (!context) throw new Error("Браузер не смог подготовить картинку.");
   context.fillStyle = "#101322";
   context.fillRect(0, 0, size, size);
-  // Telegram crops avatars to a circle: the logo keeps a margin so its corners are not cut.
-  const scale = Math.min((size * 0.78) / image.width, (size * 0.78) / image.height);
+  // The picture fills the whole circle, like an avatar set by hand: cropped to a square from the
+  // middle, with no frame around it.
+  const scale = Math.max(size / image.width, size / image.height);
   const width = image.width * scale;
   const height = image.height * scale;
   context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);

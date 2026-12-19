@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { forgetBeat } from "@/lib/beat-store";
 import { requirePartner } from "@/lib/partner-studio-auth";
 import { ShowcaseError, readShowcaseCabinet, updateShowcase } from "@/lib/partner-showcase";
 import { showcaseMutationSchema } from "@/lib/partner-showcase-schema";
@@ -25,7 +26,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Проверьте поля." }, { status: 400 });
   }
   try {
-    return NextResponse.json(await updateShowcase(auth.partner, parsed.data), { headers: { "Cache-Control": "no-store" } });
+    const result = await updateShowcase(auth.partner, parsed.data);
+    // A deleted work takes its beat files along; their sales keep a record.
+    if (parsed.data.action === "deletePortfolio") await forgetBeat(auth.partner.id, parsed.data.id).catch(() => undefined);
+    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof ShowcaseError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("[partner/showcase] mutation failed", error instanceof Error ? error.name : "UnknownError");

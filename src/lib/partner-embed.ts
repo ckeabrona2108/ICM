@@ -61,6 +61,8 @@ export function portfolioSource(source: string): { name: string; plays: boolean;
 
 /** A file the browser plays itself. Anything else is a page of a platform and opens in its own player. */
 export function isAudioFile(url: string) {
+  // A beat's tagged preview, stored with us and served by our own route.
+  if (/^\/api\/beats\/[a-f0-9-]{36}\/preview\.mp3$/u.test(url)) return true;
   try {
     const parsed = new URL(url);
     return parsed.protocol === "https:" && /\.(mp3|wav|m4a|ogg|flac|aac)$/iu.test(parsed.pathname);

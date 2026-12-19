@@ -194,6 +194,8 @@ export function buildSetupProfile(answers: SetupAnswers, params: { slug: string;
     accent: answers.details?.accent ?? params.prior?.accent,
     schedule: answers.details?.schedule ?? params.prior?.schedule,
     licenses: params.prior?.licenses,
+    licensor: params.prior?.licensor,
+    beatRulesAcceptedAt: params.prior?.beatRulesAcceptedAt,
     team: params.prior?.team,
     studioDetails: answers.details?.studio ? { ...params.prior?.studioDetails, ...answers.details.studio } : params.prior?.studioDetails,
     slug: params.prior?.slug ?? params.slug,

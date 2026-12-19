@@ -447,7 +447,7 @@ function serviceIcon(service: Pick<Service, "title" | "category">): LucideIcon {
   return iconRules.find(([rule]) => rule.test(text))?.[1] ?? Sparkles;
 }
 
-function toTrack(item: PortfolioItem, partnerName: string): ShowcaseTrack {
+function toTrack(item: PortfolioItem, partnerName: string, logoUrl = ""): ShowcaseTrack {
   const tags = [item.genre, item.bpm && `${item.bpm} BPM`, item.musicalKey].filter(Boolean).join(" · ");
   const who = [item.client || (item.forSale ? partnerName : ""), item.role].filter(Boolean).join(" · ");
   return {
@@ -456,8 +456,9 @@ function toTrack(item: PortfolioItem, partnerName: string): ShowcaseTrack {
     subtitle: item.forSale ? tags || who : [who, tags].filter(Boolean).join(" · "),
     url: item.url,
     beforeUrl: item.beforeUrl || undefined,
-    cover: showcaseMediaUrl(item.coverUrl) ?? undefined,
-    buyId: item.forSale ? `buy-${item.id}` : undefined
+    // A beat without its own cover shows the partner's logo rather than an empty tile.
+    cover: showcaseMediaUrl(item.coverUrl) ?? (item.forSale ? showcaseMediaUrl(logoUrl) ?? undefined : undefined),
+    buyId: item.forSale && !item.store?.soldOut ? `buy-${item.id}` : undefined
   };
 }
 
@@ -576,8 +577,8 @@ export function PartnerShowcase({
     <ShowcaseSheet key={mode} id={mode === "buy" ? `buy-${item.id}` : undefined} href="#contacts"
       title={`«${item.title}»`} contactLabel={`«${item.title}» · ${mode === "rent" ? "аренда" : "покупка"}`}
       className={mode === "buy" ? smallPrimary : smallSecondary}
-      contact={<ShowcaseLicensePicker beat={item.title} licenses={licenses} mode={mode} partnerSlug={profile.slug}
-        channels={channels} canRequest={canRequest} />}>
+      contact={<ShowcaseLicensePicker beat={item.title} beatId={item.store?.delivers ? item.id : undefined}
+        licenses={licenses} mode={mode} partnerSlug={profile.slug} channels={channels} canRequest={canRequest} />}>
       {mode === "rent" ? "Арендовать" : "Купить"}
     </ShowcaseSheet>
   );
@@ -593,6 +594,7 @@ export function PartnerShowcase({
   const other = rest.filter((item) => !visual(item) && !playable(item));
   const mixService = services.find((service) => /свед|микс/iu.test(`${service.title} ${service.category}`));
   const hasRent = licenses.some((license) => license.rent);
+  const onSale = beats.filter((item) => !item.store?.soldOut).length;
   const lowestLicense = licenses.length ? Math.min(...licenses.map((license) => license.amount)) : null;
 
   const sections: Record<string, ReactNode> = {
@@ -617,8 +619,10 @@ export function PartnerShowcase({
         note={lowestLicense != null ? `играют прямо здесь · от ${new Intl.NumberFormat("ru-RU").format(lowestLicense)} ₽` : "играют прямо здесь"}>
         <div className={`p-2 sm:p-3 ${card}`}>
           {beats.map((item) => (
-            <TrackRow key={item.id} track={toTrack(item, partnerName)}
-              actions={<>{hasRent ? beatSheet(item, "rent") : null}{beatSheet(item, "buy")}</>} />
+            <TrackRow key={item.id} track={toTrack(item, partnerName, profile.logoUrl)}
+              actions={item.store?.soldOut
+                ? <span className="inline-flex h-9 items-center justify-center rounded-xl border border-white/10 px-3.5 text-[13px] font-semibold text-white/50">Продан</span>
+                : <>{hasRent ? beatSheet(item, "rent") : null}{beatSheet(item, "buy")}</>} />
           ))}
         </div>
       </Section>
@@ -746,7 +750,7 @@ export function PartnerShowcase({
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/55">
             {place ? <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden className="size-4 shrink-0" />{place}</span> : null}
             <span className="inline-flex items-center gap-1.5"><Globe2 aria-hidden className="size-4 shrink-0" />{workModes[profile.workMode]}</span>
-            {beats.length ? <span className="inline-flex items-center gap-1.5"><Disc3 aria-hidden className="size-4 shrink-0" />{beats.length} {beats.length === 1 ? "бит" : beats.length < 5 ? "бита" : "битов"} в продаже</span> : null}
+            {onSale ? <span className="inline-flex items-center gap-1.5"><Disc3 aria-hidden className="size-4 shrink-0" />{onSale} {onSale % 10 === 1 && onSale % 100 !== 11 ? "бит" : [2, 3, 4].includes(onSale % 10) && ![12, 13, 14].includes(onSale % 100) ? "бита" : "битов"} в продаже</span> : null}
           </div>
           <div className="mt-7 flex flex-wrap gap-2.5">
             {contactSheet(primary, canRequest ? "Заказать" : contactLabel)}

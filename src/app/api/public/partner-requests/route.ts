@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
+import { beatSalesForRequests, createBeatSale, resolveBeatOffer } from "@/lib/beat-store";
 import { issueLink } from "@/lib/connect/links";
 import { partnerVisitorDigest } from "@/lib/partner-analytics";
 import { sendPartnerNotification } from "@/lib/partner-notifications";
@@ -54,8 +55,12 @@ export async function POST(request: Request) {
       });
     }
     if (input.data.action === "start") {
+      const beat = input.data.beat;
+      const offer = beat ? await resolveBeatOffer(input.data.partnerSlug, beat.itemId, beat.license) : null;
       const started = await startPartnerRequest(input.data, ip, undefined, partnerVisitorDigest(request));
-      return NextResponse.json(started, { status: 202, headers: NO_STORE });
+      // A filled honeypot gets a request id but no request: it gets no order either.
+      const order = offer && !input.data.website ? await createBeatSale(started.requestId, offer) : null;
+      return NextResponse.json({ ...started, ...(order ?? {}) }, { status: 202, headers: NO_STORE });
     }
     const session = await getServerSession(authOptions);
     const result = await confirmPartnerRequest(input.data.requestId, input.data.code, session?.user.id);
@@ -68,9 +73,13 @@ export async function POST(request: Request) {
       })
       : null;
     if (result.notifyUserId) {
+      const sale = (await beatSalesForRequests([result.requestId])).get(result.requestId);
       await sendPartnerNotification({
         id: result.requestId, userId: result.notifyUserId, kind: "partner_request_confirmed",
-        title: "Новая заявка", message: "Подтверждённая заявка доступна в партнёрском кабинете.",
+        title: sale ? "Хотят купить бит" : "Новая заявка",
+        message: sale
+          ? `«${sale.beatTitle}» — ${sale.license.title}, ${sale.license.amount} ₽. Получите оплату и нажмите в заявке «Оплачено — выдать файлы».`
+          : "Подтверждённая заявка доступна в партнёрском кабинете.",
         href: "/dashboard/partner/requests"
       });
     }

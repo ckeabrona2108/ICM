@@ -12,11 +12,16 @@ import {
 import { readStudioSettings } from "@/lib/partner-studio";
 import { prisma } from "@/lib/prisma";
 import { absoluteSiteUrl } from "@/lib/site-metadata";
+import { beatPreviewPath } from "@/lib/beat-store-shared";
 import { notifyAdminShowcaseSubmitted } from "@/lib/telegram-notifier";
 
 type Db = Prisma.TransactionClient;
 export type ServiceRow = Service & { id: string; archived: boolean; hidden: boolean };
-export type PortfolioRow = Portfolio & { id: string };
+export type PortfolioRow = Portfolio & {
+  id: string;
+  /** A beat whose files are stored with us: the buyer gets them by a personal link. */
+  store?: { delivers: boolean; soldOut: boolean };
+};
 type Snapshot = { profile: Profile; services: ServiceRow[]; portfolio: PortfolioRow[] };
 type ShowcaseView = Snapshot & {
   studioUrl: string | null;
@@ -117,13 +122,40 @@ async function studioUrl(db: Db, partnerId: string, partnerSlug: string) {
   return studio.enabled ? absoluteSiteUrl(`/studio/${partnerSlug}`) : null;
 }
 
+/**
+ * Beats on sale with files uploaded to us: the tagged preview plays from our address, and a sold
+ * exclusive is marked. Read straight from platform_settings (see beat-store.ts) to avoid an import cycle.
+ */
+async function withBeatStore(db: Db | typeof prisma, portfolio: PortfolioRow[]): Promise<PortfolioRow[]> {
+  const ids = portfolio.filter((item) => item.forSale).map((item) => item.id);
+  if (!ids.length) return portfolio;
+  const rows = await db.platform_settings.findMany({
+    where: { key: { in: ids.map((id) => `beat_files:${id}`) } }, select: { key: true, value_json: true }
+  });
+  const records = new Map(rows.map((row) => [row.key.slice("beat_files:".length), row.value_json as {
+    files?: Record<string, unknown>; soldOut?: unknown;
+  }]));
+  return portfolio.map((item) => {
+    const record = records.get(item.id);
+    if (!record?.files) return item;
+    return {
+      ...item,
+      url: record.files.preview ? beatPreviewPath(item.id) : item.url,
+      store: {
+        delivers: ["mp3", "wav", "trackout"].some((kind) => record.files?.[kind]),
+        soldOut: Boolean(record.soldOut)
+      }
+    };
+  });
+}
+
 export async function readShowcasePreview(partner: PartnerAccount): Promise<ShowcaseView | null> {
   const row = await prisma.partner_showcases.findUnique({ where: { partner_id: partner.id }, include: relationData });
   if (!row) return null;
   const draft = publicDraft(readDraft(row));
   return {
     ...draft,
-    portfolio: await visibleIcmItems(prisma, draft.portfolio, partner.userId),
+    portfolio: await withBeatStore(prisma, await visibleIcmItems(prisma, draft.portfolio, partner.userId)),
     studioUrl: await studioUrl(prisma, partner.id, partner.slug),
     partnerSlug: partner.slug
   };
@@ -162,7 +194,7 @@ export async function readPublicShowcase(slug: string, by: "showcase" | "partner
     return {
       profile: snapshot.profile,
       services: snapshot.services.filter(({ id }) => visibleIds.has(id)),
-      portfolio: await visibleIcmItems(db, snapshot.portfolio.filter(({ id, url }) => portfolioUrls.get(id) === url), row.user_id),
+      portfolio: await withBeatStore(db, await visibleIcmItems(db, snapshot.portfolio.filter(({ id, url }) => portfolioUrls.get(id) === url), row.user_id)),
       studioUrl: await studioUrl(db, row.partner_id, row.slug),
       partnerSlug: row.slug,
       partnerId: row.partner_id
@@ -247,7 +279,12 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
       const where = { partner_id: partnerId };
       const row = await db.partner_showcases.findUnique({ where, include: relationData });
       if (input.action === "saveProfile") {
-        const profile = input.profile;
+        // The time of acceptance comes from the server: the first save with the rules accepted, kept afterwards.
+        const accepted = row ? profileSchema.parse(row.draft).beatRulesAcceptedAt : undefined;
+        const profile = {
+          ...input.profile,
+          beatRulesAcceptedAt: input.profile.beatRulesAcceptedAt ? accepted ?? new Date().toISOString() : undefined
+        };
         const occupied = await db.partner_showcases.findFirst({
           where: { published_slug: profile.slug, partner_id: { not: partnerId } }, select: { partner_id: true }
         });
@@ -293,6 +330,10 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
         }
         case "savePortfolio": {
           const item = input.item;
+          if (item.forSale && !readDraft(row).profile.beatRulesAcceptedAt) {
+            throw new ShowcaseError(400, "Сначала примите правила продажи битов в разделе «Лицензии на биты».");
+          }
+          if (item.forSale && !item.author?.trim()) throw new ShowcaseError(400, "Укажите ФИО автора бита: оно нужно для договора с покупателем.");
           if (item.featured && row.portfolio.filter((p) => p.id !== input.id && portfolioSchema.parse(p.content).featured).length >= 10) {
             throw new ShowcaseError(409, "Можно выбрать до 10 избранных работ.");
           }

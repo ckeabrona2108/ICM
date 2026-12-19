@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 
 import type { Channel } from "@/lib/connect/types";
+import { licenseFiles } from "@/lib/beat-store-shared";
 import type { License } from "@/lib/partner-showcase-schema";
 import { ShowcaseRequestForm } from "./showcase-request-form";
 
@@ -18,8 +19,12 @@ export function initialLicense(licenses: License[], mode: "buy" | "rent") {
 }
 
 /** The beat's licences as a list to pick from, then the short form that sends the choice to the partner. */
-export function ShowcaseLicensePicker({ beat, licenses, mode, partnerSlug, channels, canRequest }: {
+const fileNames = { mp3: "MP3", wav: "WAV", trackout: "Трек-аут" } as const;
+
+export function ShowcaseLicensePicker({ beat, beatId, licenses, mode, partnerSlug, channels, canRequest }: {
   beat: string;
+  /** Set when the beat's files are stored with us: the request then becomes an order with delivery by link. */
+  beatId?: string;
   licenses: License[];
   mode: "buy" | "rent";
   partnerSlug: string;
@@ -47,6 +52,11 @@ export function ShowcaseLicensePicker({ beat, licenses, mode, partnerSlug, chann
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-[15px] font-semibold">{item.title}</span>
                 {item.note ? <span className="mt-0.5 block break-words text-xs leading-relaxed text-white/55">{item.note}</span> : null}
+                {beatId ? (
+                  <span className="mt-1 block text-xs text-white/45">
+                    {licenseFiles(item).map((kind) => fileNames[kind]).join(" · ")}{item.exclusive ? " · полные права" : ""} · PDF-лицензия
+                  </span>
+                ) : null}
               </span>
               <span className="shrink-0 text-lg font-semibold text-[#c4b5fd]">{licensePrice(item.amount)}</span>
             </label>
@@ -54,7 +64,13 @@ export function ShowcaseLicensePicker({ beat, licenses, mode, partnerSlug, chann
         </fieldset>
       ) : null}
       {canRequest ? (
-        <ShowcaseRequestForm partnerSlug={partnerSlug} channels={channels} subject={subject} />
+        <ShowcaseRequestForm
+          key={picked}
+          partnerSlug={partnerSlug}
+          channels={channels}
+          subject={subject}
+          beat={beatId && license ? { itemId: beatId, license: picked } : undefined}
+        />
       ) : (
         <p className="rounded-2xl border border-dashed border-white/15 p-4 text-sm leading-relaxed text-white/60">
           Это предпросмотр. На опубликованной витрине здесь будет короткая форма: клиент оставит контакт,

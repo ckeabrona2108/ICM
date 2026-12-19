@@ -17,8 +17,8 @@ type ServiceOption = { slug: string; title: string };
 type RequestLink = { url: string; code?: string };
 type Step =
   | { kind: "details" }
-  | { kind: "verify"; requestId: string }
-  | { kind: "success"; channel?: Channel; link?: RequestLink };
+  | { kind: "verify"; requestId: string; orderUrl?: string }
+  | { kind: "success"; channel?: Channel; link?: RequestLink; orderUrl?: string };
 
 const emptyFields = {
   name: "",
@@ -32,7 +32,7 @@ const emptyFields = {
   consent: false
 };
 
-type ApiResult = { error?: string; requestId?: string; confirmed?: boolean; link?: RequestLink };
+type ApiResult = { error?: string; requestId?: string; confirmed?: boolean; link?: RequestLink; orderUrl?: string };
 
 async function sendRequest(payload: unknown, fallbackError: string): Promise<ApiResult> {
   const response = await fetch("/api/public/partner-requests", {
@@ -52,7 +52,8 @@ export function ShowcaseRequestForm({
   serviceSlug,
   channels = [],
   services = [],
-  subject
+  subject,
+  beat
 }: {
   partnerSlug: string;
   serviceSlug?: string;
@@ -63,6 +64,8 @@ export function ShowcaseRequestForm({
    * name, a contact and an optional comment, and the request text starts with this line.
    */
   subject?: string;
+  /** The beat and licence bought: the server records the order and returns its personal page. */
+  beat?: { itemId: string; license: number };
 }) {
   const [step, setStep] = useState<Step>({ kind: "details" });
   const [fields, setFields] = useState(emptyFields);
@@ -103,7 +106,7 @@ export function ShowcaseRequestForm({
         }, fallbackError);
         if (response.confirmed !== true) throw new Error(fallbackError);
         setFields(emptyFields);
-        setStep({ kind: "success", channel, link: response.link });
+        setStep({ kind: "success", channel, link: response.link, orderUrl: step.orderUrl });
         return;
       }
 
@@ -132,17 +135,19 @@ export function ShowcaseRequestForm({
         budget: details.budget || undefined,
         details: details.details || undefined,
         consent: details.consent,
-        website: get("website")
+        website: get("website"),
+        beat
       }, fallbackError);
+      const orderUrl = typeof response.orderUrl === "string" ? response.orderUrl : undefined;
       if (typeof response.requestId !== "string" || !response.requestId) throw new Error(fallbackError);
       if (chat) {
         if (!response.link) throw new Error(fallbackError);
         setFields(emptyFields);
         setChosen("");
-        setStep({ kind: "success", channel: chat, link: response.link });
+        setStep({ kind: "success", channel: chat, link: response.link, orderUrl });
         return;
       }
-      setStep({ kind: "verify", requestId: response.requestId });
+      setStep({ kind: "verify", requestId: response.requestId, orderUrl });
     } catch (reason) {
       setError(reason instanceof TypeError ? fallbackError : reason instanceof Error ? reason.message : fallbackError);
     } finally {
@@ -170,6 +175,17 @@ export function ShowcaseRequestForm({
               ? "Остался один шаг: откройте чат, и заявка сразу придёт партнёру."
               : "Партнёр получил заявку и сможет ответить на подтверждённый email."}
           </p>
+          {step.orderUrl ? (
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm leading-relaxed">
+              <p>
+                Сохраните страницу заказа: на ней появятся файлы и PDF-лицензия, когда партнёр подтвердит оплату.
+                Туда же можно написать, если вы оплатили, а файлы не пришли.
+              </p>
+              <a href={step.orderUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-white underline underline-offset-4">
+                Открыть страницу заказа
+              </a>
+            </div>
+          ) : null}
           {step.channel && step.link ? (
             <div className="mt-4">
               <p className="text-sm leading-relaxed">
@@ -202,10 +218,6 @@ export function ShowcaseRequestForm({
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Оставьте контакт: партнёр получит заявку и напишет вам сам. Регистрироваться не нужно, оплата — по договорённости с партнёром.
             </p>
-          ) : step.kind === "details" ? (
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Опишите задачу и выберите, где удобно общаться. Регистрироваться не нужно. Заявка сама по себе не подтверждает оплату или бронирование.
-            </p>
           ) : null}
           <form onSubmit={submit} aria-busy={submitting} className="mt-5 space-y-4">
             <fieldset disabled={submitting} className="min-w-0 space-y-4">
@@ -232,7 +244,7 @@ export function ShowcaseRequestForm({
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="min-w-0">
-                      <Label htmlFor="partner-request-name">Имя</Label>
+                      <Label htmlFor="partner-request-name">{beat ? "Имя и фамилия — для лицензии" : "Имя"}</Label>
                       <Input id="partner-request-name" name="name" autoComplete="name" defaultValue={fields.name} required maxLength={120} />
                     </div>
                     <div className="min-w-0">
@@ -311,6 +323,19 @@ export function ShowcaseRequestForm({
                       </a>
                     </div>
                   </div>
+                  {beat ? (
+                    <details className="text-sm leading-relaxed text-white/60">
+                      <summary className="cursor-pointer text-white/75">
+                        Отправляя заявку, вы принимаете <span className="underline underline-offset-4">порядок покупки бита</span>
+                      </summary>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5">
+                        <li>Продавец бита — партнёр. Договор заключается между вами и партнёром; ICECREAMMUSIC не является его стороной.</li>
+                        <li>Оплата идёт партнёру напрямую, ICECREAMMUSIC платежи не принимает. Платите после того, как партнёр свяжется с вами, и сохраните чек.</li>
+                        <li>Файлы и лицензия выдаются по личной ссылке после того, как партнёр подтвердит оплату: ссылка действует 7 дней, каждый файл можно скачать 5 раз.</li>
+                        <li>Если через сутки после оплаты файлов нет, сообщите об этом на странице заказа. Мы напомним партнёру, а если он не ответит в течение 3 дней и оплата подтверждена, выдадим файлы сами.</li>
+                      </ol>
+                    </details>
+                  ) : null}
                 </>
               )}
             </fieldset>

@@ -38,6 +38,11 @@ export default async function AdminPartnersPage() {
       </Button>
       {process.env.PARTNERS_V2_ENABLED === "true" && (
         <Button asChild variant="outline">
+          <Link href="/admin/partners/beat-sales">Продажи битов и жалобы</Link>
+        </Button>
+      )}
+      {process.env.PARTNERS_V2_ENABLED === "true" && (
+        <Button asChild variant="outline">
           <Link href="/admin/partners/showcases">
             Проверка партнёрских витрин
             {pendingShowcases > 0 && (

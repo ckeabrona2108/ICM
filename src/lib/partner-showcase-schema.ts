@@ -47,12 +47,37 @@ export const SHOWCASE_ACCENTS = ["#7b61ff", "#245edb", "#08795f", "#b44134", "#a
 const accent = z.enum(SHOWCASE_ACCENTS).optional();
 
 /** A beat licence the partner sells: shown when a client presses «Купить» or «Арендовать» on a beat. */
+export const BEAT_DELIVERY_KINDS = ["mp3", "wav", "trackout"] as const;
+export type BeatDeliveryKind = (typeof BEAT_DELIVERY_KINDS)[number];
+
+/** What the buyer may do with the song, as the table of a beat licence agreement lists it. */
+export const licenseTermsSchema = z.object({
+  /** Songs (master recordings) the buyer may make on the beat. */
+  songs: z.number().int().min(1).max(1000).default(1),
+  /** Sold and free copies, streams included; 0 means no limit. */
+  copies: z.number().int().min(0).max(1_000_000_000).default(0),
+  /** Years the licence lasts; 0 means for the whole term of the copyright. */
+  years: z.number().int().min(0).max(99).default(0),
+  /** The buyer must name the beatmaker in the release. */
+  credit: z.boolean().default(false),
+  /** Music videos, TV shows, adverts, films and games. */
+  sync: z.boolean().default(true),
+  /** Concerts and radio. */
+  performance: z.boolean().default(true)
+});
+export type LicenseTerms = z.infer<typeof licenseTermsSchema>;
+
 export const licenseSchema = z.object({
   title: requiredText(60),
   note: optionalText(160),
   amount: z.number().int().min(0).max(10_000_000),
   /** Offered by «Арендовать»; the others by «Купить». */
-  rent: z.boolean().default(false)
+  rent: z.boolean().default(false),
+  /** Files the buyer downloads after the partner confirms payment. */
+  files: z.array(z.enum(BEAT_DELIVERY_KINDS)).max(3).optional(),
+  /** Full rights: the beat leaves sale once this licence is delivered. */
+  exclusive: z.boolean().optional(),
+  terms: licenseTermsSchema.optional()
 });
 /** A person who works at the studio or label; works with the same `member` name appear under them. */
 export const teamMemberSchema = z.object({
@@ -67,6 +92,10 @@ export type TeamMember = z.infer<typeof teamMemberSchema>;
 export const profileSchema = z.object({
   accent,
   licenses: z.array(licenseSchema).max(6).optional(),
+  /** Who grants beat licences: the full name or the company, as it appears in the licence PDF. */
+  licensor: text(160).optional(),
+  /** When the partner accepted the beat sale rules (BEAT_SALE_RULES); set by the server, not the browser. */
+  beatRulesAcceptedAt: z.string().max(40).optional(),
   team: z.array(teamMemberSchema).max(12).optional(),
   schedule: scheduleSchema.optional(),
   studioDetails: studioDetailsSchema.optional(),
@@ -132,7 +161,8 @@ const portfolioFields = z.object({
   coverUrl: optionalPhotoUrl,
   description: optionalText(2000),
   role: optionalText(200),
-  url: photoUrl,
+  /** May stay empty for a beat on sale with a preview file uploaded to us. */
+  url: z.union([z.literal(""), photoUrl]),
   genre: optionalText(60),
   year: z.number().int().min(1900).max(new Date().getFullYear() + 1).nullable().default(null),
   kind: z.enum(["audio", "release", "image", "video", "platform", "icm"]),
@@ -143,9 +173,12 @@ const portfolioFields = z.object({
   beforeUrl: z.union([z.literal(""), https]).optional(),
   /** The team member who did this work. */
   member: text(80).optional(),
+  /** A beat's author as the licence names them: full name, self-employed or sole trader. */
+  author: text(160).optional(),
   rightsConfirmed: z.boolean()
 });
 export const portfolioSchema = portfolioFields.superRefine((item, ctx) => {
+  if (!item.url && !item.forSale) ctx.addIssue({ code: "custom", path: ["url"], message: "Укажите ссылку на работу." });
   if (item.kind !== "image" && parseShowcasePhotoPath(item.url)) {
     ctx.addIssue({ code: "custom", path: ["url"], message: "Укажите HTTPS-ссылку на работу." });
   }
@@ -158,7 +191,8 @@ export const partnerDetailsSchema = z.object({
   portfolio: z.array(portfolioSchema).max(60).superRefine((works, ctx) => {
     if (works.filter((item) => item.featured).length > 10) ctx.addIssue({ code: "custom", message: "Можно выбрать до 10 избранных работ." });
     if (works.some((item) => !item.rightsConfirmed)) ctx.addIssue({ code: "custom", message: "Подтвердите право на публикацию работ." });
-    if (new Set(works.map((item) => item.url)).size !== works.length) ctx.addIssue({ code: "custom", message: "Укажите разные ссылки на работы." });
+    const links = works.map((item) => item.url).filter(Boolean);
+    if (new Set(links).size !== links.length) ctx.addIssue({ code: "custom", message: "Укажите разные ссылки на работы." });
   }).optional()
 });
 export const partnerDetailsDraftSchema = partnerDetailsSchema.extend({

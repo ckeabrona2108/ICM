@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 type RequestRow = {
   id: string;
   contactId?: string;
+  beatSale?: BeatSale | null;
   name: string;
   email: string;
   description: string;
@@ -29,6 +30,10 @@ type RequestRow = {
   spamReported: boolean;
   createdAt: string;
   history: { status: RequestStatus; createdAt: string }[];
+};
+type BeatSale = {
+  beatTitle: string; license: string; amount: number; exclusive: boolean;
+  status: "pending" | "delivered"; deliveredAt: string | null; expiresAt: string | null; complaint: boolean;
 };
 type Counts = Record<"all" | RequestGroup, number>;
 type InboxPage = { rows: RequestRow[]; nextCursor: string | null; counts: Counts };
@@ -89,6 +94,70 @@ function StatusPill({ status }: { status: RequestStatus }) {
     <span className={cn("inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-medium", STATUS_TONE[status])}>
       {PILL_LABEL[status] ?? REQUEST_STATUS_LABELS[status]}
     </span>
+  );
+}
+
+/** A beat order: after the money arrives the partner gives the files, and can send a fresh link later. */
+function BeatSalePanel({ requestId, sale }: { requestId: string; sale: BeatSale }) {
+  const [state, setState] = useState(sale);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => { setState(sale); setMessage(""); setError(""); }, [requestId, sale]);
+  const delivered = state.status === "delivered";
+  const price = new Intl.NumberFormat("ru-RU").format(state.amount);
+
+  async function deliver() {
+    const confirmText = delivered
+      ? "Отправить покупателю новую ссылку? Она будет действовать ещё 7 дней, счётчик скачиваний обнулится."
+      : `Подтверждаете, что получили оплату ${price} ₽? Покупатель сразу получит файлы и PDF-лицензию.${state.exclusive ? " Бит снимется с продажи." : ""}`;
+    if (!window.confirm(confirmText)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/partner/beats/sales", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId, action: "deliver" })
+      });
+      const result = await response.json().catch(() => null) as { error?: string; notified?: string } | null;
+      if (!response.ok || !result) throw new Error(result?.error || "Не удалось выдать файлы.");
+      const now = new Date();
+      setState((current) => ({
+        ...current, status: "delivered", complaint: false,
+        deliveredAt: current.deliveredAt ?? now.toISOString(),
+        expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60_000).toISOString()
+      }));
+      setMessage(result.notified === "chat" ? "Ссылка отправлена покупателю в мессенджер."
+        : result.notified === "email" ? "Ссылка отправлена покупателю на почту."
+          : "Файлы выданы, но отправить ссылку не удалось: напишите покупателю сами.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось выдать файлы.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={cn("rounded-2xl border p-4", state.complaint ? "border-amber-300/40 bg-amber-300/[0.06]" : "border-white/10 bg-white/[0.035]")}>
+      <p className="text-[15px] font-semibold text-white">Бит «{state.beatTitle}» · {state.license} · {price} ₽</p>
+      <p className="mt-1 text-sm leading-relaxed text-white/65">
+        {delivered
+          ? `Файлы выданы ${shortTime.format(new Date(state.deliveredAt ?? Date.now()))}. Ссылка действует до ${shortTime.format(new Date(state.expiresAt ?? Date.now()))}.`
+          : "Оплата идёт вам напрямую. Когда деньги придут, выдайте файлы: покупатель получит личную ссылку и PDF-лицензию."}
+      </p>
+      {state.complaint ? (
+        <p className="mt-2 text-sm leading-relaxed text-amber-100">
+          Покупатель сообщил, что оплатил и ждёт файлы. Если не ответить в течение 3 дней, ICECREAMMUSIC выдаст их сам.
+        </p>
+      ) : null}
+      <button type="button" disabled={busy} onClick={() => void deliver()}
+        className={cn("mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60",
+          delivered ? "border border-white/15 text-white hover:bg-white/[0.06]" : "bg-[var(--ux-accent)] text-white hover:brightness-110")}>
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
+        {delivered ? "Отправить ссылку заново" : "Оплачено — выдать файлы"}
+      </button>
+      {message ? <p role="status" className="mt-2 text-sm text-emerald-300">{message}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-sm text-red-300">{error}</p> : null}
+    </div>
   );
 }
 
@@ -168,6 +237,8 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
             ) : null}
           </div>
         ) : null}
+
+        {request.beatSale ? <BeatSalePanel requestId={request.id} sale={request.beatSale} /> : null}
 
         <div className="rounded-2xl bg-white/[0.035] p-4">
           <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-white/90">{request.description}</p>

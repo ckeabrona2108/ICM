@@ -54,7 +54,9 @@ export const publicPartnerRequestSchema = z.discriminatedUnion("action", [
     budget: z.string().trim().max(80).default(""),
     details: z.string().trim().max(1200).default(""),
     consent: z.literal(true),
-    website: z.string().max(500).default("")
+    website: z.string().max(500).default(""),
+    /** A beat bought from the showcase: the server checks it against the published page. */
+    beat: z.object({ itemId: z.string().uuid(), license: z.number().int().min(0).max(5) }).optional()
   }),
   z.object({
     action: z.literal("confirm"),

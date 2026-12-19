@@ -160,6 +160,31 @@ export async function confirmPartnerRequest(id: string, code: string, userId?: s
   return recipient;
 }
 
+/** Beat orders behind requests, read straight from platform_settings (written by beat-store.ts). */
+async function beatSaleSummaries(requestIds: string[]) {
+  const map = new Map<string, {
+    beatTitle: string; license: string; amount: number; exclusive: boolean;
+    status: "pending" | "delivered"; deliveredAt: string | null; expiresAt: string | null; complaint: boolean;
+  }>();
+  if (!requestIds.length) return map;
+  const rows = await prisma.platform_settings.findMany({
+    where: { key: { in: requestIds.map((id) => `beat_sale:${id}`) } }, select: { value_json: true }
+  });
+  for (const { value_json } of rows) {
+    const sale = value_json as {
+      requestId: string; beatTitle: string; license: { title: string; amount: number; exclusive?: boolean };
+      status: "pending" | "delivered"; deliveredAt?: string; expiresAt?: string; complaint?: { status: string };
+    };
+    map.set(sale.requestId, {
+      beatTitle: sale.beatTitle, license: sale.license.title, amount: sale.license.amount,
+      exclusive: Boolean(sale.license.exclusive), status: sale.status,
+      deliveredAt: sale.deliveredAt ?? null, expiresAt: sale.expiresAt ?? null,
+      complaint: sale.complaint?.status === "open"
+    });
+  }
+  return map;
+}
+
 export async function requestContactIds(db: Prisma.TransactionClient, partnerId: string, requestIds: string[]) {
   const contacts = new Map<string, string>();
   if (!requestIds.length) return contacts;
@@ -191,6 +216,7 @@ export async function listPartnerRequests(partnerId: string, status?: RequestSta
   });
   const page = rows.slice(0, limit);
   const contacts = await requestContactIds(prisma, partnerId, page.map(({ id }) => id));
+  const sales = await beatSaleSummaries(page.map(({ id }) => id));
   const byStatus = await prisma.partner_requests.groupBy({
     by: ["status"], where: { partner_id: partnerId, confirmed_at: { not: null } }, _count: { _all: true }
   });
@@ -205,6 +231,7 @@ export async function listPartnerRequests(partnerId: string, status?: RequestSta
     counts,
     rows: page.map((row) => ({
       contactId: contacts.get(row.id),
+      beatSale: sales.get(row.id) ?? null,
       id: row.id, name: row.client_name, email: row.client_email, description: row.description,
       details: row.details, budget: row.budget, desiredDate: row.desired_date?.toISOString().slice(0, 10) ?? null,
       serviceTitle: row.service_title, status: row.status, note: row.note, spamReported: Boolean(row.spam_reported_at),

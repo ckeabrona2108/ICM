@@ -179,11 +179,12 @@ async function validatedObject(input: {
   key: string;
   sizeBytes?: number;
   contentType: string;
+  maxBytes?: number;
 }) {
-  const { client, bucket, key, sizeBytes, contentType } = input;
+  const { client, bucket, key, sizeBytes, contentType, maxBytes = MAX_PROJECT_FILE_BYTES } = input;
   const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
   const length = head.ContentLength;
-  if (!length || length > MAX_PROJECT_FILE_BYTES || (sizeBytes != null && length !== sizeBytes)) {
+  if (!length || length > maxBytes || (sizeBytes != null && length !== sizeBytes)) {
     throw new PartnerProjectStorageError(422, "Размер загруженного файла отличается от заявленного.");
   }
   if (!head.ETag) throw new PartnerProjectStorageError(503, "Хранилище не подтвердило версию файла.");
@@ -366,5 +367,53 @@ export async function partnerReleaseMasterExists({ releaseId, key }: { releaseId
 
 export async function removePartnerReleaseMaster({ releaseId, key }: { releaseId: string; key: string }) {
   scopedKey(key, RELEASE_ROOT, releaseId);
+  return removeScopedObject(key);
+}
+
+/* Beat files of the partner's mini beat store: a preview that plays on the showcase and the files a buyer downloads. */
+const BEAT_STAGING_ROOT = "beat-staging";
+const BEAT_ROOT = "beat-files";
+export const MAX_BEAT_FILE_BYTES = 500 * 1024 * 1024;
+
+export async function createBeatUpload(input: { beatId: string; fileId: string; extension: "mp3" | "wav" | "zip"; sizeBytes: number }) {
+  assertScope(input.beatId);
+  assertScope(input.fileId);
+  const { contentType } = fileTypes[input.extension];
+  const key = `${BEAT_STAGING_ROOT}/${input.beatId}/${input.fileId}.${input.extension}`;
+  const { client, bucket } = privateStorage();
+  try {
+    const url = await getSignedUrl(client, new PutObjectCommand({
+      Bucket: bucket, Key: key, ContentType: contentType, ContentLength: input.sizeBytes
+    }), { expiresIn: PARTNER_PROJECT_UPLOAD_TTL_SECONDS, signableHeaders: new Set(["content-type", "content-length"]) });
+    return { key, url, headers: { "Content-Type": contentType } };
+  } catch (error) {
+    classifyStorageError(error);
+  }
+}
+
+export async function finalizeBeatUpload(input: { beatId: string; fileId: string; extension: "mp3" | "wav" | "zip"; sizeBytes: number }) {
+  assertScope(input.beatId);
+  assertScope(input.fileId);
+  const { contentType } = fileTypes[input.extension];
+  const source = `${BEAT_STAGING_ROOT}/${input.beatId}/${input.fileId}.${input.extension}`;
+  const key = `${BEAT_ROOT}/${input.beatId}/${input.fileId}-${randomUUID()}.${input.extension}`;
+  const { client, bucket } = privateStorage();
+  try {
+    const object = await validatedObject({ client, bucket, key: source, sizeBytes: input.sizeBytes, contentType, maxBytes: MAX_BEAT_FILE_BYTES });
+    await copyObject({ client, bucket, source, destination: key, ...object, contentType });
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: source })).catch(() => undefined);
+    return { key, sizeBytes: object.sizeBytes };
+  } catch (error) {
+    classifyStorageError(error);
+  }
+}
+
+/** A link for a few minutes: our routes sign a fresh one on every press, so a shared link soon stops working. */
+export function signBeatDownload(input: { beatId: string; key: string; fileName: string; inline?: boolean }) {
+  return signDownload(input, scopedKey(input.key, BEAT_ROOT, input.beatId));
+}
+
+export function removeBeatFile({ beatId, key }: { beatId: string; key: string }) {
+  scopedKey(key, BEAT_ROOT, beatId);
   return removeScopedObject(key);
 }

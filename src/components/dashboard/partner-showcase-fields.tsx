@@ -3,9 +3,11 @@
 import { PartnerAddressField } from "./partner-address-field";
 import Link from "next/link";
 import { Archive, ChevronDown, Copy, ExternalLink, MoreHorizontal, Plus, Store, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
+import { PartnerBeatFiles, type BeatFilesState } from "@/components/dashboard/partner-beat-files";
 import { PartnerShowcasePhotoField } from "@/components/dashboard/partner-showcase-photo-field";
+import { BEAT_SALE_RULES } from "@/lib/beat-store-shared";
 import { PageSection } from "@/components/layout/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -194,6 +196,8 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
     const profile: Profile = {
       accent: draft?.accent,
       licenses: draft?.licenses,
+      licensor: draft?.licensor,
+      beatRulesAcceptedAt: draft?.beatRulesAcceptedAt,
       team: draft?.team,
       schedule: draft?.schedule,
       studioDetails: draft?.studioDetails,
@@ -509,6 +513,8 @@ function PortfolioForm({ item, team, pending, onCancel, onSave }: {
   onSave: (item: Portfolio) => void;
 }) {
   const [kind, setKind] = useState<Portfolio["kind"]>(item?.kind ?? "audio");
+  const [sale, setSale] = useState(Boolean(item?.forSale));
+  const beat = sale && kind !== "image";
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -525,9 +531,10 @@ function PortfolioForm({ item, team, pending, onCancel, onSave }: {
       bpm: readNumber(form, "bpm") ?? undefined,
       musicalKey: read(form, "musicalKey"),
       serviceSlug: item?.serviceSlug,
-      forSale: form.has("forSale") || undefined,
-      beforeUrl: read(form, "beforeUrl") || undefined,
+      forSale: (kind !== "image" && form.has("forSale")) || undefined,
+      beforeUrl: (!beat && read(form, "beforeUrl")) || undefined,
       member: read(form, "member") || undefined,
+      author: (beat && read(form, "author")) || undefined,
       featured: form.has("featured"),
       rightsConfirmed: form.has("rightsConfirmed")
     });
@@ -539,19 +546,36 @@ function PortfolioForm({ item, team, pending, onCancel, onSave }: {
         <TextField label="Название работы" name="title" maxLength={120} defaultValue={item?.title} required />
         <TextField label="Исполнитель или клиент" name="client" maxLength={120} defaultValue={item?.client} />
         <Field label="Тип материала"><Select name="kind" options={portfolioKinds} value={kind} onChange={(event) => setKind(event.target.value as Portfolio["kind"])} className={fieldClass} /></Field>
+        {kind !== "image" ? (
+          <label className="flex items-start gap-2.5 self-end pb-2 text-sm leading-5 text-white">
+            <input type="checkbox" name="forSale" checked={sale} onChange={(event) => setSale(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ux-accent)]" />
+            Бит на продажу: кнопки «Арендовать» и «Купить» с вашими лицензиями
+          </label>
+        ) : null}
+        {beat ? (
+          <TextField label="ФИО автора — для договора" name="author" required maxLength={160} defaultValue={item?.author} wide
+            placeholder="Например, Северов Олег Игоревич"
+            hint="Так автор и лицензиар будут указаны в PDF-договоре, который получит покупатель. Для самозанятого или ИП — как в документах." />
+        ) : null}
+        {/* A beat is chosen by its cover first: it stands at the top, beside the list and in the player. */}
+        <div className={beat ? "sm:col-span-2" : ""}>
+          <PartnerShowcasePhotoField name="coverUrl" label={beat ? "Обложка бита" : "Обложка работы"} value={item?.coverUrl} shape={beat ? "square" : "wide"}
+            hint={beat ? "Квадратная картинка: видна в списке битов и в плеере. Без обложки покажем ваш логотип." : undefined} />
+        </div>
         {kind === "image" ? (
           <PartnerShowcasePhotoField name="url" label="Изображение работы" value={item?.kind === "image" ? item.url : undefined} />
         ) : (
-          <TextField label="Ссылка на материал" name="url" type="url" required maxLength={500} defaultValue={item?.kind === "image" ? undefined : item?.url} placeholder="https://" />
+          <TextField label={beat ? "Ссылка на бит · необязательно" : "Ссылка на материал"} name="url" type="url" required={!beat} maxLength={500}
+            defaultValue={item?.kind === "image" ? undefined : item?.url} placeholder="https://"
+            hint={beat ? "SoundCloud, YouTube или прямой MP3. Можно оставить пустой и после сохранения загрузить превью с тегом — оно будет играть на витрине." : undefined} />
         )}
-        <PartnerShowcasePhotoField name="coverUrl" label="Обложка работы" value={item?.coverUrl} />
         <TextField label="Ваша роль" name="role" maxLength={200} defaultValue={item?.role} />
         <TextField label="Жанр" name="genre" maxLength={60} defaultValue={item?.genre} />
         <TextField label="BPM" name="bpm" type="number" min={1} max={999} defaultValue={item?.bpm ?? ""} />
         <TextField label="Тональность" name="musicalKey" maxLength={24} defaultValue={item?.musicalKey} />
         <TextField label="Год создания" name="year" type="number" min={1900} max={new Date().getFullYear() + 1} defaultValue={item?.year ?? ""} />
         <TextAreaField label="Описание работы" name="description" maxLength={2000} value={item?.description} wide />
-        {kind !== "image" ? (
+        {kind !== "image" && !beat ? (
           <TextField label="Версия «до» сведения" name="beforeUrl" type="url" maxLength={500} defaultValue={item?.beforeUrl} placeholder="https://" wide
             hint="Ссылка на исходник: на витрине появится переключатель «До / После». Ссылки на SoundCloud, Яндекс Музыку или прямые файлы MP3/WAV." />
         ) : null}
@@ -562,7 +586,6 @@ function PortfolioForm({ item, team, pending, onCancel, onSave }: {
           </Field>
         ) : null}
         <div className="space-y-3 sm:col-span-2">
-          {kind !== "image" ? <CheckboxField name="forSale" label="Бит на продажу: показать кнопки «Арендовать» и «Купить» с вашими лицензиями" checked={item?.forSale} /> : null}
           <CheckboxField name="featured" label="Отметить работу как избранную" checked={item?.featured} />
           <CheckboxField name="rightsConfirmed" label="Подтверждаю, что у меня есть право разместить этот материал на публичной странице" checked={item?.rightsConfirmed} required />
         </div>
@@ -577,6 +600,18 @@ function PortfolioForm({ item, team, pending, onCancel, onSave }: {
 
 export function ShowcasePortfolioEditor({ items, team = [], pending, mutate }: { items: PortfolioRow[]; team?: string[]; pending: boolean; mutate: ShowcaseMutation }) {
   const [editing, setEditing] = useState<PortfolioRow | "new" | null>(null);
+  const [beatFiles, setBeatFiles] = useState<Record<string, BeatFilesState>>({});
+  const saleIds = items.filter((item) => item.forSale).map((item) => item.id).join(",");
+
+  useEffect(() => {
+    if (!saleIds) return;
+    let current = true;
+    void fetch(`/api/partner/beats/files?ids=${saleIds}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result: { beats?: Record<string, BeatFilesState> } | null) => { if (current && result?.beats) setBeatFiles(result.beats); })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [saleIds]);
 
   async function save(item: Portfolio) {
     const id = typeof editing === "object" ? editing?.id : undefined;
@@ -604,11 +639,15 @@ export function ShowcasePortfolioEditor({ items, team = [], pending, mutate }: {
         <ul className="divide-y divide-white/10">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
+              {item.coverUrl && item.forSale ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.coverUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
+              ) : null}
+              <div className="min-w-0 flex-1">
                 <h3 className="break-words font-medium text-white">{item.title}</h3>
                 <p className="text-sm text-white/65">
                   {portfolioKinds.find(({ value }) => value === item.kind)?.label}
-                  {item.forSale ? " · Бит на продажу" : ""}
+                  {item.forSale ? beatFiles[item.id]?.soldOut ? " · Бит продан" : " · Бит на продажу" : ""}
                   {item.beforeUrl ? " · До и после" : ""}
                   {item.member ? ` · ${item.member}` : ""}
                   {item.featured ? " · Избранная работа" : ""}
@@ -624,6 +663,10 @@ export function ShowcasePortfolioEditor({ items, team = [], pending, mutate }: {
                   <Trash2 aria-hidden /> Удалить
                 </Button>
               </div>
+              {item.forSale ? (
+                <PartnerBeatFiles beatId={item.id} state={beatFiles[item.id]}
+                  onChange={(state) => setBeatFiles((current) => ({ ...current, [item.id]: state }))} />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -633,11 +676,30 @@ export function ShowcasePortfolioEditor({ items, team = [], pending, mutate }: {
 }
 
 const licenseTemplate: License[] = [
-  { title: "MP3 лицензия", note: "MP3 без тегов, до 10 000 прослушиваний", amount: 1000, rent: true },
-  { title: "WAV лицензия", note: "WAV и MP3, до 50 000 прослушиваний", amount: 1500, rent: true },
-  { title: "Unlimited лицензия", note: "WAV и трек-аут, без ограничений по прослушиваниям", amount: 2000, rent: false },
-  { title: "Полные права (эксклюзив)", note: "Бит снимается с продажи и становится только вашим", amount: 12000, rent: false }
+  {
+    title: "MP3 лицензия", note: "MP3 без тегов, до 10 000 прослушиваний", amount: 1000, rent: true, files: ["mp3"],
+    terms: { songs: 1, copies: 10_000, years: 1, credit: true, sync: false, performance: true }
+  },
+  {
+    title: "WAV лицензия", note: "WAV и MP3, до 50 000 прослушиваний", amount: 1500, rent: true, files: ["mp3", "wav"],
+    terms: { songs: 1, copies: 50_000, years: 2, credit: true, sync: true, performance: true }
+  },
+  {
+    title: "Unlimited лицензия", note: "WAV и трек-аут, без ограничений по прослушиваниям", amount: 2000, rent: false, files: ["mp3", "wav", "trackout"],
+    terms: { songs: 1, copies: 0, years: 0, credit: true, sync: true, performance: true }
+  },
+  {
+    title: "Полные права (эксклюзив)", note: "Бит снимается с продажи и становится только вашим", amount: 12000, rent: false,
+    files: ["mp3", "wav", "trackout"], exclusive: true,
+    terms: { songs: 1, copies: 0, years: 0, credit: false, sync: true, performance: true }
+  }
 ];
+
+const deliveryKinds = [
+  { value: "mp3", label: "MP3" },
+  { value: "wav", label: "WAV" },
+  { value: "trackout", label: "Трек-аут" }
+] as const;
 
 let rowKey = 0;
 const withKeys = <T,>(rows: T[]) => rows.map((row) => ({ key: ++rowKey, row }));
@@ -649,40 +711,98 @@ export function ShowcaseLicensesEditor({ draft, pending, mutate }: { draft: Prof
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const licenses = rows.map(({ key }) => ({
-      title: read(form, `license-title-${key}`),
-      note: read(form, `license-note-${key}`),
-      amount: Number(read(form, `license-amount-${key}`) || 0),
-      rent: form.has(`license-rent-${key}`)
-    }));
-    void mutate({ action: "saveProfile", profile: { ...draft, licenses } }, "Лицензии сохранены.");
+    const count = (name: string) => Math.max(0, Math.round(Number(read(form, name) || 0)));
+    const licenses: License[] = rows.map(({ key }) => {
+      const exclusive = form.has(`license-exclusive-${key}`);
+      const files = deliveryKinds.filter(({ value }) => form.has(`license-file-${value}-${key}`)).map(({ value }) => value);
+      return {
+        title: read(form, `license-title-${key}`),
+        note: read(form, `license-note-${key}`),
+        amount: Number(read(form, `license-amount-${key}`) || 0),
+        rent: form.has(`license-rent-${key}`),
+        files: files.length ? files : undefined,
+        exclusive: exclusive || undefined,
+        terms: {
+          songs: Math.max(1, count(`license-songs-${key}`)),
+          copies: count(`license-copies-${key}`),
+          years: count(`license-years-${key}`),
+          credit: form.has(`license-credit-${key}`),
+          sync: form.has(`license-sync-${key}`),
+          performance: form.has(`license-performance-${key}`)
+        }
+      };
+    });
+    void mutate({ action: "saveProfile", profile: {
+      ...draft, licensor: read(form, "licensor"), licenses,
+      beatRulesAcceptedAt: form.has("beatRules") ? draft.beatRulesAcceptedAt || "accepted" : undefined
+    } }, "Лицензии сохранены.");
   }
 
   return (
     <PageSection>
       <h2 id="showcase-licenses" className="scroll-mt-24 text-xl font-semibold text-white">Лицензии на биты</h2>
       <p className="mb-5 mt-1 text-sm leading-6 text-white/65">
-        Отметьте в «Примерах работ» биты на продажу: рядом с ними появятся кнопки «Арендовать» и «Купить».
-        Клиент выберет лицензию, а заявка с ценой придёт вам в Telegram. Оплату вы принимаете сами.
+        Отметьте в «Примерах работ» биты на продажу и загрузите их файлы. Клиент выберет лицензию и оставит контакт,
+        заявка придёт вам в Telegram. Оплату вы принимаете сами, а после неё нажимаете «Оплачено — выдать файлы»:
+        покупатель получит файлы своей лицензии и PDF-договор с условиями ниже.
       </p>
       <form onSubmit={save} onInvalid={revealInvalidField} aria-label="Лицензии на биты">
         <fieldset disabled={pending} className="space-y-3">
-          {rows.map(({ key, row }, index) => (
-            <div key={key} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:grid-cols-[minmax(0,1fr)_140px]">
-              <TextField label={`Лицензия ${index + 1}`} name={`license-title-${key}`} defaultValue={row.title} required maxLength={60} placeholder="Например, WAV лицензия" />
-              <TextField label="Цена, ₽" name={`license-amount-${key}`} type="number" min={0} max={10000000} step={1} defaultValue={row.amount} required />
-              <TextField label="Что входит" name={`license-note-${key}`} defaultValue={row.note} maxLength={160} wide placeholder="Например, WAV и MP3, до 50 000 прослушиваний" />
-              <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-                <CheckboxField name={`license-rent-${key}`} label="Это аренда (кнопка «Арендовать»)" checked={row.rent} />
-                <Button type="button" size="sm" variant="outline" onClick={() => setRows((current) => current.filter((item) => item.key !== key))}>
-                  <Trash2 aria-hidden /> Убрать
-                </Button>
+          <TextField label="Лицензиар по умолчанию" name="licensor" defaultValue={draft.licensor} maxLength={160}
+            placeholder="ФИО, самозанятый или ИП" hint="ФИО автора указывается у каждого бита. Это поле — запасное, для битов, где автор ещё не указан." />
+          {rows.map(({ key, row }, index) => {
+            const files = row.files ?? (row.exclusive ? ["mp3", "wav", "trackout"] : ["mp3", "wav"]);
+            const terms = { songs: 1, copies: 0, years: 0, credit: false, sync: true, performance: true, ...row.terms };
+            return (
+              <div key={key} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+                <TextField label={`Лицензия ${index + 1}`} name={`license-title-${key}`} defaultValue={row.title} required maxLength={60} placeholder="Например, WAV лицензия" />
+                <TextField label="Цена, ₽" name={`license-amount-${key}`} type="number" min={0} max={10000000} step={1} defaultValue={row.amount} required />
+                <TextField label="Что входит" name={`license-note-${key}`} defaultValue={row.note} maxLength={160} wide placeholder="Например, WAV и MP3, до 50 000 прослушиваний" />
+                <fieldset className="sm:col-span-2">
+                  <legend className="mb-2 text-sm font-medium text-white">Файлы покупателю</legend>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    {deliveryKinds.map(({ value, label }) => (
+                      <CheckboxField key={value} name={`license-file-${value}-${key}`} label={label} checked={(files as string[]).includes(value)} />
+                    ))}
+                  </div>
+                </fieldset>
+                <details className="rounded-xl border border-white/[0.08] p-3 sm:col-span-2">
+                  <summary className="cursor-pointer text-sm font-medium text-white">Условия в PDF-договоре</summary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <TextField label="Песен на бите" name={`license-songs-${key}`} type="number" min={1} max={1000} defaultValue={terms.songs} />
+                    <TextField label="Прослушиваний и копий" name={`license-copies-${key}`} type="number" min={0} max={1000000000} defaultValue={terms.copies} hint="0 — без ограничений" />
+                    <TextField label="Срок, лет" name={`license-years-${key}`} type="number" min={0} max={99} defaultValue={terms.years} hint="0 — бессрочно" />
+                    <div className="space-y-2 sm:col-span-3">
+                      <CheckboxField name={`license-credit-${key}`} label="Указывать автора бита («prod. by …»)" checked={terms.credit} />
+                      <CheckboxField name={`license-sync-${key}`} label="Клипы, реклама, кино, игры и ТВ" checked={terms.sync} />
+                      <CheckboxField name={`license-performance-${key}`} label="Концерты и радио" checked={terms.performance} />
+                    </div>
+                  </div>
+                </details>
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                  <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    <CheckboxField name={`license-rent-${key}`} label="Это аренда (кнопка «Арендовать»)" checked={row.rent} />
+                    <CheckboxField name={`license-exclusive-${key}`} label="Полные права: после выдачи бит снимается с продажи" checked={row.exclusive} />
+                  </div>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setRows((current) => current.filter((item) => item.key !== key))}>
+                    <Trash2 aria-hidden /> Убрать
+                  </Button>
+                </div>
               </div>
+            );
+          })}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+            <h3 className="text-sm font-semibold text-white">Правила продажи битов</h3>
+            <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-white/70">
+              {BEAT_SALE_RULES.map((rule) => <li key={rule}>{rule}</li>)}
+            </ol>
+            <div className="mt-3">
+              <CheckboxField name="beatRules" required label="Принимаю правила продажи битов" checked={Boolean(draft.beatRulesAcceptedAt)} />
             </div>
-          ))}
+          </div>
           <div className="flex flex-wrap gap-2">
             {rows.length < 6 ? (
-              <Button type="button" variant="outline" onClick={() => setRows((current) => [...current, ...withKeys([{ title: "", note: "", amount: 0, rent: false }])])}>
+              <Button type="button" variant="outline" onClick={() => setRows((current) => [...current, ...withKeys<License>([{ title: "", note: "", amount: 0, rent: false }])])}>
                 <Plus aria-hidden /> Добавить лицензию
               </Button>
             ) : null}

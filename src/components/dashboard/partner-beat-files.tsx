@@ -48,10 +48,15 @@ function put(url: string, headers: Record<string, string>, file: File, onProgres
  * Files of a beat on sale. They stay private: the tagged preview plays on the showcase, the rest the buyer
  * downloads by a personal link once you confirm payment, only the files of the licence they bought.
  */
-export function PartnerBeatFiles({ beatId, state, onChange }: {
+export function PartnerBeatFiles({ beatId, state, onChange, kinds = BEAT_FILE_KINDS, bare = false, onBusy }: {
   beatId: string;
   state?: BeatFilesState;
   onChange: (state: BeatFilesState) => void;
+  /** Only the files the partner's licences give; the tagged preview always. */
+  kinds?: readonly BeatFileKind[];
+  /** Without the frame and the note: inside the beat's window. */
+  bare?: boolean;
+  onBusy?: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState<{ kind: BeatFileKind; share: number } | null>(null);
   const [error, setError] = useState("");
@@ -61,6 +66,7 @@ export function PartnerBeatFiles({ beatId, state, onChange }: {
   async function upload(kind: BeatFileKind, file: File) {
     setError("");
     setBusy({ kind, share: 0 });
+    onBusy?.(true);
     try {
       const started = await call({ action: "start", beatId, kind, fileName: file.name, sizeBytes: file.size });
       await put(String(started.url), started.headers as Record<string, string>, file, (share) => setBusy({ kind, share }));
@@ -70,6 +76,7 @@ export function PartnerBeatFiles({ beatId, state, onChange }: {
       setError(reason instanceof Error ? reason.message : "Не удалось загрузить файл.");
     } finally {
       setBusy(null);
+      onBusy?.(false);
     }
   }
 
@@ -90,13 +97,15 @@ export function PartnerBeatFiles({ beatId, state, onChange }: {
   }
 
   return (
-    <div className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] p-3">
-      <p className="text-xs leading-relaxed text-white/55">
-        Файлы хранятся закрыто. Покупатель скачает только файлы своей лицензии по личной ссылке — после того как вы нажмёте
-        «Оплачено — выдать файлы» в заявке.{state?.soldOut ? " Полные права на этот бит проданы: на витрине он отмечен «Продан»." : ""}
-      </p>
-      <ul className="mt-2 grid gap-2">
-        {BEAT_FILE_KINDS.map((kind) => {
+    <div className={bare ? "w-full" : "mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.025] p-3"}>
+      {bare ? null : (
+        <p className="mb-2 text-xs leading-relaxed text-white/55">
+          Файлы хранятся закрыто. Покупатель скачает только файлы своей лицензии по личной ссылке — после того как вы нажмёте
+          «Оплачено — выдать файлы» в заявке.{state?.soldOut ? " Полные права на этот бит проданы: на витрине он отмечен «Продан»." : ""}
+        </p>
+      )}
+      <ul className="grid gap-2">
+        {BEAT_FILE_KINDS.filter((kind) => kind === "preview" || kinds.includes(kind)).map((kind) => {
           const file = files[kind];
           const loading = busy?.kind === kind;
           const extension = BEAT_FILE_EXTENSIONS[kind];

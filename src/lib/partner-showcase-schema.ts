@@ -46,8 +46,28 @@ export const studioDetailsSchema = z.object({
 export const SHOWCASE_ACCENTS = ["#7b61ff", "#245edb", "#08795f", "#b44134", "#ac3679"] as const;
 const accent = z.enum(SHOWCASE_ACCENTS).optional();
 
+/** A beat licence the partner sells: shown when a client presses «Купить» or «Арендовать» on a beat. */
+export const licenseSchema = z.object({
+  title: requiredText(60),
+  note: optionalText(160),
+  amount: z.number().int().min(0).max(10_000_000),
+  /** Offered by «Арендовать»; the others by «Купить». */
+  rent: z.boolean().default(false)
+});
+/** A person who works at the studio or label; works with the same `member` name appear under them. */
+export const teamMemberSchema = z.object({
+  name: requiredText(80),
+  role: optionalText(80),
+  experience: optionalText(60),
+  photoUrl: optionalPhotoUrl
+});
+export type License = z.infer<typeof licenseSchema>;
+export type TeamMember = z.infer<typeof teamMemberSchema>;
+
 export const profileSchema = z.object({
   accent,
+  licenses: z.array(licenseSchema).max(6).optional(),
+  team: z.array(teamMemberSchema).max(12).optional(),
   schedule: scheduleSchema.optional(),
   studioDetails: studioDetailsSchema.optional(),
   slug: showcaseSlug,
@@ -117,6 +137,12 @@ const portfolioFields = z.object({
   year: z.number().int().min(1900).max(new Date().getFullYear() + 1).nullable().default(null),
   kind: z.enum(["audio", "release", "image", "video", "platform", "icm"]),
   featured: z.boolean().default(false),
+  /** A beat on sale: the showcase shows «Арендовать» and «Купить» with the partner's licences. */
+  forSale: z.boolean().optional(),
+  /** The «до» version of a mix, so clients can compare it with the result in `url`. */
+  beforeUrl: z.union([z.literal(""), https]).optional(),
+  /** The team member who did this work. */
+  member: text(80).optional(),
   rightsConfirmed: z.boolean()
 });
 export const portfolioSchema = portfolioFields.superRefine((item, ctx) => {

@@ -228,7 +228,7 @@ async function saveSetupWorks(db: Db, partner: PartnerAccount, existing: Portfol
 export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMutation, setupWorks: Portfolio[] = []) {
   const imageUrls = input.action === "saveProfile" ? [
     input.profile.coverUrl, input.profile.logoUrl, input.profile.backgroundUrl, ...input.profile.photos,
-    ...(input.profile.studioDetails?.photos ?? []), ...setupWorks.flatMap((item) => [item.coverUrl, item.url])
+    ...(input.profile.studioDetails?.photos ?? []), ...(input.profile.team ?? []).map((member) => member.photoUrl), ...setupWorks.flatMap((item) => [item.coverUrl, item.url])
   ]
     : input.action === "saveService" ? [input.service.imageUrl]
     : input.action === "savePortfolio" ? [input.item.coverUrl, input.item.url]

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { sanitizeArtistProfileSlugSegment } from "@/lib/artist-profile-shared";
 import {
   SPECIALTIES,
+  type License,
   type Portfolio,
   type Profile,
   type Service,
@@ -192,6 +193,8 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
     const form = new FormData(event.currentTarget);
     const profile: Profile = {
       accent: draft?.accent,
+      licenses: draft?.licenses,
+      team: draft?.team,
       schedule: draft?.schedule,
       studioDetails: draft?.studioDetails,
       slug: read(form, "slug") || suggestAddress(brandName, "profile"),
@@ -498,8 +501,9 @@ export function ShowcaseServicesEditor({ services, pending, mutate, publicUrl, p
   );
 }
 
-function PortfolioForm({ item, pending, onCancel, onSave }: {
+function PortfolioForm({ item, team, pending, onCancel, onSave }: {
   item?: PortfolioRow;
+  team: string[];
   pending: boolean;
   onCancel: () => void;
   onSave: (item: Portfolio) => void;
@@ -521,6 +525,9 @@ function PortfolioForm({ item, pending, onCancel, onSave }: {
       bpm: readNumber(form, "bpm") ?? undefined,
       musicalKey: read(form, "musicalKey"),
       serviceSlug: item?.serviceSlug,
+      forSale: form.has("forSale") || undefined,
+      beforeUrl: read(form, "beforeUrl") || undefined,
+      member: read(form, "member") || undefined,
       featured: form.has("featured"),
       rightsConfirmed: form.has("rightsConfirmed")
     });
@@ -544,7 +551,18 @@ function PortfolioForm({ item, pending, onCancel, onSave }: {
         <TextField label="Тональность" name="musicalKey" maxLength={24} defaultValue={item?.musicalKey} />
         <TextField label="Год создания" name="year" type="number" min={1900} max={new Date().getFullYear() + 1} defaultValue={item?.year ?? ""} />
         <TextAreaField label="Описание работы" name="description" maxLength={2000} value={item?.description} wide />
+        {kind !== "image" ? (
+          <TextField label="Версия «до» сведения" name="beforeUrl" type="url" maxLength={500} defaultValue={item?.beforeUrl} placeholder="https://" wide
+            hint="Ссылка на исходник: на витрине появится переключатель «До / После». Ссылки на SoundCloud, Яндекс Музыку или прямые файлы MP3/WAV." />
+        ) : null}
+        {team.length ? (
+          <Field label="Чья работа">
+            <Select name="member" defaultValue={item?.member ?? ""} className={fieldClass}
+              options={[{ value: "", label: "Студии целиком" }, ...team.map((name) => ({ value: name, label: name }))]} />
+          </Field>
+        ) : null}
         <div className="space-y-3 sm:col-span-2">
+          {kind !== "image" ? <CheckboxField name="forSale" label="Бит на продажу: показать кнопки «Арендовать» и «Купить» с вашими лицензиями" checked={item?.forSale} /> : null}
           <CheckboxField name="featured" label="Отметить работу как избранную" checked={item?.featured} />
           <CheckboxField name="rightsConfirmed" label="Подтверждаю, что у меня есть право разместить этот материал на публичной странице" checked={item?.rightsConfirmed} required />
         </div>
@@ -557,7 +575,7 @@ function PortfolioForm({ item, pending, onCancel, onSave }: {
   );
 }
 
-export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: PortfolioRow[]; pending: boolean; mutate: ShowcaseMutation }) {
+export function ShowcasePortfolioEditor({ items, team = [], pending, mutate }: { items: PortfolioRow[]; team?: string[]; pending: boolean; mutate: ShowcaseMutation }) {
   const [editing, setEditing] = useState<PortfolioRow | "new" | null>(null);
 
   async function save(item: Portfolio) {
@@ -570,7 +588,7 @@ export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: Por
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="showcase-portfolio" className="scroll-mt-24 text-xl font-semibold text-white">Примеры работ</h2>
-          <p className="mt-1 text-sm text-white/65">Покажите клиентам готовые треки, релизы или изображения.</p>
+          <p className="mt-1 text-sm text-white/65">Готовые треки, биты, примеры сведения, релизы или обложки. Музыка остаётся на SoundCloud, Яндекс Музыке или YouTube — на витрине играет их плеер.</p>
         </div>
         <Button type="button" variant="outline" disabled={pending || Boolean(editing)} onClick={() => setEditing("new")}>
           <Plus aria-hidden /> Добавить работу
@@ -578,7 +596,7 @@ export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: Por
       </div>
       {editing ? (
         <div className="ux-surface-soft rounded-2xl p-4 sm:p-5">
-          <PortfolioForm item={editing === "new" ? undefined : editing} pending={pending} onCancel={() => setEditing(null)} onSave={(item) => void save(item)} />
+          <PortfolioForm item={editing === "new" ? undefined : editing} team={team} pending={pending} onCancel={() => setEditing(null)} onSave={(item) => void save(item)} />
         </div>
       ) : null}
       {!items.length && !editing ? <p className="text-sm text-white/65">Добавьте работы, которые можно показать клиентам.</p> : null}
@@ -590,6 +608,9 @@ export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: Por
                 <h3 className="break-words font-medium text-white">{item.title}</h3>
                 <p className="text-sm text-white/65">
                   {portfolioKinds.find(({ value }) => value === item.kind)?.label}
+                  {item.forSale ? " · Бит на продажу" : ""}
+                  {item.beforeUrl ? " · До и после" : ""}
+                  {item.member ? ` · ${item.member}` : ""}
                   {item.featured ? " · Избранная работа" : ""}
                 </p>
               </div>
@@ -607,6 +628,130 @@ export function ShowcasePortfolioEditor({ items, pending, mutate }: { items: Por
           ))}
         </ul>
       ) : null}
+    </PageSection>
+  );
+}
+
+const licenseTemplate: License[] = [
+  { title: "MP3 лицензия", note: "MP3 без тегов, до 10 000 прослушиваний", amount: 1000, rent: true },
+  { title: "WAV лицензия", note: "WAV и MP3, до 50 000 прослушиваний", amount: 1500, rent: true },
+  { title: "Unlimited лицензия", note: "WAV и трек-аут, без ограничений по прослушиваниям", amount: 2000, rent: false },
+  { title: "Полные права (эксклюзив)", note: "Бит снимается с продажи и становится только вашим", amount: 12000, rent: false }
+];
+
+let rowKey = 0;
+const withKeys = <T,>(rows: T[]) => rows.map((row) => ({ key: ++rowKey, row }));
+
+/** Licences a client picks from on «Купить» and «Арендовать» beside every beat marked for sale. */
+export function ShowcaseLicensesEditor({ draft, pending, mutate }: { draft: Profile; pending: boolean; mutate: ShowcaseMutation }) {
+  const [rows, setRows] = useState(() => withKeys(draft.licenses ?? []));
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const licenses = rows.map(({ key }) => ({
+      title: read(form, `license-title-${key}`),
+      note: read(form, `license-note-${key}`),
+      amount: Number(read(form, `license-amount-${key}`) || 0),
+      rent: form.has(`license-rent-${key}`)
+    }));
+    void mutate({ action: "saveProfile", profile: { ...draft, licenses } }, "Лицензии сохранены.");
+  }
+
+  return (
+    <PageSection>
+      <h2 id="showcase-licenses" className="scroll-mt-24 text-xl font-semibold text-white">Лицензии на биты</h2>
+      <p className="mb-5 mt-1 text-sm leading-6 text-white/65">
+        Отметьте в «Примерах работ» биты на продажу: рядом с ними появятся кнопки «Арендовать» и «Купить».
+        Клиент выберет лицензию, а заявка с ценой придёт вам в Telegram. Оплату вы принимаете сами.
+      </p>
+      <form onSubmit={save} onInvalid={revealInvalidField} aria-label="Лицензии на биты">
+        <fieldset disabled={pending} className="space-y-3">
+          {rows.map(({ key, row }, index) => (
+            <div key={key} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+              <TextField label={`Лицензия ${index + 1}`} name={`license-title-${key}`} defaultValue={row.title} required maxLength={60} placeholder="Например, WAV лицензия" />
+              <TextField label="Цена, ₽" name={`license-amount-${key}`} type="number" min={0} max={10000000} step={1} defaultValue={row.amount} required />
+              <TextField label="Что входит" name={`license-note-${key}`} defaultValue={row.note} maxLength={160} wide placeholder="Например, WAV и MP3, до 50 000 прослушиваний" />
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                <CheckboxField name={`license-rent-${key}`} label="Это аренда (кнопка «Арендовать»)" checked={row.rent} />
+                <Button type="button" size="sm" variant="outline" onClick={() => setRows((current) => current.filter((item) => item.key !== key))}>
+                  <Trash2 aria-hidden /> Убрать
+                </Button>
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            {rows.length < 6 ? (
+              <Button type="button" variant="outline" onClick={() => setRows((current) => [...current, ...withKeys([{ title: "", note: "", amount: 0, rent: false }])])}>
+                <Plus aria-hidden /> Добавить лицензию
+              </Button>
+            ) : null}
+            {!rows.length ? (
+              <Button type="button" variant="outline" onClick={() => setRows(withKeys(licenseTemplate))}>Взять стандартный набор</Button>
+            ) : null}
+            <Button type="submit" className="ux-button-primary">Сохранить лицензии</Button>
+          </div>
+        </fieldset>
+      </form>
+    </PageSection>
+  );
+}
+
+/** People of the studio or label: photo, role and experience, with their works under them on the showcase. */
+export function ShowcaseTeamEditor({ draft, pending, mutate, label }: { draft: Profile; pending: boolean; mutate: ShowcaseMutation; label: boolean }) {
+  const [rows, setRows] = useState(() => withKeys(draft.team ?? []));
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const team = rows.map(({ key }) => ({
+      name: read(form, `member-name-${key}`),
+      role: read(form, `member-role-${key}`),
+      experience: read(form, `member-experience-${key}`),
+      photoUrl: read(form, `member-photo-${key}`)
+    }));
+    if (new Set(team.map((member) => member.name.toLowerCase())).size !== team.length) {
+      window.alert("У каждого человека должно быть своё имя: по нему к нему привязываются работы.");
+      return;
+    }
+    void mutate({ action: "saveProfile", profile: { ...draft, team } }, label ? "Артисты сохранены." : "Команда сохранена.");
+  }
+
+  return (
+    <PageSection>
+      <h2 id="showcase-team" className="scroll-mt-24 text-xl font-semibold text-white">{label ? "Артисты лейбла" : "Команда"}</h2>
+      <p className="mb-5 mt-1 text-sm leading-6 text-white/65">
+        {label
+          ? "Артисты, которых видят на странице лейбла. Их релизы можно привязать в «Примерах работ»."
+          : "Кто работает у вас: фото, роль и стаж. В «Примерах работ» выберите, чья это работа, и она появится под человеком."}
+      </p>
+      <form onSubmit={save} onInvalid={revealInvalidField} aria-label={label ? "Артисты" : "Команда"}>
+        <fieldset disabled={pending} className="space-y-3">
+          {rows.map(({ key, row }) => (
+            <div key={key} className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+              <PartnerShowcasePhotoField name={`member-photo-${key}`} label="Фото" shape="square" value={row.photoUrl} />
+              <div className={formGrid}>
+                <TextField label="Имя" name={`member-name-${key}`} defaultValue={row.name} required maxLength={80} placeholder="Например, Олег Северов" />
+                <TextField label={label ? "Жанр или подпись" : "Роль"} name={`member-role-${key}`} defaultValue={row.role} maxLength={80} placeholder={label ? "Например, рэп" : "Например, звукоинженер"} />
+                <TextField label={label ? "С лейблом" : "Стаж"} name={`member-experience-${key}`} defaultValue={row.experience} maxLength={60} placeholder={label ? "Например, с 2024 года" : "Например, стаж 3 года"} />
+                <div className="flex items-end">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setRows((current) => current.filter((item) => item.key !== key))}>
+                    <Trash2 aria-hidden /> Убрать
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            {rows.length < 12 ? (
+              <Button type="button" variant="outline" onClick={() => setRows((current) => [...current, ...withKeys([{ name: "", role: "", experience: "", photoUrl: "" }])])}>
+                <Plus aria-hidden /> {label ? "Добавить артиста" : "Добавить человека"}
+              </Button>
+            ) : null}
+            <Button type="submit" className="ux-button-primary">Сохранить</Button>
+          </div>
+        </fieldset>
+      </form>
     </PageSection>
   );
 }

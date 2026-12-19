@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
 import {
+  ShowcaseLicensesEditor,
   ShowcasePortfolioEditor,
   ShowcaseProfileForm,
+  ShowcaseTeamEditor,
   ShowcaseServicesEditor,
   type ShowcaseData,
   type ShowcaseMutation
@@ -15,6 +17,7 @@ import {
 import { PageSection } from "@/components/layout/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import type { Profile } from "@/lib/partner-showcase-schema";
+import { showcaseKind } from "@/lib/partner-showcase-kind";
 
 const endpoint = "/api/partner/showcase";
 const dashboardPath = "/dashboard/partner/showcase";
@@ -186,7 +189,13 @@ export function PartnerShowcaseEditor({
           {mode === "profile" ? (
             <>
               <ShowcaseProfileForm accountSlug={accountSlug} draft={data.draft} suggestedName={suggestedName} suggestedSpecialties={suggestedSpecialties} pending={pending} mutate={mutate} onEdit={() => setProfileEdited(true)} />
-              {data.draft ? <ShowcasePortfolioEditor items={data.portfolio} pending={pending} mutate={mutate} /> : null}
+              {data.draft ? <ShowcasePortfolioEditor items={data.portfolio} team={(data.draft.team ?? []).map((member) => member.name)} pending={pending} mutate={mutate} /> : null}
+              {data.draft && (["beat", "studio"].includes(showcaseKind(data.draft.specialties)) || data.draft.licenses?.length || data.portfolio.some((item) => item.forSale)) ? (
+                <ShowcaseLicensesEditor key={`licenses-${data.draft.licenses?.length ?? 0}`} draft={data.draft} pending={pending} mutate={mutate} />
+              ) : null}
+              {data.draft && (["studio", "label"].includes(showcaseKind(data.draft.specialties)) || data.draft.team?.length) ? (
+                <ShowcaseTeamEditor key={`team-${data.draft.team?.length ?? 0}`} draft={data.draft} label={showcaseKind(data.draft.specialties) === "label"} pending={pending} mutate={mutate} />
+              ) : null}
             </>
           ) : data.draft ? (
             <ShowcaseServicesEditor services={data.services} pending={pending} mutate={mutate} publicUrl={publicUrl} publishedServices={data.publishedServices} />

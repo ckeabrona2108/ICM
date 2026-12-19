@@ -51,12 +51,18 @@ export function ShowcaseRequestForm({
   partnerSlug,
   serviceSlug,
   channels = [],
-  services = []
+  services = [],
+  subject
 }: {
   partnerSlug: string;
   serviceSlug?: string;
   channels?: Channel[];
   services?: ServiceOption[];
+  /**
+   * What the client is buying, picked on the showcase (a beat and its licence). The form then asks only for a
+   * name, a contact and an optional comment, and the request text starts with this line.
+   */
+  subject?: string;
 }) {
   const [step, setStep] = useState<Step>({ kind: "details" });
   const [fields, setFields] = useState(emptyFields);
@@ -106,7 +112,7 @@ export function ShowcaseRequestForm({
         channel: get("channel"),
         email: get("email"),
         serviceSlug: serviceSlug || get("serviceSlug"),
-        description: get("description"),
+        description: subject ? [subject, get("description")].filter(Boolean).join("\n\n") : get("description"),
         desiredDate: get("desiredDate"),
         budget: get("budget"),
         details: get("details"),
@@ -190,9 +196,13 @@ export function ShowcaseRequestForm({
       ) : (
         <>
           <h2 id="partner-request-title" className="text-2xl font-semibold">
-            {step.kind === "verify" ? "Подтвердите email" : "Оставить заявку"}
+            {step.kind === "verify" ? "Подтвердите email" : subject ? "Куда ответить" : "Оставить заявку"}
           </h2>
-          {step.kind === "details" ? (
+          {step.kind === "details" && subject ? (
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Оставьте контакт: партнёр получит заявку и напишет вам сам. Регистрироваться не нужно, оплата — по договорённости с партнёром.
+            </p>
+          ) : step.kind === "details" ? (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Опишите задачу и выберите, где удобно общаться. Регистрироваться не нужно. Заявка сама по себе не подтверждает оплату или бронирование.
             </p>
@@ -250,7 +260,7 @@ export function ShowcaseRequestForm({
                       </p>
                     </div>
                   ) : null}
-                  {!serviceSlug && services.length ? (
+                  {!serviceSlug && !subject && services.length ? (
                     <div>
                       <Label htmlFor="partner-request-service">Услуга</Label>
                       <Select
@@ -265,9 +275,15 @@ export function ShowcaseRequestForm({
                     </div>
                   ) : null}
                   <div>
-                    <Label htmlFor="partner-request-description">Описание задачи</Label>
-                    <Textarea id="partner-request-description" name="description" rows={4} defaultValue={fields.description} required minLength={10} maxLength={2000} />
+                    <Label htmlFor="partner-request-description">{subject ? "Комментарий · необязательно" : "Описание задачи"}</Label>
+                    {subject ? (
+                      <Textarea id="partner-request-description" name="description" rows={2} maxLength={1500}
+                        placeholder="Например, нужен трек-аут к пятнице" />
+                    ) : (
+                      <Textarea id="partner-request-description" name="description" rows={4} defaultValue={fields.description} required minLength={10} maxLength={2000} />
+                    )}
                   </div>
+                  {subject ? null : <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="min-w-0">
                       <Label htmlFor="partner-request-date">Желаемый срок</Label>
@@ -282,6 +298,7 @@ export function ShowcaseRequestForm({
                     <Label htmlFor="partner-request-details">Дополнительная информация</Label>
                     <Textarea id="partner-request-details" name="details" rows={2} defaultValue={fields.details} maxLength={1200} />
                   </div>
+                  </>}
                   <div hidden aria-hidden="true">
                     <input type="text" name="website" tabIndex={-1} autoComplete="off" />
                   </div>

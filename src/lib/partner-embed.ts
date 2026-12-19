@@ -58,3 +58,13 @@ export function portfolioSource(source: string): { name: string; plays: boolean;
   const plays = playable.includes(name) && portfolioEmbed(source) !== null;
   return { name, plays, kind: name === "YouTube" ? "video" : "platform" };
 }
+
+/** A file the browser plays itself. Anything else is a page of a platform and opens in its own player. */
+export function isAudioFile(url: string) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && /\.(mp3|wav|m4a|ogg|flac|aac)$/iu.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}

@@ -8,7 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * phone, a centred window on a computer. A service opens with its details and a «contact» view behind one
  * button; «Связаться» opens straight on the contact view. The link stays a real address for a new tab.
  */
-export function ShowcaseSheet({ href, className, children, title, details, contact, contactLabel = "Связаться" }: {
+export function ShowcaseSheet({ id, href, className, children, title, details, contact, contactLabel = "Связаться" }: {
+  /** Lets another control on the page open this window, such as «Купить» in the player bar. */
+  id?: string;
   href: string;
   className: string;
   children: ReactNode;
@@ -37,7 +39,7 @@ export function ShowcaseSheet({ href, className, children, title, details, conta
 
   return (
     <>
-      <a href={href} className={className} onClick={(event) => {
+      <a id={id} href={href} className={className} onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();
         setOpen(true);

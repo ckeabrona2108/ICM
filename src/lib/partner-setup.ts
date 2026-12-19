@@ -193,6 +193,8 @@ export function buildSetupProfile(answers: SetupAnswers, params: { slug: string;
   return {
     accent: answers.details?.accent ?? params.prior?.accent,
     schedule: answers.details?.schedule ?? params.prior?.schedule,
+    licenses: params.prior?.licenses,
+    team: params.prior?.team,
     studioDetails: answers.details?.studio ? { ...params.prior?.studioDetails, ...answers.details.studio } : params.prior?.studioDetails,
     slug: params.prior?.slug ?? params.slug,
     brandName: answers.brandName,

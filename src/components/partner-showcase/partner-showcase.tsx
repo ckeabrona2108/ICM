@@ -3,13 +3,21 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
+  AudioWaveform,
   BadgeCheck,
+  Clapperboard,
   Clock3,
+  Disc3,
   Globe2,
+  ImageIcon,
+  Inbox,
   MapPin,
-  Mic2
+  Mic2,
+  Music2,
+  SlidersHorizontal,
+  Sparkles,
+  type LucideIcon
 } from "lucide-react";
 
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
@@ -17,11 +25,14 @@ import { LegacyPassportBadge } from "@/components/legacy/passport-card";
 import { SmartLinkShareButton } from "@/components/smart-link/smart-link-share-button";
 import type { PassportBadge } from "@/lib/legacy/passport";
 import type { readPublicShowcase } from "@/lib/partner-showcase";
-import { embedHeight, portfolioEmbed } from "@/lib/partner-embed";
+import { embedHeight, isAudioFile, portfolioEmbed } from "@/lib/partner-embed";
+import { showcaseKind, type ShowcaseKind } from "@/lib/partner-showcase-kind";
 import { weekdays, zoneLabel } from "@/lib/partner-week";
 import type { Portfolio, Profile, Service } from "@/lib/partner-showcase-schema";
 import { showcaseContact, showcaseMediaUrl, showcaseShareLinks } from "./showcase-links";
 import { channelNames } from "./channel-notice";
+import { ShowcaseLicensePicker } from "./showcase-license-picker";
+import { ShowcasePlayerProvider, TrackRow, type ShowcaseTrack } from "./showcase-player";
 import { ShowcaseRequestForm } from "./showcase-request-form";
 import { ShowcaseSheet } from "./showcase-sheet";
 
@@ -168,8 +179,10 @@ function ContactCard({ profile }: { profile: Profile }) {
 }
 
 /** Everything a client needs to reach the partner, shown in the «Связаться» window. */
-function ContactPanel({ showcase, preview, canRequest, serviceSlug }: {
+function ContactPanel({ showcase, preview, canRequest, serviceSlug, subject }: {
   showcase: Showcase; preview: boolean; canRequest: boolean; serviceSlug?: string;
+  /** A short request about one thing on the page, such as work with a team member. */
+  subject?: string;
 }) {
   const { profile, services } = showcase;
   const channels = preview ? [] : showcase.channels ?? [];
@@ -179,6 +192,7 @@ function ContactPanel({ showcase, preview, canRequest, serviceSlug }: {
     <div className="space-y-6">
       <p className="text-[15px] leading-relaxed text-white/70">
         {service ? <>Услуга: <b className="font-semibold text-white">{service.title}</b>. </> : null}
+        {subject ? <><b className="font-semibold text-white">{subject}</b>. </> : null}
         {canRequest
           ? "Оставьте заявку: опишите задачу, и студия ответит удобным для вас способом. Или напишите напрямую."
           : contacts || channels.length ? "Напишите студии напрямую, удобным для вас способом." : "Студия пока не добавила контакты."}
@@ -203,6 +217,7 @@ function ContactPanel({ showcase, preview, canRequest, serviceSlug }: {
           partnerSlug={profile.slug}
           channels={showcase.channels?.map(({ channel }) => channel)}
           serviceSlug={serviceSlug}
+          subject={subject}
           services={serviceSlug ? undefined : services.map((item) => ({ slug: item.slug, title: `${item.title} · ${servicePrice(item)}` }))}
         />
       ) : preview ? (
@@ -290,27 +305,27 @@ function ServiceCard({ service, href, details, contact, contactLabel }: {
   return (
     <ShowcaseSheet href={href} title={service.title} details={details} contact={contact} contactLabel={contactLabel}
       className={`group flex min-w-0 flex-col overflow-hidden ${card} transition hover:-translate-y-0.5 hover:border-[#7b61ff]/40 hover:bg-white/[0.05] ${focus}`}>
-      {showcaseMediaUrl(service.imageUrl) ? (
-        <div className="relative aspect-[16/9] bg-white/[0.04]">
-          <ShowcaseImage src={service.imageUrl} alt="" sizes="(min-width: 768px) 360px, 100vw" />
-        </div>
-      ) : null}
       <div className="flex flex-1 flex-col p-5">
+        {(() => {
+          const Icon = serviceIcon(service);
+          return (
+            <span aria-hidden className="mb-4 grid size-11 place-items-center rounded-[14px] bg-[color-mix(in_srgb,var(--showcase-accent)_16%,transparent)] text-[#c4b5fd]">
+              <Icon className="size-5" />
+            </span>
+          );
+        })()}
         {service.category ? <p className={eyebrow}>{service.category}</p> : null}
         <h3 className="mt-1.5 break-words text-lg font-semibold tracking-tight">{service.title}</h3>
         {service.summary ? <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-white/60">{service.summary}</p> : null}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-          <div className="min-w-0">
-            <p className="break-words text-[17px] font-semibold">{servicePrice(service)}</p>
-            {service.turnaround ? (
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/50"><Clock3 className="size-3 shrink-0" aria-hidden />{service.turnaround}</p>
-            ) : null}
-          </div>
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/70 transition group-hover:bg-[var(--showcase-accent)] group-hover:text-white">
-            <ArrowRight aria-hidden className="size-4" />
-          </span>
+        <div className="mt-auto pt-5">
+          <p className="break-words text-[20px] font-semibold tracking-tight">{servicePrice(service)}</p>
+          {service.turnaround ? (
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/50"><Clock3 className="size-3 shrink-0" aria-hidden />{service.turnaround}</p>
+          ) : null}
         </div>
-        <span className="mt-3 text-[13px] font-semibold text-[#c4b5fd]">Подробнее и заказать →</span>
+        <span className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--showcase-accent)] px-4 text-sm font-semibold text-white transition group-hover:brightness-110">
+          {contactLabel === "Связаться" ? "Подробнее" : "Заказать"}
+        </span>
       </div>
     </ShowcaseSheet>
   );
@@ -415,6 +430,102 @@ function ChannelLinks({ channels }: Pick<Showcase, "channels">) {
   );
 }
 
+type PortfolioItem = Showcase["portfolio"][number];
+
+const iconRules: Array<[RegExp, LucideIcon]> = [
+  [/мастер/iu, AudioWaveform],
+  [/свед|микс|аранж/iu, SlidersHorizontal],
+  [/запис|вокал|микрофон/iu, Mic2],
+  [/бит|минус|музык|продакшн/iu, Music2],
+  [/обложк|дизайн|арт|лого/iu, ImageIcon],
+  [/видео|клип|анимац|съёмк/iu, Clapperboard],
+  [/демо|лейбл|релиз|дистриб/iu, Inbox]
+];
+
+function serviceIcon(service: Pick<Service, "title" | "category">): LucideIcon {
+  const text = `${service.category} ${service.title}`;
+  return iconRules.find(([rule]) => rule.test(text))?.[1] ?? Sparkles;
+}
+
+function toTrack(item: PortfolioItem, partnerName: string): ShowcaseTrack {
+  const tags = [item.genre, item.bpm && `${item.bpm} BPM`, item.musicalKey].filter(Boolean).join(" · ");
+  const who = [item.client || (item.forSale ? partnerName : ""), item.role].filter(Boolean).join(" · ");
+  return {
+    id: item.id,
+    title: item.title,
+    subtitle: item.forSale ? tags || who : [who, tags].filter(Boolean).join(" · "),
+    url: item.url,
+    beforeUrl: item.beforeUrl || undefined,
+    cover: showcaseMediaUrl(item.coverUrl) ?? undefined,
+    buyId: item.forSale ? `buy-${item.id}` : undefined
+  };
+}
+
+/** Played on the page: a file, or a link to a platform with an official player. */
+function playable(item: PortfolioItem) {
+  return item.kind !== "image" && (isAudioFile(item.url) || (item.kind !== "video" && portfolioEmbed(item.url) !== null));
+}
+
+function visual(item: PortfolioItem) {
+  return Boolean(showcaseMediaUrl(item.kind === "image" ? item.url : item.coverUrl)) && (item.kind === "image" || item.kind === "release" || item.kind === "icm");
+}
+
+function Section({ id, title, note, children }: { id?: string; title: string; note?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className={sectionTitle}>{title}</h2>
+        {note ? <p className="text-sm text-white/50">{note}</p> : null}
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function CoverGrid({ items }: { items: PortfolioItem[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map((item) => {
+        const image = item.kind === "image" ? item.url : item.coverUrl;
+        const link = item.kind === "image" ? showcaseMediaUrl(item.url) : showcaseMediaUrl(item.url) ?? undefined;
+        const caption = [item.title, item.client].filter(Boolean).join(" · ");
+        return (
+          <a key={item.id} href={link} target="_blank" rel="noreferrer noopener"
+            className={`group relative aspect-square overflow-hidden rounded-[18px] bg-white/[0.04] ${focus}`}>
+            <ShowcaseImage src={image} alt={caption} sizes="(min-width: 1024px) 200px, 45vw" />
+            <span className="absolute inset-x-2 bottom-2 truncate rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur">
+              {caption}
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+function StudioMosaic({ photos, name }: { photos: string[]; name: string }) {
+  const [first, ...rest] = photos;
+  if (!rest.length) {
+    return (
+      <div className="relative aspect-[16/9] overflow-hidden rounded-[18px] bg-white/[0.04]">
+        <ShowcaseImage src={first} alt={`Фото ${name}`} sizes="(min-width: 1024px) 760px, 100vw" />
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+      <div className="relative col-span-2 aspect-[16/10] overflow-hidden rounded-[18px] bg-white/[0.04] sm:col-span-1 sm:row-span-2 sm:aspect-auto sm:min-h-[260px]">
+        <ShowcaseImage src={first} alt={`Фото ${name}`} sizes="(min-width: 1024px) 400px, 100vw" />
+      </div>
+      {rest.slice(0, 4).map((src) => (
+        <div key={src} className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-white/[0.04]">
+          <ShowcaseImage src={src} alt={`Фото ${name}`} sizes="(min-width: 1024px) 200px, 45vw" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PartnerShowcase({
   showcase,
   preview = false,
@@ -438,12 +549,172 @@ export function PartnerShowcase({
   const cover = showcaseMediaUrl(profile.coverUrl);
   const photos = [...new Set([...profile.photos, ...(profile.studioDetails?.photos ?? [])])].filter((src) => Boolean(showcaseMediaUrl(src)));
   const contactLabel = canRequest ? "Оставить заявку" : "Связаться";
-  const contactSheet = (className: string) => (
-    <ShowcaseSheet href="#contacts" title={contactLabel} contactLabel={contactLabel} className={className}
-      contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} />}>
-      {contactLabel}
+  const kind = showcaseKind(profile.specialties);
+  const licenses = profile.licenses ?? [];
+  const team = (profile.team ?? []).filter((member) => member.name);
+  const channels = preview ? undefined : showcase.channels?.map(({ channel }) => channel);
+
+  const contactSheet = (className: string, label = contactLabel, subject?: string, id?: string) => (
+    <ShowcaseSheet id={id} href="#contacts" title={label} contactLabel={label} className={className}
+      contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} subject={subject} />}>
+      {label}
     </ShowcaseSheet>
   );
+  const serviceSheet = (service: Service & { id: string }, label: string, className: string) => (
+    <ShowcaseSheet href={serviceHref(service.slug)} title={service.title} className={className}
+      contactLabel={canRequest ? "Заказать услугу" : "Связаться"}
+      details={<ServiceDetails service={service} showcase={showcase} />}
+      contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} serviceSlug={service.slug} />}>
+      {label}
+    </ShowcaseSheet>
+  );
+  const small = `inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition ${focus}`;
+  const smallPrimary = `${small} bg-[var(--showcase-accent)] text-white hover:brightness-110`;
+  const smallSecondary = `${small} border border-white/[0.12] bg-white/[0.04] text-white hover:bg-white/[0.08]`;
+
+  const beatSheet = (item: PortfolioItem, mode: "buy" | "rent") => (
+    <ShowcaseSheet key={mode} id={mode === "buy" ? `buy-${item.id}` : undefined} href="#contacts"
+      title={`«${item.title}»`} contactLabel={`«${item.title}» · ${mode === "rent" ? "аренда" : "покупка"}`}
+      className={mode === "buy" ? smallPrimary : smallSecondary}
+      contact={<ShowcaseLicensePicker beat={item.title} licenses={licenses} mode={mode} partnerSlug={profile.slug}
+        channels={channels} canRequest={canRequest} />}>
+      {mode === "rent" ? "Арендовать" : "Купить"}
+    </ShowcaseSheet>
+  );
+
+  const teamNames = new Set(team.map((member) => member.name));
+  const beats = portfolio.filter((item) => item.forSale && playable(item));
+  const mixes = portfolio.filter((item) => !item.forSale && item.beforeUrl && playable(item) && !teamNames.has(item.member ?? ""));
+  const shown = new Set([...beats, ...mixes].map((item) => item.id));
+  const byMember = (name: string) => portfolio.filter((item) => !shown.has(item.id) && item.member === name);
+  const rest = portfolio.filter((item) => !shown.has(item.id) && !teamNames.has(item.member ?? ""));
+  const covers = rest.filter(visual);
+  const tracks = rest.filter((item) => !visual(item) && playable(item));
+  const other = rest.filter((item) => !visual(item) && !playable(item));
+  const mixService = services.find((service) => /свед|микс/iu.test(`${service.title} ${service.category}`));
+  const hasRent = licenses.some((license) => license.rent);
+  const lowestLicense = licenses.length ? Math.min(...licenses.map((license) => license.amount)) : null;
+
+  const sections: Record<string, ReactNode> = {
+    awards: legacyAwards.length ? (
+      <section aria-labelledby="showcase-legacy-heading">
+        <h2 id="showcase-legacy-heading" className={sectionTitle}>Достижения партнёра</h2>
+        <ul className="mt-4 flex flex-wrap gap-3">
+          {legacyAwards.map((badge) => (
+            <li key={badge.id} className={`${card} flex w-28 justify-center px-2 py-3`}><LegacyPassportBadge badge={badge} caption /></li>
+          ))}
+        </ul>
+      </section>
+    ) : null,
+    studio: kind === "studio" && photos.length ? (
+      <Section id="studio" title={profile.studioDetails?.title || "Студия"}
+        note={profile.studioDetails?.rooms ? `${profile.studioDetails.rooms} ${profile.studioDetails.rooms === 1 ? "комната" : profile.studioDetails.rooms < 5 ? "комнаты" : "комнат"}` : undefined}>
+        <StudioMosaic photos={photos} name={partnerName} />
+      </Section>
+    ) : null,
+    beats: beats.length ? (
+      <Section id="beats" title={kind === "studio" ? "Биты студии" : "Биты"}
+        note={lowestLicense != null ? `играют прямо здесь · от ${new Intl.NumberFormat("ru-RU").format(lowestLicense)} ₽` : "играют прямо здесь"}>
+        <div className={`p-2 sm:p-3 ${card}`}>
+          {beats.map((item) => (
+            <TrackRow key={item.id} track={toTrack(item, partnerName)}
+              actions={<>{hasRent ? beatSheet(item, "rent") : null}{beatSheet(item, "buy")}</>} />
+          ))}
+        </div>
+      </Section>
+    ) : null,
+    mixes: mixes.length ? (
+      <Section id="mixes" title="Примеры сведения" note="слушайте до и после">
+        <div className={`p-2 sm:p-3 ${card}`}>
+          {mixes.map((item) => {
+            const linked = services.find((service) => service.slug === item.serviceSlug) ?? mixService;
+            return (
+              <TrackRow key={item.id} track={toTrack(item, partnerName)} compare
+                actions={linked ? serviceSheet(linked, "Заказать сведение", smallPrimary) : contactSheet(smallPrimary, "Заказать сведение", `Сведение как в «${item.title}»`)} />
+            );
+          })}
+        </div>
+      </Section>
+    ) : null,
+    team: team.length ? (
+      <Section id="team" title={kind === "label" ? "Артисты" : "Команда"}>
+        <div className="space-y-3">
+          {team.map((member) => {
+            const works = byMember(member.name);
+            const photo = showcaseMediaUrl(member.photoUrl);
+            return (
+              <article key={member.name} className={`p-4 sm:p-5 ${card}`}>
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-[linear-gradient(135deg,var(--showcase-accent),#18152b)] text-xl font-semibold">
+                    {photo ? <ShowcaseImage src={member.photoUrl} alt={member.name} sizes="64px" /> : initials(member.name)}
+                  </div>
+                  <div className="min-w-0 flex-1 basis-[calc(100%-5rem)] sm:basis-0">
+                    <h3 className="break-words text-[17px] font-semibold">{member.name}</h3>
+                    {member.role ? <p className="break-words text-sm text-white/55">{member.role}</p> : null}
+                  </div>
+                  {member.experience ? <span className="rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/70">{member.experience}</span> : null}
+                  {kind === "label" ? null : contactSheet(smallSecondary, "Заказать", `Хочу работать с ${member.name}${member.role ? ` (${member.role.toLowerCase()})` : ""}`)}
+                </div>
+                {works.length ? (
+                  <div className="mt-3">
+                    {works.filter(playable).map((item) => <TrackRow key={item.id} track={toTrack(item, partnerName)} compare />)}
+                    {works.some(visual) ? <div className="mt-3"><CoverGrid items={works.filter(visual)} /></div> : null}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      </Section>
+    ) : null,
+    covers: covers.length ? (
+      <Section id="portfolio" title={kind === "label" ? "Релизы" : kind === "design" ? "Работы" : "Обложки и релизы"} note={`${covers.length} ${covers.length === 1 ? "работа" : covers.length < 5 ? "работы" : "работ"}`}>
+        <CoverGrid items={covers} />
+      </Section>
+    ) : null,
+    tracks: tracks.length ? (
+      <Section id="works" title={kind === "studio" ? "Работы студии" : "Работы"}>
+        <div className={`p-2 sm:p-3 ${card}`}>
+          {tracks.map((item) => <TrackRow key={item.id} track={toTrack(item, partnerName)} compare />)}
+        </div>
+      </Section>
+    ) : null,
+    other: other.length ? <ShowcasePortfolio items={other} services={services} serviceHref={serviceHref} /> : null,
+    services: services.length ? (
+      <section id="services" className="scroll-mt-6" aria-labelledby="showcase-services-heading">
+        <h2 id="showcase-services-heading" className={sectionTitle}>Услуги</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {services.map((service) => <ServiceCard key={service.id} service={service} href={serviceHref(service.slug)}
+            contactLabel={canRequest ? "Заказать услугу" : "Связаться"}
+            details={<ServiceDetails service={service} showcase={showcase} />}
+            contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} serviceSlug={service.slug} />} />)}
+        </div>
+      </section>
+    ) : null,
+    // Rooms alone are already said above the studio photos.
+    details: profile.studioDetails && Object.entries(profile.studioDetails).some(([key, value]) => !["title", "rooms", "photos"].includes(key) && Boolean(value))
+      ? <StudioDetails studio={profile.studioDetails} /> : null,
+    photos: kind !== "studio" && photos.length ? (
+      <section>
+        <h2 className={sectionTitle}>Фотографии</h2>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {photos.map((src) => (
+            <div key={src} className="relative aspect-square overflow-hidden rounded-[20px] bg-white/[0.04]">
+              <ShowcaseImage src={src} alt={`Фото ${partnerName}`} sizes="(min-width: 1024px) 250px, 45vw" />
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null
+  };
+  const order: Record<ShowcaseKind, string[]> = {
+    beat: ["beats", "tracks", "services", "mixes", "covers", "team", "other", "photos", "details", "awards"],
+    studio: ["studio", "mixes", "beats", "team", "tracks", "services", "covers", "other", "details", "awards"],
+    design: ["covers", "services", "tracks", "team", "other", "photos", "details", "awards"],
+    label: ["covers", "team", "tracks", "beats", "services", "other", "photos", "details", "awards"],
+    other: ["services", "tracks", "mixes", "beats", "covers", "team", "other", "photos", "details", "awards"]
+  };
+  const blocks = order[kind].map((key) => [key, sections[key]] as const).filter(([, node]) => node);
 
   return (
     <ShowcaseFrame
@@ -452,6 +723,7 @@ export function PartnerShowcase({
       share={preview ? null : siteUrl}
       actions={contactSheet(`hidden h-10 items-center rounded-xl bg-[var(--showcase-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 sm:inline-flex ${focus}`)}
     >
+      <ShowcasePlayerProvider>
       <header className={`overflow-hidden ${card} rounded-[32px]`}>
         <div className="relative h-40 bg-[radial-gradient(circle_at_20%_20%,color-mix(in_srgb,var(--showcase-accent)_60%,transparent),transparent_55%),radial-gradient(circle_at_85%_30%,rgba(82,208,255,0.25),transparent_45%),linear-gradient(135deg,#1b1640,#0f1020)] sm:h-64">
           {cover ? <ShowcaseImage src={profile.coverUrl} alt="" sizes="(min-width: 1120px) 1120px, 100vw" eager /> : null}
@@ -474,10 +746,11 @@ export function PartnerShowcase({
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/55">
             {place ? <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden className="size-4 shrink-0" />{place}</span> : null}
             <span className="inline-flex items-center gap-1.5"><Globe2 aria-hidden className="size-4 shrink-0" />{workModes[profile.workMode]}</span>
+            {beats.length ? <span className="inline-flex items-center gap-1.5"><Disc3 aria-hidden className="size-4 shrink-0" />{beats.length} {beats.length === 1 ? "бит" : beats.length < 5 ? "бита" : "битов"} в продаже</span> : null}
           </div>
           <div className="mt-7 flex flex-wrap gap-2.5">
-            {contactSheet(primary)}
-            {services.length ? <a href="#services" className={secondary}>Услуги и цены</a> : null}
+            {contactSheet(primary, canRequest ? "Заказать" : contactLabel)}
+            {beats.length ? <a href="#beats" className={secondary}>Слушать биты</a> : services.length ? <a href="#services" className={secondary}>Услуги и цены</a> : null}
           </div>
           {!preview ? <ChannelLinks channels={showcase.channels} /> : null}
         </div>
@@ -485,41 +758,7 @@ export function PartnerShowcase({
 
       <div className="mt-10 grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
         <div className="min-w-0 space-y-14">
-          {legacyAwards.length ? (
-            <section aria-labelledby="showcase-legacy-heading">
-              <h2 id="showcase-legacy-heading" className={sectionTitle}>Достижения партнёра</h2>
-              <ul className="mt-4 flex flex-wrap gap-3">
-                {legacyAwards.map((badge) => (
-                  <li key={badge.id} className={`${card} flex w-28 justify-center px-2 py-3`}><LegacyPassportBadge badge={badge} caption /></li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {services.length ? (
-            <section id="services" className="scroll-mt-6" aria-labelledby="showcase-services-heading">
-              <h2 id="showcase-services-heading" className={sectionTitle}>Услуги</h2>
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                {services.map((service) => <ServiceCard key={service.id} service={service} href={serviceHref(service.slug)}
-                  contactLabel={canRequest ? "Заказать услугу" : "Связаться"}
-                  details={<ServiceDetails service={service} showcase={showcase} />}
-                  contact={<ContactPanel showcase={showcase} preview={preview} canRequest={canRequest} serviceSlug={service.slug} />} />)}
-              </div>
-            </section>
-          ) : null}
-          {portfolio.length ? <ShowcasePortfolio items={portfolio} services={services} serviceHref={serviceHref} /> : null}
-          {profile.studioDetails && <StudioDetails studio={profile.studioDetails} />}
-          {photos.length ? (
-            <section>
-              <h2 className={sectionTitle}>Фотографии</h2>
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {photos.map((src) => (
-                  <div key={src} className="relative aspect-square overflow-hidden rounded-[20px] bg-white/[0.04]">
-                    <ShowcaseImage src={src} alt={`Фото ${partnerName}`} sizes="(min-width: 1024px) 250px, 45vw" />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
+          {blocks.map(([key, node]) => <div key={key}>{node}</div>)}
         </div>
         <aside aria-label="О партнёре и контакты" className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           {profile.bio || profile.experience || profile.genres.length || preview ? (
@@ -552,6 +791,8 @@ export function PartnerShowcase({
           ) : null}
         </aside>
       </div>
+      <div aria-hidden className="h-16" />
+      </ShowcasePlayerProvider>
     </ShowcaseFrame>
   );
 }

@@ -14,7 +14,11 @@ import {
   type BeatComplaint,
   type BeatFileInfo,
   type BeatFileKind,
-  type BeatSaleView
+  type BeatRow,
+  type BeatSaleView,
+  type BeatStoreSettings,
+  MAX_BEATS,
+  beatSettingsKey
 } from "@/lib/beat-store-shared";
 import { queueMessage } from "@/lib/connect/outbox";
 import { sendPartnerNotification } from "@/lib/partner-notifications";
@@ -27,7 +31,8 @@ import {
 } from "@/lib/partner-project-storage";
 import { requestContactIds } from "@/lib/partner-requests";
 import { ShowcaseError } from "@/lib/partner-showcase";
-import type { BeatDeliveryKind, License, Portfolio, Profile } from "@/lib/partner-showcase-schema";
+import { parseShowcasePhotoPath } from "@/lib/partner-showcase-photo";
+import { portfolioSchema, type BeatDeliveryKind, type BeatInput, type License, type Portfolio, type Profile } from "@/lib/partner-showcase-schema";
 import { prisma } from "@/lib/prisma";
 import { absoluteSiteUrl } from "@/lib/site-metadata";
 import { sendTelegramMessage } from "@/lib/telegram-notifier";
@@ -274,13 +279,14 @@ export async function beatPreviewResponse(beatId: string, viewerPartnerId?: stri
   const preview = record?.files.preview;
   if (!record || !preview) return new Response(null, { status: 404 });
   if (viewerPartnerId && viewerPartnerId === record.partnerId) return fileResponse(beatId, preview, "preview.mp3", true);
-  // Only a beat on a published showcase plays for visitors.
+  // Only a beat on sale on a published showcase plays for visitors: beats show without a new review.
   const [published] = await prisma.$queryRaw<{ found: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM icecream.partner_showcases s
       JOIN icecream.partner_accounts p ON p.id = s.partner_id AND p.status = 'active'
+      JOIN icecream.partner_showcase_portfolio w ON w.partner_id = s.partner_id AND w.id = ${beatId}::uuid
       WHERE s.partner_id = ${record.partnerId}::uuid AND s.published IS NOT NULL AND s.review_status <> 'suspended'
-        AND s.published->'portfolio' @> ${JSON.stringify([{ id: beatId }])}::jsonb
+        AND w.content->>'forSale' = 'true'
     ) AS found
   `;
   if (!published?.found) return new Response(null, { status: 404 });
@@ -334,12 +340,17 @@ export async function resolveBeatOffer(partnerSlug: string, beatId: string, lice
     where: { published_slug: partnerSlug, review_status: { not: "suspended" } }, select: { partner_id: true, published: true }
   });
   const published = showcase?.published as unknown as Published | null;
-  const beat = published?.portfolio.find((item) => item.id === beatId && item.forSale);
-  const license = published?.profile.licenses?.[licenseIndex];
-  if (!showcase || !published || !beat || !license) throw new ShowcaseError(404, "Этот бит больше не продаётся.");
+  const row = showcase ? await prisma.partner_showcase_portfolio.findFirst({
+    where: { id: beatId, partner_id: showcase.partner_id }, select: { id: true, content: true }
+  }) : null;
+  const parsed = row ? portfolioSchema.safeParse(row.content) : null;
+  const beat = parsed?.success && parsed.data.forSale ? { ...parsed.data, id: beatId } : null;
+  const settings = showcase ? await readBeatSettings(showcase.partner_id) : null;
+  const license = settings?.licenses[licenseIndex];
+  if (!showcase || !published || !beat || !license || !settings) throw new ShowcaseError(404, "Этот бит больше не продаётся.");
   const files = await readSetting<BeatFiles>(filesKey(beatId));
   if (files?.soldOut) throw new ShowcaseError(409, "Полные права на этот бит уже проданы.");
-  return { partnerId: showcase.partner_id, beat, license, profile: published.profile };
+  return { partnerId: showcase.partner_id, beat, license, profile: { ...published.profile, licensor: settings.licensor } };
 }
 
 export async function createBeatSale(requestId: string, offer: Awaited<ReturnType<typeof resolveBeatOffer>>) {
@@ -586,4 +597,96 @@ export async function resolveBeatComplaint(requestId: string) {
   if (!sale?.complaint) throw new ShowcaseError(404, "Жалоба не найдена.");
   sale.complaint = { ...sale.complaint, status: "resolved", resolvedAt: new Date().toISOString() };
   await writeSetting(saleKey(requestId), sale);
+}
+
+/* ───────── «Мои биты»: beats and licences outside the moderated showcase ───────── */
+
+export async function readBeatSettings(partnerId: string): Promise<BeatStoreSettings> {
+  const stored = await readSetting<Partial<BeatStoreSettings>>(beatSettingsKey(partnerId));
+  if (stored) return { licenses: stored.licenses ?? [], licensor: stored.licensor ?? "", rulesAcceptedAt: stored.rulesAcceptedAt ?? null };
+  // Licences set before «Мои биты» lived in the showcase profile.
+  const showcase = await prisma.partner_showcases.findUnique({ where: { partner_id: partnerId }, select: { draft: true } });
+  const profile = (showcase?.draft ?? {}) as Partial<Profile>;
+  return { licenses: profile.licenses ?? [], licensor: profile.licensor ?? "", rulesAcceptedAt: profile.beatRulesAcceptedAt ?? null };
+}
+
+export async function saveBeatSettings(partnerId: string, input: { licenses: License[]; licensor: string; rulesAccepted: boolean }) {
+  if (!input.rulesAccepted) throw new ShowcaseError(400, "Примите правила продажи битов.");
+  const current = await readBeatSettings(partnerId);
+  const settings: BeatStoreSettings = {
+    licenses: input.licenses,
+    licensor: input.licensor.trim(),
+    // The time of acceptance comes from the server and is kept afterwards.
+    rulesAcceptedAt: current.rulesAcceptedAt ?? new Date().toISOString()
+  };
+  await writeSetting(beatSettingsKey(partnerId), settings);
+  return settings;
+}
+
+function beatRow(id: string, content: Portfolio, files?: BeatFiles): BeatRow {
+  const listed: Partial<Record<BeatFileKind, BeatFileInfo>> = {};
+  for (const [kind, file] of Object.entries(files?.files ?? {}) as [BeatFileKind, StoredFile][]) listed[kind] = { name: file.name, size: file.size };
+  return {
+    id, title: content.title, coverUrl: content.coverUrl, author: content.author ?? "", genre: content.genre ?? "",
+    bpm: content.bpm ?? null, musicalKey: content.musicalKey ?? "", url: content.url, addedAt: content.addedAt ?? "",
+    files: listed, soldOut: Boolean(files?.soldOut)
+  };
+}
+
+async function partnerBeatRows(partnerId: string) {
+  const rows = await prisma.partner_showcase_portfolio.findMany({ where: { partner_id: partnerId }, select: { id: true, content: true } });
+  return rows.flatMap(({ id, content }) => {
+    const parsed = portfolioSchema.safeParse(content);
+    return parsed.success && parsed.data.forSale ? [{ id, content: parsed.data }] : [];
+  }).sort((a, b) => (b.content.addedAt ?? "").localeCompare(a.content.addedAt ?? ""));
+}
+
+export async function listPartnerBeats(partnerId: string) {
+  const [rows, settings, showcase] = await Promise.all([
+    partnerBeatRows(partnerId),
+    readBeatSettings(partnerId),
+    prisma.partner_showcases.findUnique({ where: { partner_id: partnerId }, select: { published_slug: true, review_status: true, published: true } })
+  ]);
+  const files = await readBeatFiles(rows.map(({ id }) => id));
+  return {
+    beats: rows.map(({ id, content }) => beatRow(id, content, files.get(id))),
+    settings,
+    showcase: showcase ? { exists: true, published: Boolean(showcase.published) && showcase.review_status !== "suspended" } : { exists: false, published: false }
+  };
+}
+
+export async function savePartnerBeat(partnerId: string, id: string | undefined, input: BeatInput) {
+  if (parseShowcasePhotoPath(input.coverUrl)?.partnerId && parseShowcasePhotoPath(input.coverUrl)?.partnerId !== partnerId) {
+    throw new ShowcaseError(400, "Выберите обложку из своего кабинета.");
+  }
+  const showcase = await prisma.partner_showcases.findUnique({ where: { partner_id: partnerId }, select: { partner_id: true } });
+  if (!showcase) throw new ShowcaseError(409, "Сначала создайте витрину: биты показываются на ней.");
+  if (!(await readBeatSettings(partnerId)).rulesAcceptedAt) throw new ShowcaseError(400, "Сначала примите правила продажи битов.");
+  const rows = await partnerBeatRows(partnerId);
+  const existing = id ? rows.find((row) => row.id === id) : undefined;
+  if (id && !existing) throw new ShowcaseError(404, "Бит не найден.");
+  if (!id && rows.length >= MAX_BEATS) throw new ShowcaseError(409, `Можно загрузить до ${MAX_BEATS} битов. Удалите старый, чтобы добавить новый.`);
+  const content = portfolioSchema.parse({
+    ...(existing?.content ?? {}),
+    kind: "audio", forSale: true, rightsConfirmed: true, featured: existing?.content.featured ?? false,
+    title: input.title, coverUrl: input.coverUrl, author: input.author, genre: input.genre,
+    bpm: input.bpm ?? undefined, musicalKey: input.musicalKey, url: input.url,
+    client: existing?.content.client ?? "", role: existing?.content.role ?? "", description: existing?.content.description ?? "",
+    addedAt: existing?.content.addedAt ?? new Date().toISOString()
+  });
+  const json = content as unknown as Prisma.InputJsonValue;
+  if (existing) {
+    await prisma.partner_showcase_portfolio.updateMany({ where: { id: existing.id, partner_id: partnerId }, data: { content: json } });
+    return beatRow(existing.id, content, (await readBeatFiles([existing.id])).get(existing.id));
+  }
+  const created = await prisma.partner_showcase_portfolio.create({ data: { partner_id: partnerId, content: json }, select: { id: true } });
+  return beatRow(created.id, content);
+}
+
+export async function deletePartnerBeat(partnerId: string, id: string) {
+  if (!UUID.test(id)) throw new ShowcaseError(404, "Бит не найден.");
+  const rows = await partnerBeatRows(partnerId);
+  if (!rows.some((row) => row.id === id)) throw new ShowcaseError(404, "Бит не найден.");
+  await prisma.partner_showcase_portfolio.deleteMany({ where: { id, partner_id: partnerId } });
+  await forgetBeat(partnerId, id);
 }

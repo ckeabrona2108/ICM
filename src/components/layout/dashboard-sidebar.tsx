@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import * as React from "react";
 import {
   AlertCircle,
+  Disc3,
   BarChart3,
   Bell,
   Bookmark,
@@ -152,6 +153,8 @@ function buildNav(
           ...(partnerShowcaseEnabled
             ? [
                 { type: "leaf" as const, href: "/dashboard/partner/showcase", label: "Витрина и услуги", icon: Globe },
+                // Beats with their files and licences: they show on the showcase at once, without a new review.
+                { type: "leaf" as const, href: "/dashboard/partner/beats", label: "Мои биты", icon: Disc3 },
                 // Logo and background of the cabinet: the same fields the admin can set, now in the partner's own hands.
                 { type: "leaf" as const, href: "/dashboard/partner/appearance", label: "Оформление", icon: Palette },
                 ...(partnerRequestsEnabled ? [{ type: "leaf" as const, href: "/dashboard/partner/requests", label: "Заявки", icon: Inbox }] : []),
@@ -383,7 +386,7 @@ const PARTNER_SECTIONS: Array<{ id: string; label: string; keys: string[]; label
   },
   {
     id: "showcase", label: "Витрина",
-    keys: ["/dashboard/partner/showcase", "/dashboard/partner/appearance", "/dashboard/partner/analytics"],
+    keys: ["/dashboard/partner/showcase", "/dashboard/partner/beats", "/dashboard/partner/appearance", "/dashboard/partner/analytics"],
     labels: { "/dashboard/partner/showcase": "Витрина и услуги", "/dashboard/partner/analytics": "Просмотры и заявки" }
   },
   { id: "label", label: "Лейбл", keys: ["/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links"] }
@@ -416,6 +419,7 @@ const PARTNER_NAV_ORDER = [
   "/dashboard/partner",
   "/dashboard/partner/legacy",
   "/dashboard/partner/showcase",
+  "/dashboard/partner/beats",
   "/dashboard/partner/requests",
   "/dashboard/partner/connect",
   "/dashboard/projects",

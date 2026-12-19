@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
 import {
-  ShowcaseLicensesEditor,
   ShowcasePortfolioEditor,
   ShowcaseProfileForm,
   ShowcaseTeamEditor,
@@ -189,10 +188,16 @@ export function PartnerShowcaseEditor({
           {mode === "profile" ? (
             <>
               <ShowcaseProfileForm accountSlug={accountSlug} draft={data.draft} suggestedName={suggestedName} suggestedSpecialties={suggestedSpecialties} pending={pending} mutate={mutate} onEdit={() => setProfileEdited(true)} />
-              {data.draft ? <ShowcasePortfolioEditor items={data.portfolio} team={(data.draft.team ?? []).map((member) => member.name)} pending={pending} mutate={mutate} /> : null}
-              {data.draft && (["beat", "studio"].includes(showcaseKind(data.draft.specialties)) || data.draft.licenses?.length || data.portfolio.some((item) => item.forSale)) ? (
-                <ShowcaseLicensesEditor key={`licenses-${data.draft.licenses?.length ?? 0}`} draft={data.draft} pending={pending} mutate={mutate} />
+              {data.draft && (["beat", "studio"].includes(showcaseKind(data.draft.specialties)) || data.portfolio.some((item) => item.forSale)) ? (
+                <PageSection className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-white">Биты на продажу</h2>
+                    <p className="mt-1 text-sm text-white/65">Биты, их файлы и лицензии — в разделе «Мои биты». Там же загрузка, и биты сразу появляются на витрине.</p>
+                  </div>
+                  <Button asChild className="ux-button-primary"><Link href="/dashboard/partner/beats">Мои биты</Link></Button>
+                </PageSection>
               ) : null}
+              {data.draft ? <ShowcasePortfolioEditor items={data.portfolio.filter((item) => !item.forSale)} team={(data.draft.team ?? []).map((member) => member.name)} pending={pending} mutate={mutate} /> : null}
               {data.draft && (["studio", "label"].includes(showcaseKind(data.draft.specialties)) || data.draft.team?.length) ? (
                 <ShowcaseTeamEditor key={`team-${data.draft.team?.length ?? 0}`} draft={data.draft} label={showcaseKind(data.draft.specialties) === "label"} pending={pending} mutate={mutate} />
               ) : null}

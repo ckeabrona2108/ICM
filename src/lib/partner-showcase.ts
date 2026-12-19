@@ -12,7 +12,7 @@ import {
 import { readStudioSettings } from "@/lib/partner-studio";
 import { prisma } from "@/lib/prisma";
 import { absoluteSiteUrl } from "@/lib/site-metadata";
-import { beatPreviewPath } from "@/lib/beat-store-shared";
+import { beatPreviewPath, beatSettingsKey } from "@/lib/beat-store-shared";
 import { notifyAdminShowcaseSubmitted } from "@/lib/telegram-notifier";
 
 type Db = Prisma.TransactionClient;
@@ -149,13 +149,30 @@ async function withBeatStore(db: Db | typeof prisma, portfolio: PortfolioRow[]):
   });
 }
 
+/** Licences and the licensor from «Мои биты»; older ones from the profile until the partner saves them there. */
+async function beatLicences(db: Db | typeof prisma, partnerId: string, profile: Profile): Promise<Profile> {
+  const row = await db.platform_settings.findUnique({ where: { key: beatSettingsKey(partnerId) }, select: { value_json: true } });
+  const settings = row?.value_json as { licenses?: Profile["licenses"]; licensor?: string } | undefined;
+  return settings ? { ...profile, licenses: settings.licenses ?? [], licensor: settings.licensor ?? "" } : profile;
+}
+
+/** Beats from «Мои биты» as they are now, newest first: they show without a new review of the showcase. */
+function liveBeats(rows: { id: string; content: Prisma.JsonValue }[]): PortfolioRow[] {
+  return rows.flatMap(({ id, content }) => {
+    const parsed = portfolioSchema.safeParse(content);
+    return parsed.success && parsed.data.forSale && parsed.data.rightsConfirmed ? [{ ...parsed.data, id }] : [];
+  }).sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? ""));
+}
+
 export async function readShowcasePreview(partner: PartnerAccount): Promise<ShowcaseView | null> {
   const row = await prisma.partner_showcases.findUnique({ where: { partner_id: partner.id }, include: relationData });
   if (!row) return null;
   const draft = publicDraft(readDraft(row));
+  const works = draft.portfolio.filter((item) => !item.forSale);
   return {
     ...draft,
-    portfolio: await withBeatStore(prisma, await visibleIcmItems(prisma, draft.portfolio, partner.userId)),
+    profile: await beatLicences(prisma, partner.id, draft.profile),
+    portfolio: await withBeatStore(prisma, [...liveBeats(row.portfolio), ...await visibleIcmItems(prisma, works, partner.userId)]),
     studioUrl: await studioUrl(prisma, partner.id, partner.slug),
     partnerSlug: partner.slug
   };
@@ -191,10 +208,11 @@ export async function readPublicShowcase(slug: string, by: "showcase" | "partner
       const current = portfolioSchema.parse(content);
       return current.rightsConfirmed ? [[id, current.url] as const] : [];
     }));
+    const works = snapshot.portfolio.filter(({ id, url, forSale }) => !forSale && portfolioUrls.get(id) === url);
     return {
-      profile: snapshot.profile,
+      profile: await beatLicences(db, row.partner_id, snapshot.profile),
       services: snapshot.services.filter(({ id }) => visibleIds.has(id)),
-      portfolio: await withBeatStore(db, await visibleIcmItems(db, snapshot.portfolio.filter(({ id, url }) => portfolioUrls.get(id) === url), row.user_id)),
+      portfolio: await withBeatStore(db, [...liveBeats(portfolio), ...await visibleIcmItems(db, works, row.user_id)]),
       studioUrl: await studioUrl(db, row.partner_id, row.slug),
       partnerSlug: row.slug,
       partnerId: row.partner_id
@@ -279,12 +297,9 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
       const where = { partner_id: partnerId };
       const row = await db.partner_showcases.findUnique({ where, include: relationData });
       if (input.action === "saveProfile") {
-        // The time of acceptance comes from the server: the first save with the rules accepted, kept afterwards.
+        // Rules of the beat store are accepted in «Мои биты»; the profile keeps whatever it had.
         const accepted = row ? profileSchema.parse(row.draft).beatRulesAcceptedAt : undefined;
-        const profile = {
-          ...input.profile,
-          beatRulesAcceptedAt: input.profile.beatRulesAcceptedAt ? accepted ?? new Date().toISOString() : undefined
-        };
+        const profile = { ...input.profile, beatRulesAcceptedAt: accepted };
         const occupied = await db.partner_showcases.findFirst({
           where: { published_slug: profile.slug, partner_id: { not: partnerId } }, select: { partner_id: true }
         });
@@ -330,10 +345,8 @@ export async function updateShowcase(partner: PartnerAccount, input: ShowcaseMut
         }
         case "savePortfolio": {
           const item = input.item;
-          if (item.forSale && !readDraft(row).profile.beatRulesAcceptedAt) {
-            throw new ShowcaseError(400, "Сначала примите правила продажи битов в разделе «Лицензии на биты».");
-          }
-          if (item.forSale && !item.author?.trim()) throw new ShowcaseError(400, "Укажите ФИО автора бита: оно нужно для договора с покупателем.");
+          // Beats on sale live in «Мои биты» (beat-store.ts), outside the moderated showcase.
+          if (item.forSale) throw new ShowcaseError(400, "Биты на продажу добавляются в разделе «Мои биты».");
           if (item.featured && row.portfolio.filter((p) => p.id !== input.id && portfolioSchema.parse(p.content).featured).length >= 10) {
             throw new ShowcaseError(409, "Можно выбрать до 10 избранных работ.");
           }

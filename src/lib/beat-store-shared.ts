@@ -75,3 +75,28 @@ export const BEAT_SALE_RULES = [
   "Если покупатель сообщил, что оплатил лицензию, и представил подтверждение оплаты, а вы не ответили в течение 3 дней, ICECREAMMUSIC вправе от вашего имени выдать ему файлы и договор по оплаченной лицензии.",
   "Если подтвердится, что вы получили оплату и не выдали файлы, ICECREAMMUSIC вправе приостановить вашу витрину, а при повторном нарушении — отключить продажу битов."
 ] as const;
+
+/** Beats one partner can have on sale at a time. */
+export const MAX_BEATS = 25;
+
+/**
+ * The partner's beat store settings, kept apart from the moderated showcase so that licence changes show at once:
+ * platform_settings key `beat_store:<partnerId>`.
+ */
+export type BeatStoreSettings = { licenses: License[]; licensor: string; rulesAcceptedAt: string | null };
+export const beatSettingsKey = (partnerId: string) => `beat_store:${partnerId}`;
+
+/** A beat as the cabinet lists it. */
+export type BeatRow = {
+  id: string;
+  title: string;
+  coverUrl: string;
+  author: string;
+  genre: string;
+  bpm: number | null;
+  musicalKey: string;
+  url: string;
+  addedAt: string;
+  files: Partial<Record<BeatFileKind, BeatFileInfo>>;
+  soldOut: boolean;
+};

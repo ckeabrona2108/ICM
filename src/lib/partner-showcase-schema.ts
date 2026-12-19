@@ -175,6 +175,8 @@ const portfolioFields = z.object({
   member: text(80).optional(),
   /** A beat's author as the licence names them: full name, self-employed or sole trader. */
   author: text(160).optional(),
+  /** When a beat was added in «Мои биты»: newest first on the showcase. */
+  addedAt: z.string().max(40).optional(),
   rightsConfirmed: z.boolean()
 });
 export const portfolioSchema = portfolioFields.superRefine((item, ctx) => {
@@ -217,3 +219,21 @@ export type Profile = z.infer<typeof profileSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Portfolio = z.infer<typeof portfolioSchema>;
 export type ShowcaseMutation = z.infer<typeof showcaseMutationSchema>;
+
+/** A beat from «Мои биты»: a portfolio work on sale, managed outside the moderated showcase. */
+export const beatInputSchema = z.object({
+  title: requiredText(120),
+  coverUrl: optionalPhotoUrl,
+  author: requiredText(160),
+  genre: optionalText(60),
+  bpm: z.number().int().min(1).max(999).nullable().optional(),
+  musicalKey: optionalText(24),
+  url: z.union([z.literal(""), photoUrl]).default("")
+});
+export type BeatInput = z.infer<typeof beatInputSchema>;
+
+export const beatSettingsInputSchema = z.object({
+  licenses: z.array(licenseSchema).max(6),
+  licensor: text(160).default(""),
+  rulesAccepted: z.boolean()
+});

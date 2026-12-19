@@ -220,9 +220,9 @@ export default async function PartnersPage() {
           <h2 id="partner-terms-heading" className={sectionHeading}>Условия вступления</h2>
           <ol className="mt-6 grid gap-3 sm:grid-cols-3">
             {[
-              ["Войдите в аккаунт", "Или создайте его — это бесплатно."],
-              ["Оставьте заявку", "Бренд, специализация и пара слов о работе — форма ниже."],
-              ["Дождитесь ответа", "Команда уточнит условия. Витрина публикуется после отдельной проверки."]
+              ["Оставьте заявку", "Бренд, специализация, пара слов о работе и контакт — форма ниже, без регистрации."],
+              ["Дождитесь ответа", "Команда напишет вам и уточнит условия."],
+              ["Откройте кабинет", "После одобрения создадите аккаунт — витрина публикуется после отдельной проверки."]
             ].map(([title, text], index) => (
               <li key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <span className="grid size-7 place-items-center rounded-full bg-violet-400/15 text-sm font-semibold text-violet-200">{index + 1}</span>
@@ -238,7 +238,7 @@ export default async function PartnersPage() {
         <section id="application" aria-labelledby="partner-application-heading" className="mt-24 grid scroll-mt-24 gap-7 rounded-[32px] border border-[#8b5cf6]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(123,97,255,0.25),transparent_55%),rgba(255,255,255,0.03)] p-6 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
           <div>
             <h2 id="partner-application-heading" className={sectionHeading}>Заявка на партнёрство</h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/60 sm:text-base">Расскажите о специализации и поделитесь работами. Заявка придёт нашей команде, а ответ появится в разделе «Поддержка» вашего аккаунта.</p>
+            <p className="mt-3 text-sm leading-relaxed text-white/60 sm:text-base">Расскажите о специализации и поделитесь работами. Регистрироваться для заявки не нужно: команда ответит туда, где вам удобно.</p>
             <a
               href={VK_COMMUNITY_CHAT_URL}
               target="_blank"
@@ -275,13 +275,7 @@ export default async function PartnersPage() {
           ) : session?.user?.id ? (
             <PartnerApplicationForm />
           ) : (
-            <div className="self-center">
-              <p className="text-sm leading-relaxed text-white/75">Войдите или создайте аккаунт, чтобы заполнить форму.</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link href={`/login?callbackUrl=${encodedCallback}`} className={primaryLink}>Войти</Link>
-                <Link href={`/register?callbackUrl=${encodedCallback}`} className={quietLink}>Создать аккаунт</Link>
-              </div>
-            </div>
+            <PartnerApplicationForm guest loginHref={`/login?callbackUrl=${encodedCallback}`} />
           )}
         </section>
       </div>

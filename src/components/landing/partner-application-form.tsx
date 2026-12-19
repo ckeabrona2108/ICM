@@ -11,8 +11,21 @@ import { Textarea } from "@/components/ui/textarea";
 
 const fieldClass = "border-white/15 bg-[#11121e] text-white placeholder:text-white/40";
 
-export function PartnerApplicationForm() {
+const CONTACT_OPTIONS = [
+  { kind: "telegram", label: "Telegram", placeholder: "@username", type: "text" },
+  { kind: "vk", label: "ВКонтакте", placeholder: "vk.com/username", type: "text" },
+  { kind: "email", label: "Email", placeholder: "name@example.com", type: "email" },
+  { kind: "phone", label: "Телефон", placeholder: "+7 900 000-00-00", type: "tel" }
+] as const;
+type ContactKind = (typeof CONTACT_OPTIONS)[number]["kind"];
+
+/**
+ * Signed in: the application becomes a support ticket and the answer comes to «Поддержка».
+ * Guest (`guest`): no account needed, the team answers through the contact left in the form.
+ */
+export function PartnerApplicationForm({ guest = false, loginHref }: { guest?: boolean; loginHref?: string }) {
   const [state, setState] = React.useState<"idle" | "pending" | "sent">("idle");
+  const [contactKind, setContactKind] = React.useState<ContactKind>("telegram");
   const [error, setError] = React.useState("");
   const pendingRef = React.useRef(false);
 
@@ -24,7 +37,8 @@ export function PartnerApplicationForm() {
     const specialty = String(form.get("specialty") ?? "").trim();
     const description = String(form.get("description") ?? "").trim();
     const link = String(form.get("link") ?? "").trim();
-    if (brand.length < 2 || specialty.length < 2 || description.length < 10 || !form.has("privacy")) {
+    const contact = String(form.get("contact") ?? "").trim();
+    if (brand.length < 2 || specialty.length < 2 || description.length < 10 || !form.has("privacy") || (guest && contact.length < 2)) {
       setError("Проверьте обязательные поля и подтвердите согласие на обработку данных.");
       return;
     }
@@ -33,7 +47,16 @@ export function PartnerApplicationForm() {
     setState("pending");
     setError("");
     try {
-      const response = await fetch("/api/support/tickets", {
+      const response = guest
+        ? await fetch("/api/public/partner-applications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              brand, specialty, link, description, contactKind, contact, privacy: true,
+              website: String(form.get("website") ?? "")
+            })
+          })
+        : await fetch("/api/support/tickets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -48,6 +71,12 @@ export function PartnerApplicationForm() {
         })
       });
       if (!response.ok) {
+        const payload = guest ? ((await response.json().catch(() => null)) as { error?: string } | null) : null;
+        if (payload?.error) {
+          setError(payload.error);
+          setState("idle");
+          return;
+        }
         setError(response.status === 401
           ? "Сессия истекла. Войдите в аккаунт и отправьте заявку снова."
           : response.status === 429
@@ -63,6 +92,19 @@ export function PartnerApplicationForm() {
     } finally {
       pendingRef.current = false;
     }
+  }
+
+  if (state === "sent" && guest) {
+    const label = CONTACT_OPTIONS.find((option) => option.kind === contactKind)?.label ?? "контакт";
+    return (
+      <div className="self-center text-sm text-white/75">
+        <p role="status" className="flex items-center gap-2 text-base font-semibold text-white">
+          <CheckCircle2 className="size-5 text-emerald-300" aria-hidden="true" />
+          Заявка отправлена
+        </p>
+        <p className="mt-3">Команда напишет вам ({label}), обычно в течение пары рабочих дней. Аккаунт понадобится только после одобрения.</p>
+      </div>
+    );
   }
 
   if (state === "sent") {
@@ -101,6 +143,37 @@ export function PartnerApplicationForm() {
           <Label htmlFor="partner-application-description">Расскажите о своей работе</Label>
           <Textarea id="partner-application-description" name="description" required minLength={10} maxLength={2000} rows={4} className={fieldClass} />
         </div>
+        {guest ? (
+          <div className="grid gap-2">
+            <span id="partner-application-contact-kind" className="text-sm font-medium leading-none">Как с вами связаться</span>
+            <div role="radiogroup" aria-labelledby="partner-application-contact-kind" className="flex flex-wrap gap-2">
+              {CONTACT_OPTIONS.map((option) => (
+                <button
+                  key={option.kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={contactKind === option.kind}
+                  onClick={() => setContactKind(option.kind)}
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${contactKind === option.kind ? "border-[#7b61ff] bg-[#7b61ff]/20 text-white" : "border-white/15 bg-white/[0.03] text-white/70 hover:text-white"}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <Input
+              id="partner-application-contact"
+              name="contact"
+              required
+              minLength={2}
+              maxLength={200}
+              aria-label={CONTACT_OPTIONS.find((option) => option.kind === contactKind)?.label}
+              type={CONTACT_OPTIONS.find((option) => option.kind === contactKind)?.type}
+              placeholder={CONTACT_OPTIONS.find((option) => option.kind === contactKind)?.placeholder}
+              className={fieldClass}
+            />
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+          </div>
+        ) : null}
         <label className="flex items-start gap-3 text-sm leading-relaxed text-white/75">
           <input type="checkbox" name="privacy" required className="mt-1 size-4 shrink-0 accent-[#7b61ff]" />
           <span>
@@ -115,6 +188,13 @@ export function PartnerApplicationForm() {
       <Button type="submit" disabled={state === "pending"} className="w-full rounded-full bg-[#7b61ff] text-white hover:bg-[#6a4ff0] sm:w-fit">
         {state === "pending" ? "Отправляем заявку…" : "Отправить заявку"}
       </Button>
+      {guest && loginHref ? (
+        <p className="text-sm text-white/55">
+          Уже есть аккаунт?{" "}
+          <Link href={loginHref} className="font-semibold text-[#d3c9ff] underline-offset-4 hover:underline">Войдите</Link>
+          {" "}— ответ придёт в «Поддержку».
+        </p>
+      ) : null}
     </form>
   );
 }

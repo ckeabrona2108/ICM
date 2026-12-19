@@ -315,3 +315,35 @@ export async function notifyAdminAiTokensWaiting(
 ): Promise<boolean> {
   return sendTelegramMessage(buildAiTokensWaitingTelegramText(payload));
 }
+
+export interface TelegramPartnerApplicationPayload {
+  brand: string;
+  specialty: string;
+  contactLabel: string;
+  contact: string;
+  link: string | null;
+  description: string;
+}
+
+export function buildPartnerApplicationTelegramText(payload: TelegramPartnerApplicationPayload): string {
+  const adminUrl = `${resolveAppUrl().replace(/\/$/, "")}/admin/partners/applications`;
+  const description = payload.description.length > 600 ? `${payload.description.slice(0, 600)}…` : payload.description;
+  return [
+    "Заявка на партнёрство без регистрации",
+    "",
+    `Бренд: ${payload.brand}`,
+    `Специализация: ${payload.specialty}`,
+    `${payload.contactLabel}: ${payload.contact}`,
+    ...(payload.link ? [`Работы: ${payload.link}`] : []),
+    "",
+    description,
+    "",
+    "Открыть заявки:",
+    adminUrl
+  ].join("\n");
+}
+
+/** A guest sent the /partners form: the team answers through the contact they left. */
+export async function notifyAdminPartnerApplication(payload: TelegramPartnerApplicationPayload): Promise<boolean> {
+  return sendTelegramMessage(buildPartnerApplicationTelegramText(payload));
+}

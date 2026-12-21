@@ -71,7 +71,7 @@ function AnalyticsReleaseTableBase({
                     onClick={() => onSelectRelease(release.release_id)}
                     className={cn(
                       "cursor-pointer border-t border-white/[0.06] transition hover:bg-white/[0.03]",
-                      isActive && "bg-[#7b3df5]/10"
+                      isActive && "bg-[#7b61ff]/10"
                     )}
                   >
                     <td className="px-3 py-3">

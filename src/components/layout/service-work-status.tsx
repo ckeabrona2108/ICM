@@ -7,9 +7,12 @@ import { cn } from "@/lib/utils";
 
 export function ServiceWorkStatus({
   className,
-  pill = false
+  pill = false,
+  onlyWhenClosed = false
 }: {
   className?: string;
+  /** Show nothing while support works: artists only need to know when replies will wait. */
+  onlyWhenClosed?: boolean;
   /** Status Dot style: the whole status sits in a tinted pill. */
   pill?: boolean;
 }) {
@@ -41,14 +44,16 @@ export function ServiceWorkStatus({
     };
   }, []);
 
+  if (onlyWhenClosed && status.isWorking) return null;
+
   return (
     <div
       className={cn(
         className,
         pill &&
           (status.isWorking
-            ? "h-8 rounded-full bg-emerald-400/[0.08] px-3"
-            : "h-8 rounded-full bg-rose-400/[0.08] px-3")
+            ? "h-8 rounded-full border border-white/10 bg-white/[0.04] px-3"
+            : "h-8 rounded-full border border-white/10 bg-white/[0.04] px-3")
       )}
     >
       <span className="relative flex h-2 w-2 shrink-0">
@@ -58,14 +63,14 @@ export function ServiceWorkStatus({
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
           </>
         ) : (
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-400" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-300" />
         )}
       </span>
       <span
         className={cn(
           "font-medium sm:whitespace-nowrap",
           pill
-            ? cn("text-[13px] font-semibold", status.isWorking ? "text-emerald-200" : "text-rose-200")
+            ? "text-[13px] font-semibold text-white/80"
             : "text-[13px] text-white/86 sm:text-[14px]"
         )}
       >

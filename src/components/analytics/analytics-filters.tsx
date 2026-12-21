@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Loader2, Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { AnalyticsReleaseListItemResponse } from "@/lib/api/contracts";
@@ -18,18 +18,22 @@ export interface AnalyticsFilterState {
 interface AnalyticsFiltersProps {
   value: AnalyticsFilterState;
   releases: AnalyticsReleaseListItemResponse[];
+  /** Platform names for the tab row; empty hides the row. */
+  platforms?: string[];
+  selectedRelease?: AnalyticsReleaseListItemResponse | null;
+  refreshing?: boolean;
   onChange: (next: AnalyticsFilterState) => void;
 }
 
-const PERIOD_CHIPS = [
-  { days: 7, label: "Неделя" },
-  { days: 30, label: "30 дней" },
-  { days: 180, label: "6 месяцев" },
-  { days: 365, label: "Год" }
+const PERIODS = [
+  { days: 7, label: "Последние 7 дней" },
+  { days: 30, label: "Последние 30 дней" },
+  { days: 180, label: "Последние 6 месяцев" },
+  { days: 365, label: "Последний год" }
 ] as const;
 
 const fieldClass =
-  "h-10 w-full rounded-xl border border-white/[0.1] bg-black/25 px-3 text-[13px] font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#7b3df5]/60";
+  "h-11 w-full rounded-[14px] border border-white/10 bg-white/[0.03] px-3.5 text-[13.5px] font-medium text-white outline-none transition-colors duration-150 placeholder:text-white/35 hover:border-white/20 focus:border-[#7b61ff]/60";
 
 export const DEFAULT_ANALYTICS_FILTERS: AnalyticsFilterState = {
   releaseId: "",
@@ -39,104 +43,151 @@ export const DEFAULT_ANALYTICS_FILTERS: AnalyticsFilterState = {
   days: 30
 };
 
-export function AnalyticsFilters({ value, releases, onChange }: AnalyticsFiltersProps) {
-  const extraFiltersCount = (value.country.trim() ? 1 : 0) + (value.upc.trim() ? 1 : 0);
-  const [extraOpen, setExtraOpen] = React.useState(extraFiltersCount > 0);
+export function AnalyticsFilters({ value, releases, platforms = [], selectedRelease, refreshing, onChange }: AnalyticsFiltersProps) {
   const isDefault =
     !value.releaseId && !value.country && !value.upc && !value.platform && value.days === DEFAULT_ANALYTICS_FILTERS.days;
+  const tabs = ["", ...platforms];
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl border border-white/[0.08] bg-white/[0.04] p-1" role="tablist" aria-label="Период">
-          {PERIOD_CHIPS.map((chip) => {
-            const active = value.days === chip.days;
-            return (
-              <button
-                key={chip.days}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChange({ ...value, days: normalizeAnalyticsPeriodDays(chip.days) })}
-                className={cn(
-                  "rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition",
-                  active
-                    ? "bg-[#7b3df5] text-white shadow-[0_6px_18px_-6px_rgba(123,61,245,0.8)]"
-                    : "text-white/55 hover:text-white"
-                )}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
+    <div className="space-y-4">
+      {platforms.length ? (
+        <div>
+          <p className="text-[15px] font-semibold text-white">Площадки</p>
+          {/* Text tabs: the picked platform is white with a violet line under it. */}
+          <div role="tablist" aria-label="Площадка" className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {tabs.map((platform) => {
+              const active = value.platform === platform;
+              return (
+                <button
+                  key={platform || "all"}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onChange({ ...value, platform })}
+                  className={cn(
+                    "relative shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
+                    active ? "text-white" : "text-white/50 [@media(hover:hover)]:hover:text-white/85"
+                  )}
+                >
+                  {platform || "Все"}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-x-3 -bottom-0.5 h-[2px] origin-left rounded-full bg-[#7b61ff] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                      active ? "scale-x-100" : "scale-x-0"
+                    )}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-[15px] font-semibold text-white">
+            Фильтры
+            {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin text-white/45" aria-label="Обновляем" /> : null}
+          </p>
+          {!isDefault ? (
+            <button
+              type="button"
+              onClick={() => onChange(DEFAULT_ANALYTICS_FILTERS)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-white/55 transition-colors hover:bg-white/[0.05] hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+              Сбросить
+            </button>
+          ) : null}
         </div>
 
-        <div className="relative">
-          <select
-            aria-label="Релиз"
-            className="h-10 appearance-none rounded-xl border border-white/[0.1] bg-black/25 pl-3 pr-9 text-[13px] font-semibold text-white outline-none focus:border-[#7b3df5]/60"
-            value={value.releaseId}
-            onChange={(event) => onChange({ ...value, releaseId: event.target.value })}
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.4fr)_120px]">
+          <SelectField
+            label="Период"
+            value={String(value.days)}
+            onChange={(next) => onChange({ ...value, days: normalizeAnalyticsPeriodDays(Number(next)) })}
           >
+            {PERIODS.map((period) => (
+              <option key={period.days} value={period.days}>{period.label}</option>
+            ))}
+          </SelectField>
+
+          <SelectField label="Релиз" value={value.releaseId} onChange={(next) => onChange({ ...value, releaseId: next })}>
             <option value="">Все релизы</option>
             {releases.map((release) => (
-              <option key={release.release_id} value={release.release_id}>
-                {release.title}
-              </option>
+              <option key={release.release_id} value={release.release_id}>{release.title}</option>
             ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-        </div>
+          </SelectField>
 
-        <button
-          type="button"
-          onClick={() => setExtraOpen((prev) => !prev)}
-          aria-expanded={extraOpen}
-          className={cn(
-            "inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-[13px] font-semibold transition",
-            extraOpen || extraFiltersCount > 0
-              ? "border-[#7b3df5]/40 bg-[#7b3df5]/15 text-white"
-              : "border-white/[0.1] bg-white/[0.04] text-white/80 hover:bg-white/[0.08]"
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          Фильтры{extraFiltersCount > 0 ? ` · ${extraFiltersCount}` : ""}
-        </button>
-
-        {!isDefault ? (
-          <button
-            type="button"
-            onClick={() => onChange(DEFAULT_ANALYTICS_FILTERS)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-white/55 transition hover:text-white"
-          >
-            <X className="h-4 w-4" />
-            Сбросить
-          </button>
-        ) : null}
-      </div>
-
-      {extraOpen ? (
-        <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-          <label className="text-[12px] font-semibold text-white/55">
-            Страна
+          <label className="relative block">
+            <span className="sr-only">Поиск по UPC</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
             <input
-              className={`${fieldClass} mt-1.5`}
-              placeholder="Код страны, например RU"
-              value={value.country}
-              onChange={(event) => onChange({ ...value, country: event.target.value.toUpperCase() })}
-            />
-          </label>
-          <label className="text-[12px] font-semibold text-white/55">
-            UPC
-            <input
-              className={`${fieldClass} mt-1.5`}
-              placeholder="UPC релиза"
+              className={cn(fieldClass, "pl-10")}
+              placeholder="Поиск по UPC"
+              inputMode="numeric"
               value={value.upc}
               onChange={(event) => onChange({ ...value, upc: event.target.value })}
             />
           </label>
+
+          <label className="block">
+            <span className="sr-only">Страна</span>
+            <input
+              className={fieldClass}
+              placeholder="Страна: RU"
+              maxLength={2}
+              value={value.country}
+              onChange={(event) => onChange({ ...value, country: event.target.value.toUpperCase() })}
+            />
+          </label>
         </div>
-      ) : null}
+
+        {selectedRelease ? (
+          <div key={selectedRelease.release_id} className="icm-menu-pop mt-3 flex items-center gap-2 rounded-full border border-[#7b61ff]/30 bg-[#7b61ff]/[0.08] py-1.5 pl-3.5 pr-1.5 text-[13px] text-white/80">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#a78bfa]" />
+            <span className="min-w-0 flex-1 truncate">
+              Показан релиз <span className="font-semibold text-white">«{selectedRelease.title}»</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onChange({ ...value, releaseId: "" })}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+              Все релизы
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  children
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{label}</span>
+      <select
+        aria-label={label}
+        className={cn(fieldClass, "appearance-none pr-10 font-semibold")}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+    </label>
   );
 }

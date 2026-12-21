@@ -608,10 +608,10 @@ function ReleaseRowCardBase({
       }}
       className={cn(
         "group relative overflow-hidden rounded-[26px] border border-white/[0.07] bg-[#13141c] transition-colors hover:border-white/[0.12]",
-        isDraftCardClickable && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/50"
+        isDraftCardClickable && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/50"
       )}
     >
-      <div className="pointer-events-none absolute -right-32 -top-32 h-64 w-64 rounded-full bg-[#7b3df5]/0 blur-3xl transition-all duration-500 group-hover:bg-[#7b3df5]/10" />
+      <div className="pointer-events-none absolute -right-32 -top-32 h-64 w-64 rounded-full bg-[#7b61ff]/0 blur-3xl transition-all duration-500 group-hover:bg-[#7b61ff]/10" />
       {isRenderableCover ? (
         // Размытая обложка за шапкой окрашивает карточку в цвета релиза.
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[220px] overflow-hidden">
@@ -745,7 +745,7 @@ function ReleaseRowCardBase({
                   }}
                 />
               ) : (
-                <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,61,245,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
+                <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,97,255,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
                   <Music2 className="h-7 w-7 text-white/30" strokeWidth={1.6} />
                 </div>
               )}
@@ -757,7 +757,7 @@ function ReleaseRowCardBase({
               <StatusFieldValue release={release} />
               {release.status !== "draft" && release.share ? <ReleaseShareBadge share={release.share} align="left" /> : null}
               {priorityBadge ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-300/95">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[12px] font-semibold text-emerald-300/95">
                   <Diamond className="h-3 w-3 fill-emerald-400/80 text-emerald-400" />
                   {priorityBadge.label}
                 </span>
@@ -823,12 +823,12 @@ function ReleaseRowCardBase({
         </div>
 
         {showPay && timelineState.showPayButton ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] px-4 py-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3">
             <div className="flex min-w-0 items-start gap-3">
-              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-white/50" />
               <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-amber-100">Релиз ждёт оплаты</p>
-                <p className="text-[12.5px] text-amber-100/70">
+                <p className="flex items-center gap-2 text-[14px] font-semibold text-white"><span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Релиз ждёт оплаты</p>
+                <p className="text-[12.5px] text-white/55">
                   Модерация начнётся сразу после оплаты. Если оплата не прошла — попробуйте ещё раз.
                 </p>
                 {payError ? <p className="mt-1 text-[12px] font-medium text-rose-300">{payError}</p> : null}
@@ -840,7 +840,7 @@ function ReleaseRowCardBase({
                 void startReleasePayment();
               }}
               disabled={paying}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-amber-400 px-4 text-[13px] font-bold text-[#1a1300] transition hover:bg-amber-300 disabled:opacity-60"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97] disabled:opacity-60"
             >
               {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
               {paying ? "Переход к оплате..." : "Оплатить релиз"}
@@ -893,7 +893,7 @@ function ReleaseRowCardBase({
           type="button"
           onClick={() => setOpen((s) => !s)}
           aria-expanded={open}
-          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b3df5]/50"
+          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50"
         >
           <span className="flex items-center gap-2 text-[14px] font-semibold text-white">
             <ListMusic className="h-4 w-4 text-[#a78bfa]" />
@@ -1408,7 +1408,7 @@ function ReleaseDeleteDialog({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 8 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="w-[min(92vw,560px)] rounded-[28px] border border-white/10 bg-[#121521] p-6 shadow-2xl"
+              className="w-[min(92vw,560px)] rounded-[24px] border border-white/10 bg-[#121521] p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -1642,9 +1642,9 @@ function TrackRow({
       onClick={onOpen}
       onKeyDown={onOpen}
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-l-[3px] border-b-white/[0.05] border-l-transparent px-4 py-2 transition-colors last:border-b-0 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b3df5]/50 sm:flex-nowrap",
+        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-l-[3px] border-b-white/[0.05] border-l-transparent px-4 py-2 transition-colors last:border-b-0 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50 sm:flex-nowrap",
         active && "border-l-[#7b61ff] bg-[#7b61ff]/[0.07]",
-        selected && "bg-[#7b3df5]/12"
+        selected && "bg-[#7b61ff]/12"
       )}
     >
       <span className="w-5 shrink-0 text-center text-[13px] tabular-nums text-white/40">{num}</span>

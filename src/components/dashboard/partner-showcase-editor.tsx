@@ -218,10 +218,10 @@ export function PartnerShowcaseEditor({
 }
 
 const STATUS_TONE: Record<string, string> = {
-  live: "bg-emerald-400/15 text-emerald-200",
-  pending: "bg-sky-400/15 text-sky-200",
-  ready: "bg-violet-400/20 text-violet-100",
-  warn: "bg-amber-400/15 text-amber-200",
+  live: "bg-white/[0.05] text-emerald-200",
+  pending: "bg-white/[0.05] text-sky-200",
+  ready: "bg-white/[0.05] text-violet-200",
+  warn: "bg-white/[0.05] text-amber-200",
   muted: "bg-white/[0.08] text-white/70"
 };
 
@@ -259,7 +259,7 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium lg:hidden ${STATUS_TONE[tone]}`}>
           <span className="size-1.5 rounded-full bg-current" aria-hidden /> Витрина: {label.toLowerCase()}
         </span>
-        <div className="-mt-8 hidden size-16 place-items-center overflow-hidden rounded-[20px] border-4 border-[#14151d] bg-[linear-gradient(135deg,#7b61ff,#3b2a9e)] text-lg font-semibold text-white lg:grid">
+        <div className="-mt-8 hidden size-16 place-items-center overflow-hidden rounded-[24px] border-4 border-[#14151d] bg-[linear-gradient(135deg,#7b61ff,#3b2a9e)] text-lg font-semibold text-white lg:grid">
           {draft?.logoUrl ? <img src={draft.logoUrl} alt="" className="size-full object-cover" /> : brandInitials(draft?.brandName)}
         </div>
         <p className="mt-2 hidden truncate text-base font-semibold text-white lg:block">{draft?.brandName || "Название не указано"}</p>
@@ -271,11 +271,11 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
 
         <div className="mt-4 space-y-2">
           {data.canPublish ? (
-            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "publish" }, "Витрина опубликована.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "publish" }, "Витрина опубликована.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
               <Globe2 className="size-4" aria-hidden /> Опубликовать
             </button>
           ) : canSubmit ? (
-            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "submit" }, "Витрина отправлена на проверку.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "submit" }, "Витрина отправлена на проверку.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
               <Send className="size-4" aria-hidden /> Отправить на проверку
             </button>
           ) : null}
@@ -288,7 +288,7 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
 
         {publicUrl ? (
           <div className="mt-4 border-t border-white/[0.07] pt-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-white/40">Адрес витрины</p>
+            <p className="text-xs font-medium text-white/40">Адрес витрины</p>
             <a href={publicUrl} target="_blank" rel="noopener" className="mt-1.5 block break-all text-sm font-semibold text-white hover:text-[#d6cbff]">
               {publicUrl.replace(/^https?:\/\//u, "").replace(/\/$/u, "")}
             </a>

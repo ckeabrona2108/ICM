@@ -8,6 +8,8 @@ import { ProviderError, sendDocument } from "@/lib/connect/providers";
 import { nonce } from "@/lib/connect/links";
 import { approvalButtons, recordSentFile, type OrderState } from "@/lib/connect/orders";
 import { categories } from "@/lib/connect/types";
+import { connectMasterExtension, partnerProjectStorageReady, removeConnectMaster, storeConnectMaster } from "@/lib/partner-project-storage";
+import { rememberConnectMaster } from "@/lib/release-masters";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +18,8 @@ const text = (max: number) => z.string().trim().max(max);
 
 /**
  * A file from the partner to the client, passed straight through to the studio's Telegram or VK bot:
- * the bytes are streamed to the provider and never kept by ICECREAMMUSIC. Only the name and size stay
- * in the chat. Sent within an order with a title, the file becomes a version of the order's materials;
+ * the bytes are streamed to the provider; only a final master in WAV or FLAC is also kept by ICECREAMMUSIC,
+ * privately, so the approved one can go into a release draft. Otherwise only the name and size stay in the chat. Sent within an order with a title, the file becomes a version of the order's materials;
  * a final master can ask the client to accept it with buttons.
  */
 export async function POST(request: Request) {
@@ -75,16 +77,35 @@ export async function POST(request: Request) {
     ].filter(Boolean).join("\n");
   }
   const code = review ? nonce() : null;
+  // A final master in WAV or FLAC is also kept by us, so that once approved it goes straight into a release draft.
+  const keep = Boolean(version && category === "Финальный мастер" && connectMasterExtension(name) && partnerProjectStorageReady());
+  const [toMessenger, toStorage] = keep ? request.body.tee() : [request.body, null];
+  const stored = toStorage
+    ? storeConnectMaster({ orderId: order!.id, fileName: name, sizeBytes: size, body: toStorage }).catch((error: unknown) => {
+      console.warn("[connect-document] master not kept", error instanceof Error ? error.message : "unknown");
+      return null;
+    })
+    : Promise.resolve(null);
   try {
-    const providerId = await sendDocument(contact.channel_id, contact.peer, request.body, name, size, {
-      caption, buttons: code ? approvalButtons(code) : undefined
-    });
+    const [providerId, master] = await Promise.all([
+      sendDocument(contact.channel_id, contact.peer, toMessenger, name, size, {
+        caption, buttons: code ? approvalButtons(code) : undefined
+      }).catch(async (error: unknown) => {
+        const kept = await stored;
+        if (kept) await removeConnectMaster({ orderId: order!.id, key: kept.key }).catch(() => undefined);
+        throw error;
+      }),
+      stored
+    ]);
     await prisma.$transaction(async (db) => {
       await db.$executeRaw`
         INSERT INTO icecream.connect_messages(contact_id,order_id,kind,body,state,provider_id,attachment)
         VALUES(${contact.id}::uuid,${orderId ?? null}::uuid,'out',${caption || "Файл «" + name + "»"},'accepted',${providerId},
           ${JSON.stringify({ name, mime: "application/octet-stream", size })}::jsonb)`;
-      if (version) await recordSentFile(db, order!, { title: title!, category: category!, comment, providerId }, code);
+      if (version) {
+        const materialId = await recordSentFile(db, order!, { title: title!, category: category!, comment, providerId }, code);
+        if (master) await rememberConnectMaster(db, materialId, { orderId: order!.id, key: master.key, fileName: name, sizeBytes: master.sizeBytes, contentType: master.contentType });
+      }
       await db.$executeRaw`UPDATE icecream.connect_contacts SET updated_at=clock_timestamp(),unread=0 WHERE id=${contact.id}::uuid`;
     });
     return Response.json({ ok: true });

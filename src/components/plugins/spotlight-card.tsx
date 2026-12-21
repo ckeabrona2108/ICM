@@ -23,7 +23,7 @@ export function SpotlightCard({ className, children }: { className?: string; chi
         className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-500 group-hover/spot:opacity-100"
         style={{
           background:
-            "radial-gradient(520px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(96,165,250,0.14), transparent 45%)"
+            "radial-gradient(520px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(167,139,250,0.10), transparent 45%)"
         }}
       />
       {children}

@@ -183,17 +183,17 @@ function ReleaseWizardTimeline({
   const position = current && /\d/u.test(current.label) ? `${current.label} из ${numbered}` : (current?.label ?? "");
 
   return (
-    <div className="rounded-[28px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.86),rgba(13,16,30,0.82))] px-4 py-3.5 shadow-[var(--ux-shadow-soft)] backdrop-blur-xl sm:px-7 sm:py-5">
+    <div className="rounded-[24px] border border-white/10 bg-white/[0.03] px-4 py-3.5 sm:px-7 sm:py-5">
       {/* Phones: "Шаг 3 из 8" and a segmented bar — nine labels do not fit in one row. */}
       <div className="sm:hidden">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#f5efe6]">{position}</p>
+        <p className="text-[13px] font-semibold text-white">{position}</p>
         <div className="mt-2.5 flex gap-1">
           {items.map((item, index) => (
             <span
               key={item.key}
               className={cn(
                 "h-1.5 flex-1 rounded-full transition-colors",
-                index < activeIndex ? "bg-[var(--ux-accent)]/60" : index === activeIndex ? "bg-[var(--ux-accent)]" : "bg-white/[0.1]"
+                index < activeIndex ? "bg-[#7b61ff]/60" : index === activeIndex ? "bg-[#7b61ff]" : "bg-white/[0.1]"
               )}
             />
           ))}
@@ -202,7 +202,7 @@ function ReleaseWizardTimeline({
       <div className="relative max-sm:hidden">
         <div className="absolute left-[18px] right-[18px] top-[18px] h-px bg-white/[0.08]" />
         <div
-          className="absolute left-[18px] top-[18px] h-px bg-[var(--ux-accent)] transition-all duration-300"
+          className="absolute left-[18px] top-[18px] h-px bg-[#7b61ff] transition-all duration-300"
           style={{ width: `calc(${Math.max(activeIndex, 0)} * ((100% - 36px) / ${gaps}))` }}
         />
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
@@ -213,8 +213,8 @@ function ReleaseWizardTimeline({
               <div key={item.key} className="flex flex-col items-center gap-2 text-center">
                 <span
                   className={cn(
-                    "text-[11px] font-semibold uppercase tracking-[0.12em]",
-                    active ? "text-[#f5efe6]" : completed ? "text-[#cfc4ff]" : "text-white/30"
+                    "text-[12px] font-medium",
+                    active ? "text-white" : completed ? "text-white/60" : "text-white/30"
                   )}
                 >
                   {item.label}
@@ -222,8 +222,8 @@ function ReleaseWizardTimeline({
                 <span
                   className={cn(
                     "relative z-10 grid h-4 w-4 place-items-center rounded-full border transition-colors",
-                    active && "border-[var(--ux-accent)] bg-[var(--ux-accent)] text-[#1a130f]",
-                    completed && "border-[var(--ux-accent)]/75 bg-[var(--ux-accent)]/22 text-[#cfc4ff]",
+                    active && "border-[#7b61ff] bg-[#7b61ff] text-[#1a130f]",
+                    completed && "border-[#7b61ff]/75 bg-[#7b61ff]/22 text-[#cfc4ff]",
                     !active && !completed && "border-white/[0.12] bg-white/[0.03] text-white/30"
                   )}
                 >
@@ -540,8 +540,11 @@ export function ReleaseWizard({
   copyOriginal,
   currentStatus,
   moderationStarted,
-  unpaidResubmit
+  unpaidResubmit,
+  initialStep
 }: {
+  /** «Быстрый выпуск» fills the draft and opens the wizard on its last step: check and pay. */
+  initialStep?: "review";
   seed?: Partial<WizardData>;
   submissionMode?: WizardSubmissionMode;
   pageTitle?: string;
@@ -556,7 +559,7 @@ export function ReleaseWizard({
   unpaidResubmit?: boolean;
 }) {
   return (
-    <WizardProvider seed={seed} submissionMode={submissionMode}>
+    <WizardProvider seed={seed} submissionMode={submissionMode} initialStep={initialStep}>
       <WizardInner
         pageTitle={pageTitle ?? (submissionMode === "edit" ? "Редактирование релиза" : "Новый релиз")}
         sourceReleaseId={sourceReleaseId}
@@ -1778,17 +1781,23 @@ function WizardInner({
         <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[24px] font-semibold tracking-[-0.04em] text-[#f6f2ea] sm:text-[30px]">{pageTitle}</h1>
+              <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-white sm:text-[28px]">{pageTitle}</h1>
               {submissionMode === "new" ? (
                 <span
                   className={cn(
-                    "rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em]",
-                    draftStatus === "saving" && "border-[var(--ux-accent)]/35 bg-[var(--ux-accent)]/10 text-[#cfc4ff]",
-                    draftStatus === "saved" && "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
-                    draftStatus === "error" && "border-rose-400/30 bg-rose-400/10 text-rose-200",
-                    draftStatus === "idle" && "border-[var(--ux-accent)]/35 bg-[var(--ux-accent)]/14 text-[#d8c9ff]"
+                    "inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[12px] font-medium text-white/75"
                   )}
                 >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      draftStatus === "saving" && "animate-pulse bg-[#a78bfa]",
+                      draftStatus === "saved" && "bg-emerald-300",
+                      draftStatus === "error" && "bg-rose-300",
+                      draftStatus === "idle" && "bg-white/40"
+                    )}
+                  />
                   {draftStatus === "saving" && "Черновик сохраняется"}
                   {draftStatus === "saved" && "Черновик сохранён"}
                   {draftStatus === "error" && "Ошибка сохранения"}
@@ -1804,14 +1813,14 @@ function WizardInner({
           <LegacyImprintNotice access={imprintAccess} />
 
           {warningVisible ? (
-            <div className="relative rounded-[26px] border border-[#4d2d26] bg-[linear-gradient(180deg,rgba(88,37,29,0.34),rgba(22,19,18,0.96))] px-5 py-4 text-[#efe6dc] shadow-[0_20px_46px_-32px_rgba(0,0,0,0.95)] sm:px-6">
+            <div className="relative rounded-[20px] border border-white/10 bg-white/[0.03] px-4 py-3.5 pr-12 text-white sm:px-5">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-[#6f2f25]/55 text-[#ffb59a]">
+                <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-rose-400/10 text-rose-200">
                   <AlertTriangle className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[16px] font-semibold">Внимание</p>
-                  <p className="mt-1 max-w-3xl text-[13px] leading-6 text-[#cfb8a6]">
+                  <p className="text-[14px] font-semibold">Только clean-версии без наркотематики</p>
+                  <p className="mt-0.5 max-w-3xl text-[13px] leading-6 text-white/55">
                     По закону РФ запрещена дистрибуция треков с наркотематикой. Принимается только clean-версия без упоминаний запрещённых веществ.
                   </p>
                 </div>
@@ -1819,7 +1828,7 @@ function WizardInner({
               <button
                 type="button"
                 onClick={() => setWarningVisible(false)}
-                className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-xl text-[#8f7166] transition-colors hover:bg-white/[0.04] hover:text-[#f4e7d8]"
+                className="absolute right-3 top-3 grid size-8 place-items-center rounded-full text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
                 aria-label="Закрыть предупреждение"
               >
                 <X className="h-4 w-4" />
@@ -1828,13 +1837,13 @@ function WizardInner({
           ) : null}
 
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9beff]">{currentChrome.section}</p>
-            <h2 className="text-[30px] font-black leading-[1.05] tracking-[-0.045em] text-[#faf6ef] sm:text-[56px] sm:tracking-[-0.055em]">{currentChrome.title}</h2>
-            <p className="max-w-2xl text-[14px] leading-6 text-[var(--ux-text-secondary)]">{currentChrome.description}</p>
+            <p className="text-[13px] font-medium text-[#c4b5fd]">{currentChrome.section}</p>
+            <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-[34px]">{currentChrome.title}</h2>
+            <p className="max-w-2xl text-[14px] leading-6 text-white/55">{currentChrome.description}</p>
           </div>
 
           {stepNavError ? (
-            <div className="rounded-[20px] border border-rose-400/45 bg-[linear-gradient(180deg,rgba(127,29,29,0.22),rgba(32,18,20,0.92))] px-4 py-3.5 text-[13.5px] text-rose-100 shadow-[0_18px_46px_-30px_rgba(251,113,133,0.65)]">
+            <div className="rounded-[16px] border border-rose-300/25 bg-rose-500/[0.06] px-4 py-3 text-[13.5px] text-rose-100">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
                 <p>{stepNavError}</p>
@@ -1962,7 +1971,7 @@ function WizardInner({
           <button
             type="button"
             onClick={goNext}
-            className="inline-flex items-center gap-1.5 rounded-[14px] bg-[var(--ux-accent)] px-4 py-2.5 text-[12.5px] font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ux-accent-strong)]"
+            className="inline-flex items-center gap-1.5 rounded-[14px] bg-[#7b61ff] px-4 py-2.5 text-[12.5px] font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ux-accent-strong)]"
           >
             Далее
             <ArrowRight className="h-3.5 w-3.5" />
@@ -2003,7 +2012,7 @@ function WizardInner({
                   void onGuardSave();
                 }}
                 disabled={guardSaving}
-                className="rounded-xl bg-[#7b3df5] px-3.5 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:opacity-60"
+                className="rounded-xl bg-[#7b61ff] px-3.5 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:opacity-60"
               >
                 {guardSaving ? "Сохраняем..." : "Сохранить"}
               </button>

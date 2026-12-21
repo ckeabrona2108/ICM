@@ -199,7 +199,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
             type="button"
             onClick={spin}
             disabled={!canSpin}
-            className="ux-button-primary inline-flex h-12 w-full max-w-[340px] items-center justify-center gap-2 rounded-[18px] text-[16px] font-semibold text-white disabled:opacity-50"
+            className="ux-button-primary inline-flex h-12 w-full max-w-[340px] items-center justify-center gap-2 rounded-full text-[16px] font-semibold text-white disabled:opacity-50"
           >
             {spinning ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {buttonText}
@@ -233,8 +233,8 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
                     title={canSave ? "Спасти день заморозкой" : undefined}
                     className={cn(
                       "flex aspect-square flex-col items-center justify-center rounded-xl border text-[12px]",
-                      day.state === "spin" && "border-emerald-400/40 bg-emerald-500/15 text-emerald-100",
-                      day.state === "saved" && "border-cyan-400/40 bg-cyan-500/15 text-cyan-100",
+                      day.state === "spin" && "border-white/10 bg-white/[0.05] text-emerald-200",
+                      day.state === "saved" && "border-white/10 bg-white/[0.05] text-cyan-200",
                       day.state === "today" && "border-pink-400/60 bg-pink-500/20 text-white",
                       day.state === "missed" && "border-white/10 bg-white/[0.03] text-white/35",
                       day.state === "future" && "border-white/[0.06] bg-transparent text-white/30",

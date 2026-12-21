@@ -3,12 +3,13 @@ import { Prisma } from "@prisma/client";
 
 import { partnerDraftData } from "@/lib/partner-project-release";
 import { prisma } from "@/lib/prisma";
+import { connectMasterForDraft } from "@/lib/release-masters";
 import { channelEnabled } from "./providers";
 
 import { inviteDigest } from "./release-token";
 
 type Invitation = {
-  id: string; partner_id: string; contact_id: string; channel: string; title: string;
+  id: string; partner_id: string; contact_id: string; channel: string; title: string; approved_material_id: string | null;
   release_user_id: string | null; release_id: string | null; user_id: string | null;
 };
 
@@ -68,26 +69,27 @@ export async function requestStudioRelease(contactId: string, token: string) {
 /** A draft on the partner's own account for a track the client asked the studio to release. */
 export async function studioDraft(partnerId: string, orderId: string) {
   return prisma.$transaction(async (db) => {
-    const [order] = await db.$queryRaw<{ id: string; title: string; user_id: string; release_id: string | null }[]>`
-      SELECT o.id, o.title, p.user_id, o.release_id FROM icecream.connect_orders o
+    const [order] = await db.$queryRaw<{ id: string; title: string; user_id: string; release_id: string | null; approved_material_id: string | null }[]>`
+      SELECT o.id, o.title, p.user_id, o.release_id, o.approved_material_id FROM icecream.connect_orders o
       JOIN icecream.partner_accounts p ON p.id=o.partner_id AND p.status='active'
       WHERE o.id=${orderId}::uuid AND o.partner_id=${partnerId}::uuid AND o.studio_requested_at IS NOT NULL
       FOR UPDATE OF o`;
     if (!order) throw new Error("Клиент ещё не просил выпустить трек через вас.");
     if (order.release_id) return order.release_id;
     const releaseId = randomUUID();
-    await db.release.create({ data: partnerDraftData(releaseId, order.user_id, order.title, new Date()) });
+    const audio = await connectMasterForDraft(db, order.approved_material_id, releaseId);
+    await db.release.create({ data: partnerDraftData(releaseId, order.user_id, order.title, new Date(), audio) });
     await db.$executeRaw`UPDATE icecream.connect_orders SET release_id=${releaseId}::uuid WHERE id=${order.id}::uuid`;
     await db.$executeRaw`INSERT INTO icecream.connect_events(partner_id,kind,entity_id) VALUES (${partnerId}::uuid,'release_draft',${order.id}::uuid)`;
     return releaseId;
-  });
+  }, { timeout: 45_000 });
 }
 
 export async function claimRelease(secret: string, userId: string, action: "status" | "challenge" | "draft") {
   return prisma.$transaction(async (db) => {
     const digest = inviteDigest(secret);
     const [order] = await db.$queryRaw<Invitation[]>`
-      SELECT o.id, o.partner_id, o.contact_id, h.channel, o.title, o.release_user_id, o.release_id, c.user_id
+      SELECT o.id, o.partner_id, o.contact_id, h.channel, o.title, o.approved_material_id, o.release_user_id, o.release_id, c.user_id
       ${approvedOrder()} AND o.invite_digest=${digest} AND o.invite_expires_at>now() AND o.studio_requested_at IS NULL
         AND o.approved_material_id=o.invite_material_id AND p.user_id<>${userId}::uuid
         AND (c.user_id IS NULL OR c.user_id=${userId}::uuid)
@@ -107,11 +109,12 @@ export async function claimRelease(secret: string, userId: string, action: "stat
     }
     if (action !== "draft" || order.release_id) return { verified: true, title: order.title, releaseId: order.release_id };
     const releaseId = randomUUID();
-    await db.release.create({ data: partnerDraftData(releaseId, userId, order.title, new Date()) });
+    const audio = await connectMasterForDraft(db, order.approved_material_id, releaseId);
+    await db.release.create({ data: partnerDraftData(releaseId, userId, order.title, new Date(), audio) });
     await db.$executeRaw`UPDATE icecream.connect_orders SET release_id=${releaseId}::uuid WHERE id=${order.id}::uuid`;
     await db.$executeRaw`INSERT INTO icecream.connect_events(partner_id,kind,entity_id) VALUES (${order.partner_id}::uuid,'release_draft',${order.id}::uuid)`;
     return { verified: true, releaseId };
-  });
+  }, { timeout: 45_000 });
 }
 
 export async function confirmRelease(contactId: string, text: string): Promise<string> {

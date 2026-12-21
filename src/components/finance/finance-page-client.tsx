@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertTriangle,
   ArrowUpRight,
   CalendarDays,
   Check,
@@ -205,21 +204,11 @@ export function FinancePageClient({
       <PageHeader
         title="Кошелёк"
         description="Доходы по согласованным отчётам, заявки на выплату и история начислений."
-        actions={
-          <button
-            type="button"
-            onClick={openPayoutTab}
-            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-[18px] px-4 text-[15px] font-semibold text-white"
-          >
-            <ArrowUpRight className="h-4 w-4" />
-            Вывести средства
-          </button>
-        }
       />
 
       <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-        <div className="relative overflow-hidden rounded-[26px] border border-[#7b61ff]/35 bg-[radial-gradient(circle_at_85%_0%,rgba(123,97,255,0.35),transparent_50%),linear-gradient(160deg,#1a1730,#111220_60%)] p-6 sm:p-7">
-          <p className="flex items-center gap-2 text-[13px] font-medium text-[#c4b5fd]">
+        <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[radial-gradient(circle_at_90%_0%,rgba(123,97,255,0.16),transparent_55%),rgba(255,255,255,0.03)] p-6 sm:p-7">
+          <p className="flex items-center gap-2 text-[13px] font-medium text-white/55">
             <Wallet className="h-4 w-4" /> Доступно к выводу
           </p>
           <p className="mt-2 text-[40px] font-extrabold leading-none tracking-[-0.04em] text-white tabular-nums sm:text-[52px]">
@@ -231,8 +220,8 @@ export function FinancePageClient({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-semibold text-white/60">
               <span>Минимум для вывода — {formatRubCurrency(minimumPayoutAmount)}</span>
               {minimumReached ? (
-                <span className="inline-flex items-center gap-1 text-emerald-400">
-                  <Check className="h-3.5 w-3.5" /> можно выводить
+                <span className="inline-flex items-center gap-1 text-white/70">
+                  <Check className="h-3.5 w-3.5 text-emerald-400" /> можно выводить
                 </span>
               ) : (
                 <span>ещё {formatRubCurrency(minimumPayoutAmount - availableToWithdraw)}</span>
@@ -240,7 +229,7 @@ export function FinancePageClient({
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
               <div
-                className="h-full rounded-full bg-[linear-gradient(90deg,#7b61ff,#a78bfa)]"
+                className="h-full rounded-full bg-[#7b61ff]"
                 style={{ width: `${minimumProgress}%` }}
               />
             </div>
@@ -250,15 +239,16 @@ export function FinancePageClient({
             <button
               type="button"
               onClick={openPayoutTab}
-              className="inline-flex h-11 items-center rounded-2xl bg-white px-5 text-[15px] font-semibold text-[#14121f] transition hover:bg-white/90"
+              className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.97]"
             >
+              <ArrowUpRight className="h-4 w-4" />
               {minimumReached ? `Вывести ${formatRubCurrency(availableToWithdraw)}` : "Запросить выплату"}
             </button>
             {payoutWindowLabel ? (
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold",
-                  payoutWindow.isOpen ? "bg-emerald-500/15 text-emerald-300" : "bg-[#7b61ff]/20 text-[#c4b5fd]"
+                  payoutWindow.isOpen ? "border border-white/10 bg-white/[0.04] text-emerald-200" : "border border-white/10 bg-white/[0.04] text-white/70"
                 )}
               >
                 <CalendarDays className="h-4 w-4" />
@@ -301,9 +291,9 @@ export function FinancePageClient({
         <button
           type="button"
           onClick={() => setActiveTab("Отчеты")}
-          className="flex w-full items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-left text-[14px] font-medium text-amber-100"
+          className="flex w-full items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-[13px] font-medium text-white/75 transition-colors hover:bg-white/[0.05]"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
           Есть несогласованные отчёты — проверьте их, чтобы сумма попала в доступные средства.
         </button>
       ) : null}
@@ -394,7 +384,7 @@ export function FinancePageClient({
                       className={cn(
                         "w-full rounded-2xl border px-4 py-4 text-left transition-all",
                         selectedReportId === report.id
-                          ? "border-[#7b3df5]/40 bg-[#7b3df5]/10 shadow-[0_18px_40px_-30px_rgba(123,61,245,0.75)]"
+                          ? "border-[#7b61ff]/40 bg-[#7b61ff]/10 shadow-[0_18px_40px_-30px_rgba(123,97,255,0.75)]"
                           : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14]"
                       )}
                     >
@@ -408,10 +398,10 @@ export function FinancePageClient({
                               className={cn(
                                 "rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
                                 report.status === "agreed"
-                                  ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-100"
+                                  ? "border-white/10 bg-white/[0.05] text-emerald-200"
                                   : report.status === "changes_requested"
-                                    ? "border-rose-400/25 bg-rose-500/10 text-rose-100"
-                                    : "border-amber-400/25 bg-amber-500/10 text-amber-100"
+                                    ? "border-white/10 bg-white/[0.05] text-rose-200"
+                                    : "border-white/10 bg-white/[0.05] text-amber-200"
                               )}
                             >
                               {reportStatusLabel(report.status)}
@@ -480,7 +470,7 @@ export function FinancePageClient({
                         className={cn(
                           "rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors",
                           active
-                            ? "border-[#7b3df5]/40 bg-[#7b3df5]/18 text-white"
+                            ? "border-[#7b61ff]/40 bg-[#7b61ff]/18 text-white"
                             : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/20 hover:text-white"
                         )}
                       >
@@ -635,7 +625,7 @@ function SideMetric({
       <span
         className={cn(
           "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
-          tone === "amber" ? "bg-amber-400/10 text-amber-300" : "bg-[#7b61ff]/15 text-[#c4b5fd]"
+          tone === "amber" ? "bg-white/[0.05] text-amber-200" : "bg-[#7b61ff]/15 text-[#c4b5fd]"
         )}
       >
         {icon}
@@ -664,10 +654,10 @@ function ReportSummaryCard({
 }) {
   const toneClass =
     tone === "emerald"
-      ? "border-emerald-400/20 bg-emerald-500/10 text-emerald-100"
+      ? "border-white/10 bg-white/[0.05] text-emerald-200"
       : tone === "rose"
-        ? "border-rose-400/20 bg-rose-500/10 text-rose-100"
-        : "border-amber-400/20 bg-amber-500/10 text-amber-100";
+        ? "border-white/10 bg-white/[0.05] text-rose-200"
+        : "border-white/10 bg-white/[0.05] text-amber-200";
 
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
@@ -703,7 +693,7 @@ function ReportDetailsModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[#05060b]/80 px-4 py-4 backdrop-blur-sm">
-      <div className="max-h-[calc(100dvh-32px)] w-full max-w-[min(1180px,calc(100vw-24px))] overflow-y-auto overflow-x-hidden rounded-[28px] border border-white/[0.09] bg-[#11131b] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] sm:p-7">
+      <div className="max-h-[calc(100dvh-32px)] w-full max-w-[min(1180px,calc(100vw-24px))] overflow-y-auto overflow-x-hidden rounded-[24px] border border-white/[0.09] bg-[#11131b] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-[24px] font-bold tracking-[-0.02em] text-white sm:text-[26px]">{report.quarterLabel}</h3>
@@ -711,10 +701,10 @@ function ReportDetailsModal({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold",
                 report.status === "agreed"
-                  ? "bg-emerald-400/12 text-emerald-200"
+                  ? "bg-white/[0.05] text-emerald-200"
                   : report.status === "changes_requested"
-                    ? "bg-rose-400/12 text-rose-200"
-                    : "bg-amber-400/12 text-amber-200"
+                    ? "bg-white/[0.05] text-rose-200"
+                    : "bg-white/[0.05] text-amber-200"
               )}
             >
               <span
@@ -740,7 +730,7 @@ function ReportDetailsModal({
           </button>
         </div>
 
-        <div className="relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#151824] p-5">
+        <div className="relative mt-5 overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#7b61ff]/25 blur-3xl"
@@ -761,7 +751,7 @@ function ReportDetailsModal({
         </div>
 
         <div className="mt-5 grid min-w-0 gap-4">
-          <div className="min-w-0 rounded-[22px] border border-white/[0.08] bg-[#151824] p-5">
+          <div className="min-w-0 rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
             <h4 className="text-[16px] font-semibold text-white">По площадкам</h4>
             <div className="mt-3">
               {report.platformTotals.length ? (
@@ -798,7 +788,7 @@ function ReportDetailsModal({
             </div>
           </div>
 
-          <div className="min-w-0 rounded-[22px] border border-white/[0.08] bg-[#151824] p-5">
+          <div className="min-w-0 rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
             <div className="flex items-center gap-2">
               <h4 className="text-[16px] font-semibold text-white">Детализация начислений</h4>
               {report.items.length ? (
@@ -829,7 +819,7 @@ function ReportDetailsModal({
                 value={comment}
                 onChange={(event) => onCommentChange(event.target.value)}
                 placeholder="Если нужен пересчёт или исправление, коротко опишите причину."
-                className="mt-2 min-h-[104px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-3.5 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/38 focus:border-[#7b3df5]/60"
+                className="mt-2 min-h-[104px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-3.5 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/38 focus:border-[#7b61ff]/60"
               />
             </label>
             <div className="mt-4 flex flex-wrap gap-3">

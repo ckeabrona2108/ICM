@@ -71,7 +71,8 @@ function useAnalyticsResource<T>(url: string | null, validate: (payload: unknown
     const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
     setLoading(true);
     setError(null);
-    setData(null);
+    // Keep the previous numbers on screen while the new ones load: the page keeps its height
+    // instead of collapsing to skeletons and jumping on every filter change.
 
     void (async () => {
       try {
@@ -99,7 +100,8 @@ function useAnalyticsResource<T>(url: string | null, validate: (payload: unknown
     };
   }, [errorText, url, validate]);
 
-  return { data, loading, error };
+  // Skeletons only on the very first load; later loads dim the old data instead.
+  return { data, loading: loading && data === null, refreshing: loading && data !== null, error };
 }
 
 const isOverview = (payload: unknown): payload is AnalyticsOverviewResponse =>
@@ -146,9 +148,22 @@ export function AnalyticsPage() {
     }
   }, [focusedPlatform, platforms]);
 
+  const topRef = React.useRef<HTMLDivElement | null>(null);
   const handleSelectRelease = React.useCallback((releaseId: string) => {
     setFilters((prev) => ({ ...prev, releaseId: prev.releaseId === releaseId ? "" : releaseId }));
+    // Picked from the table at the bottom: glide back to the top so the change is visible.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, []);
+
+  // Platform tabs keep the full list even while one platform is selected.
+  const [platformOptions, setPlatformOptions] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    if (filters.platform || !overview) return;
+    setPlatformOptions(overview.platforms_breakdown.map((item) => item.platform));
+  }, [filters.platform, overview]);
+  const refreshing = overviewState.refreshing || countriesState.refreshing || audienceState.refreshing;
+  const selectedRelease = releases.find((release) => release.release_id === filters.releaseId) ?? null;
 
   const platformColor = React.useCallback(
     (platform: string) => getPlatformColor(platform, Math.max(0, platforms.findIndex((item) => item.platform === platform))),
@@ -171,12 +186,22 @@ export function AnalyticsPage() {
   return (
     <DashboardShell>
       {/* Filters live on their own row so the header does not jump when "Сбросить" appears. */}
-      <div className="space-y-4">
+      <div ref={topRef} className="scroll-mt-24 space-y-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-white">Аналитика</h1>
           <p className="mt-1 text-[14px] text-white/55">Прослушивания ваших релизов на всех площадках</p>
         </div>
-        <AnalyticsFilters value={filters} releases={releases} onChange={setFilters} />
+        <AnalyticsFilters
+          value={filters}
+          releases={releases}
+          platforms={platformOptions}
+          selectedRelease={selectedRelease}
+          refreshing={refreshing}
+          onChange={(next) => {
+            if (next.platform !== filters.platform) setFocusedPlatform("");
+            setFilters(next);
+          }}
+        />
       </div>
 
       {overviewState.error ? (
@@ -194,7 +219,7 @@ export function AnalyticsPage() {
           </p>
         </AnalyticsCard>
       ) : (
-        <>
+        <div className={cn("space-y-4 transition-opacity duration-200 sm:space-y-5", refreshing && "opacity-60")} aria-busy={refreshing}>
           <AnalyticsOverviewCard data={overview} countries={countriesState.data} loading={overviewState.loading} />
 
           <AnalyticsCard
@@ -311,7 +336,7 @@ export function AnalyticsPage() {
             loading={releasesState.loading}
             error={releasesState.error}
           />
-        </>
+        </div>
       )}
     </DashboardShell>
   );

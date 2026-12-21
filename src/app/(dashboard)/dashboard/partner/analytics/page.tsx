@@ -97,7 +97,7 @@ export default async function PartnerAnalyticsPage({ searchParams }: { searchPar
             href={`${analyticsPath}?period=${value}`}
             aria-current={period === value ? "page" : undefined}
             className={cn(
-              "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm sm:px-4 font-semibold text-white/65 transition-colors hover:text-white",
+              "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2 text-sm sm:px-4 font-semibold text-white/65 transition-colors hover:text-white",
               period === value && "bg-white text-[#14121f] hover:text-[#14121f]"
             )}
           >

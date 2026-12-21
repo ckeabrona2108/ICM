@@ -111,3 +111,22 @@ export function decodeSmartLinkSlug(input: string | null | undefined): string {
     return raw;
   }
 }
+
+/** Letters and digits that cannot be mixed up when read aloud or retyped: no 0/o, 1/l/i. */
+const SMART_LINK_CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+export const SMART_LINK_CODE_LENGTH = 7;
+
+/** A short code for a new smart link, like the ones music services hand out: k7m2qxa. */
+export function generateSmartLinkCode(random: (max: number) => number = randomIndex): string {
+  let code = "";
+  for (let index = 0; index < SMART_LINK_CODE_LENGTH; index += 1) {
+    code += SMART_LINK_CODE_ALPHABET[random(SMART_LINK_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function randomIndex(max: number): number {
+  const bytes = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes[0] % max;
+}

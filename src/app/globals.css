@@ -4,31 +4,31 @@
 
 :root {
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --background: 226 45% 7%;
+  --background: 235 18% 6%;
   --foreground: 220 16% 96%;
-  --card: 226 38% 10%;
+  --card: 235 14% 9%;
   --card-foreground: 220 16% 96%;
-  --primary: 223 92% 62%;
-  --primary-foreground: 220 16% 96%;
-  --secondary: 225 20% 19%;
+  --primary: 250 100% 69%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 235 10% 16%;
   --secondary-foreground: 220 16% 96%;
-  --muted: 225 20% 18%;
-  --muted-foreground: 220 12% 65%;
-  --accent: 252 100% 67%;
+  --muted: 235 10% 15%;
+  --muted-foreground: 235 8% 62%;
+  --accent: 250 100% 69%;
   --accent-foreground: 220 16% 96%;
-  --border: 225 22% 20%;
-  --input: 226 22% 15%;
-  --ring: 203 89% 64%;
-  --dashboard-surface: #13151d;
+  --border: 235 9% 17%;
+  --input: 235 10% 13%;
+  --ring: 250 100% 69%;
+  --dashboard-surface: #13141b;
   --dashboard-surface-alt: #0d0f16;
   --dashboard-border: rgba(255, 255, 255, 0.08);
   --dashboard-muted: rgba(255, 255, 255, 0.68);
-  --dashboard-accent: #7b3df5;
-  --ux-page: #101322;
-  --ux-page-deep: #0c0f1d;
-  --ux-surface: rgba(22, 24, 38, 0.82);
-  --ux-surface-elevated: rgba(25, 28, 43, 0.9);
-  --ux-surface-floating: rgba(17, 19, 31, 0.96);
+  --dashboard-accent: #7b61ff;
+  --ux-page: #0b0c12;
+  --ux-page-deep: #090a0f;
+  --ux-surface: rgba(20, 21, 28, 0.86);
+  --ux-surface-elevated: rgba(24, 25, 33, 0.92);
+  --ux-surface-floating: rgba(17, 18, 24, 0.97);
   --ux-surface-soft: rgba(255, 255, 255, 0.04);
   --ux-surface-hover: rgba(255, 255, 255, 0.07);
   --ux-border: rgba(255, 255, 255, 0.08);
@@ -42,7 +42,7 @@
   --ux-success: rgba(125, 240, 196, 0.92);
   --ux-warning: rgba(251, 191, 36, 0.94);
   --ux-danger: rgba(157, 141, 255, 0.94);
-  --ux-shadow: 0 30px 120px -74px rgba(91, 75, 255, 0.42);
+  --ux-shadow: 0 24px 60px -40px rgba(0, 0, 0, 0.7);
   --ux-shadow-soft: 0 16px 38px -24px rgba(8, 11, 23, 0.64);
 }
 
@@ -174,6 +174,16 @@ html {
   color: var(--dashboard-muted);
 }
 
+/* Empty date filter: hide the browser's own "mm/dd/yyyy" / today's date, our placeholder shows instead. */
+.icm-date-input.text-transparent::-webkit-datetime-edit,
+.icm-date-input.text-transparent::-webkit-datetime-edit-fields-wrapper,
+.icm-date-input.text-transparent::-webkit-datetime-edit-text,
+.icm-date-input.text-transparent::-webkit-datetime-edit-day-field,
+.icm-date-input.text-transparent::-webkit-datetime-edit-month-field,
+.icm-date-input.text-transparent::-webkit-datetime-edit-year-field {
+  color: transparent;
+}
+
 .icm-date-input {
   color-scheme: dark;
 }
@@ -207,7 +217,7 @@ html {
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    rgba(123, 61, 245, 0.95) 0%,
+    rgba(123, 97, 255, 0.95) 0%,
     rgba(167, 139, 250, 0.9) var(--slider-progress),
     rgba(255, 255, 255, 0.14) var(--slider-progress),
     rgba(255, 255, 255, 0.14) 100%
@@ -225,7 +235,7 @@ html {
   border: 1px solid rgba(255, 255, 255, 0.65);
   background: linear-gradient(180deg, #ffffff 0%, #ece4ff 100%);
   box-shadow:
-    0 0 0 4px rgba(123, 61, 245, 0.16),
+    0 0 0 4px rgba(123, 97, 255, 0.16),
     0 4px 12px rgba(0, 0, 0, 0.35);
   transition: transform 120ms ease;
 }
@@ -245,7 +255,7 @@ html {
 .icm-audio-slider::-moz-range-progress {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(123, 61, 245, 0.95), rgba(167, 139, 250, 0.9));
+  background: linear-gradient(90deg, rgba(123, 97, 255, 0.95), rgba(167, 139, 250, 0.9));
 }
 
 .icm-audio-slider::-moz-range-thumb {
@@ -255,7 +265,7 @@ html {
   border-radius: 999px;
   background: linear-gradient(180deg, #ffffff 0%, #ece4ff 100%);
   box-shadow:
-    0 0 0 4px rgba(123, 61, 245, 0.16),
+    0 0 0 4px rgba(123, 97, 255, 0.16),
     0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
@@ -490,12 +500,12 @@ html {
 @keyframes lyric-line-active {
   0%,
   100% {
-    border-color: rgba(123, 61, 245, 0.45);
-    box-shadow: 0 0 0 0 rgba(123, 61, 245, 0.2);
+    border-color: rgba(123, 97, 255, 0.45);
+    box-shadow: 0 0 0 0 rgba(123, 97, 255, 0.2);
   }
   50% {
     border-color: rgba(167, 139, 250, 0.75);
-    box-shadow: 0 0 22px 3px rgba(123, 61, 245, 0.32);
+    box-shadow: 0 0 22px 3px rgba(123, 97, 255, 0.32);
   }
 }
 .lyric-line-recording {
@@ -721,7 +731,7 @@ html {
 .ux-button-primary {
   background: var(--ux-accent);
   color: #fff;
-  box-shadow: 0 18px 34px -22px rgba(123, 97, 255, 0.8);
+  box-shadow: none;
 }
 
 .ux-button-primary:hover {
@@ -957,5 +967,40 @@ html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-a
   .ios-no-zoom textarea,
   .ios-no-zoom select {
     font-size: 16px !important;
+  }
+}
+
+/* Cabinet-wide press feedback (Emil Kowalski): every pressable answers with a small scale-down.
+   Lives in the base layer, so a component's own transition or transform still wins. */
+@layer base {
+  /* :where() keeps this at zero specificity: a button that already moves (translate, centring) keeps its own transform. */
+  :where(.dashboard-ui :is(button, a[role="button"], [role="tab"]):not(:disabled):active) {
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.dashboard-ui :is(button, a[role="button"], [role="tab"]):not(:disabled):active) {
+    transform: none;
+  }
+}
+
+/* Dropdown menus grow from their trigger corner: short, ease-out, no motion when reduced. */
+.icm-menu-pop {
+  animation: icm-menu-pop 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes icm-menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icm-menu-pop {
+    animation: icm-menu-fade 120ms ease;
+  }
+}
+@keyframes icm-menu-fade {
+  from {
+    opacity: 0;
   }
 }

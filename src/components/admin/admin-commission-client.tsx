@@ -17,9 +17,9 @@ interface FoundUser {
 }
 
 const inputClass =
-  "mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60";
+  "mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60";
 const primaryButtonClass =
-  "rounded-xl border border-[#7b3df5]/45 bg-[#7b3df5]/20 px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#7b3df5]/30 disabled:cursor-not-allowed disabled:opacity-45";
+  "rounded-xl border border-[#7b61ff]/45 bg-[#7b61ff]/20 px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#7b61ff]/30 disabled:cursor-not-allowed disabled:opacity-45";
 
 const money = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatRub = (value: number) => `${money.format(value)} ₽`;
@@ -430,7 +430,7 @@ function ReportCard({
               className={cn(
                 "rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors",
                 preset === item.id
-                  ? "border-[#7b3df5]/60 bg-[#7b3df5]/25 text-white"
+                  ? "border-[#7b61ff]/60 bg-[#7b61ff]/25 text-white"
                   : "border-white/[0.1] bg-white/[0.03] text-white/65 hover:text-white"
               )}
             >

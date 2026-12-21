@@ -26,10 +26,10 @@ const MONTHS_IN = ["январе", "феврале", "марте", "апреле
 const WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
 
 const STATUS: Record<CalendarReleaseStatus, { label: string; dot: string; chip: string }> = {
-  approved: { label: "Принят", dot: "bg-emerald-400", chip: "bg-emerald-400/10 text-emerald-300" },
-  moderation: { label: "На модерации", dot: "bg-sky-400", chip: "bg-sky-400/10 text-sky-300" },
-  verification: { label: "Проверка договора", dot: "bg-violet-400", chip: "bg-violet-400/10 text-violet-200" },
-  changes: { label: "Нужны правки", dot: "bg-amber-400", chip: "bg-amber-400/10 text-amber-200" },
+  approved: { label: "Принят", dot: "bg-emerald-400", chip: "bg-white/[0.05] text-emerald-200" },
+  moderation: { label: "На модерации", dot: "bg-sky-400", chip: "bg-white/[0.05] text-sky-200" },
+  verification: { label: "Проверка договора", dot: "bg-violet-400", chip: "bg-white/[0.05] text-violet-200" },
+  changes: { label: "Нужны правки", dot: "bg-amber-400", chip: "bg-white/[0.05] text-amber-200" },
   draft: { label: "Черновик", dot: "bg-white/40", chip: "bg-white/[0.07] text-white/60" }
 };
 
@@ -105,7 +105,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
         </div>
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-white/45">План на {MONTHS[Number(view.planMonth.slice(5, 7)) - 1].toLowerCase()}</p>
+            <p className="text-[13px] font-semibold text-white/45">План на {MONTHS[Number(view.planMonth.slice(5, 7)) - 1].toLowerCase()}</p>
             <p className="mt-1 text-[34px] font-semibold leading-none text-white sm:text-[40px]">
               {view.paused ? "Каникулы" : (
                 <>
@@ -158,7 +158,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-white/35 sm:gap-1.5">
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[12px] font-semibold text-white/35 sm:gap-1.5">
             {WEEKDAYS.map((weekday) => (
               <span key={weekday}>{weekday}</span>
             ))}

@@ -224,11 +224,11 @@ export function PartnerGuide({ partnerId, actions, studio, analytics, requests, 
       )}
       <div id="partner-help" className="flex scroll-mt-24 flex-wrap items-center gap-2 text-sm">
         <span className="text-white/60">Помощь</span>
-        <button type="button" className="min-h-10 underline" onClick={() => setTouring(true)}>
+        <button type="button" className="min-h-10 rounded-full px-3 font-medium text-[#c4b5fd] transition-colors hover:bg-white/[0.05] hover:text-white" onClick={() => setTouring(true)}>
           {paused === -1 ? "Повторить тур по кабинету" : paused ? "Продолжить тур по кабинету" : "Тур по кабинету · 1 минута"}
         </button>
         <div className="flex flex-wrap gap-3 sm:ml-auto">
-          {quickLinks.map(([title, href]) => <Link key={title} className="underline" href={href}>{title}</Link>)}
+          {quickLinks.map(([title, href]) => <Link key={title} className="text-white/60 transition-colors hover:text-white" href={href}>{title}</Link>)}
         </div>
       </div>
       {touring && <Spotlight start={paused === -1 ? 0 : paused} onClose={pause} />}

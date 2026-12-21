@@ -1,8 +1,9 @@
+import { Users } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { MergeSuggestion, PartnerArtistsGrid } from "@/components/dashboard/partner-artist-actions";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { DashboardEmptyState, DashboardShell } from "@/components/layout/dashboard-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { authOptions } from "@/lib/auth";
 import { getActivePartnerAccount } from "@/lib/partner-account";
@@ -37,7 +38,7 @@ export default async function PartnerArtistsPage() {
       ) : null}
       <section className={cardClass}>
         {artists.length === 0 ? (
-          <p className="text-[14px] text-white/55">Артисты появятся, когда вы отправите первый релиз на модерацию.</p>
+          <DashboardEmptyState compact icon={Users} title="Артистов пока нет" description="Они появятся, когда вы отправите первый релиз на модерацию." action={{ label: "Новый релиз", href: "/dashboard/releases/new" }} />
         ) : (
           <PartnerArtistsGrid
             artists={artists.map((artist) => ({

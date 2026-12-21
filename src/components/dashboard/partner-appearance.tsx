@@ -128,7 +128,7 @@ export function PartnerAppearance({ previewOnly, previewBrand }: { previewOnly?:
   return (
     <fieldset data-appearance-busy={busy || undefined} data-appearance-dirty={dirty || undefined} disabled={Boolean(busy)} className="grid min-w-0 gap-4 text-sm">
       <legend className="sr-only">Сделай пространство своим</legend>
-      <p className="text-white/70">Изменения видны только в кабинете. Публичная витрина останется прежней.</p>
+      <p className="text-white/60">Логотип и фон видны в вашем кабинете. Цвет — на витрине, странице входа и в ссылках для клиентов; кнопки кабинета всегда в цветах ICECREAMMUSIC.</p>
       <AppearancePreview appearance={appearance} brand={previewBrand || brand} />
       <div className="flex flex-wrap gap-2">
         {appearancePresets.map(preset => (
@@ -140,7 +140,7 @@ export function PartnerAppearance({ previewOnly, previewBrand }: { previewOnly?:
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex items-center gap-3">Акцент
+        <label className="flex items-center gap-3">Цвет витрины
           <input type="color" className="h-10 w-16 cursor-pointer bg-transparent" value={accentColor} onChange={event => change({ accentColor: event.target.value })} />{accentColor}
         </label>
         {(["logoUrl", "coverUrl"] as const).map(key => (

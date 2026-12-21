@@ -31,7 +31,7 @@ export default async function PartnerSettingsPage() {
     <DashboardShell>
       <PageHeader
         title="Настройки партнёра"
-        description="Выберите, чем вы занимаетесь и как выпускаете музыку. Настройки можно менять, когда появится новое направление."
+        description="Всё, что настраивается в кабинете: витрина, студия, биты, оформление, дистрибуция и аккаунт."
       />
       <PartnerSettings
         brandName={partner.brandName}

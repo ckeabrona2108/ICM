@@ -164,7 +164,7 @@ export function PartnerWelcome({
         role="dialog"
         aria-modal="true"
         aria-label="Добро пожаловать"
-        className="relative w-full max-w-[520px] overflow-hidden rounded-[32px] border border-white/[0.09] bg-[#0d0f1a]/95 p-6 text-white shadow-2xl sm:p-8"
+        className="relative w-full max-w-[520px] overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#0d0f1a]/95 p-6 text-white shadow-2xl sm:p-8"
       >
         {step !== "loading" && step !== "ready" ? (
           <div className="mb-7 flex items-center justify-between">
@@ -230,7 +230,7 @@ export function PartnerWelcome({
               setStep("survey");
             }}
           >
-            <p className="text-[13px] font-semibold uppercase tracking-wide" style={{ color: accent }}>
+            <p className="text-[13px] font-semibold" style={{ color: accent }}>
               Шаг 1 из 2
             </p>
             <h2 className="mt-1 text-[26px] font-semibold leading-tight">Как называется ваш лейбл?</h2>
@@ -267,7 +267,7 @@ export function PartnerWelcome({
 
         {step === "survey" ? (
           <div className="pw-slide">
-            <p className="text-[13px] font-semibold uppercase tracking-wide" style={{ color: accent }}>
+            <p className="text-[13px] font-semibold" style={{ color: accent }}>
               Шаг 2 из 2
             </p>
             <h2 className="mt-1 text-[26px] font-semibold leading-tight">Пара вопросов о планах</h2>

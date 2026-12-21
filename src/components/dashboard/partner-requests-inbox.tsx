@@ -48,11 +48,11 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const STATUS_TONE: Record<RequestStatus, string> = {
   new: "bg-[color-mix(in_srgb,var(--ux-accent)_28%,transparent)] text-white",
-  reviewing: "bg-sky-400/15 text-sky-200",
-  needs_details: "bg-amber-400/15 text-amber-200",
-  negotiating: "bg-amber-400/15 text-amber-200",
-  accepted: "bg-emerald-400/15 text-emerald-200",
-  project: "bg-emerald-400/15 text-emerald-200",
+  reviewing: "bg-white/[0.05] text-sky-200",
+  needs_details: "bg-white/[0.05] text-amber-200",
+  negotiating: "bg-white/[0.05] text-amber-200",
+  accepted: "bg-white/[0.05] text-emerald-200",
+  project: "bg-white/[0.05] text-emerald-200",
   completed: "bg-white/[0.08] text-white/70",
   rejected: "bg-white/[0.06] text-white/50",
   cancelled: "bg-white/[0.06] text-white/50"
@@ -137,7 +137,7 @@ function BeatSalePanel({ requestId, sale }: { requestId: string; sale: BeatSale 
   }
 
   return (
-    <div className={cn("rounded-2xl border p-4", state.complaint ? "border-amber-300/40 bg-amber-300/[0.06]" : "border-white/10 bg-white/[0.035]")}>
+    <div className={cn("rounded-2xl border p-4", state.complaint ? "border-white/10 bg-white/[0.05]" : "border-white/10 bg-white/[0.035]")}>
       <p className="text-[15px] font-semibold text-white">Бит «{state.beatTitle}» · {state.license} · {price} ₽</p>
       <p className="mt-1 text-sm leading-relaxed text-white/65">
         {delivered
@@ -248,16 +248,16 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
         {request.contactId ? (
           <Link
             href={`/dashboard/partner/connect?contactId=${encodeURIComponent(request.contactId)}`}
-            className="inline-flex min-h-10 items-center rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110"
+            className="inline-flex min-h-10 items-center rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110"
           >
             Открыть диалог и заказ
           </Link>
         ) : positive.length || negative.length || (workspaceEnabled && (request.status === "accepted" || request.status === "project")) ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-white/45">Что дальше</p>
+            <p className="text-xs font-medium text-white/45">Что дальше</p>
             <div className="flex flex-wrap gap-2">
               {workspaceEnabled && request.status === "accepted" ? (
-                <Link href={`/dashboard/projects?requestId=${encodeURIComponent(request.id)}`} className="inline-flex min-h-10 items-center rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
+                <Link href={`/dashboard/projects?requestId=${encodeURIComponent(request.id)}`} className="inline-flex min-h-10 items-center rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
                   Создать проект
                 </Link>
               ) : null}
@@ -299,7 +299,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
         ) : null}
 
         <div className="space-y-2">
-          <label htmlFor={`note-${request.id}`} className="text-xs font-medium uppercase tracking-wide text-white/45">Заметка для себя</label>
+          <label htmlFor={`note-${request.id}`} className="text-xs font-medium text-white/45">Заметка для себя</label>
           <Textarea
             id={`note-${request.id}`}
             value={note}
@@ -323,7 +323,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
 
         {request.history.length > 1 ? (
           <details className="group">
-            <summary className="cursor-pointer list-none text-xs font-medium uppercase tracking-wide text-white/45 hover:text-white/70">
+            <summary className="cursor-pointer list-none text-xs font-medium text-white/45 hover:text-white/70">
               История · {request.history.length}
             </summary>
             <ol className="mt-3 space-y-2 border-l border-white/10 pl-4 text-sm">

@@ -304,7 +304,7 @@ export function ArtistProfileEditor({
               .catch((reason: Error) => setError(reason.message))
               .finally(() => setBusy(false));
           }}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
           Сохранить
@@ -358,7 +358,7 @@ export function ArtistShareControl({ artistKey, initialUrl }: { artistKey: strin
               .catch((reason: Error) => setError(reason.message))
               .finally(() => setBusy(false));
           }}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
           Поделиться с артистом

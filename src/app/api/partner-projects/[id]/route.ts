@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
-import { createReleaseDraftFromProject } from "@/lib/partner-project-release";
+import { answerLabelRelease, createReleaseDraftFromProject, offerLabelRelease } from "@/lib/partner-project-release";
 import { partnerWorkspaceEnabled, projectAction } from "@/lib/partner-project-schema";
 import { PartnerProjectStorageError } from "@/lib/partner-project-storage";
 import { changeProject, finishProjectFile, prepareProjectFile, readProject, renameProjectFile, resendProjectInvitation } from "@/lib/partner-projects";
@@ -58,6 +58,20 @@ export async function POST(request: Request, { params }: Route) {
       case "release": {
         const releaseId = await createReleaseDraftFromProject(id, userId);
         return NextResponse.json({ ok: true, releaseId }, { headers });
+      }
+      case "label_offer":
+        return NextResponse.json(await offerLabelRelease(id, userId), { headers });
+      case "label_answer":
+        return NextResponse.json(await answerLabelRelease(id, userId, data.accept), { headers });
+      case "review": {
+        const outcome = await changeProject(id, userId, data);
+        if (data.decision !== "approve") return NextResponse.json(outcome, { headers });
+        // The approved master goes into the client's drafts at once, ready for «Быстрый выпуск».
+        const releaseId = await createReleaseDraftFromProject(id, userId).catch((error: unknown) => {
+          console.warn("[partner-projects] draft after approval not created", error instanceof Error ? error.message : "unknown");
+          return null;
+        });
+        return NextResponse.json({ ...outcome, releaseId }, { headers });
       }
       case "invite_again":
         return NextResponse.json(await resendProjectInvitation(id, userId), { headers });

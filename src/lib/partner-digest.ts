@@ -50,7 +50,7 @@ async function listActivePartners(db: PrismaClient): Promise<Array<Pick<PartnerA
       `SELECT id, user_id, slug, brand_name, accent_color FROM icecream.partner_accounts WHERE status = 'active'`
     )
     .catch(() => []);
-  return rows.map((row) => ({ id: row.id, userId: row.user_id, slug: row.slug, brandName: row.brand_name, accentColor: row.accent_color || "#7b3df5" }));
+  return rows.map((row) => ({ id: row.id, userId: row.user_id, slug: row.slug, brandName: row.brand_name, accentColor: row.accent_color || "#7b61ff" }));
 }
 
 async function alreadyNotified(db: PrismaClient, eventId: string): Promise<boolean> {

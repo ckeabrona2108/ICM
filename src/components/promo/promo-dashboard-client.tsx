@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Clock3, Globe2, Lock, Pencil, Rocket, Send, ShieldAlert, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock3, Globe2, Music2, Pencil, Rocket, Send, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ReleaseDatePicker } from "@/components/release-wizard/release-date-picker";
@@ -16,20 +16,20 @@ import {
 } from "@/lib/promo-service";
 
 const selectClassName =
-  "block h-12 min-h-12 w-full appearance-none rounded-xl border border-white/[0.12] bg-black/25 px-4 py-0 text-[15px] font-medium leading-[1.2] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60";
+  "block h-12 min-h-12 w-full appearance-none rounded-xl border border-white/[0.12] bg-black/25 px-4 py-0 text-[15px] font-medium leading-[1.2] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60";
 
 function getStatusTone(status: string | null) {
   switch (status) {
     case "APPROVED":
     case "SENT_TO_PARTNERS":
-      return "border-emerald-400/30 bg-emerald-500/10 text-emerald-200";
+      return "border-white/10 bg-white/[0.05] text-emerald-200";
     case "REJECTED":
     case "CANCELLED":
-      return "border-rose-400/30 bg-rose-500/10 text-rose-200";
+      return "border-white/10 bg-white/[0.05] text-rose-200";
     case "IN_REVIEW":
-      return "border-amber-400/30 bg-amber-500/10 text-amber-100";
+      return "border-white/10 bg-white/[0.05] text-amber-200";
     case "SUBMITTED":
-      return "border-violet-400/30 bg-violet-500/10 text-violet-100";
+      return "border-white/10 bg-white/[0.05] text-violet-200";
     default:
       return "border-white/[0.1] bg-white/[0.04] text-white/72";
   }
@@ -375,7 +375,9 @@ export function PromoDashboardClient({ initialReleases }: { initialReleases: Pro
 
       {releaseSections.map((section) => (
         <section key={section.key} className="space-y-3">
-          <h2 className="text-lg font-semibold text-white">{section.title}</h2>
+          <h2 className="text-[17px] font-semibold text-white">
+            {section.title} <span className="font-normal text-white/35">{section.items.length}</span>
+          </h2>
           <div className="grid gap-4 xl:grid-cols-2">
         {section.items.map((release) => {
           const active = selectedReleaseId === release.id;
@@ -392,103 +394,90 @@ export function PromoDashboardClient({ initialReleases }: { initialReleases: Pro
                   handleSelectRelease(release);
                 }
               }}
-              className={`rounded-2xl border p-4 transition ${
+              className={cn(
+                "group rounded-[24px] border p-4 transition-[border-color,background-color] duration-200",
                 blocked
-                  ? "border-white/[0.08] bg-[#11131a]/72 opacity-78"
+                  ? "border-white/[0.06] bg-white/[0.015]"
                   : active
-                    ? "border-violet-400/28 bg-violet-500/[0.08]"
-                    : "border-white/[0.08] bg-[#13151d]/92"
-              } ${blocked ? "" : "cursor-pointer hover:border-violet-400/22"}`}
+                    ? "border-[#7b61ff]/45 bg-white/[0.05]"
+                    : "cursor-pointer border-white/10 bg-white/[0.03] [@media(hover:hover)]:hover:border-white/20"
+              )}
             >
               <div className="flex gap-4">
-                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[20px] border border-white/[0.08] bg-black/20">
-                  {release.coverUrl ? (
-                    <img src={release.coverUrl} alt={release.title} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[11px] font-semibold uppercase tracking-[0.22em] text-white/35">
-                      No Cover
-                    </div>
-                  )}
-                </div>
+                <PromoCover url={release.coverUrl} dimmed={blocked} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-lg font-semibold text-white">{release.title}</h3>
-                      <p className="mt-1 text-sm text-white/70">{release.artist}</p>
+                    <div className="min-w-0">
+                      <h3 className={cn("truncate text-[16px] font-semibold", blocked ? "text-white/70" : "text-white")}>{release.title}</h3>
+                      <p className="mt-0.5 truncate text-[13px] text-white/50">{release.artist}</p>
                     </div>
                     {release.promoSubmissionStatus ? (
-                      <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${getStatusTone(release.promoSubmissionStatus)}`}>
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-medium ${getStatusTone(release.promoSubmissionStatus)}`}>
                         {formatPromoSubmissionStatusLabel(release.promoSubmissionStatus)}
                       </span>
                     ) : null}
                   </div>
-                  <div className="mt-3 grid gap-2 text-sm text-white/62 sm:grid-cols-2">
-                    <p>Дата релиза: <span className="text-white">{formatRuDay(release.releaseDate)}</span></p>
-                    <p>UPC: <span className="text-white">{release.upc || "—"}</span></p>
-                    <p className="sm:col-span-2">Жанр: <span className="text-white">{release.genre}</span></p>
-                  </div>
-                  {release.unavailableReason ? (
-                    <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-400/18 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-100">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      {release.unavailableReason}
-                    </div>
-                  ) : release.pitchingLate ? (
-                    <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-amber-400/18 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-100">
-                      <Clock3 className="mt-px h-3.5 w-3.5 shrink-0" />
-                      <span>Для питчинга в плейлисты уже поздно. Заявку примем как промо-поддержку до дня выхода.</span>
-                    </div>
-                  ) : (
-                    <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-emerald-400/18 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-100">
-                      <Rocket className="mt-px h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        Успеваете на питчинг: подайте заявку до{" "}
-                        {release.pitchingDeadline ? formatRuDay(release.pitchingDeadline) : "выхода"}
-                      </span>
-                    </div>
-                  )}
+                  <p className="mt-2 text-[13px] text-white/45">
+                    {formatRuDay(release.releaseDate)} · {release.genre}
+                    {release.upc ? <> · UPC {release.upc}</> : null}
+                  </p>
+                  <p className="mt-2 flex items-start gap-2 text-[13px] leading-5 text-white/60">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "mt-[7px] size-1.5 shrink-0 rounded-full",
+                        release.unavailableReason ? "bg-white/30" : release.pitchingLate ? "bg-amber-300" : "bg-emerald-400"
+                      )}
+                    />
+                    <span>
+                      {release.unavailableReason
+                        ? release.unavailableReason
+                        : release.pitchingLate
+                          ? "Для питчинга в плейлисты поздно — примем как промо-поддержку до дня выхода."
+                          : `Успеваете на питчинг: подайте заявку до ${release.pitchingDeadline ? formatRuDay(release.pitchingDeadline) : "выхода"}.`}
+                    </span>
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap justify-end gap-2">
-                {release.promoDeleteable ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={deletingSubmissionId === release.promoSubmissionId}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void handleDeleteSubmission(release);
-                    }}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    {deletingSubmissionId === release.promoSubmissionId ? "Удаляем..." : "Удалить"}
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant={blocked ? "outline" : "default"}
-                  className="min-w-[230px] px-6"
-                  disabled={blocked}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleSelectRelease(release);
-                  }}
-                >
-                  {release.promoEditable ? (
-                    <>
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Исправить заявку
-                    </>
-                  ) : blocked ? (
-                    <>
-                      <Lock className="mr-2 h-4 w-4" />
-                      Отправка недоступна
-                    </>
-                  ) : (
-                    "Отправить на промо"
+              {blocked && !release.promoDeleteable ? null : (
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  {release.promoDeleteable ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={deletingSubmissionId === release.promoSubmissionId}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void handleDeleteSubmission(release);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      {deletingSubmissionId === release.promoSubmissionId ? "Удаляем..." : "Удалить"}
+                    </Button>
+                  ) : null}
+                  {blocked ? null : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleSelectRelease(release);
+                      }}
+                    >
+                      {release.promoEditable ? (
+                        <>
+                          <Pencil className="h-4 w-4" />
+                          Исправить заявку
+                        </>
+                      ) : (
+                        "Отправить на промо"
+                      )}
+                    </Button>
                   )}
-                </Button>
-              </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -703,8 +692,8 @@ function PitchingDeadlineNotice({ release }: { release: PromoReleaseListItem }) 
   if (!release.pitchingDeadline) return null;
   if (release.pitchingLate) {
     return (
-      <div className="mt-3 flex items-start gap-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-        <Clock3 className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="mt-3 flex items-start gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] leading-5 text-white/70">
+        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         <p>
           До выхода меньше 13 дней: срок для питчинга в плейлисты прошёл {formatRuDay(release.pitchingDeadline)}.
           Заявку можно отправить до {formatRuDay(release.releaseDate)}, мы рассмотрим её для промо-поддержки, но
@@ -714,12 +703,29 @@ function PitchingDeadlineNotice({ release }: { release: PromoReleaseListItem }) 
     );
   }
   return (
-    <div className="mt-3 flex items-start gap-3 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-      <Rocket className="mt-0.5 h-4 w-4 shrink-0" />
+    <div className="mt-3 flex items-start gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] leading-5 text-white/70">
+      <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
       <p>
         Успеваете на питчинг: отправьте заявку до {formatRuDay(release.pitchingDeadline)} включительно, тогда редакции
         площадок успеют её рассмотреть. Позже заявку тоже примем, но уже без гарантии питчинга.
       </p>
+    </div>
+  );
+}
+
+/** Release cover with a calm placeholder, also when the image fails to load (no alt text over a frame). */
+function PromoCover({ url, dimmed }: { url: string | null | undefined; dimmed?: boolean }) {
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <div className={cn("relative size-[88px] shrink-0 overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#2a2440,#15141d)]", dimmed && "opacity-60")}>
+      {url && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- covers come from the artist's own storage
+        <img src={url} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+      ) : (
+        <span className="grid h-full w-full place-items-center text-white/35">
+          <Music2 className="h-6 w-6" />
+        </span>
+      )}
     </div>
   );
 }

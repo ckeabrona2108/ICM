@@ -1,8 +1,9 @@
 "use client";
 
+import { DashboardEmptyState } from "@/components/layout/dashboard-shell";
 import {
   ArrowLeft, Briefcase, Calendar, Check, ChevronUp, Disc3, Download, FileAudio, FileText, Loader2, MoreHorizontal,
-  Paperclip, Pause, Pencil, Play, Plus, RefreshCw, Send, Sparkles, X
+  Paperclip, Pause, Pencil, Play, Plus, RefreshCw, Rocket, Send, Sparkles, X
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { ChatClientPicker, ProjectInviteResult, type ChatClient, type ProjectInvite } from "@/components/dashboard/partner-project-client";
 import { PartnerProjectUpload, type ProjectFileKind, type ProjectUploadSpec } from "@/components/dashboard/partner-project-upload";
 import { PageHeader } from "@/components/layout/page-header";
+import { QuickReleaseDialog } from "@/components/releases/quick-release-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -31,7 +33,9 @@ type Summary = {
 };
 type Project = Summary & {
   internal: boolean;
+  /** The release draft of this project that belongs to the viewer: the client's own, or the studio's on its label. */
   releaseId: string | null;
+  labelRelease?: { offeredAt: string; answer?: "accepted" | "declined"; answeredAt?: string } | null;
   proposedId: string | null;
   approvedId: string | null;
   createdAt: string;
@@ -56,11 +60,11 @@ const decisionLabels = { proposed: "Отправлена на согласова
 const CLOSED: ProjectStatus[] = ["completed", "cancelled"];
 const STATUS_TONE: Record<ProjectStatus, string> = {
   awaiting_confirmation: "bg-white/[0.08] text-white/70",
-  awaiting_sources: "bg-amber-400/15 text-amber-200",
-  in_progress: "bg-sky-400/15 text-sky-200",
+  awaiting_sources: "bg-white/[0.05] text-amber-200",
+  in_progress: "bg-white/[0.05] text-sky-200",
   in_review: "bg-[color-mix(in_srgb,var(--ux-accent)_28%,transparent)] text-white",
-  changes_requested: "bg-amber-400/15 text-amber-200",
-  master_approved: "bg-emerald-400/15 text-emerald-200",
+  changes_requested: "bg-white/[0.05] text-amber-200",
+  master_approved: "bg-white/[0.05] text-emerald-200",
   completed: "bg-white/[0.06] text-white/55",
   cancelled: "bg-white/[0.06] text-white/45"
 };
@@ -256,7 +260,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
         title="Проекты"
         description={canCreate ? "Файлы, сроки и этапы работы над треками." : "Работа над треком вместе с партнёром: переписка, файлы и финальный мастер."}
         actions={canCreate && !creating ? (
-          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#12131b] hover:bg-white/90">
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7b61ff] px-5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97]">
             <Plus className="size-4" aria-hidden /> Новый проект
           </button>
         ) : null}
@@ -272,7 +276,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
             <Link href="/dashboard/profile#security" target="_blank" rel="noopener" className="font-semibold text-white underline underline-offset-4">подтвердите её в профиле</Link>
             {" "}и вернитесь сюда.
           </p>
-          <button type="button" disabled={saving} onClick={() => void submit({ action: "join", token: invite })} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+          <button type="button" disabled={saving} onClick={() => void submit({ action: "join", token: invite })} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
             {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />} Принять приглашение
           </button>
         </Panel>
@@ -310,7 +314,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
               <div role="radiogroup" aria-label="Где клиент" className="mb-3 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
                 {([["chat", "Telegram или VK"], ["email", "Почта"]] as const).map(([kind, label]) => (
                   <button key={kind} type="button" role="radio" aria-checked={clientKind === kind} onClick={() => setClientKind(kind)}
-                    className={cn("min-h-9 rounded-lg px-4 text-sm font-medium transition",
+                    className={cn("min-h-9 rounded-full px-4 text-sm font-medium transition",
                       clientKind === kind ? "bg-white text-[#12131b]" : "text-white/65 hover:text-white")}>
                     {label}
                   </button>
@@ -338,7 +342,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
                 <Input name="deadline" type="date" className={inputClass} />
               </label>
               <div className="flex items-center justify-end sm:col-span-1">
-                <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-sm font-semibold text-white hover:brightness-110">
+                <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-sm font-semibold text-white hover:brightness-110">
                   {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
                   {!requestId && clientKind === "chat" && inviting ? "Создать ссылку" : "Создать проект"}
                 </button>
@@ -356,7 +360,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
         <div className="space-y-6">
           {[["", active], ["Завершённые", closed]].map(([title, list]) => (list as Summary[]).length ? (
             <section key={String(title) || "active"} className="space-y-3">
-              {title ? <h2 className="text-xs font-medium uppercase tracking-wide text-white/45">{title as string}</h2> : null}
+              {title ? <h2 className="text-xs font-medium text-white/45">{title as string}</h2> : null}
               <ul aria-label={title ? "Завершённые проекты" : "Ваши проекты"} className="grid gap-3 md:grid-cols-2">
                 {(list as Summary[]).map((project) => (
                   <li key={project.id}>
@@ -385,13 +389,11 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
           ) : null)}
         </div>
       ) : projects ? (
-        <div className="grid place-items-center rounded-[24px] border border-dashed border-white/10 px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-full bg-white/[0.05] text-white/50"><Briefcase className="size-5" aria-hidden /></span>
-          <p className="mt-4 text-base font-semibold text-white">Проектов пока нет</p>
-          <p className="mt-1 max-w-sm text-sm text-white/55">
-            {canCreate ? "Создайте проект из принятой заявки или укажите почту клиента." : "Партнёр пришлёт приглашение на почту — проект появится здесь."}
-          </p>
-        </div>
+        <DashboardEmptyState
+          icon={Briefcase}
+          title="Проектов пока нет"
+          description={canCreate ? "Создайте проект из принятой заявки или укажите почту клиента." : "Партнёр пришлёт приглашение на почту — проект появится здесь."}
+        />
       ) : !loading ? (
         <button type="button" onClick={() => setAttempt((count) => count + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm text-white hover:bg-white/[0.12]">
           <RefreshCw className="size-4" aria-hidden /> Повторить
@@ -432,7 +434,9 @@ function AudioToggle({ src, label }: { src: string; label: string }) {
 }
 
 /** The one thing that should happen next in this project, with its button. */
-function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pending: boolean; mutate: ActionHandler; inviteFailed: boolean }) {
+function NextStep({ data, pending, mutate, inviteFailed, onQuickRelease }: {
+  data: Detail; pending: boolean; mutate: ActionHandler; inviteFailed: boolean; onQuickRelease: (releaseId: string) => void;
+}) {
   const { project, files, reviews } = data;
   const [comment, setComment] = useState("");
   const [askChanges, setAskChanges] = useState(false);
@@ -467,7 +471,7 @@ function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pendi
       title = partner ? "Ждём исходники" : "Загрузите исходники";
       text = partner ? "Клиент загружает дорожки и референсы. Когда всё будет, начните работу." : "Добавьте дорожки, биты и референсы справа в «Файлах» — партнёр получит уведомление.";
       if (partner) action = (
-        <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "in_progress" }, "Работа началась.")} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+        <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "in_progress" }, "Работа началась.")} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
           Начать работу
         </button>
       );
@@ -496,7 +500,7 @@ function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pendi
         }}>
           <Textarea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={2500} rows={3} required autoFocus placeholder="Что поправить? Например: «вокал громче в припеве»" className={inputClass} />
           <div className="flex gap-2">
-            <button type="submit" disabled={pending || !comment.trim()} className="inline-flex min-h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#12131b] disabled:opacity-50">Отправить правки</button>
+            <button type="submit" disabled={pending || !comment.trim()} className="inline-flex min-h-10 items-center rounded-full bg-[#7b61ff] px-4 text-sm font-semibold text-white disabled:opacity-50">Отправить правки</button>
             <button type="button" onClick={() => setAskChanges(false)} className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm text-white/65 hover:text-white">Отмена</button>
           </div>
         </form>
@@ -506,7 +510,7 @@ function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pendi
             if (window.confirm(`Утвердить «${fileName(proposed)}» как финальный мастер?`)) {
               void mutate({ action: "review", fileId: proposed.id, decision: "approve", comment: "" }, "Мастер утверждён.");
             }
-          }} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+          }} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
             <Check className="size-4" aria-hidden /> Утвердить мастер
           </button>
           <button type="button" onClick={() => setAskChanges(true)} className="inline-flex min-h-10 items-center rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white hover:bg-white/[0.14]">
@@ -516,29 +520,76 @@ function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pendi
       );
       break;
     case "master_approved":
-    case "completed":
+    case "completed": {
       tone = "success";
       media = approved;
       title = project.status === "completed" ? "Проект завершён" : "Финальный мастер утверждён";
-      text = partner
-        ? project.releaseId ? "Клиент уже создал из мастера черновик релиза." : "Клиент может выпустить трек прямо отсюда — без повторной загрузки."
-        : project.releaseId ? "Черновик релиза создан — допишите данные и отправьте на модерацию." : "Выпустите трек: создадим черновик релиза с этим мастером, останется заполнить данные.";
-      if (!partner && project.releaseId) action = (
-        <Link href={`/dashboard/releases/${project.releaseId}/edit`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
-          <Disc3 className="size-4" aria-hidden /> Открыть черновик релиза
-        </Link>
-      );
-      else if (!partner && approved) action = (
-        <button type="button" disabled={pending} onClick={() => void mutate({ action: "release" }, "Черновик релиза создан.")} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
-          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Disc3 className="size-4" aria-hidden />} Создать релиз из проекта
-        </button>
-      );
-      else if (partner && project.status === "master_approved") action = (
-        <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "completed" }, "Проект завершён.")} className="inline-flex min-h-10 items-center rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white hover:bg-white/[0.14] disabled:opacity-50">
-          Завершить проект
-        </button>
-      );
+      const label = project.labelRelease;
+      const offerOpen = Boolean(label && !label.answer);
+      const labelAccepted = label?.answer === "accepted";
+      const button = "inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50";
+      const primary = `${button} bg-[var(--ux-accent)] text-white hover:brightness-110`;
+      const secondary = `${button} bg-white/[0.08] text-white hover:bg-white/[0.14]`;
+      if (partner) {
+        text = project.releaseId ? "Клиент согласился: черновик релиза с мастером на вашем лейбле. Заполните данные и отправьте."
+          : offerOpen ? "Вы предложили выпустить трек на своём лейбле — ждём ответа клиента."
+          : label?.answer === "declined" ? "Клиент решил выпустить трек сам."
+          : "Клиент может выпустить трек сам — мастер уже лежит у него в черновиках. Или предложите выпуск на своём лейбле.";
+        action = (
+          <>
+            {project.releaseId ? (
+              <button type="button" onClick={() => onQuickRelease(project.releaseId!)} className={primary}>
+                <Rocket className="size-4" aria-hidden /> Быстрый выпуск
+              </button>
+            ) : !offerOpen && !labelAccepted ? (
+              <button type="button" disabled={pending} onClick={() => {
+                if (window.confirm("Предложить клиенту выпустить трек на вашем лейбле? Если он согласится, релиз и доход от него будут на вашем аккаунте — договоритесь с артистом о доле.")) {
+                  void mutate({ action: "label_offer" }, "Предложение отправлено клиенту.");
+                }
+              }} className={secondary}>
+                <Disc3 className="size-4" aria-hidden /> Выпустить на моём лейбле
+              </button>
+            ) : null}
+            {project.status === "master_approved" ? (
+              <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "completed" }, "Проект завершён.")} className={secondary}>
+                Завершить проект
+              </button>
+            ) : null}
+          </>
+        );
+      } else if (offerOpen) {
+        title = "Студия предлагает выпустить трек";
+        text = "Студия оформит релиз на своём лейбле: вам ничего заполнять не нужно, но релиз и доход от него будут на аккаунте студии. Договоритесь о своей доле до согласия.";
+        action = (
+          <>
+            <button type="button" disabled={pending} onClick={() => void mutate({ action: "label_answer", accept: true }, "Студия выпустит трек.")} className={primary}>
+              <Check className="size-4" aria-hidden /> Согласиться
+            </button>
+            <button type="button" disabled={pending} onClick={() => void mutate({ action: "label_answer", accept: false }, "Вы выпустите трек сами.")} className={secondary}>
+              Выпущу сам
+            </button>
+          </>
+        );
+      } else if (labelAccepted) {
+        text = "Трек выпускает студия на своём лейбле.";
+      } else {
+        text = project.releaseId ? "Мастер уже в ваших черновиках. Заполните пару полей — и трек уйдёт на проверку." : "Выпустите трек: мастер сразу окажется в релизе, останется пара полей.";
+        if (project.releaseId) action = (
+          <>
+            <button type="button" onClick={() => onQuickRelease(project.releaseId!)} className={primary}>
+              <Rocket className="size-4" aria-hidden /> Быстрый выпуск
+            </button>
+            <Link href={`/dashboard/releases/${project.releaseId}/edit`} className={secondary}>Полный мастер релиза</Link>
+          </>
+        );
+        else if (approved) action = (
+          <button type="button" disabled={pending} onClick={() => void mutate({ action: "release" }, "Черновик релиза создан.")} className={primary}>
+            {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Rocket className="size-4" aria-hidden />} Выпустить трек
+          </button>
+        );
+      }
       break;
+    }
     case "cancelled":
       title = "Проект отменён";
       text = "Файлы и переписка остаются доступны для чтения.";
@@ -547,9 +598,9 @@ function NextStep({ data, pending, mutate, inviteFailed }: { data: Detail; pendi
 
   const toneClass = {
     neutral: "border-white/[0.08] bg-white/[0.04]",
-    warn: "border-amber-400/25 bg-amber-400/[0.06]",
+    warn: "border-white/10 bg-white/[0.05]",
     accent: "border-[color-mix(in_srgb,var(--ux-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_10%,transparent)]",
-    success: "border-emerald-400/25 bg-emerald-400/[0.06]"
+    success: "border-white/10 bg-white/[0.05]"
   }[tone];
 
   return (
@@ -832,7 +883,6 @@ function sortMessages(messages: Message[]) {
 }
 
 export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: string; initialTab?: string; inviteFailed?: boolean }) {
-  const router = useRouter();
   const endpoint = `${collectionUrl}/${id}`;
   // On a phone the chat and the files share the screen by tabs; old links with ?tab= still land on the right one.
   const [mobileTab, setMobileTab] = useState<"chat" | "files">(initialTab === "files" || initialTab === "versions" ? "files" : "chat");
@@ -842,6 +892,7 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
   const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useToast();
+  const [quickRelease, setQuickRelease] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showInviteError, setShowInviteError] = useState(Boolean(inviteFailed));
   const busy = useRef(false);
@@ -883,8 +934,9 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
     setPending(true);
     setError(null);
     try {
-      const outcome = await projectFetch<{ ok: boolean; releaseId?: string; invitationSent?: boolean }>(endpoint, input);
-      if (input.action === "release" && outcome.releaseId) router.push(`/dashboard/releases/${outcome.releaseId}/edit`);
+      const outcome = await projectFetch<{ ok: boolean; releaseId?: string | null; invitationSent?: boolean }>(endpoint, input);
+      // Right after the master is approved (or the studio's offer accepted) the short release form opens.
+      if (outcome.releaseId && (input.action === "release" || (input.action === "review" && input.decision === "approve"))) setQuickRelease(outcome.releaseId);
       if (input.action === "invite_again") setShowInviteError(outcome.invitationSent === false);
       if (input.action !== "invite_again" || outcome.invitationSent !== false) setNotice(message);
       try {
@@ -989,7 +1041,11 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
       </header>
 
       <ErrorLine error={error} />
-      <NextStep data={data} pending={pending} mutate={mutate} inviteFailed={showInviteError} />
+      <NextStep data={data} pending={pending} mutate={mutate} inviteFailed={showInviteError} onQuickRelease={setQuickRelease} />
+      {quickRelease ? (
+        <QuickReleaseDialog releaseId={quickRelease} onClose={() => setQuickRelease(null)}
+          intro={data.project.role === "partner" ? "Релиз на вашем лейбле: мастер уже внутри, заполните пару полей." : "Мастер утверждён и уже в релизе. Пара полей — и трек уходит на проверку."} />
+      ) : null}
 
       {showChat && <div role="tablist" aria-label="Разделы проекта" className="flex rounded-full bg-white/[0.05] p-1 lg:hidden">
         {([["chat", "Переписка"], ["files", "Файлы"]] as const).map(([value, label]) => (

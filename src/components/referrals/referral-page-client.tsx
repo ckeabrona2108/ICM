@@ -24,10 +24,10 @@ const STATUS: Record<ReferralFriendStatus, { label: (dueAt: string | null) => st
       const days = Math.max(1, Math.ceil((new Date(dueAt).getTime() - Date.now()) / 86_400_000));
       return `Оплачено ✓ · бонус через ${days} дн.`;
     },
-    className: "border-amber-300/40 bg-amber-300/15 text-amber-200"
+    className: "border-white/10 bg-white/[0.05] text-amber-200"
   },
-  rewarded: { label: () => "Оплачено ✓ · бонус получен", className: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300" },
-  revoked: { label: () => "Не засчитан", className: "border-rose-400/30 bg-rose-500/10 text-rose-200" }
+  rewarded: { label: () => "Оплачено ✓ · бонус получен", className: "border-white/10 bg-white/[0.05] text-emerald-200" },
+  revoked: { label: () => "Не засчитан", className: "border-white/10 bg-white/[0.05] text-rose-200" }
 };
 
 function shareText(): string {
@@ -97,7 +97,7 @@ export function ReferralPageClient({
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         {overview.link ? (
-        <section className="rounded-[22px] border border-white/[0.08] bg-[#13151d] p-5">
+        <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
           <p className="text-[17px] font-bold text-white">Твоя ссылка</p>
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
             <div className="flex h-12 min-w-0 flex-1 items-center rounded-[14px] border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white/85">
@@ -106,7 +106,7 @@ export function ReferralPageClient({
             <button
               type="button"
               onClick={() => void copy()}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[14px] bg-white px-5 text-[14px] font-bold text-black transition hover:bg-white/90"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copied ? "Скопировано" : "Скопировать"}
@@ -133,7 +133,7 @@ export function ReferralPageClient({
           </div>
         </section>
         ) : (
-          <section className="rounded-[22px] border border-amber-300/30 bg-amber-300/[0.06] p-5">
+          <section className="rounded-[24px] border border-amber-300/30 bg-amber-300/[0.06] p-5">
             <p className="text-[17px] font-bold text-white">Твоя ссылка</p>
             <p className="mt-2 text-[14px] leading-6 text-white/70">
               {contractState === "pending"
@@ -144,7 +144,7 @@ export function ReferralPageClient({
               <button
                 type="button"
                 onClick={() => setContractOpen(true)}
-                className="mt-3 inline-flex h-11 items-center rounded-[14px] bg-white px-5 text-[14px] font-bold text-black transition hover:bg-white/90"
+                className="mt-3 inline-flex h-11 items-center rounded-full bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
               >
                 Подписать договор
               </button>
@@ -152,14 +152,14 @@ export function ReferralPageClient({
           </section>
         )}
 
-        <section className="rounded-[22px] border border-white/[0.08] bg-[linear-gradient(135deg,rgba(123,97,255,0.28),#13151d_70%)] p-5">
+        <section className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(135deg,rgba(123,97,255,0.28),#13151d_70%)] p-5">
           <p className="text-[12px] font-bold tracking-[0.14em] text-white/55">БЕСПЛАТНЫХ РЕЛИЗОВ</p>
           <p className="mt-1 text-[44px] font-extrabold leading-[1.1] text-white">{overview.bonusBalance}</p>
           <p className="mt-1 text-[13px] text-white/55">Выбирается на последнем шаге при отправке нового релиза</p>
         </section>
       </div>
 
-      <section className="rounded-[22px] border border-white/[0.08] bg-[#13151d] p-5">
+      <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[17px] font-bold text-white">Лесенка бонусов</p>
           <p className="text-[13px] font-semibold text-[#c4b5fd]">
@@ -227,7 +227,7 @@ export function ReferralPageClient({
                     type="button"
                     disabled={activating !== null}
                     onClick={() => void activate(rung.step)}
-                    className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-[13.5px] font-bold text-black transition hover:bg-white/90 disabled:opacity-60"
+                    className="inline-flex h-10 items-center rounded-full bg-[#7b61ff] px-4 text-[13.5px] font-bold text-white transition hover:bg-[#8b72ff] disabled:opacity-60"
                   >
                     {activating === rung.step ? "Включаем…" : "Активировать"}
                   </button>
@@ -239,7 +239,7 @@ export function ReferralPageClient({
         ) : null}
       </section>
 
-      <section className="rounded-[22px] border border-white/[0.08] bg-[#13151d] p-5">
+      <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
         <p className="mb-1 text-[17px] font-bold text-white">Твои друзья · {overview.friends.length}</p>
         {overview.friends.length === 0 ? (
           <p className="pt-2 text-[13.5px] text-white/55">
@@ -280,7 +280,7 @@ export function ReferralPageClient({
         }}
       />
 
-      <details className="group rounded-[22px] border border-white/[0.08] bg-[#13151d] px-5 py-4">
+      <details className="group rounded-[24px] border border-white/[0.08] bg-[#13151d] px-5 py-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-semibold text-white [&::-webkit-details-marker]:hidden">
           Правила программы «Пригласи друга»
           <span className="text-[12.5px] font-medium text-white/45 group-open:hidden">Показать</span>

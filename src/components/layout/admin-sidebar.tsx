@@ -130,7 +130,7 @@ export function AdminSidebar() {
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13.5px] font-medium leading-snug transition-colors",
                 active
-                  ? "bg-[#7b3df5]/20 text-white ring-1 ring-inset ring-[#7b3df5]/40"
+                  ? "bg-[#7b61ff]/20 text-white ring-1 ring-inset ring-[#7b61ff]/40"
                   : "text-white/65 hover:bg-white/[0.04] hover:text-white"
               )}
             >

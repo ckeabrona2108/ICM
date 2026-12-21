@@ -4,7 +4,7 @@ export const STUDIO_BACKGROUND = "/partners/studio-session.webp";
 
 // The cabinet is dark only: light looks were dropped (16.12.2026).
 export const appearancePresets = [
-  { name: "Midnight Studio", theme: "dark", accentColor: "#7b3df5" },
+  { name: "Midnight Studio", theme: "dark", accentColor: "#7b61ff" },
   { name: "Deep Blue", theme: "dark", accentColor: "#3b82f6" },
   { name: "Analog", theme: "dark", accentColor: "#bb4933" },
   { name: "Emerald", theme: "dark", accentColor: "#10b981" }

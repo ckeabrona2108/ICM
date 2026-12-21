@@ -125,7 +125,7 @@ export function TrackIsrcFields({
                 placeholder="RUAGT2332748"
                 className={cn(
                   "h-9 w-[150px] shrink-0 rounded-lg border bg-black/25 px-2.5 font-mono text-[13px] text-white outline-none",
-                  invalid ? "border-rose-400/60" : "border-white/[0.12] focus:border-[#7b3df5]/60"
+                  invalid ? "border-rose-400/60" : "border-white/[0.12] focus:border-[#7b61ff]/60"
                 )}
               />
             </div>
@@ -141,13 +141,13 @@ export function TrackIsrcFields({
               rows={4}
               autoFocus
               placeholder={"RUAGT2407467\nRUAGT2407468\n…"}
-              className="w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 font-mono text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 font-mono text-[13px] text-white outline-none focus:border-[#7b61ff]/60"
             />
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={applyPaste}
-                className="h-9 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white hover:bg-[#8a52ff]"
+                className="h-9 rounded-lg bg-[#7b61ff] px-3 text-[13px] font-semibold text-white hover:bg-[#8a52ff]"
               >
                 Разложить по трекам
               </button>

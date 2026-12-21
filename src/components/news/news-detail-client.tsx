@@ -134,7 +134,7 @@ export function NewsDetailClient({
         </Link>
       </div>
 
-      <article className="overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.028))] shadow-[0_30px_90px_-52px_rgba(0,0,0,0.76)]">
+      <article className="overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.028))] shadow-[0_30px_90px_-52px_rgba(0,0,0,0.76)]">
         <div className="p-6 sm:p-8">
           <div className="text-[12px] text-white/60">{formatDate(item.published_at)}</div>
 

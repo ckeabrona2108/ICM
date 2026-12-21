@@ -324,7 +324,7 @@ export function SupportReleaseRequestForm({
                           if (node) blockRefs.current.set(platform, node);
                           else blockRefs.current.delete(platform);
                         }}
-                        className="ux-surface-soft scroll-mb-4 rounded-[20px] border p-4"
+                        className="ux-surface-soft scroll-mb-4 rounded-[24px] border p-4"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-[14.5px] font-semibold text-white">{platform}</p>
@@ -405,7 +405,7 @@ export function SupportReleaseRequestForm({
               type="button"
               onClick={submit}
               disabled={saving}
-              className="ux-button-primary inline-flex h-11 items-center rounded-[18px] px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
+              className="ux-button-primary inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
             >
               {saving ? "Создаём..." : "Отправить заявку"}
             </button>
@@ -472,7 +472,7 @@ function Stepper({
               <span
                 className={cn(
                   "grid h-5 w-5 place-items-center rounded-full text-[11px]",
-                  current ? "bg-[#7b61ff] text-white" : done ? "bg-emerald-500/20 text-emerald-300" : "bg-white/[0.06]"
+                  current ? "bg-[#7b61ff] text-white" : done ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.06]"
                 )}
               >
                 {done ? <Check className="h-3 w-3" /> : index + 1}

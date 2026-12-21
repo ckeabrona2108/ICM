@@ -240,7 +240,7 @@ export function ReleasesListShell({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Поиск: название, исполнитель, UPC, ISRC, лейбл"
-              className="ux-control h-11 w-full rounded-[18px] pl-10 pr-3.5 text-[14px] font-medium text-white placeholder:text-white/40 outline-none focus:border-[#7b3df5]/60 focus:bg-white/[0.04]"
+              className="ux-control h-11 w-full rounded-[18px] pl-10 pr-3.5 text-[14px] font-medium text-white placeholder:text-white/40 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.04]"
             />
           </div>
           <SelectInput
@@ -382,7 +382,7 @@ function SelectInput({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         className={cn(
-          "ux-control h-11 w-full appearance-none rounded-[18px] px-3.5 pr-9 text-[14px] font-medium outline-none focus:border-[#7b3df5]/60",
+          "ux-control h-11 w-full appearance-none rounded-[18px] px-3.5 pr-9 text-[14px] font-medium outline-none focus:border-[#7b61ff]/60",
           value ? "text-white" : "text-white/45",
           disabled && "cursor-not-allowed opacity-60"
         )}
@@ -407,18 +407,29 @@ function DateInput({
   onChange: (v: string) => void;
   placeholder: string;
 }) {
+  // Safari paints today's date into an empty date field, which reads as an active filter.
+  // While the field is empty and unfocused, hide the native text and show our own placeholder.
+  const [focused, setFocused] = React.useState(false);
+  const showPlaceholder = !value && !focused;
   return (
     <div className="relative">
       <input
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        aria-label={placeholder}
         className={cn(
-          "icm-date-input ux-control h-11 w-full rounded-[18px] px-3.5 pr-9 text-[14px] font-medium outline-none transition-colors focus:border-[#7b3df5]/60",
-          value ? "text-white" : "text-white/45"
+          "icm-date-input ux-control h-11 w-full rounded-[14px] px-3.5 pr-9 text-[14px] font-medium outline-none transition-colors focus:border-[#7b61ff]/60",
+          value ? "text-white" : showPlaceholder ? "text-transparent" : "text-white/70"
         )}
       />
+      {showPlaceholder ? (
+        <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-white/40">
+          {placeholder}
+        </span>
+      ) : null}
       <Calendar className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
     </div>
   );
@@ -474,7 +485,7 @@ function DropdownButton({
               className={cn(
                 "flex w-full items-center px-3 py-2 text-left text-[12.5px] transition-colors",
                 o.value === value
-                  ? "bg-[#7b3df5]/15 text-white"
+                  ? "bg-[#7b61ff]/15 text-white"
                   : "text-white/75 hover:bg-white/[0.04] hover:text-white"
               )}
             >
@@ -504,9 +515,9 @@ function PageBtn({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "grid h-9 min-w-9 place-items-center rounded-lg px-2 text-[14px] font-semibold transition-colors",
+        "grid h-9 min-w-9 place-items-center rounded-full px-2 text-[14px] font-semibold transition-colors",
         active
-          ? "bg-[#7b3df5] text-white"
+          ? "bg-[#7b61ff] text-white"
           : "bg-white/[0.03] text-white/65 hover:bg-white/[0.08] hover:text-white",
         disabled && "cursor-not-allowed opacity-30 hover:bg-white/[0.03]"
       )}

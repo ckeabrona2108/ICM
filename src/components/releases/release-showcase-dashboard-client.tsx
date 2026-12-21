@@ -75,15 +75,15 @@ function ShowcaseReleaseCard({
           aria-expanded={expanded}
           aria-controls={`showcase-settings-${release.id}`}
           onClick={() => setExpanded((current) => !current)}
-          className="grid min-w-0 grid-cols-[88px_minmax(0,1fr)] items-center gap-4 rounded-2xl text-left outline-none transition hover:bg-white/[0.025] focus-visible:ring-2 focus-visible:ring-[#7b3df5]/70 sm:grid-cols-[112px_minmax(0,1fr)]"
+          className="grid min-w-0 grid-cols-[88px_minmax(0,1fr)] items-center gap-4 rounded-2xl text-left outline-none transition hover:bg-white/[0.025] focus-visible:ring-2 focus-visible:ring-[#7b61ff]/70 sm:grid-cols-[112px_minmax(0,1fr)]"
         >
           <ReleaseCover release={release} />
           <div className="min-w-0 py-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${
                 enabled
-                  ? "border-emerald-300/25 bg-emerald-300/10 text-emerald-200"
-                  : "border-amber-300/25 bg-amber-300/10 text-amber-100"
+                  ? "border-white/10 bg-white/[0.05] text-emerald-200"
+                  : "border-white/10 bg-white/[0.05] text-amber-200"
               }`}>
                 {enabled ? <CheckCircle2 className="h-3 w-3" /> : <Upload className="h-3 w-3" />}
                 {enabled ? "На витрине" : "Нужен фрагмент"}
@@ -102,7 +102,7 @@ function ShowcaseReleaseCard({
           <ChevronDown className={`h-5 w-5 text-white/40 transition-transform ${expanded ? "rotate-180" : ""}`} />
           <Link
             href={`/dashboard/releases/${encodeURIComponent(release.id)}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#7b3df5]/35 bg-[#7b3df5]/10 px-4 text-sm font-semibold text-[#d8ccff] transition hover:border-[#7b3df5]/60 hover:bg-[#7b3df5]/20 hover:text-white"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#7b61ff]/35 bg-[#7b61ff]/10 px-4 text-sm font-semibold text-[#d8ccff] transition hover:border-[#7b61ff]/60 hover:bg-[#7b61ff]/20 hover:text-white"
           >
             <span className="hidden sm:inline">Открыть релиз</span><ExternalLink className="h-3.5 w-3.5" />
           </Link>

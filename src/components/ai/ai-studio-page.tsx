@@ -25,7 +25,13 @@ import {
   X,
   Zap
 } from "lucide-react";
-import { CHAT_MAX_PROMPT_CHARS, imageModelCanEdit, videoModelTakesImage } from "@/lib/ai-studio-fal-models";
+import {
+  CHAT_MAX_PROMPT_CHARS,
+  REFERENCE_SONG_MAX_LYRICS,
+  REFERENCE_SONG_MODEL_ID,
+  imageModelCanEdit,
+  videoModelTakesImage
+} from "@/lib/ai-studio-fal-models";
 import type { SongView } from "@/lib/ai-song-details";
 import { SongList, type SongRow } from "@/components/ai/ai-song-list";
 
@@ -322,12 +328,12 @@ interface AiStudioReferenceFile {
 const DEFAULT_IMAGE_EDIT_MODEL_ID = "google/nano-banana-2.1";
 /** Song models with a real lyrics field; «Свой текст» switches to Mureka from the others. */
 const DEFAULT_LYRICS_MODEL_ID = "mureka/v9.5/generate/song";
-const LYRICS_MODEL_IDS = new Set([DEFAULT_LYRICS_MODEL_ID, "minimax/music-3"]);
+const LYRICS_MODEL_IDS = new Set([DEFAULT_LYRICS_MODEL_ID, "minimax/music-3", REFERENCE_SONG_MODEL_ID]);
 /** A clip from this price (1 000 tokens ≈ 500 ₽) asks first and offers a cheap draft. */
 const EXPENSIVE_VIDEO_TOKENS = 1000;
 const VIDEO_DRAFT_PARAMS = { Duration: "5 sec", Quality: "480p" };
-/** Song models do not take a reference track yet; the button comes back when one does. */
-const MUSIC_REFERENCE_ENABLED = false;
+/** «Свой трек»: the artist's own track as a reference, sung by «MiniMax по референсу». */
+const MUSIC_REFERENCE_ENABLED = true;
 
 interface PresignedUploadTarget {
   key: string;
@@ -1402,6 +1408,45 @@ export function AiStudioPage({
       return;
     }
 
+    // Songs: one reference track (MP3/WAV). It replaces the old one, switches to the model that
+    // takes it and to «Свой текст», since that model sings the artist's own words.
+    if (section === "audio") {
+      const track = accepted.find((file) => {
+        const type = inferUploadContentType(file);
+        return type.startsWith("audio/") && /\.(mp3|wav)$/iu.test(file.name);
+      });
+      if (!track) {
+        showToast("Прикрепите свой трек в MP3 или WAV — длиннее 15 секунд.");
+        return;
+      }
+      setUploadingReferenceCount((current) => current + 1);
+      try {
+        const upload = await uploadReferenceFile(section, track);
+        setUploadsState((current) => [upload, ...current.filter((item) => item.id !== upload.id)].slice(0, 24));
+        setReferenceFilesBySection((current) => ({
+          ...current,
+          audio: [
+            {
+              id: upload.id,
+              name: upload.fileName,
+              size: upload.sizeBytes,
+              kind: "audio" as const,
+              storageKey: upload.storageKey,
+              url: upload.url
+            }
+          ]
+        }));
+        setSelectedModelBySection((current) => ({ ...current, audio: REFERENCE_SONG_MODEL_ID }));
+        setSelectedParamsBySection((current) => ({ ...current, audio: { ...current.audio, Mode: "lyrics" } }));
+        showToast(`Трек загружен. Впишите свои слова (до ${REFERENCE_SONG_MAX_LYRICS} символов) — споём в его звучании.`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Не удалось загрузить трек.");
+      } finally {
+        setUploadingReferenceCount((current) => Math.max(0, current - 1));
+      }
+      return;
+    }
+
     const currentCount = referenceFilesBySection[section]?.length ?? 0;
     const availableSlots = Math.max(0, 8 - currentCount);
     if (availableSlots === 0) {
@@ -1467,6 +1512,12 @@ export function AiStudioPage({
       ...current,
       [section]: current[section].filter((file) => file.id !== id)
     }));
+    // Without the track the reference model has nothing to follow: back to the lyrics model.
+    if (section === "audio") {
+      setSelectedModelBySection((current) =>
+        current.audio === REFERENCE_SONG_MODEL_ID ? { ...current, audio: DEFAULT_LYRICS_MODEL_ID } : current
+      );
+    }
   }, [activeSection]);
 
   const handleDeleteUpload = React.useCallback(async (uploadId: string) => {
@@ -1684,7 +1735,7 @@ export function AiStudioPage({
                     className={cn(
                       "inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13.5px] font-semibold transition-colors sm:flex-none sm:px-3.5",
                       isActive
-                        ? "bg-[#6b4ef0] text-white shadow-[0_8px_20px_-10px_rgba(123,97,255,0.95)]"
+                        ? "bg-[#7b61ff] text-white shadow-[0_8px_20px_-10px_rgba(123,97,255,0.95)]"
                         : "text-white/60 hover:bg-white/[0.05] hover:text-white"
                     )}
                   >
@@ -1728,7 +1779,7 @@ export function AiStudioPage({
                 <button
                   type="button"
                   onClick={openPurchaseModal}
-                  className="ml-1 inline-flex h-8 items-center rounded-[9px] bg-[#6b4ef0] px-3 text-[12.5px] font-semibold text-white transition hover:bg-[#7b61ff]"
+                  className="ml-1 inline-flex h-8 items-center rounded-[9px] bg-[#7b61ff] px-3 text-[12.5px] font-semibold text-white transition hover:bg-[#7b61ff]"
                 >
                   Пополнить
                 </button>
@@ -2040,12 +2091,12 @@ function AiStudioPreparingState({
             подготовка вашей персональной AI-среды.
           </p>
         </div>
-        <div className="grid gap-2 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
+        <div className="grid gap-2 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
           <div>✓ AI-токены будут автоматически начислены</div>
           <div>✓ Все AI-инструменты станут доступны</div>
           <div>✓ Генерация начнёт работать без дополнительных действий</div>
         </div>
-        <div className="grid gap-2 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
+        <div className="grid gap-2 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
           <div className="flex items-center justify-between gap-3">
             <span>Статус AI Studio</span>
             <span className="text-amber-200">Подготовка</span>
@@ -2103,7 +2154,7 @@ function AiStudioActivationBanner({
         <button
           type="button"
           onClick={onOpenSubscription}
-          className="inline-flex h-9 items-center rounded-xl bg-[#6b4ef0] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#7b61ff]"
+          className="inline-flex h-9 items-center rounded-full bg-[#7b61ff] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#7b61ff]"
         >
           Оформить подписку
         </button>
@@ -2124,7 +2175,7 @@ function ActivationRequiredModal({
   return (
     <div className="fixed inset-0 z-[60] bg-black/70 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
-        className="mx-auto mt-20 w-full max-w-2xl rounded-[28px] border border-white/[0.10] bg-[#10131a]/98 p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
+        className="mx-auto mt-20 w-full max-w-2xl rounded-[24px] border border-white/[0.10] bg-[#10131a]/98 p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -2162,7 +2213,7 @@ function ActivationRequiredModal({
           <button
             type="button"
             onClick={onOpenTokenPurchase}
-            className="rounded-[24px] border border-[#7b3df5]/28 bg-[#7b3df5]/10 p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#7b3df5]/42 hover:bg-[#7b3df5]/14"
+            className="rounded-[24px] border border-[#7b61ff]/28 bg-[#7b61ff]/10 p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#7b61ff]/42 hover:bg-[#7b61ff]/14"
           >
             <div className="text-[18px] font-semibold text-white">Купить AI-токены</div>
             <div className="mt-2 text-[14px] leading-6 text-white/60">
@@ -2185,14 +2236,14 @@ function AiStudioNotificationsSection({
   notifications: NonNullable<AiStudioPageProps["notifications"]>;
 }) {
   return (
-    <section className="rounded-[28px] border border-white/[0.08] bg-[#10131a]/95 px-5 py-5">
+    <section className="rounded-[24px] border border-white/[0.08] bg-[#10131a]/95 px-5 py-5">
       <div className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
-        <Sparkles className="h-4 w-4 text-[#7b3df5]" />
+        <Sparkles className="h-4 w-4 text-[#7b61ff]" />
         Обновления AI Studio
       </div>
       <div className="grid gap-3">
         {notifications.map((notification) => (
-          <div key={notification.id} className="rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4">
+          <div key={notification.id} className="rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[15px] font-semibold text-white">{notification.title}</div>
@@ -2251,12 +2302,12 @@ function PaymentStatusBanner({
       className={cn(
         "flex items-start justify-between gap-4 rounded-[24px] border px-5 py-4 shadow-[0_14px_36px_-26px_rgba(11,14,24,0.76)]",
         isSuccess
-          ? "border-emerald-400/20 bg-emerald-500/[0.08]"
+          ? "border-white/10 bg-white/[0.05]"
           : isPreparing
-            ? "border-amber-400/20 bg-amber-500/[0.08]"
+            ? "border-white/10 bg-white/[0.05]"
           : isPending
-            ? "border-sky-400/20 bg-sky-500/[0.08]"
-            : "border-rose-400/20 bg-rose-500/[0.08]"
+            ? "border-white/10 bg-white/[0.05]"
+            : "border-white/10 bg-white/[0.05]"
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
@@ -2264,12 +2315,12 @@ function PaymentStatusBanner({
           className={cn(
             "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border",
             isSuccess
-              ? "border-emerald-300/24 bg-emerald-400/12 text-emerald-200"
+              ? "border-white/10 bg-white/[0.05] text-emerald-200"
               : isPreparing
-                ? "border-amber-300/24 bg-amber-400/12 text-amber-200"
+                ? "border-white/10 bg-white/[0.05] text-amber-200"
               : isPending
-                ? "border-sky-300/24 bg-sky-400/12 text-sky-200"
-                : "border-rose-300/24 bg-rose-400/12 text-rose-200"
+                ? "border-white/10 bg-white/[0.05] text-sky-200"
+                : "border-white/10 bg-white/[0.05] text-rose-200"
           )}
         >
           {isSuccess ? <CheckCircle2 className="h-5 w-5" /> : isPreparing ? <Loader2 className="h-5 w-5 animate-spin" /> : isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <CircleAlert className="h-5 w-5" />}
@@ -2412,7 +2463,7 @@ function GptComposer({
       onClick={onSubmit}
       disabled={!canSubmit || busy}
       aria-label="Отправить"
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7b3df5] text-white transition hover:bg-[#8b55ff] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7b61ff] text-white transition hover:bg-[#8b55ff] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} />}
     </button>
@@ -2863,7 +2914,7 @@ function MusicCreatePanel({
         type="file"
         hidden
         multiple
-        accept="image/*,audio/*"
+        accept=".mp3,.wav,audio/mpeg,audio/wav"
         onChange={(event) => {
           if (event.target.files && event.target.files.length > 0) onAttach(event.target.files);
           event.target.value = "";
@@ -3050,10 +3101,15 @@ function MusicCreatePanel({
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.1] hover:text-white"
           >
             {attachBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-            Референс
+            Свой трек как референс
           </button>
         ) : null}
       </div>
+      {referenceFiles.length > 0 ? (
+        <p className="text-[12px] leading-5 text-white/50">
+          Звучание и подача — как в вашем треке, слова — из «Свой текст» (до {REFERENCE_SONG_MAX_LYRICS} символов).
+        </p>
+      ) : null}
       {referenceFiles.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {referenceFiles.map((file) => (
@@ -3150,7 +3206,7 @@ function ToolbarToggle({
       className={cn(
         "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[13px] font-medium transition-[background-color,border-color,transform,color] duration-150 ease-out motion-reduce:transition-none",
         checked
-          ? "border-[#7b3df5]/35 bg-[#7b3df5]/12 text-white"
+          ? "border-[#7b61ff]/35 bg-[#7b61ff]/12 text-white"
           : "border-white/[0.10] bg-white/[0.03] text-white/72 hover:border-white/[0.16] hover:bg-white/[0.05]"
       )}
     >
@@ -3231,7 +3287,7 @@ function SelectionPopover({
   return (
     <div className="fixed inset-0 z-50 bg-black/40 p-4 backdrop-blur-[1px]" onClick={onClose}>
       <div
-        className="mx-auto mt-24 w-full max-w-2xl rounded-[28px] border border-white/[0.10] bg-[#131722] p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
+        className="mx-auto mt-24 w-full max-w-2xl rounded-[24px] border border-white/[0.10] bg-[#131722] p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -3268,16 +3324,16 @@ function SelectionPopover({
                   className={cn(
                     "rounded-2xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-out motion-reduce:transition-none",
                     currentModelId === model.id
-                      ? "border-[#7b3df5]/45 bg-[#171b26]"
+                      ? "border-[#7b61ff]/45 bg-[#171b26]"
                       : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.05]"
                   )}
                   >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[16px] font-bold text-white">{model.label}</span>
                     {currentModelId === model.id ? (
-                      <span className="rounded-full bg-[#6b4ef0] px-2 py-0.5 text-[11px] font-bold text-white">Выбрана</span>
+                      <span className="rounded-full bg-[#7b61ff] px-2 py-0.5 text-[11px] font-bold text-white">Выбрана</span>
                     ) : model.priceTokens != null && model.priceTokens === cheapestModelPrice && models.length > 1 ? (
-                      <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Самая дешёвая</span>
+                      <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] font-bold text-emerald-300">Самая дешёвая</span>
                     ) : null}
                   </div>
                   {getAiStudioModelHint(model.label) ? (
@@ -3301,7 +3357,7 @@ function SelectionPopover({
                     className={cn(
                       "rounded-2xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-out motion-reduce:transition-none",
                       currentParamValue === item.id
-                        ? "border-[#7b3df5]/45 bg-[#171b26]"
+                        ? "border-[#7b61ff]/45 bg-[#171b26]"
                         : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.05]"
                     )}
                   >
@@ -3408,7 +3464,7 @@ function TokenPurchaseModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="token-purchase-title"
-        className="relative w-full max-w-[440px] overflow-hidden rounded-[26px] border border-white/[0.09] bg-[#11131b] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
+        className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#11131b] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div
@@ -3523,7 +3579,7 @@ function TokenPurchaseModal({
             type="button"
             disabled={!topup}
             onClick={choose}
-            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#6b4ef0] text-[15px] font-semibold text-white transition hover:bg-[#7b61ff] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#7b61ff] text-[15px] font-semibold text-white transition hover:bg-[#7b61ff] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {topup ? `Пополнить на ${formatRubCurrency(topup.rub)}` : "Укажите сумму"}
           </button>
@@ -3635,7 +3691,7 @@ function PurchaseConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7b3df5] px-4 py-2 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-[#8b4ff7] disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-[#8b4ff7] disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Подтвердить
@@ -4081,7 +4137,7 @@ function GenerationPreviewCard({
           />
         ) : kind === "text" ? (
           <div className="min-h-[420px] p-5">
-            <pre className="whitespace-pre-wrap rounded-[20px] border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/82">
+            <pre className="whitespace-pre-wrap rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/82">
               {decodeDataTextUrl(generation.resultUrl)}
             </pre>
           </div>
@@ -4147,7 +4203,7 @@ function UploadsSection({
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {uploads.map((upload) => (
         <Card key={upload.id} className="overflow-hidden p-0">
-          <div className="flex aspect-[16/9] items-center justify-center bg-[linear-gradient(135deg,rgba(123,61,245,0.14),rgba(34,211,238,0.08))]">
+          <div className="flex aspect-[16/9] items-center justify-center bg-[linear-gradient(135deg,rgba(123,97,255,0.14),rgba(34,211,238,0.08))]">
             {upload.url && upload.mimeType.startsWith("image/") ? (
               <img src={upload.url} alt={upload.fileName} className="h-full w-full object-cover" />
             ) : upload.url && upload.mimeType.startsWith("audio/") ? (
@@ -4219,7 +4275,7 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
               aria-selected={selected}
               onClick={() => setKind(tab.id)}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-4 text-[13.5px] font-semibold transition-colors",
+                "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold transition-colors",
                 selected
                   ? "border-white bg-white text-[#111218]"
                   : "border-white/[0.1] bg-white/[0.03] text-white/75 hover:bg-white/[0.06] hover:text-white"
@@ -4277,7 +4333,7 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
               </Badge>
             </div>
             {item.resultUrl ? (
-              <div className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-black/20">
+              <div className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-black/20">
               {getResultPreviewKind(item.resultUrl, item.section) === "image" ? (
                   <img src={item.resultUrl} alt={item.prompt} className="aspect-[16/10] w-full object-cover" />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "audio" ? (

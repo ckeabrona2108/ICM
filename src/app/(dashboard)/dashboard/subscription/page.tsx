@@ -106,7 +106,7 @@ export default async function SubscriptionPage({
   return (
     <DashboardShell>
       <PageHeader
-        title="Управление подпиской"
+        title="Тарифы"
         description="Выберите тариф, чтобы увеличить лимиты релизов и открыть AI-функции."
       />
 

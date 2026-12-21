@@ -132,7 +132,7 @@ export function AdminModerationCalendarClient({ initialCalendar }: { initialCale
           <button
             type="submit"
             disabled={busy}
-            className="h-11 rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50 sm:col-span-3 sm:justify-self-start"
+            className="h-11 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50 sm:col-span-3 sm:justify-self-start"
           >
             {busy ? "Сохраняем…" : "Добавить"}
           </button>

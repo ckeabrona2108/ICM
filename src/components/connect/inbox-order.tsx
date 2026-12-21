@@ -9,7 +9,7 @@ function StudioRelease({ order, contactId }: { order: Order; contactId: string }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function open() {
-    if (order.releaseId) return window.location.assign(`/dashboard/releases/${order.releaseId}/edit`);
+    if (order.releaseId) return window.location.assign(`/dashboard/releases/${order.releaseId}/edit?quick=1`);
     setBusy(true);
     setError("");
     try {
@@ -19,7 +19,7 @@ function StudioRelease({ order, contactId }: { order: Order; contactId: string }
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || typeof result?.releaseId !== "string") throw new Error(result?.error || "Не удалось создать релиз.");
-      window.location.assign(`/dashboard/releases/${result.releaseId}/edit`);
+      window.location.assign(`/dashboard/releases/${result.releaseId}/edit?quick=1`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Не удалось создать релиз.");
       setBusy(false);
@@ -91,7 +91,8 @@ export function FileSender({ channel, clientName, order, contactId, busy, error,
         </div>
         <p className={s.meta}>
           Бот студии отправит файл {clientName} в {channel === "vk" ? "VK" : "Telegram"}, до {limit} МБ.
-          Мы файл не храним: он останется в переписке клиента, а здесь сохранится запись об отправке.
+          Файл останется в переписке клиента, а здесь сохранится запись об отправке. Финальный мастер в WAV или FLAC
+          мы дополнительно храним закрыто: после утверждения клиент сразу выпустит трек без повторной загрузки.
         </p>
         <form
           className={s.stack}

@@ -16,7 +16,7 @@ export default async function PartnerAppearancePage() {
   if (!await getActivePartnerAccount(prisma, session.user.id)) redirect("/dashboard");
   return (
     <DashboardShell>
-      <PageHeader title="Оформление" description="Логотип, фон и цвет вашего кабинета. Изменения сразу видны в вашем кабинете." />
+      <PageHeader title="Оформление" description="Логотип и фон кабинета, цвет вашей витрины." />
       <PageSection><PartnerAppearance /></PageSection>
     </DashboardShell>
   );

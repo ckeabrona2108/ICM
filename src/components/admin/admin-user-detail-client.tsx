@@ -595,7 +595,7 @@ export function AdminUserDetailClient({
             <select
               value={balanceAdjustmentType}
               onChange={(event) => setBalanceAdjustmentType(event.target.value as "credit" | "debit")}
-              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             >
               <option value="credit">Пополнить</option>
               <option value="debit">Списать</option>
@@ -605,20 +605,20 @@ export function AdminUserDetailClient({
               min={1}
               value={topUpAmount}
               onChange={(event) => setTopUpAmount(event.target.value)}
-              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="Сумма пополнения, ₽"
             />
             <input
               value={topUpComment}
               onChange={(event) => setTopUpComment(event.target.value)}
-              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="Комментарий администратора"
             />
             <button
               type="button"
               onClick={() => setShowTopUpConfirm(true)}
               disabled={busy !== null}
-              className="inline-flex h-11 items-center rounded-xl bg-[#7b3df5] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50"
+              className="inline-flex h-11 items-center rounded-xl bg-[#7b61ff] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50"
             >
               Применить
             </button>
@@ -653,7 +653,7 @@ export function AdminUserDetailClient({
             <select
               value={plan}
               onChange={(event) => setPlan(event.target.value as AdminSubscriptionPlan)}
-              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             >
               {SUBSCRIPTION_PLAN_OPTIONS.map((value) => (
                 <option key={value} value={value}>
@@ -664,7 +664,7 @@ export function AdminUserDetailClient({
             <select
               value={subscriptionStatus}
               onChange={(event) => setSubscriptionStatus(event.target.value as AdminSubscriptionStatus)}
-              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             >
               {SUBSCRIPTION_STATUS_OPTIONS.map((value) => (
                 <option key={value} value={value}>
@@ -676,13 +676,13 @@ export function AdminUserDetailClient({
               type="date"
               value={endsAt}
               onChange={(event) => setEndsAt(event.target.value)}
-              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             />
             <input
               value={subscriptionComment}
               onChange={(event) => setSubscriptionComment(event.target.value)}
               placeholder="Комментарий администратора"
-              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             />
             <button
               type="button"
@@ -690,7 +690,7 @@ export function AdminUserDetailClient({
                 void updateSubscription();
               }}
               disabled={busy !== null}
-              className="inline-flex h-11 items-center rounded-xl bg-[#7b3df5] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50 sm:col-span-2"
+              className="inline-flex h-11 items-center rounded-xl bg-[#7b61ff] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50 sm:col-span-2"
             >
               Изменить подписку
             </button>
@@ -753,18 +753,18 @@ export function AdminUserDetailClient({
               setReportQuarter(nextQuarterYear.quarter);
               setReportYear(nextQuarterYear.year);
             }}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           />
           <input
             type="date"
             value={reportPeriodEnd}
             onChange={(event) => setReportPeriodEnd(event.target.value)}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           />
           <select
             value={reportQuarter}
             onChange={(event) => setReportQuarter(Number(event.target.value))}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           >
             <option value={1}>1 квартал</option>
             <option value={2}>2 квартал</option>
@@ -777,7 +777,7 @@ export function AdminUserDetailClient({
             max={3000}
             value={reportYear}
             onChange={(event) => setReportYear(Number(event.target.value))}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Год"
           />
           <input
@@ -785,14 +785,14 @@ export function AdminUserDetailClient({
             min={0}
             value={reportAmount}
             onChange={(event) => setReportAmount(event.target.value)}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white/60 outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white/60 outline-none focus:border-[#7b61ff]/60"
             placeholder="Сумма, ₽"
             disabled={reportItems.length > 0}
           />
           <select
             value={reportStatus}
             onChange={(event) => setReportStatus(event.target.value as "READY_TO_CONFIRM" | "AGREED")}
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           >
             <option value="READY_TO_CONFIRM">READY_TO_CONFIRM</option>
             <option value="AGREED">AGREED</option>
@@ -801,7 +801,7 @@ export function AdminUserDetailClient({
             value={reportComment}
             onChange={(event) => setReportComment(event.target.value)}
             placeholder="Комментарий администратора"
-            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60 sm:col-span-2 lg:col-span-6"
+            className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60 sm:col-span-2 lg:col-span-6"
           />
         </div>
 
@@ -844,19 +844,19 @@ export function AdminUserDetailClient({
                     value={item.platformName}
                     onChange={(event) => updateReportLine(index, { platformName: event.target.value })}
                     placeholder="Площадка"
-                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
                   />
                   <input
                     value={item.upc}
                     onChange={(event) => updateReportLine(index, { upc: event.target.value })}
                     placeholder="UPC"
-                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
                   />
                   <input
                     value={item.releaseTitle}
                     onChange={(event) => updateReportLine(index, { releaseTitle: event.target.value })}
                     placeholder="Релиз"
-                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
                   />
                   <input
                     type="number"
@@ -865,7 +865,7 @@ export function AdminUserDetailClient({
                     value={item.amount}
                     onChange={(event) => updateReportLine(index, { amount: Number(event.target.value) })}
                     placeholder="Сумма"
-                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+                    className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
                   />
                   <button
                     type="button"
@@ -886,7 +886,7 @@ export function AdminUserDetailClient({
               type="button"
               onClick={() => setShowReportConfirm(true)}
               disabled={busy !== null}
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7b3df5] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7b61ff] px-4 text-[14px] font-semibold text-white hover:bg-[#8b4ff7] disabled:opacity-50"
             >
               {editingReportId ? "Обновить отчет" : "Отправить отчет"}
             </button>
@@ -1019,7 +1019,7 @@ export function AdminUserDetailClient({
               setReleaseStatusFilter(value);
               void reloadReleases(1, value);
             }}
-            className="h-10 rounded-lg border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-10 rounded-lg border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b61ff]/60"
           >
             <option value="">Все статусы</option>
             {RELEASE_STATUS_OPTIONS.map((status) => (
@@ -1144,7 +1144,7 @@ function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-lg bg-[#7b3df5] px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-[#7b61ff] px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Сохраняем..." : "Подтвердить"}
           </button>

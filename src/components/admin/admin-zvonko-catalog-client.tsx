@@ -43,7 +43,7 @@ function Stat({ label, value, tone, active, onClick }: {
       disabled={!onClick}
       className={cn(
         "rounded-xl border px-4 py-3 text-left transition-colors",
-        active ? "border-[#7b3df5]/70 bg-[#7b3df5]/15" : "border-white/[0.08] bg-black/20",
+        active ? "border-[#7b61ff]/70 bg-[#7b61ff]/15" : "border-white/[0.08] bg-black/20",
         onClick && !active && "hover:border-white/20"
       )}
     >
@@ -142,7 +142,7 @@ function BindPanel({ file, report, onBound }: {
 
   return (
     <div className="mt-4 space-y-4">
-      <div className="rounded-xl border border-[#7b3df5]/30 bg-[#7b3df5]/[0.07] p-4">
+      <div className="rounded-xl border border-[#7b61ff]/30 bg-[#7b61ff]/[0.07] p-4">
         <p className="text-[14px] font-semibold text-white">Привязать к кабинету артиста</p>
         <p className="mt-1 text-[12px] text-white/55">
           Релизы появятся у артиста как «на площадках»: название, треки, UPC и ISRC из файла, обложка с Apple Music или
@@ -195,7 +195,7 @@ function BindPanel({ file, report, onBound }: {
             type="button"
             onClick={() => void bind()}
             disabled={binding || !user || selected.size === 0}
-            className="flex h-11 items-center gap-2 rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
+            className="flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
           >
             {binding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
             Привязать {selected.size}
@@ -493,7 +493,7 @@ export function AdminZvonkoCatalogClient() {
                   type="button"
                   onClick={() => void apply()}
                   disabled={applying || toWrite === 0}
-                  className="flex h-11 items-center gap-2 rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
+                  className="flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
                 >
                   {applying ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Дописать {toWrite} ISRC

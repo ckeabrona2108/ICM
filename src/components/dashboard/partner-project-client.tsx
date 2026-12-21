@@ -120,7 +120,7 @@ export function ProjectInviteResult({ invite, title, onDone }: { invite: Project
       </div>
       <p className="break-all rounded-xl bg-white/[0.05] px-3 py-2.5 text-sm text-white/85">{message}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => void copy()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
+        <button type="button" onClick={() => void copy()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Скопировано" : "Скопировать"}
         </button>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(invite.url)}&text=${encodeURIComponent(message.replace(invite.url, "").trim())}`}

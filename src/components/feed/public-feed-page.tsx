@@ -5285,7 +5285,7 @@ function CollaborationCard({
                       onClick={canRespond ? onRespond : undefined}
                       className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-medium transition ${
                         canRespond
-                          ? "border border-[#a995ff]/52 bg-[linear-gradient(180deg,rgba(153,128,255,0.92),rgba(123,61,245,0.72))] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_18px_46px_-26px_rgba(123,97,255,0.95)] backdrop-blur-md hover:border-[#c7bcff]/72 hover:bg-[linear-gradient(180deg,rgba(178,160,255,0.98),rgba(139,92,246,0.78))]"
+                          ? "border border-[#a995ff]/52 bg-[linear-gradient(180deg,rgba(153,128,255,0.92),rgba(123,97,255,0.72))] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_18px_46px_-26px_rgba(123,97,255,0.95)] backdrop-blur-md hover:border-[#c7bcff]/72 hover:bg-[linear-gradient(180deg,rgba(178,160,255,0.98),rgba(139,92,246,0.78))]"
                         : "border border-white/8 bg-white/[0.03] text-white/38"
                       }`}
                     >

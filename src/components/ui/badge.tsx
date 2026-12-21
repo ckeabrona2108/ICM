@@ -2,16 +2,18 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+// One quiet status chip for the whole cabinet: the colour lives only in the dot,
+// so a row of statuses reads as one family instead of a rainbow of fills.
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-semibold tracking-wide",
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[12px] font-medium leading-none text-white/80",
   {
     variants: {
       variant: {
-        default: "border-white/20 bg-white/10 text-foreground",
-        success: "border-emerald-400/30 bg-emerald-500/15 text-emerald-300",
-        warning: "border-amber-400/30 bg-amber-500/15 text-amber-200",
-        danger: "border-red-400/30 bg-red-500/15 text-red-300",
-        muted: "border-white/15 bg-white/5 text-white/70"
+        default: "[--badge-dot:rgba(255,255,255,0.55)]",
+        success: "[--badge-dot:#34d399]",
+        warning: "[--badge-dot:#fbbf24]",
+        danger: "[--badge-dot:#fb7185]",
+        muted: "text-white/60 [--badge-dot:rgba(255,255,255,0.3)]"
       }
     },
     defaultVariants: {
@@ -22,8 +24,13 @@ const badgeVariants = cva(
 
 interface BadgeProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
+function Badge({ className, variant, children, ...props }: BadgeProps) {
+  return (
+    <div className={cn(badgeVariants({ variant }), className)} {...props}>
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--badge-dot)]" />
+      {children}
+    </div>
+  );
 }
 
 export { Badge, badgeVariants };

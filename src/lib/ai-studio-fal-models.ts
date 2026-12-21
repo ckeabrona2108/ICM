@@ -67,7 +67,7 @@ export interface VideoImageSpec {
 
 export interface AudioModelSpec extends BaseModelSpec {
   section: "audio";
-  kind: "mureka" | "elevenlabs" | "lyria" | "minimax";
+  kind: "mureka" | "elevenlabs" | "lyria" | "minimax" | "reference";
   /** Endpoint used when the user switches on «Без слов». */
   instrumentalId?: string;
 }
@@ -201,12 +201,36 @@ export const VIDEO_MODELS: VideoModelSpec[] = VIDEO_MODEL_INPUTS.map((model) => 
   priceTokens: videoDurationTokens(model, "5 sec", VIDEO_DEFAULT_QUALITY)
 })).sort((a, b) => a.priceTokens - b.priceTokens);
 
+/** The one song model that takes a reference track. */
+export const REFERENCE_SONG_MODEL_ID = "fal-ai/minimax-music";
+/** fal-ai/minimax-music sings at most this many characters of lyrics. */
+export const REFERENCE_SONG_MAX_LYRICS = 600;
+
+export function audioModelTakesReference(modelId: string): boolean {
+  return modelId === REFERENCE_SONG_MODEL_ID;
+}
+
+/** Lyrics for the reference model: plain lines, section tags dropped (it does not read them). */
+export function referenceSongLyrics(text: string): string {
+  return text
+    .replace(/\r\n?/gu, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => !/^\[[^\]]*\]$/u.test(line))
+    .join("\n")
+    .replace(/\n{3,}/gu, "\n\n")
+    .trim();
+}
+
 export const AUDIO_MODELS: AudioModelSpec[] = ([
   // The first model is the default: the cheapest full song.
   { section: "audio", id: "google/lyria-3.5", label: "Lyria 3.5", priceTokens: 100, priceVerified: true, kind: "lyria" },
   { section: "audio", id: "mureka/v9.5/generate/song", label: "Mureka 9.5", priceTokens: 150, priceVerified: true, kind: "mureka", instrumentalId: "mureka/v9.5/generate/instrumental" },
   { section: "audio", id: "elevenlabs/music/v2.5", label: "ElevenLabs Music 2.5", priceTokens: 600, priceVerified: true, kind: "elevenlabs" },
-  { section: "audio", id: "minimax/music-3", label: "MiniMax Music 3", priceTokens: 120, priceVerified: true, kind: "minimax" }
+  { section: "audio", id: "minimax/music-3", label: "MiniMax Music 3", priceTokens: 120, priceVerified: true, kind: "minimax" },
+  // The artist's own track as a reference: sound and delivery follow it, the words are the artist's
+  // (up to 600 characters). $0.035 a song (fal pricing API, 2026-12-21).
+  { section: "audio", id: REFERENCE_SONG_MODEL_ID, label: "MiniMax по референсу", priceTokens: 35, priceVerified: true, kind: "reference" }
 ] satisfies AudioModelSpec[]).map((model) => ({ ...model, priceTokens: costToTokens(model.priceTokens) }));
 
 /** Chat models are called through fal.ai's OpenRouter endpoint. Flat price per message (answer capped). */
@@ -360,6 +384,15 @@ export function buildStudioModelInput(params: {
   const sound = [style, voiceText, instrumental ? "instrumental, no vocals" : ""].filter(Boolean).join(", ");
 
   switch (spec.kind) {
+    case "reference":
+      // imageUrls carries the reference track's link here (the same channel the photos use).
+      return {
+        endpointId: spec.id,
+        input: {
+          prompt: referenceSongLyrics(prompt).slice(0, REFERENCE_SONG_MAX_LYRICS),
+          reference_audio_url: (params.imageUrls ?? []).find(Boolean) ?? ""
+        }
+      };
     case "mureka":
       if (instrumental && spec.instrumentalId) {
         return { endpointId: spec.instrumentalId, input: { prompt: [song.lyricsMode ? "" : prompt, style].filter(Boolean).join(". ") || "instrumental" } };

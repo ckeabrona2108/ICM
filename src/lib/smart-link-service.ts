@@ -13,7 +13,7 @@ import {
   SMART_LINK_PRIMARY_PLATFORM_CODES,
   SMART_LINK_PLATFORM_CODES
 } from "@/lib/smart-link-platforms";
-import { normalizeSmartLinkHref, safeSmartLinkHref } from "@/lib/smart-link-urls";
+import { generateSmartLinkCode, normalizeSmartLinkHref, safeSmartLinkHref } from "@/lib/smart-link-urls";
 import { findSmartLinkPlatformLinksByUpc, normalizeSmartLinkUpc, SMART_LINK_AUTOFILL_CODES } from "@/lib/smart-link-autofill";
 import { isSmartLinkPrerelease } from "@/lib/smart-link-release-date";
 
@@ -1592,30 +1592,19 @@ export async function getReleasePublicListenSummary(releaseId: string): Promise<
   };
 }
 
-async function buildUniquePromoSlug(baseSlug: string): Promise<string> {
-  // Одним запросом берём все занятые варианты base, base-2, base-3… и выбираем первый свободный.
-  const taken = new Set(
-    (
-      await prisma.promo_links.findMany({
-        where: { shortName: { startsWith: baseSlug } },
-        select: { shortName: true }
-      })
-    ).map((item) => item.shortName)
-  );
-  if (!taken.has(baseSlug)) return baseSlug;
-  let counter = 2;
-  while (taken.has(`${baseSlug}-${counter}`)) counter += 1;
-  return `${baseSlug}-${counter}`;
-}
-
 function isPrismaUniqueConstraintError(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError) return error.code === "P2002";
   return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: unknown }).code === "P2002");
 }
 
-async function createPromoLink(releaseId: string, baseSlug: string) {
-  for (let suffix = 0; suffix < 100; suffix += 1) {
-    const shortName = suffix === 0 ? baseSlug : `${baseSlug}-${suffix + 1}`;
+/**
+ * New smart links get a short code (icecreammusic.net/l/k7m2qxa) instead of «артист-название».
+ * Older links keep their names, and an old «артист-название» address still finds the release
+ * through the legacy fallback, so nothing already shared stops working.
+ */
+async function createPromoLink(releaseId: string) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const shortName = generateSmartLinkCode();
     try {
       return await prisma.promo_links.create({
         data: { shortName, releaseId }
@@ -1662,13 +1651,7 @@ export async function ensureSmartLinkForRelease(params: {
 
   let promoLink = await getPromoLinkByReleaseId(release.id);
   if (!promoLink) {
-    const artist = deriveArtistName({
-      performer: release.performer,
-      userName: release.user.name,
-      roles: release.roles
-    });
-    const slug = await buildUniquePromoSlug(slugify(`${artist}-${release.title}`));
-    promoLink = await createPromoLink(release.id, slug);
+    promoLink = await createPromoLink(release.id);
   }
 
   return buildOwnerViewFromRelease({
@@ -1733,13 +1716,7 @@ export async function getSmartLinksByUser(userId: string): Promise<SmartLinkOwne
   // Ссылка создаётся один раз — для релизов, одобренных после прошлого открытия списка.
   for (const release of approved) {
     if (linkByRelease.has(release.id)) continue;
-    const artist = deriveArtistName({
-      performer: release.performer,
-      userName: release.user.name,
-      roles: release.roles
-    });
-    const slug = await buildUniquePromoSlug(slugify(`${artist}-${release.title}`));
-    linkByRelease.set(release.id, await createPromoLink(release.id, slug));
+    linkByRelease.set(release.id, await createPromoLink(release.id));
   }
 
   const analyticsByRelease = await loadSmartLinkAnalytics(

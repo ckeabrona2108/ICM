@@ -1,9 +1,11 @@
 import Image from "next/image";
 
-type Testimonial = {
+export type Testimonial = {
   name: string;
   text: string;
   avatar: string | null;
+  /** Caption under the name; VK reviews by default. */
+  source?: string;
 };
 
 // Тексты из отзывов ВКонтакте (скриншоты лежат в /landing/reviews), поправлены только опечатки.
@@ -50,10 +52,10 @@ const TESTIMONIALS: Testimonial[] = [
   }
 ];
 
-const COLUMNS = [
-  { items: [TESTIMONIALS[0], TESTIMONIALS[3], TESTIMONIALS[6]], duration: "46s", className: "" },
-  { items: [TESTIMONIALS[1], TESTIMONIALS[4], TESTIMONIALS[7]], duration: "54s", className: "hidden md:block" },
-  { items: [TESTIMONIALS[2], TESTIMONIALS[5]], duration: "42s", className: "hidden lg:block" }
+const COLUMN_STYLE = [
+  { duration: "46s", className: "" },
+  { duration: "54s", className: "hidden md:block" },
+  { duration: "42s", className: "hidden lg:block" }
 ];
 
 function initials(name: string) {
@@ -85,17 +87,19 @@ function TestimonialCard({ item }: { item: Testimonial }) {
         )}
         <span>
           <span className="block text-[15px] font-semibold text-white">{item.name}</span>
-          <span className="block text-[12.5px] text-white/45">Артист · отзыв ВКонтакте</span>
+          <span className="block text-[12.5px] text-white/45">{item.source ?? "Артист · отзыв ВКонтакте"}</span>
         </span>
       </figcaption>
     </figure>
   );
 }
 
-export function TestimonialsColumns() {
+export function TestimonialsColumns({ extra = [] }: { extra?: Testimonial[] } = {}) {
+  const all = [...TESTIMONIALS, ...extra];
+  const COLUMNS = COLUMN_STYLE.map((style, col) => ({ ...style, items: all.filter((_, i) => i % 3 === col) }));
   return (
     <div className="relative mx-auto h-[620px] max-w-6xl overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(123,97,255,0.18),transparent_45%),radial-gradient(circle_at_75%_70%,rgba(255,59,92,0.1),transparent_40%)] blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(123,97,255,0.18),transparent_45%)] blur-3xl" />
       <div className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {COLUMNS.map((column, index) => (
           <div key={index} className={`group ${column.className}`}>

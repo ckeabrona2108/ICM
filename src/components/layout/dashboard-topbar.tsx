@@ -13,12 +13,14 @@ import {
   CircleDollarSign,
   Coins,
   FileSpreadsheet,
+  History,
   LogOut,
   MessageSquareText,
   Music2,
   PanelLeft,
   Plus,
   Rocket,
+  Settings2,
   Sparkles,
   UserRound,
   Wallet
@@ -145,42 +147,42 @@ function getNotificationMeta(kind: DashboardNotificationItemResponse["kind"]): {
     case "payout_paid":
       return {
         icon: CheckCircle2,
-        toneClassName: "border-emerald-400/20 bg-emerald-500/10 text-emerald-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-emerald-200"
       };
     case "support_reply":
     case "collaboration_response_received":
       return {
         icon: MessageSquareText,
-        toneClassName: "border-cyan-400/20 bg-cyan-500/10 text-cyan-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-cyan-200"
       };
     case "release_promo_status":
       return {
         icon: Rocket,
-        toneClassName: "border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-fuchsia-200"
       };
     case "artist_release_published":
     case "artist_post_published":
       return {
         icon: Music2,
-        toneClassName: "border-violet-400/20 bg-violet-500/10 text-violet-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-violet-200"
       };
     case "report_ready":
     case "report_changes_requested":
     case "report_confirm_reminder":
       return {
         icon: FileSpreadsheet,
-        toneClassName: "border-sky-400/20 bg-sky-500/10 text-sky-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-sky-200"
       };
     case "payout_requested":
     case "payout_rejected":
       return {
         icon: CircleDollarSign,
-        toneClassName: "border-amber-400/20 bg-amber-500/10 text-amber-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-amber-200"
       };
     default:
       return {
         icon: AlertCircle,
-        toneClassName: "border-violet-400/20 bg-violet-500/10 text-violet-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-violet-200"
       };
   }
 }
@@ -222,6 +224,18 @@ export function DashboardTopbar({
   const [nowTs, setNowTs] = React.useState(() => Date.now());
   const subscriptionExpiresLabel =
     hasSubscription && effectivePlan ? formatSubscriptionExpiry(subscriptionEndsAt, nowTs) : null;
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    // The page scrolls inside one of the layout's scroll shells (or the window): listen to all of them.
+    const update = (event?: Event) => {
+      const target = event?.target;
+      const top = target instanceof HTMLElement ? target.scrollTop : window.scrollY;
+      if (target instanceof HTMLElement && !target.classList.contains("perf-scroll-shell")) return;
+      setScrolled(top > 8);
+    };
+    document.addEventListener("scroll", update, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", update, { capture: true });
+  }, []);
   const [activeMenu, setActiveMenu] = React.useState<"user" | "ai" | "notifications" | null>(null);
   const menuRef = React.useRef<HTMLDivElement | null>(null);
   const aiButtonRef = React.useRef<HTMLButtonElement | null>(null);
@@ -419,7 +433,13 @@ export function DashboardTopbar({
   }, [activeMenu, updateMenuPositions]);
 
   return (
-    <div className="perf-fixed-layer fixed inset-x-0 top-0 z-50 mb-4 flex min-h-[var(--dashboard-mobile-header-height)] min-w-0 flex-wrap items-center gap-2 overflow-visible border-b border-white/[0.08] bg-[#0d0f16]/96 px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] backdrop-blur-[6px] sm:px-6 lg:sticky lg:top-0 lg:z-[70] lg:isolate lg:-mx-8 lg:mb-6 lg:min-h-[72px] lg:gap-4 lg:bg-[#0d0f16]/92 lg:px-8 lg:py-0 lg:pt-0 lg:backdrop-blur-[2px]">
+    <div
+      className={cn(
+        "perf-fixed-layer fixed inset-x-0 top-0 z-50 mb-4 flex min-h-[var(--dashboard-mobile-header-height)] min-w-0 flex-wrap items-center gap-2 overflow-visible border-b px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] transition-[background-color,border-color,backdrop-filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] sm:px-6 lg:sticky lg:top-0 lg:z-[70] lg:isolate lg:-mx-8 lg:mb-6 lg:min-h-[72px] lg:gap-4 lg:px-8 lg:py-0 lg:pt-0",
+        // Clear over the page and the partner's background; a light tint only once content scrolls under it.
+        scrolled ? "border-white/[0.06] bg-[#0b0c12]/70 backdrop-blur-xl" : "border-transparent bg-transparent"
+      )}
+    >
       <button
         type="button"
         onClick={() => {
@@ -431,7 +451,7 @@ export function DashboardTopbar({
         <PanelLeft className="h-4.5 w-4.5" />
       </button>
 
-      <ServiceWorkStatus pill className="order-1 flex min-w-0 items-center gap-2.5" />
+      <ServiceWorkStatus pill onlyWhenClosed className="order-1 flex min-w-0 items-center gap-2.5" />
 
       <div
         className="order-2 ml-auto flex min-w-0 items-center gap-0.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.9)]"
@@ -638,43 +658,48 @@ export function DashboardTopbar({
             ? createPortal(
                 <div
                   ref={userMenuRef}
-                  className="fixed z-[120] min-w-[270px] rounded-2xl border border-white/[0.09] bg-[#141624]/98 p-1.5 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl"
+                  role="menu"
+                  className="icm-menu-pop fixed z-[120] w-[288px] origin-top-right rounded-[20px] border border-white/10 bg-[#14151c]/95 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
                   style={{
                     top: menuPosition.user.top,
                     right: menuPosition.user.right
                   }}
                 >
-                  <div className="ux-surface-soft rounded-lg px-3 py-3">
-                    <div className="text-[15px] font-semibold text-white">{displayName}</div>
-                    <div className="mt-0.5 truncate text-[12px] font-medium text-white/50">{displayEmail}</div>
-                    {isPartner ? null : (
-                      <div className="mt-1.5 text-[12px] font-semibold text-[#b9a8ff]">
-                        {effectivePlan}
-                        {subscriptionExpiresLabel ? (
-                          <span className="font-medium text-white/45"> · {subscriptionExpiresLabel}</span>
-                        ) : null}
-                      </div>
-                    )}
-                    <div className="mt-3 grid gap-2">
-                      <MenuStat label="AI-токены" value={effectiveAiBalance} />
-                      <MenuStat label="Роялти" value={effectiveRoyaltyBalance} />
+                  <div className="flex items-center gap-3 px-2.5 pb-3 pt-2">
+                    <UserAvatar name={displayName} avatarUrl={user?.avatarUrl} size="sm" className="border-white/10 bg-white/[0.08]" />
+                    <div className="min-w-0">
+                      <div className="truncate text-[14px] font-semibold text-white">{displayName}</div>
+                      <div className="truncate text-[12px] text-white/45">{displayEmail}</div>
                     </div>
                   </div>
-                  <div className="mt-1.5 grid gap-1">
+                  {isPartner ? null : (
+                    <div className="px-2.5 pb-2 text-[12px] font-medium text-[#c4b5fd]">
+                      {effectivePlan}
+                      {subscriptionExpiresLabel ? <span className="text-white/45"> · {subscriptionExpiresLabel}</span> : null}
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <MenuStat label="AI-токены" value={effectiveAiBalance} />
+                    <MenuStat label="Роялти" value={effectiveRoyaltyBalance} />
+                  </div>
+                  <div className="mt-2 grid gap-0.5 border-t border-white/[0.06] pt-2">
                     <TopbarMenuLink href="/dashboard/profile" icon={UserRound} label="Профиль" />
                     <TopbarMenuLink href="/dashboard/ai-tokens" icon={Coins} label="История токенов" />
-                    <TopbarMenuLink href="/dashboard/ai-studio/archive" icon={Sparkles} label="История генераций" />
-                    <TopbarMenuLink href="/dashboard/ai-studio/chat" icon={Sparkles} label="Настройки AI" />
+                    <TopbarMenuLink href="/dashboard/ai-studio/archive" icon={History} label="История генераций" />
+                    <TopbarMenuLink href="/dashboard/ai-studio/chat" icon={Settings2} label="Настройки AI" />
+                  </div>
+                  <div className="mt-2 border-t border-white/[0.06] pt-2">
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         setActiveMenu(null);
                         void handleLogout();
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.05] hover:text-white"
+                      className="flex h-10 w-full items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium text-white/60 transition-colors duration-150 hover:bg-rose-400/[0.08] hover:text-rose-200"
                     >
                       <LogOut className="h-4 w-4" />
-                      <span>Выход</span>
+                      <span>Выйти</span>
                     </button>
                   </div>
                 </div>,
@@ -689,9 +714,9 @@ export function DashboardTopbar({
 
 function MenuStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between text-[13px] font-medium text-white/72">
-      <span>{label}</span>
-      <span className="text-white">{value}</span>
+    <div className="rounded-[14px] bg-white/[0.04] px-3 py-2.5">
+      <div className="text-[11.5px] text-white/45">{label}</div>
+      <div className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-white">{value}</div>
     </div>
   );
 }
@@ -711,9 +736,10 @@ function TopbarMenuLink({
     <Link
       href={href}
       onClick={onClick}
-      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.05] hover:text-white"
+      role="menuitem"
+      className="group flex h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium text-white/80 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-4 w-4 text-white/45 transition-colors group-hover:text-white/80" />
       <span>{label}</span>
     </Link>
   );

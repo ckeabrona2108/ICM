@@ -832,7 +832,7 @@ function ReviewValue({
   const empty = !value || (typeof value === "string" && value.trim() === "");
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-white/38">{label}</p>
+      <p className="text-[12px] font-medium tracking-[0.08em] text-white/38">{label}</p>
       {empty ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <span className={cn("text-[13px]", required && !optional ? "text-rose-300" : "text-white/72")}>

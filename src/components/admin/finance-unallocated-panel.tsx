@@ -169,7 +169,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
             onClick={() => {
               void scan();
             }}
-            className="rounded-full bg-[#7b3df5] px-5 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-[#7b61ff] px-5 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {scanning ? "Проверяем…" : "Проверить нераспределённое"}
           </button>

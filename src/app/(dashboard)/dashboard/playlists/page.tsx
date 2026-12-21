@@ -45,7 +45,7 @@ const PLATFORM_ICONS: Record<string, string> = {
   YANDEX: "/landing/platforms/yandex-music.png",
   VK: "/landing/platforms/vk-music.png",
   APPLE: "/landing/platforms/apple-music.png",
-  SPOTIFY: "/landing/platforms/spotify.png"
+  SPOTIFY: "/landing/platforms/spotify-icon.svg"
 };
 
 /** Same playlist, same colours: a stable number from the link. */
@@ -132,7 +132,7 @@ function PlaylistCard({ placement }: { placement: Placement }) {
       href={placement.playlistUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex gap-4 rounded-[22px] border border-white/[0.06] bg-white/[0.035] p-4 transition hover:bg-white/[0.06] sm:gap-5 sm:p-5"
+      className="group relative flex gap-4 rounded-[24px] border border-white/[0.06] bg-white/[0.035] p-4 transition hover:bg-white/[0.06] sm:gap-5 sm:p-5"
     >
       <PlaylistCover placement={placement} />
       <div className="min-w-0 flex-1 pr-6">

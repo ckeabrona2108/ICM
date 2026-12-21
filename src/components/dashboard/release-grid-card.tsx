@@ -56,7 +56,7 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,61,245,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
+          <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,97,255,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
             <Music2 className="h-9 w-9 text-white/25" strokeWidth={1.5} />
           </div>
         )}

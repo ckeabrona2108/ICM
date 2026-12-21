@@ -31,7 +31,7 @@ export default function ConnectReleasePage() {
       });
       const result: State = await response.json();
       if (result.login) return window.location.replace("/login?callbackUrl=%2Fconnect%2Frelease");
-      if (action === "draft" && result.releaseId) return window.location.assign(`/dashboard/releases/${result.releaseId}/edit`);
+      if (action === "draft" && result.releaseId) return window.location.assign(`/dashboard/releases/${result.releaseId}/edit?quick=1`);
       setState(previous => result.verified === false && !result.code ? { ...result, code: previous.code } : result);
       if (action === "challenge") setCopied(false);
     } catch {
@@ -118,8 +118,8 @@ export default function ConnectReleasePage() {
                   <p className="mt-2 break-words text-[20px] font-semibold leading-snug">«{state.title}»</p>
                 </div>
                 <ul className="space-y-3 text-[14px] leading-relaxed text-white/70">
-                  <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ad99ff]" aria-hidden />Скачайте утверждённый мастер из переписки со студией. Если ссылка истекла, попросите новую в чате.</li>
-                  <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ad99ff]" aria-hidden />В черновике загрузите мастер и обложку, проверьте исполнителей, авторов и дату релиза.</li>
+                  <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ad99ff]" aria-hidden />Утверждённый мастер в WAV или FLAC сам окажется в релизе. Если студия прислала его ссылкой, скачайте файл из переписки и загрузите в черновик.</li>
+                  <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ad99ff]" aria-hidden />Дальше короткая форма: обложка, исполнитель, авторы и дата релиза.</li>
                   <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ad99ff]" aria-hidden />На модерацию релиз отправляете вы сами, когда всё готово.</li>
                 </ul>
                 <button className={primary} disabled={busy} onClick={() => submit("draft")}>

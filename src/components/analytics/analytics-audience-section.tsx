@@ -14,7 +14,7 @@ import {
 import type { AnalyticsAudienceApiResponse, AnalyticsAudienceItemResponse } from "@/lib/api/contracts";
 
 const UNKNOWN_COLOR = "rgba(255,255,255,0.28)";
-const DEVICE_COLORS = ["#7b3df5", "#4fffd2", "#38bdf8", "#fb923c", "#e879f9", "#facc15"];
+const DEVICE_COLORS = ["#7b61ff", "#4fffd2", "#38bdf8", "#fb923c", "#e879f9", "#facc15"];
 
 function colorFor(dimension: "age" | "gender" | "device" | "os", item: AnalyticsAudienceItemResponse, index: number) {
   if (item.value === "unknown") return UNKNOWN_COLOR;

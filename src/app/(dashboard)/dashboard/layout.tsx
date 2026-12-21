@@ -230,14 +230,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const partnerShowcaseEnabled = process.env.PARTNERS_V2_ENABLED === "true";
   const partnerStudioAvailable = !partnerAccount || !partnerShowcaseEnabled
     || await readPartnerStudioAvailability(prisma, partnerAccount.id).catch(() => false);
-  const partnerStyle = partnerAccount
-    ? ({
-        "--ux-accent": partnerAccount.accentColor,
-        "--ux-accent-strong": partnerAccount.accentColor,
-        "--ux-accent-soft": `${partnerAccount.accentColor}24`,
-        "--dashboard-accent": partnerAccount.accentColor
-      } as React.CSSProperties)
-    : undefined;
+  // The cabinet always keeps the ICECREAMMUSIC accent so every button reads the same.
+  // A partner's own colour paints their showcase, sign-in page and client links instead.
 
   const sidebarCounts = {
     totalReleases: releaseCounts.all,
@@ -271,14 +265,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <ModerationCalendarProvider calendar={moderationCalendar}>
     <div
-      style={partnerStyle}
       data-partner-theme={partnerAccount?.theme}
-      className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,#101322_0%,#0c1020_44%,#0b0f1a_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
+      className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#0e0f16_0%,#0b0c12_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
     >
       {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}
-      {/* ambient corner glow (top-right) */}
-      <div style={{ opacity: (partnerAccount?.glow ?? 100) / 100 }} className="partner-ambient pointer-events-none absolute right-0 top-[-160px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.12] blur-[96px]" />
-      <div style={{ opacity: (partnerAccount?.glow ?? 100) / 100 }} className="partner-ambient pointer-events-none absolute right-0 top-40 h-[360px] w-[360px] translate-x-1/4 rounded-full bg-[#3b1d75]/22 blur-[84px]" />
+      {/* One soft corner glow, as on the main page; the partner's slider scales it down from there. */}
+      <div style={{ opacity: ((partnerAccount?.glow ?? 100) / 100) * 0.5 }} className="partner-ambient pointer-events-none absolute right-0 top-[-200px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.10] blur-[110px]" />
 
       <div className="relative h-screen min-w-0 overflow-hidden">
         <DashboardSidebar

@@ -57,14 +57,14 @@ function resolveTransactionDirection(amount: number) {
     return {
       label: "Начисление",
       icon: ArrowUpRight,
-      tone: "text-emerald-200 border-emerald-400/20 bg-emerald-500/10"
+      tone: "text-emerald-200 border-white/10 bg-white/[0.05]"
     };
   }
 
   return {
     label: "Списание",
     icon: ArrowDownRight,
-    tone: "text-rose-200 border-rose-400/20 bg-rose-500/10"
+    tone: "text-rose-200 border-white/10 bg-white/[0.05]"
   };
 }
 
@@ -161,7 +161,7 @@ export default async function AiTokensHistoryPage({
             </Link>
             <Link
               href="/dashboard/ai-studio/image"
-              className="ux-button-primary inline-flex h-11 items-center justify-center rounded-[18px] px-4 text-[14px] font-semibold text-white"
+              className="ux-button-primary inline-flex h-11 items-center justify-center rounded-full px-4 text-[14px] font-semibold text-white"
             >
               Перейти в AI Studio
             </Link>
@@ -229,7 +229,7 @@ export default async function AiTokensHistoryPage({
             </div>
             <Link
               href="/dashboard/ai-studio/image"
-              className="ux-button-primary mt-6 inline-flex h-11 items-center justify-center rounded-[18px] px-5 text-[14px] font-semibold text-white"
+              className="ux-button-primary mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-white"
             >
               Открыть AI Studio
             </Link>

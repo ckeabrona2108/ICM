@@ -10,6 +10,7 @@ import { getSmartLinksByUser, type SmartLinkOwnerView } from "@/lib/smart-link-s
 import { getSmartLinkCountDelta, getSmartLinkRateDelta, type SmartLinkDelta } from "@/lib/smart-link-stats";
 import { safeSmartLinkHref } from "@/lib/smart-link-urls";
 import { DashboardEmptyState, DashboardShell } from "@/components/layout/dashboard-shell";
+import { PageHeader } from "@/components/layout/page-header";
 import { ReleaseLinksFinder } from "@/components/smart-link/release-links-finder";
 import { SmartLinksTable, type SmartLinkTableItem } from "@/components/smart-link/smart-links-table";
 
@@ -24,9 +25,9 @@ function lastDayKeys(count: number, offset = 0): string[] {
 }
 
 const DELTA_TONE_CLASS: Record<SmartLinkDelta["tone"], string> = {
-  up: "bg-emerald-400/10 text-emerald-300",
-  down: "bg-rose-400/10 text-rose-300",
-  flat: "bg-zinc-800 text-zinc-400"
+  up: "text-emerald-300/90",
+  down: "text-rose-300/90",
+  flat: "text-white/40"
 };
 
 function sumDaily(items: SmartLinkOwnerView[], keys: string[], field: "views" | "clicks"): number {
@@ -102,34 +103,31 @@ export default async function SmartLinksDashboardPage() {
 
   return (
     <DashboardShell>
-      <div>
-        <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-white">Smart Links</h1>
-        <p className="mt-1.5 text-sm text-zinc-400">Одна ссылка на релиз для всех площадок. Создаётся сама, когда релиз одобрен.</p>
-      </div>
+      <PageHeader title="Смарт-ссылки" description="Одна ссылка на релиз для всех площадок. Создаётся сама, когда релиз одобрен." />
 
       {smartLinks.length === 0 ? (
         <DashboardEmptyState
-          title="Пока нет Smart Links"
-          description="Smart Link создаётся автоматически для опубликованного релиза. Как только релиз будет готов, он появится здесь."
+          title="Пока нет смарт-ссылок"
+          description="Смарт-ссылка создаётся автоматически для опубликованного релиза. Как только релиз будет готов, он появится здесь."
         />
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {kpis.map((kpi) => (
-              <div key={kpi.label} className="rounded-[14px] border border-zinc-800 bg-zinc-950/60 px-4 py-4">
-                <div className="text-[12.5px] text-zinc-400">{kpi.label}</div>
+              <div key={kpi.label} className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
+                <div className="text-[13px] text-white/55">{kpi.label}</div>
                 <div className="mt-2 flex min-w-0 items-baseline gap-2">
                   <span className="truncate text-[24px] font-semibold tracking-[-0.03em] text-white">{kpi.value}</span>
                   {kpi.delta ? (
                     <span
                       title="Последние 30 дней к предыдущим 30"
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${DELTA_TONE_CLASS[kpi.delta.tone]}`}
+                      className={`shrink-0 text-[12px] font-medium tabular-nums ${DELTA_TONE_CLASS[kpi.delta.tone]}`}
                     >
                       {kpi.delta.text}
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-1 text-xs text-zinc-500">{kpi.hint}</div>
+                <div className="mt-1 text-[12px] text-white/40">{kpi.hint}</div>
               </div>
             ))}
           </div>

@@ -64,7 +64,9 @@ test("createSupportTicket sends telegram notification after successful save", as
   const prisma = {
     $transaction: async (handler: (tx: any) => Promise<any>) => {
       return handler({
+        $queryRaw: async () => [],
         supportTicket: {
+          findFirst: async () => null,
           create: async () => ({
             id: details.id,
             title: details.title,
@@ -108,7 +110,9 @@ test("createSupportTicket does not rollback when telegram notification fails", a
     $transaction: async (handler: (tx: any) => Promise<any>) => {
       transactionCalled = true;
       return handler({
+        $queryRaw: async () => [],
         supportTicket: {
+          findFirst: async () => null,
           create: async () => ({
             id: details.id,
             title: details.title,
@@ -625,7 +629,8 @@ function makeAutoReplyPrisma(existingOutboundSince: Date | null = null) {
     $transaction: async (items: any) =>
       typeof items === "function"
         ? items({
-            supportTicket: { create: async () => ({ id: "ticket_1", title: "Тема", createdAt: new Date() }) },
+            $queryRaw: async () => [],
+            supportTicket: { findFirst: async () => null, create: async () => ({ id: "ticket_1", title: "Тема", createdAt: new Date() }) },
             message: { create: async ({ data }: any) => created.push(data) }
           })
         : Promise.all(items)

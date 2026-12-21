@@ -1,9 +1,10 @@
 "use client";
 
+import { DashboardEmptyState } from "@/components/layout/dashboard-shell";
 import Link from "next/link";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Pin, Sparkles } from "lucide-react";
+import { ArrowUpRight, Newspaper, Pin, Sparkles } from "lucide-react";
 
 import { NativeLikesCounter, TripledIdentity } from "@/components/ui/tripled-social";
 
@@ -36,7 +37,7 @@ function NewsCardView({ item }: { item: NewsCard }) {
 
   if (isDashboard) {
     return (
-      <article className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02))] p-6 shadow-[0_24px_70px_-48px_rgba(0,0,0,0.75)] sm:p-7">
+      <article className="rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02))] p-6 shadow-[0_24px_70px_-48px_rgba(0,0,0,0.75)] sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-white/55">
           <span>{formatDate(item.published_at)}</span>
           {item.is_pinned ? (
@@ -67,7 +68,7 @@ function NewsCardView({ item }: { item: NewsCard }) {
   }
 
   return (
-    <article className="group relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.028))] shadow-[0_28px_70px_-46px_rgba(0,0,0,0.7)] transition duration-300 hover:-translate-y-1 hover:border-white/16 hover:bg-white/[0.08]">
+    <article className="group relative overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.028))] shadow-[0_28px_70px_-46px_rgba(0,0,0,0.7)] transition duration-300 hover:-translate-y-1 hover:border-white/16 hover:bg-white/[0.08]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(201,171,255,0.14),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(110,209,255,0.1),transparent_24%)] opacity-90" />
       {item.cover_image ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -178,9 +179,7 @@ export function NewsListClient() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-[14px] text-white/65">
-        Пока нет новостей
-      </div>
+      <DashboardEmptyState icon={Newspaper} title="Пока нет новостей" description="Здесь появятся обновления платформы и важные сообщения о работе кабинета." />
     );
   }
 

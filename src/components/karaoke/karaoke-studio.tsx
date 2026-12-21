@@ -125,7 +125,7 @@ function Panel({ className, children }: { className?: string; children: React.Re
   return (
     <div
       className={cn(
-        "relative rounded-3xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] shadow-[0_30px_80px_-40px_rgba(123,97,255,0.45)] backdrop-blur-xl",
+        "relative rounded-3xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] backdrop-blur-xl",
         "before:pointer-events-none before:absolute before:inset-x-10 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[#a78bfa]/50 before:to-transparent",
         className
       )}
@@ -651,7 +651,7 @@ function SyncWorkspace({
             type="button"
             onClick={togglePlay}
             disabled={!audioUrl}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#8b73ff] to-[#6d4bff] text-white shadow-[0_12px_30px_-10px_rgba(123,97,255,0.9)] transition-all hover:brightness-110 active:scale-95"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#7b61ff] text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-95"
             aria-label={playing ? "Пауза" : "Play"}
           >
             {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
@@ -677,7 +677,7 @@ function SyncWorkspace({
               type="button"
               onClick={download}
               disabled={synced.length === 0}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-white px-4 text-[13px] font-semibold text-[#0b0b12] shadow-[0_12px_30px_-12px_rgba(255,255,255,0.5)] transition-all hover:bg-white/90 active:scale-[0.98] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-[13.5px] font-semibold text-[#0b0b12] transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-white/90 active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
             >
               <Download className="h-4 w-4" />
               Скачать TTML
@@ -689,7 +689,7 @@ function SyncWorkspace({
                 onMakeVideo();
               }}
               disabled={synced.length === 0}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-[#8b73ff] to-[#6d4bff] px-4 text-[13px] font-semibold text-white shadow-[0_12px_30px_-12px_rgba(123,97,255,0.9)] transition-all hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none disabled:from-white/10 disabled:to-white/10 disabled:text-white/35 disabled:shadow-none"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#7b61ff] px-5 text-[13.5px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
             >
               <Video className="h-4 w-4" />
               Сделать видео
@@ -737,7 +737,7 @@ function SyncWorkspace({
             onPointerUp={endHold}
             onPointerCancel={endHold}
             className={cn(
-              "h-10 select-none rounded-xl px-4 text-[13px] font-semibold transition-all disabled:opacity-35 sm:hidden",
+              "h-10 select-none rounded-full px-4 text-[13px] font-semibold transition-all disabled:opacity-35 sm:hidden",
               holdBegin != null ? "bg-[#7b61ff] text-white" : "bg-white/[0.08] text-white/80"
             )}
           >
@@ -1056,7 +1056,7 @@ export function KaraokeStudio() {
               type="button"
               disabled={!canSync}
               onClick={() => setStep(2)}
-              className="group inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#8b73ff] to-[#6d4bff] px-6 text-[15px] font-semibold text-white shadow-[0_14px_34px_-12px_rgba(123,97,255,0.9)] transition-all hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none disabled:from-white/10 disabled:to-white/10 disabled:text-white/35 disabled:shadow-none"
+              className="group inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-7 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
             >
               Открыть синхронизацию
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

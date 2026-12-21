@@ -76,7 +76,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Поиск по имени/email/id"
-            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 pl-10 pr-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 pl-10 pr-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           />
         </div>
         <select
@@ -86,7 +86,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
               event.target.value as "" | "standard" | "professional" | "premium" | "enterprise"
             )
           }
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         >
           <option value="">Подписка: все</option>
           {["standard", "professional", "premium", "enterprise"].map((plan) => (
@@ -98,7 +98,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value as "" | "ACTIVE" | "INACTIVE")}
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         >
           <option value="">Статус: все</option>
           <option value="ACTIVE">ACTIVE</option>
@@ -109,7 +109,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
           onChange={(event) =>
             setSortBy(event.target.value as "createdAt" | "balance" | "releaseCount")
           }
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         >
           <option value="createdAt">Сортировка: дата регистрации</option>
           <option value="balance">Сортировка: баланс</option>
@@ -119,7 +119,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
           <select
             value={sortOrder}
             onChange={(event) => setSortOrder(event.target.value as "asc" | "desc")}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           >
             <option value="desc">DESC</option>
             <option value="asc">ASC</option>
@@ -127,7 +127,7 @@ export function AdminUsersClient({ initialData }: { initialData: AdminUsersListR
           <select
             value={perPage}
             onChange={(event) => setPerPage(Number(event.target.value))}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           >
             <option value={10}>10</option>
             <option value={20}>20</option>

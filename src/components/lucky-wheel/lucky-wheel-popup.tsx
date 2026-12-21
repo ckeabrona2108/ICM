@@ -81,7 +81,7 @@ export function LuckyWheelPopup() {
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-[28px] border border-white/10 bg-gradient-to-b from-[#1b1430] to-[#0f121c] p-6 text-center shadow-2xl">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-[24px] border border-white/10 bg-gradient-to-b from-[#1b1430] to-[#0f121c] p-6 text-center shadow-2xl">
         <button
           type="button"
           onClick={close}
@@ -116,7 +116,7 @@ export function LuckyWheelPopup() {
               <Link
                 href="/dashboard/lucky-wheel"
                 onClick={() => setOpen(false)}
-                className="ux-button-primary inline-flex h-12 items-center justify-center rounded-[18px] text-[15px] font-semibold text-white"
+                className="ux-button-primary inline-flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-white"
               >
                 Мои подарки и прогресс
               </Link>
@@ -130,7 +130,7 @@ export function LuckyWheelPopup() {
                 type="button"
                 onClick={spin}
                 disabled={spinning || overview.spunToday}
-                className="ux-button-primary inline-flex h-12 items-center justify-center gap-2 rounded-[18px] text-[16px] font-semibold text-white disabled:opacity-60"
+                className="ux-button-primary inline-flex h-12 items-center justify-center gap-2 rounded-full text-[16px] font-semibold text-white disabled:opacity-60"
               >
                 {spinning ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {spinning ? "Крутится…" : overview.spunToday ? "Следующий спин — завтра" : "Крутить 🎁"}

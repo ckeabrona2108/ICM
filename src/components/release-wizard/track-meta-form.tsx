@@ -10,6 +10,7 @@ import {
   getTrackAuthorCoverage
 } from "@/lib/release-policy";
 
+import { LyricsCheckPanel } from "./lyrics-check-panel";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
 import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
@@ -437,6 +438,17 @@ export function TrackMetaForm({
                       placeholder="Введите текст трека"
                       className="min-h-[120px]"
                     />
+                    <div className="mt-2.5">
+                      <LyricsCheckPanel
+                        lyrics={meta.lyrics}
+                        language={meta.metadataLanguage}
+                        explicitMarked={meta.versionExplicit}
+                        drugsMarked={meta.versionDrugReference}
+                        onReplaceLyrics={(lyrics) => onPatch({ lyrics })}
+                        onMarkExplicit={() => onPatch({ versionExplicit: true })}
+                        onMarkDrugs={() => onPatch({ versionDrugReference: true })}
+                      />
+                    </div>
                   </div>
                 ) : null}
                 <SyncedLyricsCard

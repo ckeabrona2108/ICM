@@ -11,7 +11,7 @@ import { findOpenReleaseCopy, readReleaseCopySourceId } from "@/lib/release-resu
 
 export const dynamic = "force-dynamic";
 
-export default async function EditReleasePage({ params }: { params: { id: string } }) {
+export default async function EditReleasePage({ params, searchParams }: { params: { id: string }; searchParams?: { step?: string; quick?: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
@@ -39,5 +39,5 @@ export default async function EditReleasePage({ params }: { params: { id: string
   const copySourceId = readReleaseCopySourceId(stored?.roles);
   const copySource = copySourceId ? await getCabinetReleaseByIdForUser(session.user.id, copySourceId) : null;
 
-  return <ReleaseEditClient release={release} copySource={copySource} />;
+  return <ReleaseEditClient release={release} copySource={copySource} initialStep={searchParams?.step === "review" ? "review" : undefined} quick={searchParams?.quick === "1"} />;
 }

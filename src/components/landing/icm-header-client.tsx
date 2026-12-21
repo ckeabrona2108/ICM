@@ -3,19 +3,19 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 
 import { NewYearGarland } from "@/components/seasonal/new-year-garland";
+import { ctaClass } from "@/components/ui/cta";
 
 const NAV = [
-  { label: "Главная", href: "/#hero" },
-  { label: "Отзывы", href: "/#reviews" },
-  { label: "Платформы", href: "/#platforms" },
   { label: "Тарифы", href: "/#subscriptions" },
-  { label: "AI Студия", href: "/dashboard/ai-studio" },
-  { label: "Плагины", href: "/plugins" },
+  { label: "AI Студия", href: "/#ai-studio" },
   { label: "Караоке", href: "/karaoke" },
+  { label: "Плагины", href: "/plugins" },
+  { label: "Гайды", href: "/guides" },
   { label: "FAQ", href: "/#faq" }
 ];
 
@@ -38,6 +38,9 @@ export function IcmHeaderClient({
   const [scrolled, setScrolled] = React.useState(false);
   void _user;
   const links = showPartners ? [...NAV, { label: "Партнёрам", href: "/partners" }] : NAV;
+  const pathname = usePathname() ?? "/";
+  // Only real pages light up; anchors on the main page stay plain.
+  const isActive = (href: string) => !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -81,25 +84,21 @@ export function IcmHeaderClient({
 
           {/* Лого и кнопки делят остаток поровну, поэтому меню стоит ровно по центру шапки. */}
           <nav aria-label="Основная навигация" className="hidden shrink-0 items-center justify-center gap-1 text-center xl:flex">
-            {links.map((link) => (
-              link.href.startsWith("/") ? (
+            {links.map((link) => {
+              const active = isActive(link.href);
+              return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium tracking-[-0.01em] text-white/[0.70] transition-all duration-200 hover:bg-white/[0.05] hover:text-white 2xl:px-3 2xl:text-[14px]"
+                  aria-current={active ? "page" : undefined}
+                  className={`whitespace-nowrap rounded-full px-3 py-2 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-150 [@media(hover:hover)]:hover:text-white 2xl:text-[14px] ${
+                    active ? "bg-white/[0.07] text-white" : "text-white/[0.66]"
+                  }`}
                 >
                   {link.label}
                 </Link>
-              ) : (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium tracking-[-0.01em] text-white/[0.70] transition-all duration-200 hover:bg-white/[0.05] hover:text-white 2xl:px-3 2xl:text-[14px]"
-                >
-                  {link.label}
-                </a>
-              )
-            ))}
+              );
+            })}
           </nav>
 
           <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3 xl:flex-1 xl:basis-0">
@@ -111,7 +110,7 @@ export function IcmHeaderClient({
             </Link>
             <Link
               href="/register"
-              className="hidden whitespace-nowrap rounded-full bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold tracking-[-0.01em] text-white shadow-[0_12px_30px_-12px_rgba(123,97,255,0.75)] transition-all duration-200 hover:bg-[#6a4ff0] sm:inline-flex"
+              className={ctaClass("primary", "sm", "hidden sm:inline-flex")}
             >
               Создать аккаунт
             </Link>
@@ -132,25 +131,17 @@ export function IcmHeaderClient({
         <div className="mx-auto mt-3 max-w-7xl xl:hidden">
           <nav aria-label="Основная навигация" className="max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[28px] border border-white/[0.08] bg-[rgba(8,8,12,0.82)] p-2 shadow-[0_18px_44px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
             {links.map((link) => (
-              link.href.startsWith("/") ? (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-2xl px-4 py-3 text-sm text-white/[0.72] transition-colors hover:bg-white/[0.05] hover:text-white"
-                >
-                  {link.label}
-                </Link>
-              ) : (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-2xl px-4 py-3 text-sm text-white/[0.72] transition-colors hover:bg-white/[0.05] hover:text-white"
-                >
-                  {link.label}
-                </a>
-              )
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(link.href) ? "page" : undefined}
+                className={`block rounded-2xl px-4 py-3 text-sm transition-colors hover:bg-white/[0.05] hover:text-white ${
+                  isActive(link.href) ? "bg-white/[0.06] text-white" : "text-white/[0.72]"
+                }`}
+              >
+                {link.label}
+              </Link>
             ))}
             <Link
               href="/login"

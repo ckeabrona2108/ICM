@@ -9,13 +9,13 @@ export const SUPPORT_STATUS_LABEL: Record<SupportTicketStatusValue, string> = {
 
 export function supportStatusBadgeClass(status: SupportTicketStatusValue): string {
   if (status === "OPEN") {
-    return "border-amber-400/25 bg-amber-500/10 text-amber-200";
+    return "border-white/10 bg-white/[0.05] text-amber-200";
   }
   if (status === "IN_PROGRESS") {
-    return "border-sky-400/25 bg-sky-500/10 text-sky-200";
+    return "border-white/10 bg-white/[0.05] text-sky-200";
   }
   if (status === "WAITING_USER") {
-    return "border-violet-400/25 bg-violet-500/10 text-violet-200";
+    return "border-white/10 bg-white/[0.05] text-violet-200";
   }
   return "border-white/[0.12] bg-white/[0.04] text-white/70";
 }

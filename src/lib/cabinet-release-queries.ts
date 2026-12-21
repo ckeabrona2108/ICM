@@ -1,6 +1,7 @@
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import { mapReleaseToCabinetRelease } from "@/lib/cabinet-release-server";
 import { isReleaseDraftExpired } from "@/lib/draft-retention";
+import { removeDraftMasters } from "@/lib/release-masters";
 import { prisma } from "@/lib/prisma";
 import { isReleaseVisibleOnScene } from "@/lib/scene-policy";
 import { isReleaseHiddenFromCabinet } from "@/lib/release-deletion-state";
@@ -64,9 +65,8 @@ async function deleteExpiredDraftsForUser(userId: string, now = new Date()) {
       roles: true
     }
   });
-  const expiredIds = releases
-    .filter((release) => isReleaseDraftExpired(release, now))
-    .map((release) => release.id);
+  const expired = releases.filter((release) => isReleaseDraftExpired(release, now));
+  const expiredIds = expired.map((release) => release.id);
 
   if (expiredIds.length === 0) return;
   await prisma.release.deleteMany({
@@ -75,6 +75,7 @@ async function deleteExpiredDraftsForUser(userId: string, now = new Date()) {
       userId
     }
   });
+  await removeDraftMasters(expired);
 }
 
 export async function getCabinetReleasesByUser(userId: string): Promise<CabinetRelease[]> {
@@ -139,6 +140,7 @@ export async function getCabinetReleaseByIdForUser(userId: string, releaseId: st
     await prisma.release.delete({
       where: { id: release.id }
     });
+    await removeDraftMasters([release]);
     return null;
   }
   const [mapped] = await mapWithShares(userId, [release], [await mapReleaseToCabinetRelease(release, 1)]);

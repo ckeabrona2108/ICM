@@ -40,19 +40,19 @@ export default async function AdminPromoPage({
           name="q"
           defaultValue={query}
           placeholder="Поиск по артисту, релизу, UPC, пользователю"
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         />
         <select
           name="status"
           defaultValue={status}
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         >
           <option value="">Все статусы</option>
           {promoSubmissionStatuses.map((item) => (
             <option key={item} value={item}>{formatPromoSubmissionStatusLabel(item)}</option>
           ))}
         </select>
-        <button type="submit" className="h-11 rounded-xl bg-[#7b3df5] px-4 text-[14px] font-semibold text-white transition hover:bg-[#8b4ff7]">
+        <button type="submit" className="h-11 rounded-xl bg-[#7b61ff] px-4 text-[14px] font-semibold text-white transition hover:bg-[#8b4ff7]">
           Применить
         </button>
       </form>

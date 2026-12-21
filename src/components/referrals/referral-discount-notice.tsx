@@ -30,7 +30,7 @@ export function ReferralTariffDiscountNotice({
 }) {
   if (!percent || tariffs.length === 0) return null;
   return (
-    <div className="rounded-[20px] border border-amber-300/40 bg-amber-300/[0.08] p-4">
+    <div className="rounded-[24px] border border-amber-300/40 bg-amber-300/[0.08] p-4">
       <p className="text-[14px] font-semibold text-amber-200">Скидка {percent}% по приглашению на первую оплату</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {tariffs.map((tariff) => (

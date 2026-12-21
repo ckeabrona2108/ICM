@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
 import { KaraokeStudio } from "@/components/karaoke/karaoke-studio";
 import { IcmHeader } from "@/components/landing/icm-header";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
+import { KaraokeVisual, SectionTitle } from "@/components/landing-v2/sections-v2";
+import { SiteFooter } from "@/components/landing-v2/site-footer";
+import { ctaClass } from "@/components/ui/cta";
+import { ArrowDown } from "lucide-react";
 import { serializeJsonLd } from "@/lib/site-metadata";
 
 const TITLE = "Караоке из своего трека: видео с текстом для историй и TTML бесплатно";
@@ -81,73 +86,69 @@ const FAQ_JSON_LD = {
   }))
 };
 
-function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#c4b5fd]">{eyebrow}</span>
-      <h2 className="mt-3 text-balance text-[28px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[36px]">{title}</h2>
-    </div>
-  );
-}
-
 export default function KaraokePage() {
   return (
-    <main className="relative min-h-screen w-full max-w-full overflow-hidden bg-[radial-gradient(circle_at_50%_0%,rgba(123,61,245,0.22),transparent_30%),linear-gradient(180deg,#070910_0%,#0a0b12_60%,#090a10_100%)] text-white">
+    <main className="relative min-h-screen w-full max-w-full overflow-x-clip bg-[linear-gradient(180deg,#0a0b12_0%,#0a0b12_60%,#090a10_100%)] text-white">
       <LandingScrollUnlock />
       <IcmHeader />
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[min(1100px,100%)] -translate-x-1/2 rounded-full bg-[#7b61ff]/14 blur-[150px]" aria-hidden />
 
-      <section className="mx-auto max-w-4xl px-4 pb-20 pt-28 sm:px-8 sm:pt-36">
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center rounded-full border border-[#7b3df5]/30 bg-[#7b3df5]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#c4b5fd]">
-            Караоке для твоего трека
-          </span>
-          <h1 className="mt-5 text-balance text-[36px] font-bold leading-[1.04] tracking-[-0.02em] sm:text-[52px]">
-            Караоке-видео{" "}
-            <span className="bg-gradient-to-r from-[#c4b5fd] via-[#7b3df5] to-[#3b82f6] bg-clip-text text-transparent">
-              из своего трека
-            </span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-white/62 sm:text-[17px]">
-            Разметьте текст под музыку — и получите вертикальное видео с текстом песни для историй, VK Клипов, Reels и
-            Shorts, а также TTML для Apple Music и Spotify. Бесплатно и без регистрации — трек не покидает ваш браузер.
-          </p>
-        </div>
-
-        <div className="mt-12">
-          <KaraokeStudio />
+      <section className="relative mx-auto max-w-7xl px-6 pt-[7rem] sm:px-8 sm:pt-36">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
+          <div className="min-w-0">
+            <SectionTitle as="h1" size="hero" first="Караоке-видео" second="из своего трека" />
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/60 sm:text-[18px]">
+              Разметьте текст под музыку — и получите вертикальное видео с текстом песни для историй, VK Клипов, Reels и
+              Shorts, а также TTML для Apple Music и Spotify. Бесплатно и без регистрации — трек не покидает ваш браузер.
+            </p>
+            <a href="#studio" className={ctaClass("primary", "lg", "mt-9")}>
+              Сделать караоке <ArrowDown className="size-4" />
+            </a>
+          </div>
+          <div className="relative mx-auto w-full max-w-[460px]">
+            <div aria-hidden className="absolute -inset-8 -z-10 rounded-full bg-[#7b61ff]/18 blur-[90px]" />
+            <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[#0d0e16] py-10">
+              <Image src="/wizard/synced-lyrics-demo-cover.jpg" alt="" fill sizes="460px" className="scale-125 object-cover opacity-50 blur-2xl" />
+              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,14,22,0.35),rgba(13,14,22,0.85))]" />
+              <div className="relative">
+                <KaraokeVisual />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-8">
-        <SectionTitle eyebrow="Как это работает" title="Караоке за три шага" />
-        <ol className="mt-10 grid gap-4 sm:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              className="rounded-3xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] p-6"
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#7b3df5]/20 text-[15px] font-bold text-[#c4b5fd]">
-                {i + 1}
-              </span>
-              <h3 className="mt-4 text-[17px] font-semibold">{step.title}</h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-white/60">{step.text}</p>
+      <section id="studio" className="relative mx-auto max-w-4xl scroll-mt-28 px-6 pb-28 pt-20 sm:px-8 sm:pt-28">
+        <KaraokeStudio />
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <SectionTitle first="Караоке" second="за три шага" />
+        <ol className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-3">
+          {STEPS.map((step) => (
+            <li key={step.title} className="border-t border-white/[0.12] pt-6">
+              <h3 className="text-[19px] font-semibold tracking-[-0.02em]">{step.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/55">{step.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="mx-auto max-w-3xl px-4 pb-24 sm:px-8">
-        <SectionTitle eyebrow="Вопросы" title="Частые вопросы" />
-        <FaqAccordion items={FAQ} className="mt-10" />
-        <p className="mt-8 text-center text-[14px] text-white/55">
-          Подробнее — в гайде{" "}
-          <Link href="/guides/tekst-pesni-i-karaoke" className="text-[#c4b5fd] underline-offset-4 hover:underline">
-            «Как добавить текст песни и караоке на Яндекс Музыку и VK Музыку»
-          </Link>
-          .
-        </p>
+      <section className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-16 sm:px-8 lg:grid-cols-[0.8fr_1.4fr] lg:gap-16">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <SectionTitle first="Частые" second="вопросы" />
+          <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-white/55">
+            Подробнее — в гайде{" "}
+            <Link href="/guides/tekst-pesni-i-karaoke" className="text-[#c4b5fd] underline-offset-4 hover:underline">
+              «Как добавить текст песни и караоке на Яндекс Музыку и VK Музыку»
+            </Link>
+            .
+          </p>
+        </div>
+        <FaqAccordion items={FAQ} />
       </section>
 
+      <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }} />
     </main>
   );

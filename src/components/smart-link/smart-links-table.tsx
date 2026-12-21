@@ -1,5 +1,6 @@
 "use client";
 
+import { CoverThumb } from "@/components/ui/cover-thumb";
 import * as React from "react";
 import Link from "next/link";
 import { Check, Copy, Pencil, Search, SquareArrowOutUpRight } from "lucide-react";
@@ -38,7 +39,7 @@ function formatDate(value: string): string {
 }
 
 const ACTION_CLASS =
-  "group/action relative grid h-11 w-11 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:bg-zinc-800 focus-visible:outline-none";
+  "group/action relative grid h-11 w-11 place-items-center rounded-xl text-white/70 transition hover:bg-white/[0.07] hover:text-white focus-visible:bg-white/[0.07] focus-visible:outline-none";
 
 /**
  * Grey tooltip under an action, the same as the distributor's cabinet. The last action of the row aligns it to
@@ -84,7 +85,7 @@ function CopyAction({ url }: { url: string }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-[72px]">
-      <div className="text-[12px] text-zinc-500">{label}</div>
+      <div className="text-[12px] text-white/40">{label}</div>
       <div className="mt-0.5 text-[20px] font-semibold tabular-nums text-white">{value}</div>
     </div>
   );
@@ -112,14 +113,14 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-10 w-full items-center gap-2 rounded-[12px] border border-zinc-800 bg-zinc-950 px-3 sm:w-80">
-          <Search className="h-4 w-4 text-zinc-500" />
+        <label className="flex h-10 w-full items-center gap-2 rounded-[12px] border border-white/10 bg-white/[0.03] px-3 sm:w-80">
+          <Search className="h-4 w-4 text-white/40" />
           <span className="sr-only">Поиск по релизам</span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск по названию или артисту"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-zinc-100 outline-none placeholder:text-zinc-500"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-white/90 outline-none placeholder:text-white/40"
           />
         </label>
         {items.length - liveCount > 0
@@ -131,8 +132,8 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
                 onClick={() => setFilter(item.key)}
                 className={`h-9 rounded-lg border px-3 text-[13px] transition ${
                   filter === item.key
-                    ? "border-zinc-700 bg-zinc-900 text-white"
-                    : `border-transparent ${item.warn && item.count > 0 ? "text-amber-300" : "text-zinc-400"} hover:text-zinc-200`
+                    ? "border-white/10 bg-white/[0.04] text-white"
+                    : `border-transparent ${item.warn && item.count > 0 ? "text-amber-300" : "text-white/55"} hover:text-white/90`
                 }`}
               >
                 {item.label} · {item.count}
@@ -148,23 +149,20 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
           return (
             <article
               key={item.releaseId}
-              className="flex flex-col gap-4 rounded-[16px] border border-zinc-800 bg-zinc-950/60 p-4 sm:flex-row sm:items-center sm:gap-5"
+              className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:gap-5"
             >
               <div className="flex min-w-0 flex-1 gap-4">
-                <Link href={editHref} className="h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[12px] bg-zinc-800">
-                  {item.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  ) : null}
+                <Link href={editHref} className="shrink-0">
+                  <CoverThumb src={item.coverUrl} className="size-[88px] rounded-[16px]" />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] text-zinc-400">{item.artist}</p>
+                  <p className="truncate text-[13px] text-white/55">{item.artist}</p>
                   <Link href={editHref} className="mt-0.5 block truncate text-[16px] font-medium text-white hover:underline">
                     {item.title}
                   </Link>
-                  <p className="mt-1 truncate font-mono text-[12.5px] text-zinc-500">{item.displayPath ?? `/l/${item.slug}`}</p>
+                  <p className="mt-1 truncate font-mono text-[12.5px] text-white/40">{item.displayPath ?? `/l/${item.slug}`}</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="text-[12.5px] text-zinc-400">{formatDate(item.releaseDate)}</span>
+                    <span className="text-[12.5px] text-white/55">{formatDate(item.releaseDate)}</span>
                     {live ? (
                       <span
                         className="flex items-center gap-1"
@@ -174,13 +172,13 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
                           <SmartLinkPlatformIcon key={code} code={code} size={20} />
                         ))}
                         {item.livePlatformCodes.length > 6 ? (
-                          <span className="grid h-5 min-w-5 place-items-center rounded-[6px] bg-zinc-800 px-1 text-[11px] font-medium text-zinc-300">
+                          <span className="grid h-5 min-w-5 place-items-center rounded-[6px] bg-white/[0.07] px-1 text-[11px] font-medium text-white/70">
                             +{item.livePlatformCodes.length - 6}
                           </span>
                         ) : null}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-amber-300">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                         Ссылки на площадки ещё ищем
                       </span>
@@ -210,7 +208,7 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
           );
         })}
         {visible.length === 0 ? (
-          <p className="rounded-[16px] border border-zinc-800 bg-zinc-950/60 px-4 py-10 text-center text-sm text-zinc-500">Ничего не нашлось.</p>
+          <p className="rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-10 text-center text-sm text-white/40">Ничего не нашлось.</p>
         ) : null}
       </div>
     </section>

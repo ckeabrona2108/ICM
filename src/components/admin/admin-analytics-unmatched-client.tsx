@@ -38,7 +38,7 @@ interface Filters {
 }
 
 const fieldClass =
-  "h-10 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60";
+  "h-10 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b61ff]/60";
 
 export function AdminAnalyticsUnmatchedClient({
   releaseOptions

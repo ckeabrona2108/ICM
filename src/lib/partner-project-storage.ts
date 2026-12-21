@@ -417,3 +417,63 @@ export function removeBeatFile({ beatId, key }: { beatId: string; key: string })
   scopedKey(key, BEAT_ROOT, beatId);
   return removeScopedObject(key);
 }
+
+/* ───────── Final masters sent in Partner Connect chats ───────── */
+
+const CONNECT_ROOT = "connect-masters";
+/** Telegram takes documents up to 50 MB, VK up to 200 MB: a master never comes bigger. */
+const MAX_CONNECT_MASTER_BYTES = 200 * 1024 * 1024;
+
+/** Whether a file sent in a chat can become a release master: WAV or FLAC only. */
+export function connectMasterExtension(fileName: string): "wav" | "flac" | null {
+  const extension = fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
+  return fileName.includes(".") && (extension === "wav" || extension === "flac") ? extension : null;
+}
+
+/**
+ * A copy of the final master a studio sends to the client through its bot. The bytes pass to the
+ * messenger as before; this copy lets the approved master go straight into a release draft.
+ */
+export async function storeConnectMaster(input: { orderId: string; fileName: string; sizeBytes: number; body: ReadableStream<Uint8Array> }) {
+  const extension = connectMasterExtension(input.fileName);
+  if (!extension) throw new PartnerProjectStorageError(415, "Для дистрибуции требуется мастер WAV или FLAC.");
+  if (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > MAX_CONNECT_MASTER_BYTES) {
+    throw new PartnerProjectStorageError(413, "Мастер слишком большой.");
+  }
+  assertScope(input.orderId);
+  const { client, bucket } = privateStorage();
+  const contentType = fileTypes[extension].contentType;
+  const key = `${CONNECT_ROOT}/${input.orderId}/${input.orderId}-${randomUUID()}.${extension}`;
+  const { Readable } = await import("node:stream");
+  try {
+    await client.send(new PutObjectCommand({
+      Bucket: bucket, Key: key, ContentType: contentType, ContentLength: input.sizeBytes,
+      ContentDisposition: "attachment", CacheControl: "private, no-store",
+      Body: Readable.fromWeb(input.body as import("node:stream/web").ReadableStream<Uint8Array>)
+    }));
+    await validatedObject({ client, bucket, key, sizeBytes: input.sizeBytes, contentType, maxBytes: MAX_CONNECT_MASTER_BYTES });
+    return { key, contentType, sizeBytes: input.sizeBytes };
+  } catch (error) {
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => undefined);
+    classifyStorageError(error);
+  }
+}
+
+export async function copyConnectMasterForRelease(input: { orderId: string; key: string; releaseId: string }) {
+  const { extension, contentType } = scopedKey(input.key, CONNECT_ROOT, input.orderId);
+  assertScope(input.releaseId);
+  const { client, bucket } = privateStorage();
+  const key = `${RELEASE_ROOT}/${input.releaseId}/${input.releaseId}-${randomUUID()}.${extension}`;
+  try {
+    const object = await validatedObject({ client, bucket, key: input.key, contentType, maxBytes: MAX_CONNECT_MASTER_BYTES });
+    await copyObject({ client, bucket, source: input.key, destination: key, ...object, contentType });
+    return { key, contentType, sizeBytes: object.sizeBytes };
+  } catch (error) {
+    classifyStorageError(error);
+  }
+}
+
+export async function removeConnectMaster({ orderId, key }: { orderId: string; key: string }) {
+  scopedKey(key, CONNECT_ROOT, orderId);
+  return removeScopedObject(key);
+}

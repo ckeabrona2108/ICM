@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardEmptyState } from "@/components/layout/dashboard-shell";
 import Link from "next/link";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -17,9 +18,9 @@ const accentTint = (percent: number) => `color-mix(in srgb, var(--ux-accent) ${p
 type Panel = "artists" | "live" | "moderation" | "income";
 
 const STATUS_LABEL: Record<PartnerCabinetRelease["status"], { label: string; className: string }> = {
-  approved: { label: "На площадках", className: "bg-emerald-400/10 text-emerald-300" },
-  moderation: { label: "На модерации", className: "bg-sky-400/10 text-sky-300" },
-  changes: { label: "Нужны правки", className: "bg-amber-400/10 text-amber-200" }
+  approved: { label: "На площадках", className: "bg-white/[0.05] text-emerald-200" },
+  moderation: { label: "На модерации", className: "bg-white/[0.05] text-sky-200" },
+  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-amber-200" }
 };
 
 function plural(count: number, one: string, few: string, many: string): string {
@@ -145,7 +146,7 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[86vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[28px]"
+        className="flex max-h-[86vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[24px]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">
           <div>
@@ -164,7 +165,7 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="px-3 py-10 text-center text-[13px] text-white/45">{text}</p>;
+  return <DashboardEmptyState compact icon={Users} title="Пока пусто" description={text} />;
 }
 
 /**

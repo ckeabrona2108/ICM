@@ -232,7 +232,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#7b3df5]/20 bg-[#7b3df5]/[0.055] p-4 sm:p-5">
+    <div className="mt-4 rounded-2xl border border-[#7b61ff]/20 bg-[#7b61ff]/[0.055] p-4 sm:p-5">
       <p className="text-sm leading-relaxed text-white/55">
         Выберите трек и загрузите отдельный фрагмент длительностью 5–30 секунд. Полный мастер публично не используется.
       </p>
@@ -242,7 +242,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
           value={trackIndex}
           onChange={(event) => setTrackIndex(Number(event.target.value))}
           disabled={busy}
-          className="h-11 rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus:border-[#7b61ff]/60"
         >
           {tracks.map((track) => <option key={track.num} value={track.num}>{track.num}. {track.title}</option>)}
         </select>
@@ -260,7 +260,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b3df5] px-5 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,61,245,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-5 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,97,255,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           Загрузить готовый фрагмент
@@ -325,7 +325,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
                   type="button"
                   disabled={busy}
                   onClick={() => void publishSelection()}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b3df5] px-4 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,61,245,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-4 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,97,255,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
                   Опубликовать выбранное

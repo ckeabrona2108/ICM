@@ -35,7 +35,7 @@ export function AdminSupportTicketsList({
             className={cn(
               "rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors",
               filter === value
-                ? "border-[#7b3df5]/40 bg-[#7b3df5]/18 text-white"
+                ? "border-[#7b61ff]/40 bg-[#7b61ff]/18 text-white"
                 : "border-white/[0.1] bg-white/[0.03] text-white/75 hover:bg-white/[0.05] hover:text-white"
             )}
           >
@@ -70,13 +70,19 @@ export function AdminSupportTicketsList({
               <p className="mt-1 text-[13px] text-white/65">
                 Пользователь: {ticket.userName} · {ticket.userEmail}
               </p>
+              {ticket.hiddenByUser ? (
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[12px] font-medium text-white/65">
+                  <span aria-hidden className="size-1.5 rounded-full bg-white/40" />
+                  Артист удалил у себя · ответ вернёт обращение ему
+                </p>
+              ) : null}
               {ticket.partnerBrand ? (
                 <p className="mt-2 inline-flex rounded-lg bg-fuchsia-500/15 px-2.5 py-1 text-[12.5px] font-semibold text-fuchsia-100">
                   Партнёр · {ticket.partnerBrand} · ответить в приоритете
                 </p>
               ) : null}
               {ticket.release ? (
-                <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg bg-[#7b3df5]/14 px-2.5 py-1 text-[12.5px] text-[#d8ccff]">
+                <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg bg-[#7b61ff]/14 px-2.5 py-1 text-[12.5px] text-[#d8ccff]">
                   <span className="font-semibold">«{ticket.release.release.title}»</span>
                   <span className="font-mono">UPC {ticket.release.release.upc || "—"}</span>
                   {ticket.release.platforms.length ? <span>{ticket.release.platforms.join(", ")}</span> : null}

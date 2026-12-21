@@ -482,7 +482,7 @@ export function KaraokeVideo({
 
       <div className="grid gap-5 rounded-3xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] p-4 sm:p-6 md:grid-cols-[300px_1fr]">
         <div className="mx-auto w-full max-w-[300px] md:sticky md:top-24 md:self-start">
-          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.1] bg-black shadow-[0_30px_80px_-30px_rgba(123,97,255,0.6)]">
+          <div className="relative overflow-hidden rounded-[24px] border border-white/[0.1] bg-black shadow-[0_30px_80px_-30px_rgba(123,97,255,0.6)]">
             <canvas
               ref={canvasRef}
               width={KARAOKE_VIDEO_WIDTH}

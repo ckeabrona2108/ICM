@@ -133,7 +133,7 @@ export function AdminVerificationReviewActions({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               rows={5}
-              className="mt-4 w-full rounded-xl border border-white/12 bg-black/20 px-3 py-2 text-[14px] text-white outline-none transition-colors focus:border-[#7b3df5]/50"
+              className="mt-4 w-full rounded-xl border border-white/12 bg-black/20 px-3 py-2 text-[14px] text-white outline-none transition-colors focus:border-[#7b61ff]/50"
               placeholder={rejectPlaceholder}
             />
 

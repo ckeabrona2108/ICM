@@ -5,6 +5,7 @@ import type { ReleaseDraftDeleteResponse } from "@/lib/api/contracts";
 import { authOptions } from "@/lib/auth";
 import { canDeleteDraft } from "@/lib/draft-policy";
 import { prisma } from "@/lib/prisma";
+import { removeDraftMasters } from "@/lib/release-masters";
 import { getReleaseSidebarCountsForUser } from "@/lib/release-counts";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export async function DELETE(_request: Request, context: { params: { id: string 
   }
 
   await prisma.release.delete({ where: { id: releaseId } });
+  await removeDraftMasters([draft]);
 
   const response: ReleaseDraftDeleteResponse = {
     ok: true,

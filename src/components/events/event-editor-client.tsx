@@ -729,7 +729,7 @@ export function EventEditorClient(props: {
                 value={form.description}
                 onChange={(event) => updateField("description", event.target.value)}
                 placeholder="Расскажите о программе, лайн-апе и атмосфере события."
-                className="min-h-[140px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60"
+                className="min-h-[140px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
               />
             </div>
             <div>
@@ -975,7 +975,7 @@ export function EventEditorClient(props: {
                       value={artist.bio}
                       onChange={(event) => updateArtist(index, { bio: event.target.value })}
                       placeholder="Короткое описание артиста."
-                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60"
+                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
                     />
                   </div>
                 </div>
@@ -1095,7 +1095,7 @@ export function EventEditorClient(props: {
                       value={ticketType.description ?? ""}
                       onChange={(event) => updateTicketType(index, { description: event.target.value })}
                       placeholder="Что входит в билет, доступ к зонам, guest list и т.д."
-                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60"
+                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
                     />
                   </div>
                 </div>
@@ -1146,7 +1146,7 @@ export function EventEditorClient(props: {
                 value={form.ticketTerms}
                 onChange={(event) => updateField("ticketTerms", event.target.value)}
                 placeholder="Возвраты, вход по документу, правила прохода."
-                className="min-h-[120px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60"
+                className="min-h-[120px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
               />
             </div>
           </CardContent>

@@ -41,7 +41,7 @@ export function ReleaseResumeChooser({ candidates }: { candidates: ReleaseResume
               </div>
               <Link
                 href={isDraft ? `/dashboard/releases/${candidate.id}/edit` : `/dashboard/releases/${candidate.id}?pay=1`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8f5bf7]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#7b61ff] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8b72ff]"
               >
                 {isDraft ? <FilePenLine className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
                 {isDraft ? "Продолжить" : "Оплатить"}

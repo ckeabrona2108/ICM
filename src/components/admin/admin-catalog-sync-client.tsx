@@ -560,7 +560,7 @@ export function AdminCatalogSyncClient() {
               className={cn(
                 "rounded-full border px-4 py-2 text-[13px] font-medium transition-colors",
                 activeKind === kind
-                  ? "border-[#7b3df5]/50 bg-[#7b3df5]/20 text-white"
+                  ? "border-[#7b61ff]/50 bg-[#7b61ff]/20 text-white"
                   : "border-white/10 bg-white/[0.04] text-white/65 hover:text-white"
               )}
             >
@@ -576,7 +576,7 @@ export function AdminCatalogSyncClient() {
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
             }}
-            className="block w-full text-[13px] text-white/75 file:mr-4 file:rounded-full file:border-0 file:bg-[#7b3df5] file:px-4 file:py-2 file:text-[13px] file:font-medium file:text-white"
+            className="block w-full text-[13px] text-white/75 file:mr-4 file:rounded-full file:border-0 file:bg-[#7b61ff] file:px-4 file:py-2 file:text-[13px] file:font-medium file:text-white"
           />
 
           {activeKind === "catalog" ? (
@@ -609,7 +609,7 @@ export function AdminCatalogSyncClient() {
               void handlePreview();
             }}
             disabled={!file || submitting}
-            className="rounded-full bg-[#7b3df5] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-[#7b61ff] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "Обработка..." : "Загрузить и сделать preview"}
           </button>
@@ -681,7 +681,7 @@ export function AdminCatalogSyncClient() {
                   className={cn(
                     "rounded-2xl border p-4 transition-colors",
                     selected
-                      ? "border-[#7b3df5]/45 bg-[#7b3df5]/12"
+                      ? "border-[#7b61ff]/45 bg-[#7b61ff]/12"
                       : "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.05]"
                   )}
                 >
@@ -785,7 +785,7 @@ export function AdminCatalogSyncClient() {
                       <select
                         value={financeReportQuarter}
                         onChange={(event) => setFinanceReportQuarter(Number(event.target.value))}
-                        className="h-9 rounded-xl border border-white/[0.12] bg-[#11131a] px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+                        className="h-9 rounded-xl border border-white/[0.12] bg-[#11131a] px-3 text-[13px] text-white outline-none focus:border-[#7b61ff]/60"
                       >
                         <option value={1}>1 квартал</option>
                         <option value={2}>2 квартал</option>
@@ -798,7 +798,7 @@ export function AdminCatalogSyncClient() {
                         max={3000}
                         value={financeReportYear}
                         onChange={(event) => setFinanceReportYear(Number(event.target.value))}
-                        className="h-9 w-[110px] rounded-xl border border-white/[0.12] bg-[#11131a] px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+                        className="h-9 w-[110px] rounded-xl border border-white/[0.12] bg-[#11131a] px-3 text-[13px] text-white outline-none focus:border-[#7b61ff]/60"
                       />
                     </div>
                   ) : null}

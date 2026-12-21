@@ -581,7 +581,7 @@ export function LyricsTtmlSyncPanel({
           <div className="max-h-[min(220px,38vh)] overflow-auto rounded border border-white/[0.08]">
             <table className="w-full min-w-[280px] border-collapse text-left text-[11px]">
               <thead className="sticky top-0 z-[1] bg-[#1c1d24] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
-                <tr className="text-[10px] uppercase tracking-wide text-white/40">
+                <tr className="text-[12px] text-white/40">
                   <th className="px-2 py-1.5 font-medium">Старт</th>
                   <th className="px-2 py-1.5 font-medium">Конец</th>
                   <th className="px-2 py-1.5 font-medium">Текст</th>

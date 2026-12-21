@@ -63,10 +63,10 @@ async function logoAsJpeg(source: string | Blob) {
 }
 const tones: Record<keyof typeof statuses, string> = {
   not_connected: "bg-white/[0.06] text-white/70",
-  verifying: "bg-amber-400/15 text-amber-200",
-  connected: "bg-emerald-400/15 text-emerald-200",
-  error: "bg-rose-400/15 text-rose-200",
-  reauth: "bg-rose-400/15 text-rose-200",
+  verifying: "bg-white/[0.05] text-amber-200",
+  connected: "bg-white/[0.05] text-emerald-200",
+  error: "bg-white/[0.05] text-rose-200",
+  reauth: "bg-white/[0.05] text-rose-200",
   disconnected: "bg-white/[0.06] text-white/60",
   development: "bg-white/[0.06] text-white/60"
 };

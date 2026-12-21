@@ -148,10 +148,10 @@ const FOLLOW_LINK_META: Array<{ key: keyof SmartLinkFollowLinks; label: string; 
 ];
 
 const INPUT_CLASS =
-  "h-10 w-full min-w-0 rounded-[10px] border border-zinc-800 bg-zinc-950 px-3 text-[13.5px] text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/15";
-const LABEL_CLASS = "mb-1.5 block text-[12.5px] text-zinc-400";
+  "h-10 w-full min-w-0 rounded-[10px] border border-white/10 bg-white/[0.03] px-3 text-[13.5px] text-white/90 outline-none transition placeholder:text-white/40 focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/15";
+const LABEL_CLASS = "mb-1.5 block text-[12.5px] text-white/55";
 const ADD_BUTTON_CLASS =
-  "inline-flex h-9 items-center gap-2 rounded-[10px] border border-dashed border-zinc-700 px-3 text-[13px] text-zinc-300 transition hover:border-zinc-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-9 items-center gap-2 rounded-[10px] border border-dashed border-white/10 px-3 text-[13px] text-white/70 transition hover:border-zinc-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
 
 function cleanLinkValue(value: unknown): string {
   return typeof value === "string" && !["null", "undefined"].includes(value.trim().toLowerCase()) ? value : "";
@@ -304,13 +304,13 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
   const shownSlug = shortUrl ? shortUrl.replace(/^.*\//u, "") : view.publicSlug;
 
   return (
-    <div className="space-y-6 text-zinc-100">
+    <div className="space-y-6 text-white/90">
       {/* Page header, styled like the Smart Links list */}
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <Link
             href="/dashboard/smart-links"
-            className="inline-flex items-center gap-1 text-[13px] text-zinc-400 transition hover:text-zinc-200"
+            className="inline-flex items-center gap-1 text-[13px] text-white/55 transition hover:text-white/90"
           >
             <ChevronLeft className="h-4 w-4" />
             Smart Links
@@ -319,26 +319,26 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
             <h1 className="truncate text-[28px] font-semibold tracking-[-0.03em] text-white">{view.title}</h1>
             <span
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                liveCount > 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"
+                liveCount > 0 ? "bg-white/[0.05] text-emerald-300" : "bg-white/[0.05] text-amber-300"
               }`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${liveCount > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
               {liveCount > 0 ? "Опубликовано" : "Нет ссылок"}
             </span>
           </div>
-          <p className="mt-1.5 truncate text-sm text-zinc-400">
+          <p className="mt-1.5 truncate text-sm text-white/55">
             {view.artist} · UPC {view.upc || "—"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-9 min-w-0 max-w-full items-center rounded-[10px] border border-zinc-800 bg-zinc-950 pl-3 pr-1 font-mono text-[12.5px]">
-            <span className="hidden truncate text-zinc-500 md:inline">{publicPath}</span>
+          <div className="flex h-9 min-w-0 max-w-full items-center rounded-[10px] border border-white/10 bg-white/[0.03] pl-3 pr-1 font-mono text-[12.5px]">
+            <span className="hidden truncate text-white/40 md:inline">{publicPath}</span>
             <span className="truncate">{shownSlug}</span>
             <button
               type="button"
               onClick={copyUrl}
               aria-label="Копировать ссылку"
-              className="ml-2 grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-zinc-900 text-zinc-300 transition hover:text-white"
+              className="ml-2 grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-white/[0.04] text-white/70 transition hover:text-white"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
@@ -347,7 +347,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
             href={shownUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-zinc-800 px-3 text-sm text-zinc-200 transition hover:bg-zinc-900"
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-white/10 px-3 text-sm text-white/90 transition hover:bg-white/[0.04]"
           >
             <ExternalLink className="h-4 w-4" />
             Открыть
@@ -360,7 +360,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
           >
             {saving ? "Сохраняем…" : "Сохранить"}
             {changedCount > 0 && !saving ? (
-              <span className="rounded-full bg-violet-500 px-1.5 py-px text-[11px] font-semibold text-white">{changedCount}</span>
+              <span className="rounded-full bg-white/[0.05] px-1.5 py-px text-[11px] font-semibold text-white">{changedCount}</span>
             ) : null}
           </button>
         </div>
@@ -378,10 +378,10 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
         {/* Section nav */}
         <nav
           aria-label="Разделы Smart Link"
-          className="flex w-full shrink-0 gap-1 overflow-x-auto rounded-[14px] border border-zinc-800 bg-zinc-950/60 p-2 lg:sticky lg:top-[112px] lg:w-[232px] lg:flex-col lg:overflow-visible lg:p-3"
+          className="flex w-full shrink-0 gap-1 overflow-x-auto rounded-[14px] border border-white/10 bg-white/[0.03] p-2 lg:sticky lg:top-[112px] lg:w-[232px] lg:flex-col lg:overflow-visible lg:p-3"
         >
           <div className="hidden items-center gap-3 px-2 pb-3 pt-1 lg:flex">
-            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[10px] bg-zinc-900">
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[10px] bg-white/[0.04]">
               {view.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={view.coverUrl} alt="" className="h-full w-full object-cover" />
@@ -389,13 +389,13 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
             </div>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{view.title}</div>
-              <div className="mt-0.5 truncate text-xs text-zinc-400">{view.artist}</div>
-              <div className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">UPC {view.upc || "—"}</div>
+              <div className="mt-0.5 truncate text-xs text-white/55">{view.artist}</div>
+              <div className="mt-0.5 truncate font-mono text-[11px] text-white/40">UPC {view.upc || "—"}</div>
             </div>
           </div>
           {NAV_GROUPS.map((group) => (
             <React.Fragment key={group.title}>
-              <div className="hidden px-2 pb-1.5 pt-3 text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-500 first-of-type:pt-0 lg:block">
+              <div className="hidden px-2 pb-1.5 pt-3 text-[11px] font-medium uppercase tracking-[0.06em] text-white/40 first-of-type:pt-0 lg:block">
                 {group.title}
               </div>
               {group.items.map((item) => {
@@ -415,20 +415,20 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
                     aria-current={active ? "page" : undefined}
                     className={`flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[9px] px-2.5 text-left text-sm transition ${
                       active
-                        ? "bg-zinc-900 text-white shadow-[inset_0_0_0_1px_rgb(39_39_42)]"
-                        : "text-zinc-300 hover:bg-zinc-900/60 hover:text-white"
+                        ? "bg-white/[0.04] text-white shadow-[inset_0_0_0_1px_rgb(39_39_42)]"
+                        : "text-white/70 hover:bg-white/[0.04] hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1">{item.label}</span>
                     {item.key === "platforms" ? (
-                      <span className="font-mono text-xs text-zinc-400">
+                      <span className="font-mono text-xs text-white/55">
                         {addedCount}
                       </span>
                     ) : shown === null ? null : (
                       <span
                         aria-label={shown ? "Показывается на странице" : "Скрыто на странице"}
-                        className={`h-1.5 w-1.5 rounded-full ${shown ? "bg-emerald-400" : "bg-zinc-700"}`}
+                        className={`h-1.5 w-1.5 rounded-full ${shown ? "bg-emerald-400" : "bg-white/[0.1]"}`}
                       />
                     )}
                   </button>
@@ -463,7 +463,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
         {/* Live preview */}
         <aside
           aria-label="Предпросмотр"
-          className="sticky top-[112px] hidden w-[360px] shrink-0 flex-col items-center gap-4 rounded-[14px] border border-zinc-800 bg-zinc-950/60 p-4 2xl:flex"
+          className="sticky top-[112px] hidden w-[360px] shrink-0 flex-col items-center gap-4 rounded-[14px] border border-white/10 bg-white/[0.03] p-4 2xl:flex"
         >
           <PhonePreview draft={draft} view={view} />
         </aside>
@@ -493,7 +493,7 @@ function SectionHeader({
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-0 flex-1">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{title}</h1>
-        {description ? <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-400">{description}</p> : null}
+        {description ? <p className="mt-1.5 max-w-2xl text-sm leading-6 text-white/55">{description}</p> : null}
       </div>
       {children}
     </div>
@@ -508,7 +508,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (val
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? "bg-emerald-500" : "bg-zinc-800"}`}
+      className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? "bg-emerald-500" : "bg-white/[0.07]"}`}
     >
       <span
         className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-all ${
@@ -521,7 +521,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (val
 
 function VisibilityToggle({ checked, onChange, label = "Показывать на странице" }: { checked: boolean; onChange: (value: boolean) => void; label?: string }) {
   return (
-    <label className="inline-flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] border border-zinc-800 bg-zinc-950 pl-3 pr-2 text-[13px] text-zinc-300">
+    <label className="inline-flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.03] pl-3 pr-2 text-[13px] text-white/70">
       {label}
       <Switch checked={checked} onChange={onChange} label={label} />
     </label>
@@ -529,7 +529,7 @@ function VisibilityToggle({ checked, onChange, label = "Показывать н�
 }
 
 function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-[14px] border border-zinc-800 bg-zinc-950/60 ${className}`}>{children}</div>;
+  return <div className={`rounded-[14px] border border-white/10 bg-white/[0.03] ${className}`}>{children}</div>;
 }
 
 function EditableRow({
@@ -552,7 +552,7 @@ function EditableRow({
           type="button"
           onClick={onDelete}
           aria-label="Удалить"
-          className="grid h-9 w-9 place-items-center rounded-[9px] border border-zinc-800 text-zinc-400 transition hover:border-zinc-700 hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-[9px] border border-white/10 text-white/55 transition hover:border-white/10 hover:text-white"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -688,7 +688,7 @@ function PlatformsSection({
       </SectionHeader>
 
       {view.upc ? (
-        <p className="-mt-1 text-[13px] text-zinc-500">
+        <p className="-mt-1 text-[13px] text-white/40">
           {prerelease
             ? `После выхода релиза (${formatSmartLinkReleaseDate(view.releaseDate)}) сами найдём ссылки и добавим недостающие площадки. VK Музыку и Звук найти автоматически нельзя — их ссылки вставьте вручную.`
             : view.autofillCheckedAt
@@ -705,7 +705,7 @@ function PlatformsSection({
 
       <form
         onSubmit={addFromLink}
-        className="flex items-center gap-2 rounded-[14px] border border-zinc-800 bg-zinc-950/60 p-2 focus-within:border-violet-400/50 focus-within:ring-2 focus-within:ring-violet-400/10"
+        className="flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.03] p-2 focus-within:border-violet-400/50 focus-within:ring-2 focus-within:ring-violet-400/10"
       >
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-violet-500/10 text-violet-300">
           <Link2 className="h-4 w-4" />
@@ -721,7 +721,7 @@ function PlatformsSection({
             setMessage(null);
           }}
           placeholder="https://music.yandex.ru/album/…"
-          className="h-10 min-w-0 flex-1 bg-transparent font-mono text-[13.5px] text-zinc-100 outline-none placeholder:text-zinc-500"
+          className="h-10 min-w-0 flex-1 bg-transparent font-mono text-[13.5px] text-white/90 outline-none placeholder:text-white/40"
         />
         <button
           type="submit"
@@ -730,23 +730,23 @@ function PlatformsSection({
           Добавить
         </button>
       </form>
-      <p role="status" className={`-mt-2 text-[13px] ${message ? (message.kind === "error" ? "text-rose-300" : "text-emerald-300") : "text-zinc-500"}`}>
+      <p role="status" className={`-mt-2 text-[13px] ${message ? (message.kind === "error" ? "text-rose-300" : "text-emerald-300") : "text-white/40"}`}>
         {message
           ? message.text
           : "Узнаём Яндекс Музыку, VK Музыку, Звук, Spotify, Apple Music, YouTube Music, МТС Музыку, Deezer, SoundCloud и ещё 15 площадок."}
       </p>
 
       <Panel className="overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-zinc-800/80 px-4 py-3 text-[13.5px]">
+        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-[13.5px]">
           <span className="font-medium">Добавлено</span>
-          <span className="font-mono text-xs text-zinc-500">{added.length}</span>
+          <span className="font-mono text-xs text-white/40">{added.length}</span>
           <span className="flex-1" />
-          <span className="text-xs text-zinc-500">Показывать</span>
+          <span className="text-xs text-white/40">Показывать</span>
         </div>
         {added.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13.5px] text-zinc-500">Пока ни одной площадки — вставьте первую ссылку выше.</p>
+          <p className="px-4 py-8 text-center text-[13.5px] text-white/40">Пока ни одной площадки — вставьте первую ссылку выше.</p>
         ) : (
-          <Reorder.Group axis="y" values={added.map((item) => item.code)} onReorder={reorder} className="divide-y divide-zinc-800/80">
+          <Reorder.Group axis="y" values={added.map((item) => item.code)} onReorder={reorder} className="divide-y divide-white/[0.06]/80">
             {added.map((item, index) => (
               <PlatformRow
                 key={item.code}
@@ -768,7 +768,7 @@ function PlatformsSection({
       <Panel className="flex items-center gap-4 px-4 py-3.5">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium">Кнопка «Скачать WAV»</div>
-          <div className="mt-0.5 text-[13px] text-zinc-400">Для промо-рассылок и диджеев: отдаёт аудио первого трека.</div>
+          <div className="mt-0.5 text-[13px] text-white/55">Для промо-рассылок и диджеев: отдаёт аудио первого трека.</div>
         </div>
         <Switch
           checked={draft.allowWaveDownload}
@@ -780,7 +780,7 @@ function PlatformsSection({
       <Panel className="flex items-center gap-4 px-4 py-3.5">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium">Праздничное оформление</div>
-          <div className="mt-0.5 text-[13px] text-zinc-400">
+          <div className="mt-0.5 text-[13px] text-white/55">
             Снег и гирлянда на странице, пока на ICECREAMMUSIC идёт новогодняя тема.
           </div>
         </div>
@@ -814,21 +814,21 @@ function PlatformRow({
   const inputId = `platform-url-${item.code}`;
 
   return (
-    <Reorder.Item value={item.code} dragListener={false} dragControls={controls} className={`bg-zinc-950/60 px-3 py-3 sm:px-4 ${shown ? "" : "opacity-55"}`}>
+    <Reorder.Item value={item.code} dragListener={false} dragControls={controls} className={`bg-white/[0.03] px-3 py-3 sm:px-4 ${shown ? "" : "opacity-55"}`}>
       <div className="flex items-center gap-3">
         <button
           type="button"
           aria-label={`Перетащить ${item.label}`}
           onPointerDown={(event) => controls.start(event)}
-          className="cursor-grab touch-none text-zinc-600 transition hover:text-zinc-300 active:cursor-grabbing"
+          className="cursor-grab touch-none text-white/30 transition hover:text-white/70 active:cursor-grabbing"
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <span className="w-5 font-mono text-[11.5px] text-zinc-500">{String(index + 1).padStart(2, "0")}</span>
+        <span className="w-5 font-mono text-[11.5px] text-white/40">{String(index + 1).padStart(2, "0")}</span>
         <SmartLinkPlatformIcon code={item.code} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{item.label}</div>
-          <div className="mt-0.5 text-xs text-zinc-500">
+          <div className="mt-0.5 text-xs text-white/40">
             {clicks > 0 ? `${clicks} ${pluralize(clicks, "переход", "перехода", "переходов")}` : "нет переходов"}
           </div>
         </div>
@@ -841,7 +841,7 @@ function PlatformRow({
           type="button"
           onClick={onRemove}
           aria-label={`Убрать ${item.label}`}
-          className="grid h-8 w-8 place-items-center rounded-[8px] text-zinc-500 transition hover:bg-zinc-900 hover:text-white"
+          className="grid h-8 w-8 place-items-center rounded-[8px] text-white/40 transition hover:bg-white/[0.04] hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
@@ -884,12 +884,12 @@ function PresaveSection({ draft, patch, view }: Omit<SectionProps, "setVisibilit
           {prerelease ? (
             <>
               <span className="font-medium">Релиз выйдет {releaseDateLabel}.</span>{" "}
-              <span className="text-zinc-400">До этого дня слушатели видят обратный отсчёт и кнопку пре-сейва.</span>
+              <span className="text-white/55">До этого дня слушатели видят обратный отсчёт и кнопку пре-сейва.</span>
             </>
           ) : (
             <>
               <span className="font-medium">Релиз уже вышел ({releaseDateLabel}).</span>{" "}
-              <span className="text-zinc-400">Пре-сейв больше не показывается — на странице кнопки площадок.</span>
+              <span className="text-white/55">Пре-сейв больше не показывается — на странице кнопки площадок.</span>
             </>
           )}
         </div>
@@ -906,7 +906,7 @@ function PresaveSection({ draft, patch, view }: Omit<SectionProps, "setVisibilit
           placeholder="https://…"
           className={`${INPUT_CLASS} font-mono text-[12.5px] ${valid ? "" : "border-rose-400/50"}`}
         />
-        <p className={`mt-1.5 text-xs ${valid ? "text-zinc-500" : "text-rose-300"}`}>
+        <p className={`mt-1.5 text-xs ${valid ? "text-white/40" : "text-rose-300"}`}>
           {valid
             ? "Кнопка ведёт на эту страницу, переходы считаются в аналитике как «Пре-сейв». Без ссылки останется только таймер."
             : "Это не похоже на ссылку — проверьте адрес."}
@@ -934,10 +934,10 @@ function VideosSection({ draft, patch, setVisibility }: SectionProps) {
       <Panel className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1">
           <span className="text-[14px] font-semibold">Видео вместо обложки</span>
-          <span className="text-[12px] text-zinc-400">
-            Соберите сниппет в Snippet Studio или загрузите своё видео: MP4 до 50 МБ, 3–60 секунд. 9:16 — на весь экран телефона, 16:9 — для компьютера. Без видео остаётся обычная обложка.
+          <span className="text-[12px] text-white/55">
+            Соберите сниппет в «Видео-сниппетах» или загрузите своё видео: MP4 до 50 МБ, 3–60 секунд. 9:16 — на весь экран телефона, 16:9 — для компьютера. Без видео остаётся обычная обложка.
           </span>
-          <span className="text-[12px] text-zinc-500">Видео сразу видно всем на странице релиза — загружайте только свой контент.</span>
+          <span className="text-[12px] text-white/40">Видео сразу видно всем на странице релиза — загружайте только свой контент.</span>
         </div>
         {(
           [
@@ -945,11 +945,11 @@ function VideosSection({ draft, patch, setVisibility }: SectionProps) {
             ["snippetVideoWideUrl", "Компьютер · 16:9", "h-14 w-24"]
           ] as const
         ).map(([field, label, size]) => (
-          <div key={field} className="flex items-center gap-3 rounded-xl border border-zinc-800/80 p-2.5">
+          <div key={field} className="flex items-center gap-3 rounded-xl border border-white/10 p-2.5">
             {draft[field] ? (
               <video src={draft[field]} muted loop autoPlay playsInline className={`${size} shrink-0 rounded-lg object-cover`} aria-label={label} />
             ) : (
-              <span className={`${size} grid shrink-0 place-items-center rounded-lg bg-zinc-800/70 text-[10px] text-zinc-500`}>обложка</span>
+              <span className={`${size} grid shrink-0 place-items-center rounded-lg bg-white/[0.07] text-[10px] text-white/40`}>обложка</span>
             )}
             <span className="min-w-0 flex-1 text-[13px] font-medium">{label}</span>
             {draft[field] ? (
@@ -981,7 +981,7 @@ function VideosSection({ draft, patch, setVisibility }: SectionProps) {
       </Panel>
       <div>
         <h2 className="mb-3 text-[15px] font-semibold">Ещё видео · до 10</h2>
-        <Panel className="divide-y divide-zinc-800/80">
+        <Panel className="divide-y divide-white/[0.06]/80">
           {draft.inlineVideos.map((row) => (
             <EditableRow
               key={row.id}
@@ -1087,7 +1087,7 @@ function HeaderVideoUploadButton({ slot, onUploaded }: { slot: SmartLinkHeaderVi
         type="button"
         disabled={progress !== null}
         onClick={() => inputRef.current?.click()}
-        className="text-[13px] font-medium text-violet-300 hover:text-violet-200 disabled:text-zinc-500"
+        className="text-[13px] font-medium text-violet-300 hover:text-violet-200 disabled:text-white/40"
       >
         {progress !== null ? `Загрузка ${progress}%` : "Загрузить своё"}
       </button>
@@ -1108,8 +1108,8 @@ function CreditsSection({ draft, patch, setVisibility }: SectionProps) {
       {draft.creditSections.map((section) => (
         <div key={section.key}>
           <h2 className="text-[15px] font-semibold">{section.title}</h2>
-          <p className="mb-3 mt-1 text-[13px] text-zinc-400">{section.description}</p>
-          <Panel className="divide-y divide-zinc-800/80">
+          <p className="mb-3 mt-1 text-[13px] text-white/55">{section.description}</p>
+          <Panel className="divide-y divide-white/[0.06]/80">
             {section.rows.map((row) => (
               <EditableRow
                 key={row.id}
@@ -1188,7 +1188,7 @@ function SocialsSection({ draft, patch, setVisibility }: SectionProps) {
         <h2 className="flex-1 text-[15px] font-semibold">Контакты</h2>
         <VisibilityToggle checked={draft.sectionVisibility.contacts} onChange={(value) => setVisibility("contacts", value)} label="Контакты" />
       </div>
-      <Panel className="divide-y divide-zinc-800/80">
+      <Panel className="divide-y divide-white/[0.06]/80">
         {draft.contacts.map((row) => (
           <EditableRow
             key={row.id}
@@ -1282,12 +1282,12 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
                 type="button"
                 aria-pressed={active}
                 onClick={() => patch({ theme: preset.theme, background: preset.background })}
-                className={`rounded-[14px] border bg-zinc-950 p-2 text-left transition ${
-                  active ? "border-violet-400 ring-[3px] ring-violet-400/20" : "border-zinc-800 hover:border-zinc-700"
+                className={`rounded-[14px] border bg-white/[0.03] p-2 text-left transition ${
+                  active ? "border-violet-400 ring-[3px] ring-violet-400/20" : "border-white/10 hover:border-white/10"
                 }`}
               >
                 <div className={`relative h-[84px] overflow-hidden rounded-[9px] ${preset.thumbClass}`}>
-                  <div className="absolute left-1/2 top-3 h-8 w-8 -translate-x-1/2 overflow-hidden rounded-md bg-zinc-700">
+                  <div className="absolute left-1/2 top-3 h-8 w-8 -translate-x-1/2 overflow-hidden rounded-md bg-white/[0.1]">
                     {view.coverUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={view.coverUrl} alt="" className="h-full w-full object-cover" />
@@ -1297,7 +1297,7 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
                   <div className={`absolute inset-x-4 top-[66px] h-2 rounded ${preset.barClass}`} />
                 </div>
                 <div className="px-1 pt-2.5 text-[13.5px] font-medium">{preset.label}</div>
-                <div className="px-1 pb-1 text-xs text-zinc-400">{preset.hint}</div>
+                <div className="px-1 pb-1 text-xs text-white/55">{preset.hint}</div>
               </button>
             );
           })}
@@ -1306,7 +1306,7 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
 
       <section>
         <h2 className="mb-1 text-sm font-semibold">Стиль страницы</h2>
-        <p className="mb-3 text-xs text-zinc-400">В одном визуале с шаблонами Snippet Studio. Работает с тёмной темой и фоном из обложки.</p>
+        <p className="mb-3 text-xs text-white/55">В одном визуале с шаблонами Snippet Studio. Работает с тёмной темой и фоном из обложки.</p>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           {PAGE_STYLES.map((style) => {
             const active = draft.pageStyle === style.value;
@@ -1316,13 +1316,13 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
                 type="button"
                 aria-pressed={active}
                 onClick={() => patch({ pageStyle: style.value })}
-                className={`rounded-[14px] border bg-zinc-950 p-2 text-left transition ${
-                  active ? "border-violet-400 ring-[3px] ring-violet-400/20" : "border-zinc-800 hover:border-zinc-700"
+                className={`rounded-[14px] border bg-white/[0.03] p-2 text-left transition ${
+                  active ? "border-violet-400 ring-[3px] ring-violet-400/20" : "border-white/10 hover:border-white/10"
                 }`}
               >
                 <div className="h-[64px] rounded-[9px]" style={{ background: style.thumb }} />
                 <div className="px-1 pt-2.5 text-[13.5px] font-medium">{style.label}</div>
-                <div className="px-1 pb-1 text-xs text-zinc-400">{style.hint}</div>
+                <div className="px-1 pb-1 text-xs text-white/55">{style.hint}</div>
               </button>
             );
           })}
@@ -1342,19 +1342,19 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
                   aria-label={option.label}
                   aria-pressed={active}
                   onClick={() => patch({ accent: option.value })}
-                  className={`h-9 w-9 rounded-full border-2 border-[#09090b] transition ${active ? "ring-2 ring-zinc-100" : "ring-2 ring-zinc-800 hover:ring-zinc-600"}`}
+                  className={`h-9 w-9 rounded-full border-2 border-[#09090b] transition ${active ? "ring-2 ring-white/10" : "ring-2 ring-white/10 hover:ring-white/10"}`}
                   style={{ backgroundColor: option.swatch }}
                 />
               );
             })}
-            <span className="ml-1 text-[12.5px] text-zinc-400">
+            <span className="ml-1 text-[12.5px] text-white/55">
               {SMART_LINK_ACCENT_OPTIONS.find((option) => option.value === draft.accent)?.label}
             </span>
           </div>
         </section>
         <section>
           <h2 className="mb-3 text-sm font-semibold">Форма кнопок</h2>
-          <div role="group" aria-label="Форма кнопок" className="grid grid-cols-3 rounded-[10px] border border-zinc-800 bg-zinc-900 p-[3px]">
+          <div role="group" aria-label="Форма кнопок" className="grid grid-cols-3 rounded-[10px] border border-white/10 bg-white/[0.04] p-[3px]">
             {SMART_LINK_SHAPE_OPTIONS.map((option) => {
               const active = draft.buttonShape === option.value;
               return (
@@ -1363,7 +1363,7 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
                   type="button"
                   aria-pressed={active}
                   onClick={() => patch({ buttonShape: option.value })}
-                  className={`h-8 rounded-[7px] text-[13px] transition ${active ? "bg-zinc-800 font-semibold text-white shadow" : "text-zinc-400 hover:text-zinc-200"}`}
+                  className={`h-8 rounded-[7px] text-[13px] transition ${active ? "bg-white/[0.07] font-semibold text-white shadow" : "text-white/55 hover:text-white/90"}`}
                 >
                   {option.label}
                 </button>
@@ -1375,8 +1375,8 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
 
       <section>
         <h2 className="mb-3 text-sm font-semibold">Короткая ссылка</h2>
-        <div className="flex h-10 max-w-xl items-center overflow-hidden rounded-[10px] border border-zinc-800 bg-zinc-950 focus-within:border-violet-400/60">
-          <span className="hidden shrink-0 pl-3 font-mono text-[13px] text-zinc-500 sm:block">{publicPrefix}</span>
+        <div className="flex h-10 max-w-xl items-center overflow-hidden rounded-[10px] border border-white/10 bg-white/[0.03] focus-within:border-violet-400/60">
+          <span className="hidden shrink-0 pl-3 font-mono text-[13px] text-white/40 sm:block">{publicPrefix}</span>
           <label htmlFor="smart-link-slug" className="sr-only">
             Короткая ссылка
           </label>
@@ -1384,35 +1384,35 @@ function DesignSection({ draft, patch, view }: Omit<SectionProps, "setVisibility
             id="smart-link-slug"
             value={draft.slug}
             onChange={(event) => patch({ slug: event.target.value })}
-            className="h-full min-w-0 flex-1 bg-transparent px-3 font-mono text-[13px] text-zinc-100 outline-none sm:pl-0.5"
+            className="h-full min-w-0 flex-1 bg-transparent px-3 font-mono text-[13px] text-white/90 outline-none sm:pl-0.5"
           />
         </div>
-        <p className="mt-1.5 text-xs text-zinc-500">Буквы, цифры и дефис. После смены старая короткая ссылка перестанет открываться.</p>
+        <p className="mt-1.5 text-xs text-white/40">Буквы, цифры и дефис. После смены старая короткая ссылка перестанет открываться.</p>
       </section>
 
       <section>
         <h2 className="mb-3 text-sm font-semibold">Превью при отправке ссылки</h2>
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex w-full max-w-[380px] overflow-hidden rounded-[12px] border border-zinc-800 bg-zinc-950">
-            <div className="h-24 w-24 shrink-0 bg-zinc-800">
+          <div className="flex w-full max-w-[380px] overflow-hidden rounded-[12px] border border-white/10 bg-white/[0.03]">
+            <div className="h-24 w-24 shrink-0 bg-white/[0.07]">
               {view.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={view.coverUrl} alt="" className="h-full w-full object-cover" />
               ) : null}
             </div>
             <div className="min-w-0 px-3.5 py-3">
-              <div className="truncate text-xs text-zinc-500">{publicPrefix.split("/")[0]}</div>
+              <div className="truncate text-xs text-white/40">{publicPrefix.split("/")[0]}</div>
               <div className="mt-1 truncate text-sm font-semibold">
                 {view.artist} — {view.title}
               </div>
-              <div className="mt-1 line-clamp-2 text-[12.5px] leading-[1.4] text-zinc-400">
+              <div className="mt-1 line-clamp-2 text-[12.5px] leading-[1.4] text-white/55">
                 {livePlatforms.length > 0
                   ? `Слушайте на ${livePlatforms.slice(0, 3).join(", ")}${livePlatforms.length > 3 ? " и других площадках" : ""}`
                   : "Слушайте на стриминговых площадках"}
               </div>
             </div>
           </div>
-          <p className="max-w-[280px] text-[13px] leading-5 text-zinc-400">Так ссылка выглядит в Telegram и VK. Обложка и название берутся из релиза.</p>
+          <p className="max-w-[280px] text-[13px] leading-5 text-white/55">Так ссылка выглядит в Telegram и VK. Обложка и название берутся из релиза.</p>
         </div>
       </section>
     </>
@@ -1438,7 +1438,7 @@ function PixelsSection({ draft, patch, setVisibility }: SectionProps) {
       >
         <VisibilityToggle checked={draft.sectionVisibility.pixels} onChange={(value) => setVisibility("pixels", value)} label="Включить пиксели" />
       </SectionHeader>
-      <Panel className="divide-y divide-zinc-800/80">
+      <Panel className="divide-y divide-white/[0.06]/80">
         {draft.pixels.map((row) => (
           <EditableRow
             key={row.id}
@@ -1510,7 +1510,7 @@ function AnalyticsSection({ view }: { view: SmartLinkOwnerView }) {
           { label: "Конверсия в переход", value: `${ctr}%` }
         ].map((tile) => (
           <Panel key={tile.label} className="px-4 py-3.5">
-            <div className="text-[12.5px] text-zinc-400">{tile.label}</div>
+            <div className="text-[12.5px] text-white/55">{tile.label}</div>
             <div className="mt-1.5 text-2xl font-semibold tracking-[-0.03em]">{tile.value}</div>
           </Panel>
         ))}
@@ -1531,7 +1531,7 @@ function AnalyticsSection({ view }: { view: SmartLinkOwnerView }) {
       <div className="grid gap-3 md:grid-cols-2">
         <Panel className="p-4">
           <div className="mb-3 text-sm font-semibold">Площадки</div>
-          {topPlatforms.length === 0 ? <p className="text-[13px] text-zinc-500">Переходов пока нет.</p> : null}
+          {topPlatforms.length === 0 ? <p className="text-[13px] text-white/40">Переходов пока нет.</p> : null}
           <div className="space-y-2.5">
             {topPlatforms.map(([code, value]) => (
               <div key={code} className="flex items-center gap-3">
@@ -1539,9 +1539,9 @@ function AnalyticsSection({ view }: { view: SmartLinkOwnerView }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between text-[13px]">
                     <span className="truncate">{getSmartLinkPlatformLabel(code)}</span>
-                    <span className="tabular-nums text-zinc-400">{value}</span>
+                    <span className="tabular-nums text-white/55">{value}</span>
                   </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-zinc-800">
+                  <div className="mt-1 h-1.5 rounded-full bg-white/[0.07]">
                     <div className="h-full rounded-full bg-zinc-300" style={{ width: `${(value / maxPlatform) * 100}%` }} />
                   </div>
                 </div>
@@ -1551,16 +1551,16 @@ function AnalyticsSection({ view }: { view: SmartLinkOwnerView }) {
         </Panel>
         <Panel className="p-4">
           <div className="mb-3 text-sm font-semibold">Источники</div>
-          {topSources.length === 0 ? <p className="text-[13px] text-zinc-500">Данных пока нет.</p> : null}
+          {topSources.length === 0 ? <p className="text-[13px] text-white/40">Данных пока нет.</p> : null}
           <div className="space-y-2">
             {topSources.map(([source, value]) => (
               <div key={source} className="flex justify-between text-[13px]">
                 <span className="truncate">{source}</span>
-                <span className="tabular-nums text-zinc-400">{value}</span>
+                <span className="tabular-nums text-white/55">{value}</span>
               </div>
             ))}
           </div>
-          <div className="mt-4 border-t border-zinc-800 pt-3 text-[13px] text-zinc-400">
+          <div className="mt-4 border-t border-white/10 pt-3 text-[13px] text-white/55">
             Визиты: телефон {analytics.deviceViews.mobile} · компьютер {analytics.deviceViews.desktop}
           </div>
         </Panel>
@@ -1585,9 +1585,9 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
   return (
     <>
       <div className="flex w-full items-center gap-2">
-        <span className="flex-1 text-[13px] text-zinc-400">Предпросмотр · до сохранения</span>
+        <span className="flex-1 text-[13px] text-white/55">Предпросмотр · до сохранения</span>
         {draft.theme === "auto" ? (
-          <div role="group" aria-label="Тема устройства" className="flex rounded-[9px] border border-zinc-800 bg-zinc-900 p-[3px]">
+          <div role="group" aria-label="Тема устройства" className="flex rounded-[9px] border border-white/10 bg-white/[0.04] p-[3px]">
             {(["dark", "light"] as const).map((mode) => (
               <button
                 key={mode}
@@ -1595,7 +1595,7 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
                 aria-label={mode === "dark" ? "Тёмная тема устройства" : "Светлая тема устройства"}
                 aria-pressed={autoMode === mode}
                 onClick={() => setAutoMode(mode)}
-                className={`grid h-[26px] w-[30px] place-items-center rounded-[6px] ${autoMode === mode ? "bg-zinc-800 text-white" : "text-zinc-400"}`}
+                className={`grid h-[26px] w-[30px] place-items-center rounded-[6px] ${autoMode === mode ? "bg-white/[0.07] text-white" : "text-white/55"}`}
               >
                 {mode === "dark" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
               </button>
@@ -1615,17 +1615,17 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
             />
           ) : null}
           <div className="relative flex h-full flex-col items-center overflow-y-auto px-[18px] pb-[18px] pt-[26px]">
-            <div className="h-[150px] w-[150px] shrink-0 overflow-hidden rounded-[14px] bg-zinc-800 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)]">
+            <div className="h-[150px] w-[150px] shrink-0 overflow-hidden rounded-[14px] bg-white/[0.07] shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)]">
               {view.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={view.coverUrl} alt="" className="h-full w-full object-cover" />
               ) : null}
             </div>
             <div className={`mt-3.5 text-center text-xl font-bold tracking-[-0.02em] ${isLight ? "text-[#111114]" : "text-white"}`}>{view.title}</div>
-            <div className={`mt-0.5 text-[13px] ${isLight ? "text-[#55555f]" : "text-zinc-300"}`}>{view.artist}</div>
+            <div className={`mt-0.5 text-[13px] ${isLight ? "text-[#55555f]" : "text-white/70"}`}>{view.artist}</div>
             {prerelease ? (
               <div className="mt-4 w-full space-y-2">
-                <div className={`text-center text-xs ${isLight ? "text-[#55555f]" : "text-zinc-300"}`}>
+                <div className={`text-center text-xs ${isLight ? "text-[#55555f]" : "text-white/70"}`}>
                   Релиз выйдет {formatSmartLinkReleaseDate(view.releaseDate)}
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -1635,7 +1635,7 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
                       className={`rounded-[10px] border py-1.5 text-center ${isLight ? "border-black/[0.08] bg-white" : "border-white/10 bg-white/[0.07]"}`}
                     >
                       <div className={`text-base font-semibold tabular-nums ${isLight ? "text-[#111114]" : "text-white"}`}>00</div>
-                      <div className={`text-[10px] ${isLight ? "text-[#55555f]" : "text-zinc-400"}`}>{label}</div>
+                      <div className={`text-[10px] ${isLight ? "text-[#55555f]" : "text-white/55"}`}>{label}</div>
                     </div>
                   ))}
                 </div>
@@ -1669,13 +1669,13 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
                 </div>
               ))}
               {rows.length === 0 && !prerelease ? (
-                <div className={`rounded-xl border border-dashed px-3 py-4 text-center text-xs ${isLight ? "border-black/15 text-[#55555f]" : "border-white/20 text-zinc-400"}`}>
+                <div className={`rounded-xl border border-dashed px-3 py-4 text-center text-xs ${isLight ? "border-black/15 text-[#55555f]" : "border-white/20 text-white/55"}`}>
                   Кнопок площадок нет
                 </div>
               ) : null}
             </div>
             <div className="flex-1" />
-            <div className={`pt-4 text-[10.5px] uppercase tracking-[0.18em] ${isLight ? "text-[#55555f]" : "text-zinc-400"}`}>by ICECREAMMUSIC</div>
+            <div className={`pt-4 text-[10.5px] uppercase tracking-[0.18em] ${isLight ? "text-[#55555f]" : "text-white/55"}`}>by ICECREAMMUSIC</div>
           </div>
         </div>
       </div>

@@ -11,10 +11,10 @@ import { formatDuration, sendJson, slotMinutes, slotTimeRange, splitBookingConta
 type Filter = "new" | "upcoming" | "past" | "all";
 
 const STATUS: Record<Exclude<StudioSlot["status"], "free">, { label: string; className: string }> = {
-  booked: { label: "Ждёт ответа", className: "bg-amber-400/12 text-amber-200" },
-  confirmed: { label: "Подтверждена", className: "bg-emerald-400/12 text-emerald-300" },
-  done: { label: "Сессия прошла", className: "bg-sky-400/12 text-sky-200" },
-  no_show: { label: "Не пришли", className: "bg-rose-400/12 text-rose-200" }
+  booked: { label: "Ждёт ответа", className: "bg-white/[0.05] text-amber-200" },
+  confirmed: { label: "Подтверждена", className: "bg-white/[0.05] text-emerald-200" },
+  done: { label: "Сессия прошла", className: "bg-white/[0.05] text-sky-200" },
+  no_show: { label: "Не пришли", className: "bg-white/[0.05] text-rose-200" }
 };
 
 /**
@@ -102,7 +102,7 @@ export function StudioBookings({
 
         <div className="mt-3 space-y-2.5">
           {list.length === 0 ? (
-            <p className="rounded-[22px] border border-white/[0.07] bg-white/[0.03] px-5 py-8 text-center text-[13.5px] text-white/50">
+            <p className="rounded-[24px] border border-white/[0.07] bg-white/[0.03] px-5 py-8 text-center text-[13.5px] text-white/50">
               {filter === "new"
                 ? "Новых записей нет. Как только артист запишется, придёт уведомление в кабинет, на почту и в Telegram."
                 : filter === "upcoming"
@@ -117,7 +117,7 @@ export function StudioBookings({
         </div>
       </div>
 
-      <aside className="h-fit rounded-[22px] border border-white/[0.07] bg-white/[0.03] p-4">
+      <aside className="h-fit rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-4">
         <h3 className="flex items-center gap-2 text-[14.5px] font-semibold text-white">
           <Users className="h-4 w-4 text-white/50" />
           Постоянные артисты
@@ -195,7 +195,7 @@ function BookingCard({
     >
       <div className="flex flex-wrap items-start gap-4">
         <div className="w-[92px] shrink-0 rounded-2xl border border-white/[0.08] bg-black/25 px-2 py-2.5 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-white/45">
+          <p className="text-[12px] font-semibold text-white/45">
             {new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "Europe/Moscow" }).format(new Date(slot.startsAt))}
           </p>
           <p className="text-[26px] font-bold leading-none text-white">

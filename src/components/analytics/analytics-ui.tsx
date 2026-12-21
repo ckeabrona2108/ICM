@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-export const ANALYTICS_PURPLE = "#7b3df5";
+export const ANALYTICS_PURPLE = "#7b61ff";
 export const ANALYTICS_MINT = "#4fffd2";
 
 const PLATFORM_COLOR_RULES: Array<[RegExp, string]> = [
@@ -17,7 +17,7 @@ const PLATFORM_COLOR_RULES: Array<[RegExp, string]> = [
   [/deezer/iu, "#a238ff"],
   [/tiktok/iu, "#25f4ee"]
 ];
-const FALLBACK_PLATFORM_COLORS = ["#7b3df5", "#4fffd2", "#fb923c", "#38bdf8", "#e879f9", "#facc15"];
+const FALLBACK_PLATFORM_COLORS = ["#7b61ff", "#4fffd2", "#fb923c", "#38bdf8", "#e879f9", "#facc15"];
 
 export function getPlatformColor(platform: string, index: number): string {
   const rule = PLATFORM_COLOR_RULES.find(([pattern]) => pattern.test(platform));
@@ -64,9 +64,9 @@ export function DeltaBadge({ value, className }: { value: number | null | undefi
   const rounded = Math.round(value);
   const tone =
     rounded > 0
-      ? "bg-emerald-400/12 text-emerald-300"
+      ? "bg-white/[0.05] text-emerald-200"
       : rounded < 0
-        ? "bg-rose-400/12 text-rose-300"
+        ? "bg-white/[0.05] text-rose-200"
         : "bg-white/[0.07] text-white/55";
   return (
     <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold", tone, className)}>

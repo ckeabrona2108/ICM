@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 
 import { SpotlightCard } from "@/components/plugins/spotlight-card";
 import { GLAZE_PLUGINS } from "@/lib/glaze-plugins";
+import { ctaClass } from "@/components/ui/cta";
 import { cn } from "@/lib/utils";
 
 export function GlazePluginShowcase({ className }: { className?: string }) {
@@ -15,48 +16,35 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
         return (
           <SpotlightCard
             key={plugin.id}
-            className="rounded-[30px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(17,19,30,0.96),rgba(10,12,20,0.96))] shadow-[0_30px_100px_-60px_rgba(59,130,246,0.6)] transition-colors hover:border-[#3b82f6]/25"
+            className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] transition-colors duration-200 [@media(hover:hover)]:hover:border-white/[0.14]"
           >
             <article id={plugin.id} className="grid items-center gap-6 p-4 sm:p-5 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:p-6">
               <div className={cn("relative", reversed && "lg:order-2")}>
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[22px] border border-white/[0.06] bg-[#05070d]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#05070d]">
                   <Image
                     src={plugin.image.src}
                     alt={`${plugin.name} — интерфейс плагина`}
                     fill
                     priority={index === 0}
                     sizes="(min-width: 1024px) 45vw, 100vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover/spot:scale-[1.04]"
+                    className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:group-hover/spot:scale-[1.03]"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(5,7,13,0.55))]" />
                 </div>
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -inset-6 -z-10 rounded-[40px] bg-[#2563eb]/20 opacity-60 blur-3xl"
-                />
               </div>
 
               <div className={cn("flex flex-col px-1 pb-2 sm:px-2 lg:py-4", reversed && "lg:order-1 lg:pl-4")}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#93c5fd]">
-                    {plugin.category}
-                  </span>
-                  <span className="h-1 w-1 rounded-full bg-white/25" />
-                  <span className="text-[12px] font-medium text-white/45">
-                    {[...plugin.formats, ...plugin.platforms].join(" · ")}
-                  </span>
-                </div>
-
-                <h3 className="mt-3 text-[30px] font-bold tracking-[-0.03em] text-white sm:text-[34px]">{plugin.name}</h3>
-                <p className="mt-1 text-[15px] font-semibold text-[#7cb3ff]">{plugin.tagline}</p>
+                <h3 className="text-[30px] font-bold tracking-[-0.03em] text-white sm:text-[38px]">{plugin.name}</h3>
+                <p className="mt-1 text-[17px] font-semibold text-white/40">{plugin.tagline}</p>
+                <p className="mt-3 text-[13px] text-white/45">
+                  {plugin.category} · {[...plugin.formats, ...plugin.platforms].join(" · ")}
+                </p>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/60">{plugin.description}</p>
 
                 <ul className="mt-5 grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
                   {plugin.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2.5 text-[14px] leading-snug text-white/80">
-                      <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#2563eb]/20 text-[#93c5fd]">
-                        <Check className="h-3 w-3" strokeWidth={3} />
-                      </span>
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#a78bfa]" strokeWidth={2.4} />
                       {feature}
                     </li>
                   ))}
@@ -66,10 +54,10 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
                   <details className="group/src mt-5 rounded-2xl border border-white/[0.07] bg-white/[0.02] open:bg-white/[0.03]">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14px] text-white/75 transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
                       <span>
-                        <span className="font-semibold text-[#93c5fd]">Откуда качает:</span>{" "}
+                        <span className="font-semibold text-white">Откуда качает:</span>{" "}
                         {plugin.sources[0].items.slice(0, 2).join(", ")} и ещё {sourcesCount - 2} площадок
                       </span>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-white/50 transition-transform group-open/src:rotate-180" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-white/50 transition-transform duration-200 group-open/src:rotate-180" />
                     </summary>
                     <div className="space-y-3 px-4 pb-4">
                       {plugin.sources.map((group) => (
@@ -97,7 +85,7 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
                     href={plugin.purchaseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[linear-gradient(90deg,#2563eb,#6d5dfc)] px-6 py-3 text-[15px] font-semibold text-white shadow-[0_14px_40px_-12px_rgba(59,130,246,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110"
+                    className={ctaClass("primary", "lg")}
                   >
                     Купить {plugin.name}
                     <ArrowUpRight className="h-4 w-4" />

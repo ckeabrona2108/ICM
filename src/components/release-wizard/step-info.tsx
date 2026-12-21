@@ -73,7 +73,7 @@ function CodesFieldLabel({
   required?: boolean;
 }) {
   return (
-    <label className="flex h-6 max-w-full items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.06em] text-white/50">
+    <label className="flex h-6 max-w-full items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold leading-none tracking-[0.06em] text-white/50">
       <span className="min-w-0 truncate">{children}</span>
       {required ? <span className="shrink-0 text-[var(--ux-accent)]">*</span> : null}
     </label>
@@ -382,7 +382,7 @@ export function StepInfo({
           <div className="px-7 py-7 sm:px-9 sm:py-8">
             <section className="space-y-6">
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">{stepLabel}</p>
+                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
                 <h3 className="text-[30px] font-black tracking-[-0.03em] text-white sm:text-[34px]">Новая обложка</h3>
                 <p className="text-[15px] text-[var(--ux-text-secondary)]">
                   Загрузите обложку, которая заменит опубликованную. Остальные данные релиза не меняются.
@@ -403,7 +403,7 @@ export function StepInfo({
           <div className="px-7 py-7 sm:px-9 sm:py-8">
             <section className="space-y-6">
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">{stepLabel}</p>
+                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
                 <h3 className="text-[30px] font-black tracking-[-0.03em] text-white sm:text-[34px]">
                   Обложка и информация о релизе
                 </h3>
@@ -500,7 +500,7 @@ export function StepInfo({
           <div className="px-7 py-7 sm:px-9 sm:py-8">
             <section className="space-y-6">
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">{stepLabel}</p>
+                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
                 <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Персоны и роли</h3>
                 <p className="text-[15px] text-[var(--ux-text-secondary)]">
                   Для Исполнителей, feat. и Remixer укажите псевдоним артиста.
@@ -571,7 +571,7 @@ export function StepInfo({
           <div className="px-7 py-7 sm:px-9 sm:py-8">
             <section className="space-y-6">
               <div className="space-y-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">{stepLabel}</p>
+                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
                 <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Коды и даты релиза</h3>
                 <p className="text-[15px] text-[var(--ux-text-secondary)]">
                   Служебные поля собраны в отдельный шаг перед загрузкой аудио.
@@ -751,7 +751,7 @@ function PlatformsSection() {
   return (
     <section className="space-y-6" data-wizard-anchor="info-platforms">
       <div className="space-y-2">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">
+        <p className="text-[13px] font-medium text-white/45">
           {stepLabel}
         </p>
         <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Площадки распространения</h3>

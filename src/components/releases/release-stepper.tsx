@@ -21,8 +21,8 @@ export function ReleaseStepper({ currentStep }: { currentStep: number }) {
             key={step}
             className={cn(
               "rounded-xl border px-3 py-2 text-sm",
-              active && "border-cyan-400/40 bg-cyan-500/15 text-cyan-100",
-              completed && "border-emerald-400/40 bg-emerald-500/15 text-emerald-100",
+              active && "border-white/10 bg-white/[0.05] text-cyan-200",
+              completed && "border-white/10 bg-white/[0.05] text-emerald-200",
               !active && !completed && "border-white/10 bg-black/20 text-muted-foreground"
             )}
           >

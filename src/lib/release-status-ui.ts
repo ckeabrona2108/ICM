@@ -79,8 +79,7 @@ export function getPaymentStatusDescriptor(params: {
     if (params.kind === "subscription") {
       return {
         label: params.label.trim(),
-        variant: "warning",
-        className: "border-cyan-400/25 bg-cyan-500/10 text-cyan-200"
+        variant: "warning"
       };
     }
 
@@ -94,16 +93,14 @@ export function getPaymentStatusDescriptor(params: {
     if (params.kind === "partner_code") {
       return {
         label: params.label.trim(),
-        variant: "success",
-        className: "border-violet-400/25 bg-violet-500/10 text-violet-200"
+        variant: "success"
       };
     }
 
     if (params.kind === "free_first_release" || params.kind === "referral_bonus") {
       return {
         label: params.label.trim(),
-        variant: "success",
-        className: "border-emerald-400/25 bg-emerald-500/10 text-emerald-200"
+        variant: "success"
       };
     }
 

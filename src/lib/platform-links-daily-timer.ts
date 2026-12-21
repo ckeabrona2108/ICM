@@ -2,6 +2,7 @@ import { runPartnerPlanReminders, runPartnerWeeklyDigest } from "@/lib/partner-d
 import { runPartnerMonthlyJob } from "@/lib/partner-monthly-job";
 import { runDailyPlatformLinkJob } from "@/lib/platform-link-discovery-service";
 import { prisma } from "@/lib/prisma";
+import { runApprovedMasterReminders } from "@/lib/release-masters";
 import { runReleaseTipsJob } from "@/lib/release-tips";
 import { runAppBotWeeklyDigest } from "@/lib/telegram-app-bot-digest";
 import { runZvonkoLinkJob } from "@/lib/zvonko-link-service";
@@ -61,6 +62,12 @@ async function tickTips(day: string, hour: number) {
     console.info("[release-tips]", await runReleaseTipsJob(prisma));
   } catch (error) {
     console.error("[release-tips] run failed", error);
+  }
+  // Approved masters still not released: one reminder each; old chat masters are tidied up.
+  try {
+    console.info("[release-masters]", await runApprovedMasterReminders(prisma));
+  } catch (error) {
+    console.error("[release-masters] run failed", error);
   }
   // Monday streams summary in the cabinet bot (acts on Mondays only, once per artist a week).
   try {

@@ -52,6 +52,7 @@ export async function resolveOwner(
   const [showcase] = (await optional(() => db.$queryRaw<Array<{ published: unknown; draft: unknown }>>`
     SELECT published, draft FROM icecream.partner_showcases WHERE partner_id = ${account.id}::uuid`)) ?? [];
   const profile = (showcase?.published as { profile?: { specialties?: string[]; logoUrl?: string } } | null)?.profile;
+  // Same logo as the cabinet sidebar first, so the partner sees one mark everywhere; then the showcase one.
   // The career page is the partner's own: before the showcase is published, the logo from its draft is shown.
   // A public passport never shows a logo that is still only in the draft.
   const pending = draftLogo ? (showcase?.draft as { logoUrl?: unknown } | null)?.logoUrl : null;
@@ -59,7 +60,7 @@ export async function resolveOwner(
     ownerType,
     ownerId: account.id,
     name: account.brandName,
-    avatar: profile?.logoUrl || account.logoUrl || (typeof pending === "string" && pending ? pending : null),
+    avatar: account.logoUrl || profile?.logoUrl || (typeof pending === "string" && pending ? pending : null),
     joinedAt: account.createdAt,
     specialties: Array.isArray(profile?.specialties) ? profile.specialties.slice(0, 4) : []
   };

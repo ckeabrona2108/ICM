@@ -11,8 +11,8 @@ const VIEWPORT_GAP = 8;
 
 const TONES: Record<ReleaseSharePercent, string> = {
   90: "border-white/[0.18] bg-white/[0.08] text-white/80",
-  95: "border-sky-400/50 bg-sky-500/20 text-sky-200",
-  100: "border-amber-300/45 bg-amber-300/[0.16] text-amber-200"
+  95: "border-white/10 bg-white/[0.05] text-sky-200",
+  100: "border-white/10 bg-white/[0.05] text-amber-200"
 };
 
 /** Pill colour for a share, for places that show the percent without the tooltip. */

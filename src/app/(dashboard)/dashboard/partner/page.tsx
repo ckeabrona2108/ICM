@@ -162,7 +162,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
           brandName={partner.brandName}
           logoUrl={partner.logoUrl}
           releaseCode={partner.customReleaseCode}
-          accent={partner.accentColor}
+          accent="#7b61ff"
         />
       )}
       {notice ? <CabinetNoticeBanner notice={notice} /> : null}
@@ -171,7 +171,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       {view.totals.changes > 0 ? (
         <Link
           href="/dashboard/changes-required"
-          className="flex items-center gap-3 rounded-[20px] border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 transition hover:border-amber-400/50"
+          className="flex items-center gap-3 rounded-[24px] border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 transition hover:border-amber-400/50"
         >
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
           <span className="min-w-0 flex-1 text-[14px] text-amber-100">
@@ -189,7 +189,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       </Suspense>
 
       {/* Brand card: whose cabinet this is, its address and the code on every release. */}
-      <section id="privileges" className="relative scroll-mt-24 overflow-hidden rounded-[28px] border border-white/[0.08]">
+      <section id="privileges" className="relative scroll-mt-24 overflow-hidden rounded-[24px] border border-white/[0.08]">
         <div
           aria-hidden
           className="absolute inset-0"
@@ -252,7 +252,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             <div className="mt-5 flex flex-wrap gap-2">
               <Link
                 href="/dashboard/releases/new"
-                className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white hover:opacity-90"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white hover:opacity-90"
               >
                 <Upload className="h-4 w-4" />
                 Загрузить релиз
@@ -273,7 +273,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             </div>
           </div>
 
-          <div className="w-full rounded-[22px] border border-white/[0.1] bg-black/30 p-5 lg:w-[360px]">
+          <div className="w-full rounded-[24px] border border-white/[0.1] bg-black/30 p-5 lg:w-[360px]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[12.5px] text-white/55">Вам присвоен партнёрский код</p>
               <PartnerCopyButton value={partner.releaseCode} label="Скопировать партнёрский код" className="h-8 px-2.5 text-[12px]" />
@@ -298,9 +298,9 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
         className={cn(
           "flex items-start gap-3 rounded-[20px] border px-4 py-3.5",
           planDone
-            ? "border-emerald-300/20 bg-emerald-400/[0.06]"
+            ? "border-white/10 bg-white/[0.05]"
             : view.warnedForPreviousMonth
-              ? "border-amber-400/30 bg-amber-400/[0.07]"
+              ? "border-white/10 bg-white/[0.05]"
               : "border-white/[0.08] bg-white/[0.03]"
         )}
       >
@@ -346,7 +346,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
-                    change >= 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"
+                    change >= 0 ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.05] text-rose-200"
                   )}
                 >
                   {change >= 0 ? "+" : "−"}

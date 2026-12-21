@@ -24,7 +24,7 @@ export default async function PublicEventPage({
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#090b11] text-white">
-      <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(123,61,245,0.18),transparent_48%),linear-gradient(180deg,#0a0c12_0%,#10131a_58%,#0b0d12_100%)]" />
+      <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(123,97,255,0.18),transparent_48%),linear-gradient(180deg,#0a0c12_0%,#10131a_58%,#0b0d12_100%)]" />
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 md:px-6 xl:flex-row xl:items-start">
         <section className="w-full xl:max-w-[460px] xl:shrink-0">
           <div className="overflow-hidden rounded-[36px] border border-white/[0.08] bg-white/[0.04] p-4 shadow-[0_28px_80px_-44px_rgba(0,0,0,0.82)]">

@@ -28,11 +28,11 @@ export function VideoSnippetsPage({
   return (
     <DashboardShell>
       <PageHeader
-        title={isClassic ? "Видео-сниппеты" : "Snippet Studio"}
+        title={isClassic ? "Видео-сниппеты" : "Видео-сниппеты"}
         caption={
           isClassic ? (
             <>
-              <span className="rounded-full border border-cyan-400/20 bg-cyan-400/8 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-cyan-200">
+              <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-cyan-200">
                 beta
               </span>
               <span className="text-white/62">V1· Classic</span>

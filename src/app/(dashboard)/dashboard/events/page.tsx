@@ -64,7 +64,7 @@ export default async function EventsDashboardPage() {
                     <img
                       src={event.coverImageUrl}
                       alt={event.title}
-                      className="h-20 w-20 rounded-[20px] border border-white/[0.08] object-cover"
+                      className="h-20 w-20 rounded-[24px] border border-white/[0.08] object-cover"
                     />
                   ) : null}
                 </div>

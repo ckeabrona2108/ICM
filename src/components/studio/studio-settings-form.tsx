@@ -509,7 +509,7 @@ export function StudioSettingsForm({
             </div>
           ) : null}
         </StudioCard>
-        <div className="mt-3 rounded-[20px] border border-white/[0.07] bg-white/[0.03] p-4">
+        <div className="mt-3 rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-4">
           <button
             type="button"
             disabled={saving || uploading || photoUploading || !dirty}

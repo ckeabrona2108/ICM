@@ -60,7 +60,7 @@ function Modal({ label, title, onClose, children, footer }: { label: string; tit
   return createPortal(
     <div className="dashboard-ui fixed inset-0 z-[140] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={label} onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[28px]">
+        className="flex max-h-[92vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[24px]">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">{title}</div>
           <button type="button" onClick={onClose} aria-label="Закрыть" className="grid size-9 shrink-0 place-items-center rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white">
@@ -78,7 +78,7 @@ function Modal({ label, title, onClose, children, footer }: { label: string; tit
 function Steps({ step }: { step: "info" | "files" }) {
   const item = (index: number, label: string, active: boolean, done: boolean) => (
     <span className={`flex items-center gap-2 text-sm ${active ? "text-white" : "text-white/45"}`}>
-      <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${done ? "bg-emerald-400/20 text-emerald-300" : active ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08]"}`}>
+      <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${done ? "bg-white/[0.05] text-emerald-200" : active ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08]"}`}>
         {done ? <Check className="size-3.5" aria-hidden /> : index}
       </span>
       {label}
@@ -252,8 +252,8 @@ function BeatCard({ beat, fromPrice, playing, onPlay, onOpen }: {
   const visible = preview || Boolean(beat.url);
   const tags = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.musicalKey].filter(Boolean).join(" · ");
   const status = beat.soldOut ? { text: "Продан", tone: "bg-black/60 text-white" }
-    : visible ? { text: "На витрине", tone: "bg-emerald-950/70 text-emerald-200" }
-    : { text: "Нет превью", tone: "bg-amber-950/70 text-amber-100" };
+    : visible ? { text: "На витрине", tone: "bg-white/[0.05] text-emerald-200" }
+    : { text: "Нет превью", tone: "bg-white/[0.05] text-amber-200" };
   return (
     <li className="group min-w-0">
       <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.04]">

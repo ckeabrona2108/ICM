@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRight, Check, ImageUp, Mic2, Music2, Store } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Check, ChevronDown, Disc3, MessagesSquare, Mic2, Music2, Palette, Store, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { ImprintSettings } from "@/components/imprint-settings";
 import { PartnerConnectChannels } from "./partner-connect-channels";
@@ -32,7 +32,7 @@ const apiOptions = [skipOption, ...ONBOARDING_API_OPTIONS.map(({ id, label }) =>
 const releaseChannelOptions = [skipOption, ...PARTNER_RELEASE_CHANNELS.map(({ id, label }) => ({ value: id, label }))];
 const labelClassName = "grid gap-2 text-sm font-medium text-white";
 const optionInputClassName = "peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0";
-const optionClassName = "rounded-xl border border-white/10 bg-white/[0.03] transition group-hover:border-white/25 peer-checked:border-[var(--ux-accent)] peer-checked:bg-[var(--ux-accent)]/15 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ux-accent)]";
+const optionClassName = "rounded-xl border border-white/10 bg-white/[0.03] transition group-hover:border-white/25 peer-checked:border-[#7b61ff]/60 peer-checked:bg-[#7b61ff]/[0.12] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#7b61ff]";
 
 export function PartnerSettings({ brandName, setup, initialSpecialties, initialStudioAvailable, studioConfigured = false }: {
   brandName: string;
@@ -96,28 +96,58 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
 
   const hasStudioSelection = specialties.includes(PARTNER_STUDIO_SPECIALTY);
   const isReleasing = releaseMode === "own" || releaseMode === "clients";
+  const releasesHref = releaseMode === "planning" ? "/dashboard/releases/new" : "/dashboard/releases";
+  // «What do you want to change?» — one tile per part of the cabinet, each leads to where it is edited.
+  const tiles = [
+    {
+      href: "/dashboard/partner/showcase", icon: Store, title: "Витрина и услуги",
+      text: "Описание, услуги и цены, которые видят клиенты."
+    },
+    studioAvailable
+      ? { href: studioPath, icon: Mic2, title: "Своя студия", text: studioConfigured ? "Фото, адрес, цена и расписание записи." : "Настройте карточку и расписание записи." }
+      : { href: "#account", icon: Mic2, title: "Своя студия", text: hasStudioSelection ? "Сохраните настройки — откроется карточка студии." : "Отметьте «Студия звукозаписи» в направлениях." },
+    { href: "/dashboard/partner/beats", icon: Disc3, title: "Мои биты", text: "Биты с файлами и лицензиями для витрины." },
+    { href: "/dashboard/partner/appearance", icon: Palette, title: "Фото и оформление", text: "Логотип, фон кабинета и цвет витрины." },
+    { href: "#distribution", icon: Music2, title: "Дистрибуция", text: "Как вы выпускаете музыку и сколько релизов." },
+    { href: "#connect", icon: MessagesSquare, title: "Связь с клиентами", text: "Telegram и VK для чатов с клиентами." },
+    { href: "#account", icon: UserRound, title: "Аккаунт", text: "Название проекта и направления." },
+    { href: "#imprint", icon: BadgeCheck, title: "Лейбл и импринт", text: "Название лейбла в релизах." }
+  ];
+
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(17rem,1fr)]">
-      <nav aria-label="Разделы настроек" className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 xl:col-span-2">
-        {[
-          ["#main", "Основное"],
-          ["#connect", "Связь с клиентами"],
-          ["#imprint", "Импринт"],
-          ["/dashboard/partner/appearance", "Оформление"]
-        ].map(([href, label]) => (
-          <a key={href} href={href} className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-sm text-white/80 transition hover:border-white/25 hover:text-white">
-            {label}
-          </a>
-        ))}
-      </nav>
-      <form id="main" className="min-w-0 scroll-mt-28 space-y-4" onSubmit={save}>
-        <PageSection className="space-y-5">
+    <div className="space-y-8">
+      <section aria-labelledby="settings-map" className="space-y-3">
+        <h2 id="settings-map" className="text-[15px] font-semibold text-white">Что настроить?</h2>
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+          {tiles.map(({ href, icon: Icon, title, text }) => {
+            const internal = href.startsWith("#");
+            const tileClass = "group flex min-h-[104px] flex-col rounded-[20px] border border-white/10 bg-white/[0.03] p-4 transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-white/20 hover:bg-white/[0.05] active:scale-[0.98]";
+            const inner = (
+              <>
+                <span className="flex items-center justify-between">
+                  <span className="grid size-9 place-items-center rounded-full bg-white/[0.06] text-white/70 transition-colors group-hover:text-white"><Icon className="size-4" aria-hidden /></span>
+                  {internal ? <ChevronDown className="size-4 text-white/30" aria-hidden /> : <ArrowUpRight className="size-4 text-white/30 transition-colors group-hover:text-white/70" aria-hidden />}
+                </span>
+                <span className="mt-3 text-[14px] font-semibold text-white">{title}</span>
+                <span className="mt-0.5 text-[12.5px] leading-5 text-white/50">{text}</span>
+              </>
+            );
+            return internal
+              ? <a key={title} href={href} className={tileClass}>{inner}</a>
+              : <Link key={title} href={href} className={tileClass}>{inner}</Link>;
+          })}
+        </div>
+      </section>
+
+      <form id="main" className="min-w-0 space-y-8" onSubmit={save}>
+        <SettingsBlock id="account" title="Аккаунт" text="Как вас видят клиенты и чем вы занимаетесь.">
+          <PageSection className="space-y-5">
           <label className={labelClassName}>
             Имя или название проекта
             <Input className="ux-control" name="brandName" defaultValue={brandName} required minLength={2} maxLength={80} />
           </label>
           <fieldset className="space-y-3" disabled={!ready || saving}>
-            <legend className="text-[19px] font-semibold tracking-tight text-white">Чем вы занимаетесь?</legend>
+            <legend className="text-[15px] font-semibold text-white">Чем вы занимаетесь?</legend>
             <p className="text-sm text-white/65">Выберите все подходящие направления.</p>
             <div className="flex flex-wrap gap-2">
               {SPECIALTIES.map((specialty) => (
@@ -136,11 +166,22 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
               ))}
             </div>
           </fieldset>
-        </PageSection>
+          </PageSection>
+        </SettingsBlock>
 
-        <PageSection className="space-y-5">
+        <SettingsBlock
+          id="distribution"
+          title="Дистрибуция"
+          text="Как вы выпускаете музыку. От этого зависит, какие разделы открыты в кабинете."
+          action={releaseMode && releaseMode !== "none" ? (
+            <Link href={releasesHref} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
+              {releaseMode === "planning" ? "Создать черновик" : "Перейти к релизам"} <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          ) : null}
+        >
+          <PageSection className="space-y-5">
           <fieldset className="space-y-3" disabled={!ready || saving}>
-            <legend className="text-[19px] font-semibold tracking-tight text-white">Как вы выпускаете музыку?</legend>
+            <legend className="text-[15px] font-semibold text-white">Как вы выпускаете музыку?</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {PARTNER_RELEASE_MODES.map(({ id, label, description }) => (
                 <label key={id} className="group relative grid">
@@ -174,14 +215,15 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
               <Select className="ux-control" name="artistsPerMonth" defaultValue={setup?.artistsPerMonth ?? ""} options={artistVolumes} />
             </label>
           </div>
-          <details className="rounded-xl border border-white/10 p-3 text-sm text-white/80">
+          <details className="rounded-[16px] border border-white/10 px-4 py-3 text-sm text-white/80">
             <summary className="min-h-7 cursor-pointer font-medium">Интеграция для своего сайта</summary>
             <label className={`${labelClassName} mt-2`}>
               Нужен API для вашего сайта?
               <Select className="ux-control" name="wantsApi" defaultValue={setup?.wantsApi ?? ""} options={apiOptions} />
             </label>
           </details>
-        </PageSection>
+          </PageSection>
+        </SettingsBlock>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="lg" className="ux-button-primary w-full sm:w-auto" disabled={!ready || saving}>
@@ -193,77 +235,44 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
         </div>
       </form>
 
-      <aside className="min-w-0 space-y-4" aria-label="Разделы партнёра">
-        <PageSection className="space-y-4">
-          <div id="studio" className="scroll-mt-28">
-            <Mic2 aria-hidden className="mb-3 size-5 text-[var(--ux-accent)]" />
-            <h2 className="font-semibold text-white">Своя студия</h2>
-            <p className="mt-1 text-sm leading-6 text-white/65">
-              {studioAvailable
-                ? "Добавьте фото и адрес, укажите цену, настройте расписание записи."
-                : hasStudioSelection ? "Сохраните настройки, чтобы открыть карточку и расписание студии."
-                : "Добавьте направление «Студия звукозаписи», чтобы настроить карточку и принимать запись."}
-            </p>
-          </div>
-          {studioAvailable ? (
-            <Button asChild variant="outline" className="w-full justify-between sm:w-auto">
-              <Link href={studioPath}>{studioConfigured ? "Редактировать студию" : "Настроить студию"} <ArrowUpRight aria-hidden /></Link>
-            </Button>
-          ) : null}
-        </PageSection>
-        <PageSection className="space-y-4">
-          <div>
-            <ImageUp aria-hidden className="mb-3 size-5 text-[var(--ux-accent)]" />
-            <h2 className="font-semibold text-white">Фото и обложка</h2>
-            <p className="mt-1 text-sm leading-6 text-white/65">Загрузите фото с телефона для своей публичной страницы.</p>
-          </div>
-          <Button asChild variant="outline" className="w-full justify-between sm:w-auto">
-            <Link href="/dashboard/partner/showcase#photos">Открыть фотографии <ArrowUpRight aria-hidden /></Link>
-          </Button>
-        </PageSection>
-        {releaseMode && releaseMode !== "none" ? (
-          <PageSection className="space-y-4">
-            <div>
-              <Music2 aria-hidden className="mb-3 size-5 text-[var(--ux-accent)]" />
-              <h2 className="font-semibold text-white">Дистрибуция</h2>
-              <p className="mt-1 text-sm leading-6 text-white/65">
-                {releaseMode === "planning" ? "Начните с черновика и добавьте трек, обложку и данные артиста." : "Готовьте релизы, следите за модерацией и управляйте своим каталогом."}
-              </p>
-            </div>
-            <Button asChild variant="outline" className="w-full justify-between sm:w-auto">
-              <Link href={releaseMode === "planning" ? "/dashboard/releases/new" : "/dashboard/releases"}>
-                {releaseMode === "planning" ? "Создать черновик" : "Перейти к релизам"} <ArrowUpRight aria-hidden />
-              </Link>
-            </Button>
-          </PageSection>
-        ) : releaseMode === "none" ? (
-          <PageSection className="space-y-4">
-            <div>
-              <Store aria-hidden className="mb-3 size-5 text-[var(--ux-accent)]" />
-              <h2 className="font-semibold text-white">Мои услуги</h2>
-              <p className="mt-1 text-sm leading-6 text-white/65">Добавьте услугу, чтобы клиенты видели цену, сроки и могли оставить заявку.</p>
-            </div>
-            <Button asChild variant="outline" className="w-full justify-between sm:w-auto">
-              <Link href="/dashboard/partner/showcase/services">Добавить услугу <ArrowUpRight aria-hidden /></Link>
-            </Button>
-          </PageSection>
-        ) : null}
-      </aside>
-      <section id="connect" className="min-w-0 scroll-mt-28 space-y-4 xl:col-span-2">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold text-white">Связь с клиентами</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-white/65">
-              Подключите Telegram или VK: клиенты пишут туда, а вы отвечаете в разделе «Чаты с клиентами». Это необязательно — без канала заявки приходят с витрины.
-            </p>
-          </div>
-          <Link className="inline-flex items-center gap-1 text-sm text-violet-300 hover:underline" href="/dashboard/partner/connect">
-            Открыть чаты <ArrowUpRight aria-hidden className="size-4" />
+      <SettingsBlock
+        id="connect"
+        title="Связь с клиентами"
+        text="Подключите Telegram или VK: клиенты пишут туда, а вы отвечаете в «Чатах с клиентами». Это необязательно — без канала заявки приходят с витрины."
+        action={
+          <Link href="/dashboard/partner/connect" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
+            Открыть чаты <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
-        </div>
+        }
+      >
         <PartnerConnectChannels />
-      </section>
-      <div id="imprint" className="min-w-0 scroll-mt-28 xl:col-span-2"><ImprintSettings /></div>
+      </SettingsBlock>
+
+      <SettingsBlock id="imprint" title="Лейбл и импринт" text="Название лейбла, которое уходит на площадки вместе с релизами.">
+        <ImprintSettings />
+      </SettingsBlock>
     </div>
+  );
+}
+
+/** One titled part of the settings page; the tiles on top jump to it. */
+function SettingsBlock({ id, title, text, action, children }: {
+  id: string;
+  title: string;
+  text: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="min-w-0 scroll-mt-28 space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={`${id}-title`} className="text-[19px] font-semibold tracking-[-0.01em] text-white">{title}</h2>
+          <p className="mt-1 max-w-2xl text-[13.5px] leading-6 text-white/55">{text}</p>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }

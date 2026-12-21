@@ -106,7 +106,7 @@ export function AdminPayoutScheduleClient({
               type="checkbox"
               checked={enabled}
               onChange={(event) => setEnabled(event.target.checked)}
-              className="h-4 w-4 accent-[#7b3df5]"
+              className="h-4 w-4 accent-[#7b61ff]"
             />
             Приём заявок включён
           </label>
@@ -116,7 +116,7 @@ export function AdminPayoutScheduleClient({
             <select
               value={periodQuarter}
               onChange={(event) => setPeriodQuarter(event.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             >
               <option value="">Выбрать квартал</option>
               <option value="1">1 квартал</option>
@@ -135,7 +135,7 @@ export function AdminPayoutScheduleClient({
               value={periodYear}
               onChange={(event) => setPeriodYear(event.target.value)}
               placeholder="2026"
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             />
           </label>
 
@@ -147,7 +147,7 @@ export function AdminPayoutScheduleClient({
               type="date"
               value={windowStartsAt}
               onChange={(event) => setWindowStartsAt(event.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             />
           </label>
 
@@ -157,7 +157,7 @@ export function AdminPayoutScheduleClient({
               type="date"
               value={windowEndsAt}
               onChange={(event) => setWindowEndsAt(event.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             />
           </label>
 
@@ -169,7 +169,7 @@ export function AdminPayoutScheduleClient({
               max={28}
               value={startDay}
               onChange={(event) => setStartDay(event.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             />
           </label>
 
@@ -181,7 +181,7 @@ export function AdminPayoutScheduleClient({
               max={31}
               value={durationDays}
               onChange={(event) => setDurationDays(event.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b3df5]/60"
+              className="mt-2 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3.5 text-[15px] font-medium text-white outline-none transition-colors focus:border-[#7b61ff]/60"
             />
           </label>
         </div>
@@ -201,7 +201,7 @@ export function AdminPayoutScheduleClient({
           type="button"
           onClick={() => void saveSettings()}
           disabled={busy}
-          className="mt-5 rounded-xl border border-[#7b3df5]/45 bg-[#7b3df5]/20 px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#7b3df5]/30 disabled:cursor-not-allowed disabled:opacity-45"
+          className="mt-5 rounded-xl border border-[#7b61ff]/45 bg-[#7b61ff]/20 px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#7b61ff]/30 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy ? "Сохранение..." : "Сохранить периоды выплат"}
         </button>

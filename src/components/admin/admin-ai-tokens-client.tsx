@@ -266,7 +266,7 @@ export function AdminAiTokensClient({
               type="button"
               onClick={() => void activateStudio()}
               disabled={activationBusy}
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {activationBusy ? "Активируем..." : "Активировать AI Studio"}
             </button>
@@ -347,13 +347,13 @@ export function AdminAiTokensClient({
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Поиск по email / имени / id"
-            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 pl-10 pr-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 pl-10 pr-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
           />
         </div>
         <select
           value={perPage}
           onChange={(event) => setPerPage(Number(event.target.value))}
-          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-11 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
         >
           <option value={10}>10</option>
           <option value={20}>20</option>
@@ -531,13 +531,13 @@ function TokenAdjustModal({
             min={1}
             value={amount}
             onChange={(event) => onAmountChange(event.target.value)}
-            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Количество токенов"
           />
           <input
             value={reason}
             onChange={(event) => onReasonChange(event.target.value)}
-            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Причина"
           />
         </div>
@@ -553,7 +553,7 @@ function TokenAdjustModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#7b3df5] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {mode === "credit" ? "Начислить" : "Списать"}

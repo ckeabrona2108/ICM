@@ -27,7 +27,7 @@ function priorityLabel(priority: "high" | "medium" | "low"): string {
 function priorityTone(priority: "high" | "medium" | "low"): string {
   if (priority === "high") return "border-rose-300/35 bg-rose-300/10 text-rose-100";
   if (priority === "medium") return "border-amber-300/35 bg-amber-300/10 text-amber-100";
-  return "border-sky-300/35 bg-sky-300/10 text-sky-100";
+  return "border-white/10 bg-white/[0.05] text-sky-200";
 }
 
 export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
@@ -167,7 +167,7 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
         <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/60">
           Вопрос к AI
           <textarea
-            className="mt-1.5 min-h-[88px] w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2.5 text-[14px] font-medium text-white outline-none transition-colors placeholder:text-white/45 focus:border-[#7b3df5]/60"
+            className="mt-1.5 min-h-[88px] w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2.5 text-[14px] font-medium text-white outline-none transition-colors placeholder:text-white/45 focus:border-[#7b61ff]/60"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder="Например: Почему упали прослушивания и какой релиз лучше продвигать?"
@@ -189,7 +189,7 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
       ) : null}
 
       {!loadingInitial && isProcessing ? (
-        <p className="mt-4 rounded-xl border border-[#7b3df5]/25 bg-[#7b3df5]/10 px-3.5 py-3 text-[14px] font-medium text-[#ddd4ff]">
+        <p className="mt-4 rounded-xl border border-[#7b61ff]/25 bg-[#7b61ff]/10 px-3.5 py-3 text-[14px] font-medium text-[#ddd4ff]">
           AI анализирует статистику…
         </p>
       ) : null}

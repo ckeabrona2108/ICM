@@ -56,7 +56,7 @@ export function AdminAppearanceClient({
           onClick={() => void toggle()}
           className={cn(
             "relative h-7 w-12 shrink-0 rounded-full border transition-colors disabled:opacity-50",
-            enabled ? "border-[#7b3df5]/60 bg-[#7b3df5]" : "border-white/15 bg-white/10"
+            enabled ? "border-[#7b61ff]/60 bg-[#7b61ff]" : "border-white/15 bg-white/10"
           )}
         >
           <span

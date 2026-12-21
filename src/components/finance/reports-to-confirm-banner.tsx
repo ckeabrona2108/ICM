@@ -11,7 +11,7 @@ import { pluralReports } from "@/lib/report-confirm-reminder";
 const DISMISS_KEY = "icm:reports-to-confirm-dismissed";
 
 /**
- * Banner on every cabinet page while reports wait for the artist's confirmation: their money
+ * Reminder on every cabinet page (full card on the overview, one line elsewhere) while reports wait for the artist's confirmation: their money
  * reaches the balance only after it. Hidden on the finance page, where the reports are; closing
  * it hides it until the browser tab is closed, and a new report brings it back.
  */
@@ -39,43 +39,65 @@ export function ReportsToConfirmBanner({
   if (count === 0 || dismissed || pathname?.startsWith("/dashboard/finance")) return null;
 
   const periods = quarterLabels.length > 0 && quarterLabels.length <= 3 ? quarterLabels.join(", ") : null;
+  const title = count === 1 ? "Отчёт ждёт подтверждения" : `${count} ${pluralReports(count)} ждут подтверждения`;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, signature);
+    } catch {
+      // Nothing to remember without storage: the banner is back on the next page.
+    }
+  };
+  const closeButton = (
+    <button
+      type="button"
+      aria-label="Скрыть"
+      onClick={dismiss}
+      className="grid size-8 shrink-0 place-items-center rounded-full text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+    >
+      <X className="h-4 w-4" />
+    </button>
+  );
+
+  // Full card only on the overview; every other page gets one quiet line so the page itself stays first.
+  if (pathname !== "/dashboard") {
+    return (
+      <div className="mb-5 mt-1 flex min-h-11 items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-4 pr-1.5 text-[13px]">
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
+        <p className="min-w-0 flex-1 truncate text-white/75">
+          {title} · <span className="tabular-nums text-white">{formatRubCurrency(amount)}</span>
+        </p>
+        <Link href="/dashboard/finance" className="shrink-0 rounded-full px-3 py-1.5 font-semibold text-[#c4b5fd] transition-colors hover:bg-white/[0.06] hover:text-white">
+          Подтвердить
+        </Link>
+        {closeButton}
+      </div>
+    );
+  }
 
   return (
-    <div className="relative mb-5 mt-1 flex flex-col gap-3 overflow-hidden rounded-[22px] border border-amber-300/25 bg-[linear-gradient(110deg,rgba(251,191,36,0.13),rgba(123,97,255,0.10)_70%)] p-4 pr-12 sm:flex-row sm:items-center sm:gap-4 sm:p-5 sm:pr-14">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-300/15 text-amber-200">
+    <div className="mb-5 mt-1 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:flex-nowrap sm:p-5">
+      <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/70 sm:grid">
         <FileSpreadsheet className="h-5 w-5" />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold text-white">
-          {count === 1 ? "Отчёт ждёт подтверждения" : `${count} ${pluralReports(count)} ждут подтверждения`}
-          {" · "}
-          <span className="tabular-nums text-amber-200">{formatRubCurrency(amount)}</span>
+      <div className="min-w-[12rem] flex-1">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-white">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
+          {title} · <span className="tabular-nums">{formatRubCurrency(amount)}</span>
         </p>
-        <p className="mt-1 text-[13px] leading-5 text-white/60">
+        <p className="mt-1 hidden text-[13px] leading-5 text-white/55 sm:block">
           {periods ? `${periods}. ` : ""}{count === 1 ? "Подтвердите отчёт" : "Подтвердите отчёты"} — деньги попадут на баланс, и можно будет заказать выплату.
         </p>
       </div>
-      <Link
-        href="/dashboard/finance"
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-2xl bg-amber-300 px-6 text-[14px] font-semibold text-[#1a1407] transition hover:brightness-105"
-      >
-        Подтвердить
-      </Link>
-      <button
-        type="button"
-        aria-label="Скрыть"
-        onClick={() => {
-          setDismissed(true);
-          try {
-            window.sessionStorage.setItem(DISMISS_KEY, signature);
-          } catch {
-            // Nothing to remember without storage: the banner is back on the next page.
-          }
-        }}
-        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-white"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <div className="flex items-center gap-2">
+        <Link
+          href="/dashboard/finance"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#7b61ff] px-5 sm:h-11 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97]"
+        >
+          Подтвердить
+        </Link>
+        {closeButton}
+      </div>
     </div>
   );
 }

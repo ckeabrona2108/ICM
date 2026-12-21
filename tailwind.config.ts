@@ -10,6 +10,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Every whole-number opacity (text-white/64, border-white/8…). Tailwind 3 only knows steps of 5,
+      // and silently dropped the rest: grey captions came out pure white, thin borders vanished.
+      opacity: Object.fromEntries(Array.from({ length: 99 }, (_, i) => [String(i + 1), String((i + 1) / 100)])),
       colors: {
         // White and black go through variables so a partner's light cabinet can swap them (globals.css).
         white: "rgb(var(--icm-white, 255 255 255) / <alpha-value>)",

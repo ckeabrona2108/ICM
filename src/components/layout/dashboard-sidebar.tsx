@@ -11,7 +11,6 @@ import {
   BarChart3,
   Bell,
   Bookmark,
-  BookOpenText,
   Briefcase,
   ChevronDown,
   Code2,
@@ -25,7 +24,6 @@ import {
   Inbox,
   MessagesSquare,
   LayoutDashboard,
-  LayoutGrid,
   LogOut,
   Mic2,
   Music2,
@@ -148,7 +146,7 @@ function buildNav(
     ...(isPartner
       ? [
           { type: "leaf" as const, href: "/dashboard/partner", label: partnerShowcaseEnabled ? "Кабинет партнёра" : "Главная партнёра", icon: Handshake },
-          { type: "leaf" as const, href: "/dashboard/partner/connect", label: "Partner Connect", icon: MessagesSquare },
+          { type: "leaf" as const, href: "/dashboard/partner/connect", label: "Чаты с клиентами", icon: MessagesSquare },
           { type: "leaf" as const, href: "/dashboard/partner/settings", label: "Настройки", icon: Settings2 },
           ...(partnerShowcaseEnabled
             ? [
@@ -239,10 +237,8 @@ function buildNav(
           {
             type: "leaf",
             href: "/dashboard/community",
-            label: "Collab Market",
-            icon: UserRound,
-            badge: "BETA",
-            badgeTone: "soon"
+            label: "Коллабы",
+            icon: UserRound
           },
           {
             type: "leaf",
@@ -255,7 +251,7 @@ function buildNav(
     {
       type: "leaf",
       href: "/dashboard/smart-links",
-      label: "Smart Links",
+      label: "Смарт-ссылки",
       icon: ExternalLink
     },
     {
@@ -270,9 +266,7 @@ function buildNav(
       type: "leaf",
       href: "/dashboard/plugins",
       label: "Плагины GLAZE",
-      icon: Store,
-      badge: "NEW",
-      badgeTone: "soon"
+      icon: Store
     },
     { type: "leaf", href: "/dashboard/finance", label: "Кошелёк", icon: Wallet },
     { type: "leaf", href: "/dashboard/profile", label: "Профиль", icon: UserRound },
@@ -297,53 +291,10 @@ function buildNav(
     label: "AI",
     icon: RobotStickerIcon,
     children: [
-      {
-        href: "/dashboard/ai-recommendations",
-        label: "AI Monitoring",
-        icon: RobotStickerIcon,
-        badge: "BETA",
-        badgeTone: "soon"
-      },
-      {
-        href: "/dashboard/video-snippets",
-        label: "Видео-сниппеты",
-        icon: RobotStickerIcon,
-        badge: "NEW",
-        badgeTone: "soon"
-      },
-      {
-        href: "/dashboard/ai-studio",
-        label: "AI Студия",
-        icon: RobotStickerIcon
-      },
-      {
-        href: "/dashboard/ai-artists",
-        label: "AI Artists",
-        icon: RobotStickerIcon,
-        badge: "Скоро",
-        badgeTone: "soon"
-      },
-      {
-        href: "/dashboard/ai-textbook",
-        label: "TextBook",
-        icon: BookOpenText,
-        badge: "Скоро",
-        badgeTone: "soon"
-      },
-      {
-        href: "/dashboard/ai-workspace",
-        label: "Workspace",
-        icon: LayoutGrid,
-        badge: "Скоро",
-        badgeTone: "soon"
-      },
-      {
-        href: "/dashboard/ai-tiktok-boost",
-        label: "TikTok Boost",
-        icon: Rocket,
-        badge: "Скоро",
-        badgeTone: "soon"
-      }
+      { href: "/dashboard/ai-studio", label: "AI Студия", icon: RobotStickerIcon },
+      { href: "/dashboard/video-snippets", label: "Видео-сниппеты", icon: RobotStickerIcon },
+      { href: "/dashboard/ai-recommendations", label: "AI-подсказки", icon: RobotStickerIcon }
+      // AI-артисты, TextBook, Workspace and TikTok Boost stay out of the menu until they launch.
     ]
   });
 
@@ -364,19 +315,21 @@ function buildNav(
 }
 
 /**
- * The partner menu in a few named blocks, so the many pages stay easy to find: the account, work with
- * clients, distribution (AI tools included), the showcase, then the label. News opens the account block;
+ * The partner menu in a few named blocks that fold up: home and news on top, then the studio and
+ * showcase, work with clients, distribution (AI tools included), the label, and the account last.
  * FAQ and the rest go to «Ещё».
  */
 const PARTNER_SECTIONS: Array<{ id: string; label: string; keys: string[]; labels?: Record<string, string> }> = [
+  // No title: the home page and news stay on top, always visible.
+  { id: "home", label: "", keys: ["/dashboard/partner", "/dashboard/news"], labels: { "/dashboard/partner": "Главная" } },
   {
-    id: "account", label: "Аккаунт",
-    keys: ["/dashboard/news", "/dashboard/partner", "/dashboard/partner/legacy", "/dashboard/finance", "/dashboard/profile", "/dashboard/partner/settings", "/dashboard/support"],
-    labels: { "/dashboard/partner": "Главная" }
+    id: "showcase", label: "Студия и витрина",
+    keys: ["/dashboard/partner/showcase", "/dashboard/partner/beats", "/dashboard/studio", "/dashboard/partner/appearance", "/dashboard/partner/analytics"],
+    labels: { "/dashboard/partner/showcase": "Витрина и услуги", "/dashboard/partner/analytics": "Просмотры и заявки" }
   },
   {
     id: "clients", label: "Работа с клиентами",
-    keys: ["/dashboard/partner/requests", "/dashboard/partner/connect", "/dashboard/projects", "/dashboard/studio"],
+    keys: ["/dashboard/partner/requests", "/dashboard/partner/connect", "/dashboard/projects"],
     labels: { "/dashboard/partner/connect": "Чаты с клиентами" }
   },
   {
@@ -384,12 +337,12 @@ const PARTNER_SECTIONS: Array<{ id: string; label: string; keys: string[]; label
     keys: ["group:music", "/dashboard/statistics", "/dashboard/promo", "/dashboard/smart-links", "/dashboard/playlists", "/dashboard/karaoke", "group:ai"],
     labels: { "group:music": "Релизы" }
   },
+  { id: "label", label: "Лейбл", keys: ["/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links"] },
   {
-    id: "showcase", label: "Витрина",
-    keys: ["/dashboard/partner/showcase", "/dashboard/partner/beats", "/dashboard/partner/appearance", "/dashboard/partner/analytics"],
-    labels: { "/dashboard/partner/showcase": "Витрина и услуги", "/dashboard/partner/analytics": "Просмотры и заявки" }
-  },
-  { id: "label", label: "Лейбл", keys: ["/dashboard/partner/artists", "/dashboard/partner/calendar", "/dashboard/partner/links"] }
+    id: "account", label: "Аккаунт и настройки",
+    keys: ["/dashboard/partner/settings", "/dashboard/partner/legacy", "/dashboard/finance", "/dashboard/profile", "/dashboard/support"],
+    labels: { "/dashboard/partner/settings": "Настройки партнёра" }
+  }
 ];
 
 function partnerSections(visible: NavItem[], key: (item: NavItem) => string): NavItem[] {
@@ -408,7 +361,9 @@ function partnerSections(visible: NavItem[], key: (item: NavItem) => string): Na
       const label = section.labels?.[name];
       return [label ? { ...item, label } as NavItem : item];
     });
-    if (rows.length) result.push({ type: "section", id: section.id, label: section.label }, ...rows);
+    if (!rows.length) continue;
+    if (section.label) result.push({ type: "section", id: section.id, label: section.label });
+    result.push(...rows);
   }
   const rest = items.filter((item) => item.type !== "section" && !used.has(key(item)));
   if (rest.length) result.push({ type: "section", id: "more", label: "Ещё" }, ...rest);
@@ -433,6 +388,8 @@ const PARTNER_NAV_ORDER = [
   "group:music",
   "group:ai"
 ];
+
+const SIDEBAR_CLOSED_SECTIONS_KEY = "icm:sidebar:closed-sections";
 
 /** Leaves that own their sub-pages, so the menu stays lit inside them. */
 const SECTION_LEAVES = new Set(["/dashboard/projects", "/dashboard/partner/showcase", "/dashboard/partner/requests", "/dashboard/partner/connect"]);
@@ -787,50 +744,46 @@ export function DashboardSidebar({
     });
   }, [activePath, nav]);
 
-  const sidebarNavigation = (
-    <>
-      <Link href="/dashboard" className="mb-6 flex items-center justify-start gap-2.5 px-3">
-        <span className="grid h-10 w-10 place-items-center overflow-hidden">
-          {partner?.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- partner logos live on any https host
-            <img src={partner.logoUrl} alt={partner.brandName} className="h-8 w-8 rounded-lg object-contain" />
-          ) : partner ? (
-            <span
-              className="grid h-8 w-8 place-items-center rounded-lg text-[14px] font-semibold text-white"
-              style={{ background: partner.accentColor }}
-            >
-              {partner.brandName.slice(0, 1).toUpperCase()}
-            </span>
-          ) : (
-            <Image
-              src="/brand/logo.png"
-              alt="ICM"
-              width={317}
-              height={400}
-              className="h-8 w-auto object-contain"
-            />
-          )}
-        </span>
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[13px] font-semibold tracking-[0.01em] text-white">
-            {partner ? partner.brandName : "ICECREAMMUSIC"}
-          </span>
-          {partner ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
-        </span>
-      </Link>
+  const isNavItemActive = (item: NavItem) =>
+    item.type === "leaf"
+      ? activePath === item.href || activePath.startsWith(`${item.href}/`)
+      : item.type === "group"
+        ? item.children.some((child) => activePath === child.href || activePath.startsWith(`${child.href}/`))
+        : false;
 
-      <nav className="flex-1 space-y-0.5">
-        {nav.map((item, index) => {
-          if (item.type === "section") {
-            return (
-              <p
-                key={`section-${item.id}`}
-                className={cn("px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35", index ? "pt-5" : "pt-1")}
-              >
-                {item.label}
-              </p>
-            );
-          }
+  // Blocks of the menu: rows under their section title (the first block may have none).
+  const navBlocks = React.useMemo(() => {
+    const blocks: Array<{ section: Extract<NavItem, { type: "section" }> | null; items: NavItem[] }> = [];
+    for (const item of nav) {
+      if (item.type === "section") blocks.push({ section: item, items: [] });
+      else if (blocks.length) blocks[blocks.length - 1].items.push(item);
+      else blocks.push({ section: null, items: [item] });
+    }
+    return blocks;
+  }, [nav]);
+
+  // Folded sections are remembered on this device; the one with the open page always stays open.
+  const [closedSections, setClosedSections] = React.useState<Set<string>>(() => new Set());
+  React.useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(SIDEBAR_CLOSED_SECTIONS_KEY) ?? "[]");
+      if (Array.isArray(saved)) setClosedSections(new Set(saved.filter((id): id is string => typeof id === "string")));
+    } catch {}
+  }, []);
+  const toggleSection = (id: string) => {
+    setClosedSections((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        window.localStorage.setItem(SIDEBAR_CLOSED_SECTIONS_KEY, JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  };
+
+  const renderNavItem = (item: NavItem) => {
+          if (item.type === "section") return null;
           if (item.type === "leaf") {
             return (
               <NavLink
@@ -895,6 +848,73 @@ export function DashboardSidebar({
                         />
                       ))}
                     </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
+          );
+  };
+
+  const sidebarNavigation = (
+    <>
+      <Link href="/dashboard" className="mb-6 flex items-center justify-start gap-2.5 px-3">
+        <span className="grid h-10 w-10 place-items-center overflow-hidden">
+          {partner?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- partner logos live on any https host
+            <img src={partner.logoUrl} alt={partner.brandName} className="h-8 w-8 rounded-lg object-contain" />
+          ) : partner ? (
+            <span
+              className="grid h-8 w-8 place-items-center rounded-lg text-[14px] font-semibold text-white"
+              style={{ background: partner.accentColor }}
+            >
+              {partner.brandName.slice(0, 1).toUpperCase()}
+            </span>
+          ) : (
+            <Image
+              src="/brand/logo.png"
+              alt="ICM"
+              width={317}
+              height={400}
+              className="h-8 w-auto object-contain"
+            />
+          )}
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13px] font-semibold tracking-[0.01em] text-white">
+            {partner ? partner.brandName : "ICECREAMMUSIC"}
+          </span>
+          {partner ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
+        </span>
+      </Link>
+
+      <nav className="flex-1 space-y-0.5">
+        {navBlocks.map((block, blockIndex) => {
+          const rows = block.items.map((item) => renderNavItem(item));
+          if (!block.section) return <div key={`block-${blockIndex}`} className="space-y-0.5">{rows}</div>;
+          const section = block.section;
+          const sectionOpen = !closedSections.has(section.id) || block.items.some(isNavItemActive);
+          return (
+            <div key={`section-${section.id}`} className={blockIndex ? "pt-3" : ""}>
+              <button
+                type="button"
+                data-bypass-wizard-guard="true"
+                aria-expanded={sectionOpen}
+                onClick={() => toggleSection(section.id)}
+                className="group flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12px] font-semibold text-white/40 transition-colors duration-150 hover:text-white/75"
+              >
+                <span className="flex-1">{section.label}</span>
+                <ChevronDown className={cn("h-3.5 w-3.5 text-white/30 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-white/60", !sectionOpen && "-rotate-90")} />
+              </button>
+              <AnimatePresence initial={false}>
+                {sectionOpen ? (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    className="space-y-0.5 overflow-hidden"
+                  >
+                    {rows}
                   </motion.div>
                 ) : null}
               </AnimatePresence>
@@ -980,7 +1000,7 @@ export function DashboardSidebar({
                 onClick={() => startNavigation(item.href)}
                 className={cn(
                   "flex flex-col items-center justify-center rounded-lg px-1 py-2 text-center transition-colors",
-                  active ? "bg-[#7b3df5]/20 text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"
+                  active ? "bg-[#7b61ff]/20 text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -1063,14 +1083,14 @@ function NavLink({
       className={cn(
         "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14.5px] font-medium transition-colors",
         active
-          ? "bg-[#7b3df5]/[0.18] text-white"
+          ? "bg-[#7b61ff]/[0.18] text-white"
           : "text-white/65 hover:bg-white/[0.04] hover:text-white"
       )}
     >
       {active ? (
         <motion.span
           layoutId="cabinet-active"
-          className="absolute inset-0 rounded-lg bg-[#7b3df5]/[0.18] ring-1 ring-inset ring-[#7b3df5]/30"
+          className="absolute inset-0 rounded-lg bg-[#7b61ff]/[0.18] ring-1 ring-inset ring-[#7b61ff]/30"
           transition={{ type: "spring", stiffness: 380, damping: 32 }}
         />
       ) : null}
@@ -1081,7 +1101,7 @@ function NavLink({
           className={cn(
             "relative rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]",
             item.badgeTone === "soon"
-              ? "border-cyan-300/35 bg-cyan-400/10 text-cyan-200"
+              ? "border-white/10 bg-white/[0.05] text-cyan-200"
               : "border-white/[0.18] bg-white/[0.07] text-white/85"
           )}
         >
@@ -1095,11 +1115,11 @@ function NavLink({
             item.countTone === "danger" &&
               "border-[#ff5d6d]/30 bg-[#ff5d6d]/15 text-[#ff8390]",
             item.countTone === "info" &&
-              "border-sky-300/35 bg-sky-400/10 text-sky-200",
+              "border-white/10 bg-white/[0.05] text-sky-200",
             item.countTone === "warning" &&
-              "border-amber-300/35 bg-amber-400/10 text-amber-200",
+              "border-white/10 bg-white/[0.05] text-amber-200",
             item.countTone === "brand" &&
-              "border-[#a78bfa]/40 bg-[#7b3df5]/20 text-[#d5c8ff]",
+              "border-[#a78bfa]/40 bg-[#7b61ff]/20 text-[#d5c8ff]",
             (!item.countTone || item.countTone === "default") &&
               "border-white/[0.16] bg-white/[0.08] text-white/82"
           )}
@@ -1154,7 +1174,7 @@ function SubNavLink({
       className={cn(
         "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors",
         active
-          ? "bg-[#7b3df5]/[0.20] text-white"
+          ? "bg-[#7b61ff]/[0.20] text-white"
           : "text-white/55 hover:bg-white/[0.04] hover:text-white",
         child.unavailable && "opacity-85"
       )}
@@ -1168,7 +1188,7 @@ function SubNavLink({
           className={cn(
             "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]",
             child.badgeTone === "soon"
-              ? "border-cyan-300/35 bg-cyan-400/10 text-cyan-200"
+              ? "border-white/10 bg-white/[0.05] text-cyan-200"
               : "border-white/[0.18] bg-white/[0.07] text-white/85"
           )}
         >
@@ -1182,11 +1202,11 @@ function SubNavLink({
             child.countTone === "danger" &&
               "border-[#ff5d6d]/30 bg-[#ff5d6d]/15 text-[#ff8390]",
             child.countTone === "info" &&
-              "border-sky-300/35 bg-sky-400/10 text-sky-200",
+              "border-white/10 bg-white/[0.05] text-sky-200",
             child.countTone === "warning" &&
-              "border-amber-300/35 bg-amber-400/10 text-amber-200",
+              "border-white/10 bg-white/[0.05] text-amber-200",
             child.countTone === "brand" &&
-              "border-[#a78bfa]/40 bg-[#7b3df5]/20 text-[#d5c8ff]",
+              "border-[#a78bfa]/40 bg-[#7b61ff]/20 text-[#d5c8ff]",
             (!child.countTone || child.countTone === "default") &&
               "border-white/[0.16] bg-white/[0.08] text-white/82"
           )}

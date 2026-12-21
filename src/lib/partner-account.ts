@@ -19,7 +19,7 @@ import { isPrismaTableMissingError } from "@/lib/prisma-errors";
 
 export const PARTNER_MONTHLY_MINIMUM = 5;
 export const PARTNER_ROOT_DOMAIN = "icecreammusic.net";
-export const PARTNER_DEFAULT_ACCENT = "#7b3df5";
+export const PARTNER_DEFAULT_ACCENT = "#7b61ff";
 
 /** Cabinet colour scheme the partner's account sees: the usual dark one or a light one. */
 export type PartnerTheme = "dark" | "light";

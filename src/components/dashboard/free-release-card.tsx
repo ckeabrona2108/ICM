@@ -203,7 +203,7 @@ export function FreeReleaseCard() {
   const available = status.state === "available";
 
   return (
-    <section className="relative overflow-hidden rounded-[20px] border border-[#7b61ff]/30 bg-[linear-gradient(100deg,rgba(123,97,255,0.20),rgba(167,139,250,0.08)_55%,rgba(19,21,29,0.6))]">
+    <section className="relative overflow-hidden rounded-[24px] border border-[#7b61ff]/30 bg-[linear-gradient(100deg,rgba(123,97,255,0.20),rgba(167,139,250,0.08)_55%,rgba(19,21,29,0.6))]">
       <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-[#7b61ff]/30 blur-3xl" />
 
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5">
@@ -270,7 +270,7 @@ export function FreeReleaseCard() {
             "relative mx-4 mb-3 rounded-[12px] border px-3 py-2 text-[12.5px] sm:mx-5",
             vkResult.tone === "ok"
               ? "border-[#a78bfa]/30 bg-[#7b61ff]/12 text-[#e4dcff]"
-              : "border-amber-400/25 bg-amber-500/10 text-amber-100"
+              : "border-white/10 bg-white/[0.05] text-amber-200"
           )}
         >
           {vkResult.text}

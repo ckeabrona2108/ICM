@@ -6,6 +6,7 @@ import { canReceiveAccountEmail, escapeEmailHtml, sendAccountEmail } from "@/lib
 import { getActivePartnerAccount } from "@/lib/partner-account";
 import { requestContactIds } from "@/lib/partner-requests";
 import { sendPartnerNotification } from "@/lib/partner-notifications";
+import { readLabelRelease } from "@/lib/partner-project-release";
 import { projectTransitions, type ProjectAction, type ProjectsAction, type ProjectStatus } from "@/lib/partner-project-schema";
 import { ShowcaseError } from "@/lib/partner-showcase";
 import { prisma } from "@/lib/prisma";
@@ -227,7 +228,10 @@ export async function readProject(id: string, userId: string, before?: string) {
     return {
       storageReady: (await import("@/lib/partner-project-storage")).partnerProjectStorageReady(),
       project: {
-        ...summary(row, role), internal: await isInternal(db, row), releaseId: role === "client" ? row.release_id : null,
+        ...summary(row, role), internal: await isInternal(db, row),
+        // The draft belongs either to the client (released by themselves) or to the studio (on its label).
+        releaseId: row.release_id && (await db.release.findUnique({ where: { id: row.release_id }, select: { userId: true } }))?.userId === userId ? row.release_id : null,
+        labelRelease: await readLabelRelease(db, id),
         proposedId: row.proposed_file_id, approvedId: row.approved_file_id,
         createdAt: row.created_at.toISOString(), fromRequest: Boolean(request), serviceTitle: request?.service_title ?? null
       },

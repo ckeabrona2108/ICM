@@ -11,6 +11,8 @@ export function getSmartLinkCountDelta(current: number, previous: number): Smart
   if (previous === 0) return { text: "новое", tone: "up" };
   const percent = Math.round(((current - previous) / previous) * 100);
   if (percent === 0) return { text: "0%", tone: "flat" };
+  // From a near-empty month the growth reads as «+12952%»; «×130» says the same plainly.
+  if (percent >= 1000) return { text: `×${Math.round(current / previous)}`, tone: "up" };
   return { text: `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`, tone: percent > 0 ? "up" : "down" };
 }
 

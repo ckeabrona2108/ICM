@@ -82,7 +82,7 @@ function BreakdownList({ items, total, limit = 8 }: { items: FinanceBreakdownIte
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
               <div
-                className="h-full rounded-full bg-[#7b3df5]"
+                className="h-full rounded-full bg-[#7b61ff]"
                 style={{ width: `${max > 0 ? Math.max(1, (item.amount / max) * 100) : 0}%` }}
               />
             </div>

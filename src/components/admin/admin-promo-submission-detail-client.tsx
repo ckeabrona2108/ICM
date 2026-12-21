@@ -11,7 +11,7 @@ import {
 } from "@/lib/promo-service";
 
 const selectClassName =
-  "block h-12 min-h-12 w-full appearance-none rounded-xl border border-white/[0.12] bg-black/25 px-4 py-0 text-[15px] font-medium leading-[1.2] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b3df5]/60";
+  "block h-12 min-h-12 w-full appearance-none rounded-xl border border-white/[0.12] bg-black/25 px-4 py-0 text-[15px] font-medium leading-[1.2] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60";
 
 export function AdminPromoSubmissionDetailClient({ initialItem }: { initialItem: PromoSubmissionDetail }) {
   const [status, setStatus] = React.useState(initialItem.status);

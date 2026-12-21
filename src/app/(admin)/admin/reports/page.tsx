@@ -116,7 +116,7 @@ export default async function AdminFinanceReportsPage() {
                         <AdminReportPreviewButton report={report} />
                         <Link
                           href={`/admin/users/${report.user.id}`}
-                          className="inline-flex items-center justify-center rounded-2xl border border-[#7b3df5]/45 bg-[#7b3df5]/16 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#7b3df5]/28"
+                          className="inline-flex items-center justify-center rounded-2xl border border-[#7b61ff]/45 bg-[#7b61ff]/16 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#7b61ff]/28"
                         >
                           Профиль
                         </Link>

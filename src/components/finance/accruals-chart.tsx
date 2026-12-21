@@ -127,7 +127,7 @@ export function AccrualsChart({ reports }: { reports: FinanceReportClientItem[] 
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-bold",
-                  change >= 0 ? "bg-emerald-500/12 text-emerald-400" : "bg-rose-500/12 text-rose-400"
+                  change >= 0 ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.05] text-rose-200"
                 )}
               >
                 {change >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}

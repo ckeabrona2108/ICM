@@ -253,7 +253,7 @@ async function legacyListUserSupportTickets(prisma: PrismaClient, userId: string
         ORDER BY m."createdAt" DESC
         LIMIT 1
       ) lm ON TRUE
-      WHERE t."userId" = $1
+      WHERE t."userId" = $1 AND t.priority IS DISTINCT FROM '${SUPPORT_USER_HIDDEN_PRIORITY}'
       ORDER BY t."updatedAt" DESC
     `,
     userId
@@ -765,6 +765,7 @@ function buildSupportTicketDto(params: {
   lastMessage?: string;
   messages?: SupportTicketMessageDto[];
   description?: unknown;
+  priority?: string | null;
 }): SupportTicketDto {
   return {
     id: params.id,
@@ -777,7 +778,8 @@ function buildSupportTicketDto(params: {
     updatedAt: params.updatedAt.toISOString(),
     lastMessage: params.lastMessage,
     messages: params.messages,
-    release: parseSupportDescription(params.description)
+    release: parseSupportDescription(params.description),
+    ...(params.priority === SUPPORT_USER_HIDDEN_PRIORITY ? { hiddenByUser: true } : {})
   };
 }
 
@@ -801,7 +803,8 @@ function mapListTicket(record: TicketListRecord): SupportTicketDto {
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     lastMessage: lastMessageRecord?.body == null ? lastMessageRecord?.body : supportBodyPreview(lastMessageRecord.body),
-    description: (record as TicketListRecord & { description?: string }).description
+    description: (record as TicketListRecord & { description?: string }).description,
+    priority: (record as TicketListRecord & { priority?: string }).priority
   });
 }
 
@@ -973,6 +976,45 @@ function supportStorageUnavailable(cause?: unknown): SupportStorageUnavailableEr
   return error;
 }
 
+/** Repeated submits within this window return the same ticket. */
+const SUPPORT_DUPLICATE_WINDOW_MS = 60_000;
+/** Marker in SupportTicket.priority (no migration): the artist removed the ticket from their list.
+ * Admins still see the whole dialog; a new admin reply brings it back for the artist. */
+export const SUPPORT_USER_HIDDEN_PRIORITY = "user_hidden";
+
+/** Removes a ticket from the artist's own list. Returns false when it is not theirs. */
+export async function hideUserSupportTicket(prisma: PrismaClient, userId: string, ticketId: string): Promise<boolean> {
+  const backend = await resolveSupportBackend(prisma);
+  if (backend === "legacy") {
+    const changed = (await (prisma as any).$executeRawUnsafe(
+      `UPDATE public."SupportTicket" SET priority = $3 WHERE id = $1 AND "userId" = $2`,
+      ticketId,
+      userId,
+      SUPPORT_USER_HIDDEN_PRIORITY
+    )) as number;
+    if (changed > 0) {
+      await (prisma as any).$executeRawUnsafe(
+        `UPDATE public."Message" SET "isRead" = true WHERE "ticketId" = $1 AND "userId" = $2`,
+        ticketId,
+        userId
+      );
+    }
+    return changed > 0;
+  }
+  const result = await prisma.supportTicket.updateMany({
+    where: { id: ticketId, userId },
+    data: { priority: SUPPORT_USER_HIDDEN_PRIORITY }
+  });
+  // Unread replies of a removed ticket must not keep the support badge lit.
+  if (result.count > 0) {
+    await prisma.message.updateMany({
+      where: { ticketId, userId, direction: MESSAGE_DIRECTION.OUTBOUND, isRead: false },
+      data: { isRead: true }
+    });
+  }
+  return result.count > 0;
+}
+
 export async function createSupportTicket(params: {
   prisma: PrismaClient;
   userId: string;
@@ -998,6 +1040,22 @@ export async function createSupportTicket(params: {
 
   try {
     const ticket = await params.prisma.$transaction(async (tx) => {
+      // A repeated submit (double click, a retry after a slow upload) returns the ticket just made
+      // instead of a twin: same artist, same topic, within a minute. The per-artist lock makes two
+      // requests that arrive together wait for each other, so the second one finds the first.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"support:" + params.userId}))::text AS locked`;
+      const twin = await tx.supportTicket.findFirst({
+        where: {
+          userId: params.userId,
+          title: params.subject.trim(),
+          createdAt: { gte: new Date(Date.now() - SUPPORT_DUPLICATE_WINDOW_MS) },
+          NOT: { priority: SUPPORT_USER_HIDDEN_PRIORITY }
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true }
+      });
+      if (twin) return { twinId: twin.id };
+
       const now = new Date();
       const firstMessageId = randomUUID();
       const createdTicket = await tx.supportTicket.create({
@@ -1033,6 +1091,8 @@ export async function createSupportTicket(params: {
         description: createdTicket.description
       };
     });
+
+    if ("twinId" in ticket) return await getUserSupportTicket(params.prisma, params.userId, ticket.twinId);
 
     const autoReply = await sendSupportAutoReplyIfOffHours(
       params.prisma,
@@ -1152,7 +1212,7 @@ export async function listUserSupportTickets(prisma: PrismaClient, userId: strin
 
   try {
     const tickets = await prisma.supportTicket.findMany({
-      where: { userId },
+      where: { userId, NOT: { priority: SUPPORT_USER_HIDDEN_PRIORITY } },
       orderBy: { updatedAt: "desc" },
       include: ticketListInclude
     });
@@ -1485,7 +1545,9 @@ export async function addAdminSupportReply(params: {
         where: { id: ticket.id },
         data: {
           status: SUPPORT_TICKET_STATUS.WAITING_USER,
-          updatedAt: new Date()
+          updatedAt: new Date(),
+          // A reply brings a ticket the artist removed back into their list.
+          priority: "normal"
         }
       })
     ]);

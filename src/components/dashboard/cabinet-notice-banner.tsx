@@ -59,7 +59,7 @@ export function CabinetNoticeBanner({
   const Icon = tone.Icon;
 
   return (
-    <div role="status" className={`relative flex gap-3 rounded-[22px] border px-5 py-4 pr-12 ${tone.box}`}>
+    <div role="status" className={`relative flex gap-3 rounded-[24px] border px-5 py-4 pr-12 ${tone.box}`}>
       <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${tone.icon}`} />
       <div className="min-w-0">
         {notice.title ? <p className="text-[15px] font-semibold text-white">{notice.title}</p> : null}

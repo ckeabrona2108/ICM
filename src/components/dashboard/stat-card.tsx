@@ -32,7 +32,7 @@ export function StatCard({ title, value, trend, icon: Icon, tone = "blue" }: Sta
         </div>
 
         {trend ? (
-          <div className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-300">
+          <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 py-1 text-xs text-emerald-300">
             <ArrowUpRight className="h-3.5 w-3.5" />
             {trend}
           </div>

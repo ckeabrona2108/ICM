@@ -150,7 +150,7 @@ function ToggleControl(props: {
           className={cn(
             "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
             checked
-              ? "border-cyan-400/40 bg-cyan-500/12 text-cyan-100"
+              ? "border-white/10 bg-white/[0.05] text-cyan-200"
               : "border-white/10 bg-black/20 text-white/55 hover:border-white/18 hover:bg-white/[0.05]"
           )}
         >
@@ -827,7 +827,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
     format === "story" ? "aspect-[9/16]" : "aspect-square";
 
   const previewPanel = (
-    <Card className="preview-wrap grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-white/10 bg-[#0f1118]/92 p-0 shadow-[0_28px_90px_-56px_rgba(123,61,245,0.45)] ring-1 ring-white/[0.04]">
+    <Card className="preview-wrap grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-white/10 bg-[#0f1118]/92 p-0 shadow-[0_28px_90px_-56px_rgba(123,97,255,0.45)] ring-1 ring-white/[0.04]">
       <div className="flex items-center justify-between border-b border-white/8 px-3 py-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/48">Live Preview</p>
@@ -1038,7 +1038,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             <Button
               type="button"
               onClick={() => void handleGenerateVideo()}
-              className="h-9 gap-2 px-4 text-[13px] font-semibold shadow-[0_18px_40px_-20px_rgba(123,61,245,0.95)]"
+              className="h-9 gap-2 px-4 text-[13px] font-semibold shadow-[0_18px_40px_-20px_rgba(123,97,255,0.95)]"
               disabled={recordState.status === "recording" || !isReady}
             >
               <Sparkles className="h-4 w-4" />
@@ -1265,7 +1265,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     className={cn(
                       "min-h-[48px] rounded-xl border px-3 py-2 text-left text-[12px] font-semibold leading-[1.2] transition-all",
                       stylePreset === entry.value
-                        ? "border-cyan-400/40 bg-cyan-500/12 text-cyan-100"
+                        ? "border-white/10 bg-white/[0.05] text-cyan-200"
                         : "border-white/10 bg-black/20 text-white/72 hover:border-white/18 hover:bg-white/[0.05]"
                     )}
                   >
@@ -1635,7 +1635,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                 className={cn(
                   "flex min-h-[80px] w-full items-center justify-between rounded-[18px] border px-4 py-3 text-left transition-colors",
                   removeWatermark && canRemoveWatermark
-                    ? "border-violet-500/60 bg-violet-500/10 shadow-[0_0_0_1px_rgba(123,61,245,0.14)]"
+                    ? "border-violet-500/60 bg-violet-500/10 shadow-[0_0_0_1px_rgba(123,97,255,0.14)]"
                     : "border-violet-500/35 bg-[#151022] hover:border-violet-400/60 hover:bg-[#1a132b]"
                 )}
               >
@@ -1682,9 +1682,9 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
 
       {proModalOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-[28px] border border-white/10 bg-[#13151d]/96 p-5 shadow-[0_28px_90px_-40px_rgba(123,61,245,0.65)]">
+          <div className="w-full max-w-md rounded-[24px] border border-white/10 bg-[#13151d]/96 p-5 shadow-[0_28px_90px_-40px_rgba(123,97,255,0.65)]">
             <div className="mb-3 flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#7b3df5]/18 text-[#b996ff]">
+              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#7b61ff]/18 text-[#b996ff]">
                 <Lock className="h-5 w-5" />
               </div>
               <div>

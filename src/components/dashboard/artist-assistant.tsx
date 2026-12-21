@@ -131,7 +131,7 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+16px)] right-4 z-40 inline-flex h-12 items-center rounded-full border border-[#a78bfa]/30 bg-[linear-gradient(135deg,#7b3df5,#5b2bd1)] px-4 text-[14px] font-semibold text-white shadow-[0_18px_40px_-18px_rgba(123,61,245,0.9)] transition hover:brightness-110 lg:bottom-6 lg:right-6"
+          className="fixed bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+16px)] right-4 z-40 inline-flex h-12 items-center rounded-full border border-[#a78bfa]/30 bg-[linear-gradient(135deg,#7b61ff,#5b2bd1)] px-4 text-[14px] font-semibold text-white shadow-[0_18px_40px_-18px_rgba(123,97,255,0.9)] transition hover:brightness-110 lg:bottom-6 lg:right-6"
         >
           Помощник
         </button>
@@ -180,7 +180,7 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
                 <div
                   className={
                     message.role === "user"
-                      ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#7b3df5] px-3 py-2 text-[13px] leading-6 text-white"
+                      ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#7b61ff] px-3 py-2 text-[13px] leading-6 text-white"
                       : "max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[13px] leading-6 text-white/85"
                   }
                 >
@@ -242,7 +242,7 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
               type="submit"
               disabled={!canSend || !draft.trim()}
               aria-label="Отправить"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#7b3df5] text-white transition hover:brightness-110 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#7b61ff] text-white transition hover:brightness-110 disabled:opacity-40"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>

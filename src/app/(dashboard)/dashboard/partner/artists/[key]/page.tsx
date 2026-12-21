@@ -26,8 +26,8 @@ const numberFormat = new Intl.NumberFormat("ru-RU");
 
 const STATUS: Record<ArtistReleaseStatus, { label: string; className: string }> = {
   approved: { label: "Вышел", className: "bg-emerald-400/10 text-emerald-300" },
-  moderation: { label: "На модерации", className: "bg-sky-400/10 text-sky-300" },
-  changes: { label: "Нужны правки", className: "bg-amber-400/10 text-amber-200" },
+  moderation: { label: "На модерации", className: "bg-white/[0.05] text-sky-200" },
+  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-amber-200" },
   draft: { label: "Черновик", className: "bg-white/[0.07] text-white/55" }
 };
 

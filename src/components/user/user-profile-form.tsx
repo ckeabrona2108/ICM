@@ -47,8 +47,8 @@ export function UserProfileForm({
   const subscriptionActive = Boolean(user?.hasActiveSubscription);
   const subscriptionLabel = subscriptionActive ? "Подписка активна" : "Активной подписки нет";
   const subscriptionClassName = subscriptionActive
-    ? "border-emerald-400/30 bg-emerald-500/12 text-emerald-200"
-    : "border-rose-400/30 bg-rose-500/12 text-rose-200";
+    ? "border-white/10 bg-white/[0.04] text-emerald-200"
+    : "border-white/10 bg-white/[0.04] text-white/65";
 
   React.useEffect(() => {
     if (!user) return;

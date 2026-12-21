@@ -317,7 +317,7 @@ export function AdminReleasesClient({
             className={cn(
               "rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors",
               tab === value
-                ? "border-[#7b3df5]/40 bg-[#7b3df5]/20 text-white"
+                ? "border-[#7b61ff]/40 bg-[#7b61ff]/20 text-white"
                 : "border-white/[0.1] bg-white/[0.04] text-white/75 hover:bg-white/[0.08]"
             )}
           >
@@ -617,7 +617,7 @@ export function AdminReleasesClient({
                 setRejectModal((prev) => ({ ...prev, reason: event.target.value, error: null }))
               }
               rows={4}
-              className="mt-3 w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="mt-3 w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="Причина отклонения"
             />
             {rejectModal.error ? (
@@ -658,7 +658,7 @@ export function AdminReleasesClient({
               onChange={(event) =>
                 setApproveModal((prev) => ({ ...prev, upc: event.target.value, error: null }))
               }
-              className="mt-3 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="mt-3 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="5063635661195"
             />
             <label className="mt-4 block text-[13px] text-white/70">
@@ -669,7 +669,7 @@ export function AdminReleasesClient({
               onChange={(event) =>
                 setApproveModal((prev) => ({ ...prev, zvonkoUrl: event.target.value, error: null }))
               }
-              className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+              className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="https://zvonko.link/2D3ECB6"
             />
             <p className="mt-1.5 text-[12px] text-white/45">

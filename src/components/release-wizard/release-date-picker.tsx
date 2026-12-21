@@ -171,7 +171,7 @@ export function ReleaseDatePicker({
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             {display}
             {promo && parseIsoDay(value) && isPromoReleaseDate(parseIsoDay(value)!) ? (
-              <span className="rounded-full bg-emerald-400/10 px-1.5 py-px text-[9.5px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-emerald-300/90">промо</span>
+              <span className="rounded-full bg-emerald-400/10 px-1.5 py-px text-[12px] font-semibold leading-[14px] tracking-[0.08em] text-emerald-300/90">промо</span>
             ) : null}
           </span>
         ) : (

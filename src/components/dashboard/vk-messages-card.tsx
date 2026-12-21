@@ -96,7 +96,7 @@ export function VkMessagesCard() {
   if (!status?.available || status.allowed || dismissed) return null;
 
   return (
-    <section className="relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] border border-white/[0.08] bg-white/[0.03] px-4 py-3 sm:px-5">
+    <section className="relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[24px] border border-white/[0.08] bg-white/[0.03] px-4 py-3 sm:px-5">
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#0077ff]/15 text-[#7cb6ff] ring-1 ring-[#0077ff]/25">
         <MessageCircle className="h-[18px] w-[18px]" />
       </span>

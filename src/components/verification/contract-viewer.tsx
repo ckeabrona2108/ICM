@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import type { ContractSignerFormData } from "@/lib/contract-verification-shared";
 import { cn } from "@/lib/utils";
@@ -138,16 +138,9 @@ export function ContractViewer({
     }
   };
 
+  const readDone = ready && !loadError && isReadToEnd;
   return (
       <div className={cn("space-y-3", className)}>
-      {!readOnly ? (
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] px-5 py-3 text-[14px] leading-relaxed text-white/70">
-          <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-            <ChevronDown className="h-3.5 w-3.5" />
-            Прокрутите документ до конца
-          </span>
-        </div>
-      ) : null}
 
       <div
         ref={scrollRef}
@@ -158,13 +151,13 @@ export function ContractViewer({
         onContextMenu={preventCopy}
         onKeyDown={preventCopyShortcut}
         className={cn(
-          "select-none overflow-y-auto rounded-2xl border border-white/12 bg-[#0a0f1c] [scroll-behavior:smooth]",
-          readOnly ? "h-[50vh] p-2.5 sm:h-[52vh] sm:p-3" : "h-[68vh] p-4 sm:p-5"
+          "select-none overflow-y-auto rounded-[20px] border border-white/10 bg-white/[0.03] [scroll-behavior:smooth]",
+          readOnly ? "h-[50vh] p-2.5 sm:h-[52vh] sm:p-3" : "h-[60vh] p-3 sm:p-4"
         )}
       >
         <div className="mx-auto w-full max-w-[1120px] space-y-6 px-2 py-2 [overflow-wrap:anywhere] sm:px-4 sm:py-4">
           {!ready ? (
-            <div className="grid min-h-[50vh] place-items-center rounded-2xl border border-white/10 bg-white/[0.03]">
+            <div className="grid min-h-[50vh] place-items-center">
               <div className="flex items-center gap-2 text-[14px] text-white/70">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Загружаем документ…
@@ -180,8 +173,9 @@ export function ContractViewer({
           ) : null}
 
           {loadError ? (
-            <div className="mx-auto w-full max-w-[1060px] rounded-2xl border border-rose-300/30 bg-rose-500/12 px-6 py-5">
-              <p className="text-[15px] leading-relaxed text-rose-100 [overflow-wrap:anywhere]">
+            <div className="mx-auto w-full max-w-[1060px] rounded-[20px] border border-white/10 bg-white/[0.03] px-6 py-5">
+              <p className="flex items-start gap-2 text-[15px] leading-relaxed text-white/80 [overflow-wrap:anywhere]">
+                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-rose-300" />
                 {allowExternalOpen
                   ? "Не удалось загрузить документ. Попробуйте открыть его отдельно."
                   : "Не удалось загрузить документ. Попробуйте позже."}
@@ -191,7 +185,7 @@ export function ContractViewer({
                   href={DOCUMENT_VIEW_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-4 inline-flex rounded-xl border border-sky-200/35 bg-sky-400/10 px-4 py-2 text-[13px] font-medium text-sky-100 transition-colors hover:bg-sky-400/20"
+                  className="mt-4 inline-flex h-10 items-center rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white"
                 >
                   Открыть документ
                 </a>
@@ -201,8 +195,11 @@ export function ContractViewer({
         </div>
       </div>
 
-      {!readOnly && !isReadToEnd ? (
-        <p className="text-[14px] leading-relaxed text-amber-200/90 [overflow-wrap:anywhere]">Прокрутите документ до конца</p>
+      {!readOnly ? (
+        <p className="flex items-center gap-2 text-[13px] text-white/60 [overflow-wrap:anywhere]">
+          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full transition-colors duration-200", readDone ? "bg-emerald-300" : "bg-amber-300")} />
+          {readDone ? "Договор прочитан — можно продолжать" : "Пролистайте договор до конца, чтобы продолжить"}
+        </p>
       ) : null}
     </div>
   );

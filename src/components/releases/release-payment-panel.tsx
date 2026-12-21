@@ -123,7 +123,7 @@ export function ReleasePaymentPanel({
       className={
         returnState.kind === "failed"
           ? "rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-3 text-rose-100"
-          : "rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-3 text-amber-100"
+          : "rounded-[16px] border border-white/10 bg-white/[0.03] px-3 py-3 text-white/75"
       }
     >
       <p>{message}</p>
@@ -133,7 +133,7 @@ export function ReleasePaymentPanel({
           type="button"
           disabled={paying}
           onClick={requestPayment}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8f5bf7] disabled:opacity-60"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#7b61ff] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8b72ff] disabled:opacity-60"
         >
           {paying && !breakdownOpen ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
           {returnState.kind === "failed" ? "Попробовать снова" : supplement ? "Доплатить" : "Оплатить релиз"}
@@ -247,7 +247,7 @@ function PriceBreakdownDialog({
           type="button"
           onClick={onPay}
           disabled={paying}
-          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#7b3df5] text-[14px] font-semibold text-white transition hover:bg-[#8f5bf7] disabled:opacity-60"
+          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#7b61ff] text-[14px] font-semibold text-white transition hover:bg-[#8b72ff] disabled:opacity-60"
         >
           {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
           Перейти к оплате {price.totalRub} ₽

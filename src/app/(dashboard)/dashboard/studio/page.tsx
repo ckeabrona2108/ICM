@@ -45,7 +45,7 @@ export default async function PartnerStudioPage() {
           guidedSetup={guidedSetup}
           brandName={partner.brandName}
           logoUrl={partner.logoUrl}
-          accent={partner.accentColor}
+          accent="#7b61ff"
           fallbackCover={partner.coverUrl}
         />
       </Suspense>

@@ -103,7 +103,7 @@ export function StudioManager({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
+      <section className="rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[13px] text-white/55">
@@ -166,7 +166,7 @@ export function StudioManager({
             >
               <Icon className="h-4 w-4" />
               {item.label}
-              {item.badge ? <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-black">{item.badge}</span> : null}
+              {item.badge ? <span className="rounded-full bg-white/[0.05] px-1.5 text-[11px] font-bold text-black">{item.badge}</span> : null}
               {item.id === "settings" && dirty ? <span className="h-2 w-2 rounded-full bg-amber-300" /> : null}
             </button>
           );
@@ -174,7 +174,7 @@ export function StudioManager({
       </div>
 
       {message ? (
-        <p className={cn("rounded-xl px-4 py-2.5 text-[13.5px]", message.ok ? "bg-emerald-400/10 text-emerald-200" : "bg-rose-400/10 text-rose-200")}>
+        <p className={cn("rounded-xl px-4 py-2.5 text-[13.5px]", message.ok ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.05] text-rose-200")}>
           {message.text}
         </p>
       ) : null}
@@ -217,7 +217,7 @@ function Stat({ label, value, tone, onClick }: { label: string; value: number; t
       {...(onClick ? { type: "button" as const, onClick } : {})}
       className={cn(
         "rounded-2xl border px-4 py-3 text-left transition",
-        tone === "warn" ? "border-amber-300/25 bg-amber-400/[0.07]" : "border-white/[0.06] bg-black/20",
+        tone === "warn" ? "border-white/10 bg-white/[0.05]" : "border-white/[0.06] bg-black/20",
         onClick && "hover:border-white/20"
       )}
     >

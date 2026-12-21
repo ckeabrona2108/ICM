@@ -61,7 +61,7 @@ test("weekly digest: Monday of the week and a letter with the numbers", () => {
   const letter = buildWeeklyDigestEmail(
     {
       brandName: "Night Shift",
-      accent: "#7b3df5",
+      accent: "#7b61ff",
       host: "nightshift.icecreammusic.net",
       weekStart: "2026-12-07",
       weekEnd: "2026-12-13",

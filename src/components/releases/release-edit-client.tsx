@@ -9,6 +9,7 @@ import type {
   CancelModerationSuccessResponse
 } from "@/lib/api/contracts";
 import { ReleaseWizard } from "@/components/release-wizard/release-wizard";
+import { QuickReleaseDialog } from "@/components/releases/quick-release-dialog";
 import { buildReleaseSubmissionData } from "@/components/release-wizard/release-submission";
 import { normalizeWizardSeed } from "@/components/release-wizard/wizard-context";
 import type { CabinetRelease } from "@/lib/cabinet-types";
@@ -19,13 +20,20 @@ import { ReleaseChangesNotice } from "@/components/dashboard/release-changes-not
 
 export function ReleaseEditClient({
   release,
-  copySource = null
+  copySource = null,
+  initialStep,
+  quick = false
 }: {
+  /** Opened from a chat or a project: «Быстрый выпуск» shows over the wizard. */
+  quick?: boolean;
   release: CabinetRelease;
+  /** After «Быстрый выпуск» the draft opens on the review step, ready to pay and send. */
+  initialStep?: "review";
   /** Approved release this saved draft is an edited copy of. */
   copySource?: CabinetRelease | null;
 }) {
   const [cancelledModeration, setCancelledModeration] = React.useState(false);
+  const [quickOpen, setQuickOpen] = React.useState(quick && release.status === "draft");
   const [cancellingModeration, setCancellingModeration] = React.useState(false);
   const [cancelError, setCancelError] = React.useState<string | null>(null);
 
@@ -207,7 +215,9 @@ export function ReleaseEditClient({
         currentStatus={submissionMode === "edit" ? effectiveStatus : undefined}
         moderationStarted={cancelledModeration ? false : release.moderationStarted}
         unpaidResubmit={submissionMode === "edit" && !release.paid}
+        initialStep={isDraftRelease ? initialStep : undefined}
       />
+      {quickOpen ? <QuickReleaseDialog releaseId={release.id} onClose={() => setQuickOpen(false)} /> : null}
     </div>
   );
 }

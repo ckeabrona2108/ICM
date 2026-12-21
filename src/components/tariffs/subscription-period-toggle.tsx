@@ -28,8 +28,8 @@ export function SubscriptionPeriodToggle({
         Ежегодно
         <span
           className={cn(
-            "ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold",
-            value === "yearly" ? "bg-[#7b61ff] text-white" : "bg-[#7b61ff]/20 text-[#c4b5fd]"
+            "ml-1.5 text-[12px] font-bold transition-colors duration-150",
+            value === "yearly" ? "text-[#6a4ff0]" : "text-[#c4b5fd]"
           )}
         >
           −40%
@@ -53,7 +53,7 @@ function ToggleButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex items-center rounded-full px-4 py-2 text-[13px] font-semibold transition-colors",
+        "inline-flex items-center rounded-full px-4 py-2 text-[13.5px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
         active
           ? "bg-white text-[#111318]"
           : "text-white/72 hover:bg-white/[0.06] hover:text-white"

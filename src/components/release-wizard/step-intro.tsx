@@ -42,7 +42,7 @@ export function StepIntro() {
           <section className="space-y-6">
             {/* The page heading above already says "Шаг 1 · Что загружаем?"; phones skip the repeat. */}
             <div className="space-y-2 max-sm:hidden">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/45">
+              <p className="text-[13px] font-medium text-white/45">
                 {stepLabel}
               </p>
               <h2 className="text-[30px] font-black tracking-[-0.03em] text-white sm:text-[34px]">

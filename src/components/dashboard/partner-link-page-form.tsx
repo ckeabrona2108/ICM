@@ -130,7 +130,7 @@ export function PartnerLinkPageForm({
           void patch({ links }, "Ссылки сохранены.");
         }}
       >
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-white/45">Ссылки лейбла</p>
+        <p className="text-[13px] font-semibold text-white/45">Ссылки лейбла</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {PARTNER_LINK_KINDS.map((kind) => (
             <label key={kind} className="block">
@@ -149,7 +149,7 @@ export function PartnerLinkPageForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             Сохранить

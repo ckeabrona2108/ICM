@@ -6,7 +6,15 @@ import { callFalEndpoint, submitFalQueueRequest } from "@/lib/fal";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { getAiTokenBalance, refundAiTokensForGeneration, spendAiTokensForGeneration } from "@/lib/ai-token-service";
 import { resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
-import { buildStudioModelInput, imageModelCanEdit, videoModelTakesImage } from "@/lib/ai-studio-fal-models";
+import {
+  REFERENCE_SONG_MAX_LYRICS,
+  audioModelTakesReference,
+  buildStudioModelInput,
+  imageModelCanEdit,
+  readSongParameters,
+  referenceSongLyrics,
+  videoModelTakesImage
+} from "@/lib/ai-studio-fal-models";
 import { buildAiResultFileUrl, copyAiResultToStorage, readAiResultStorageKey } from "@/lib/ai-result-storage";
 import { createPresignedDownload } from "@/lib/s3";
 import { AI_QUEUE_STATUS_PROCESSING, type StoredFalQueue } from "@/lib/ai-generation-queue";
@@ -237,15 +245,18 @@ async function resolveReferenceImageUrls(params: {
   prisma: PrismaClient;
   userId: string;
   referenceFiles: AiStudioGenerateRequest["referenceFiles"];
+  /** Photos by default; "audio" resolves the reference track of a song. */
+  kind?: "image" | "audio";
 }): Promise<string[]> {
+  const kind = params.kind ?? "image";
   const urls: string[] = [];
   for (const file of params.referenceFiles) {
-    if (file.kind !== "image") continue;
+    if (file.kind !== kind) continue;
     let storageKey: string | null = null;
     if (file.generationId) {
       const generation = await params.prisma.ai_generations
         .findFirst({
-          where: { id: file.generationId, user_id: params.userId, section: "image" },
+          where: { id: file.generationId, user_id: params.userId, section: kind },
           select: { parameters: true }
         })
         .catch(() => null);
@@ -359,8 +370,39 @@ export async function createAiStudioGeneration(params: {
       return { ok: false as const, error: "Эта модель не оживляет фото. Выберите другую модель видео." };
     }
   }
-  if (params.request.section === "audio" && params.request.referenceFiles.length > 0) {
-    return { ok: false as const, error: "К песне пока нельзя прикрепить файл. Уберите его и опишите звучание словами." };
+  // Songs: one reference track, sung with the artist's own words, by the one model that takes it.
+  const audioReferences = params.request.section === "audio" ? params.request.referenceFiles : [];
+  if (params.request.section === "audio") {
+    const takesReference = audioModelTakesReference(selectedModel.id);
+    if (audioReferences.length > 0) {
+      if (audioReferences.some((file) => file.kind !== "audio")) {
+        return { ok: false as const, error: "К песне можно прикрепить только трек — MP3 или WAV." };
+      }
+      if (audioReferences.length > 1) {
+        return { ok: false as const, error: "Прикрепите один трек-референс." };
+      }
+      if (!/\.(mp3|wav)$/iu.test(audioReferences[0].name)) {
+        return { ok: false as const, error: "Референс нужен в MP3 или WAV и длиннее 15 секунд." };
+      }
+      if (!takesReference) {
+        return { ok: false as const, error: "Песню по треку делает модель «MiniMax по референсу» — выберите её." };
+      }
+    } else if (takesReference) {
+      return { ok: false as const, error: "Прикрепите свой трек как референс — MP3 или WAV длиннее 15 секунд." };
+    }
+    if (takesReference) {
+      const song = readSongParameters(params.request.parameters);
+      const words = referenceSongLyrics(params.request.prompt);
+      if (!song.lyricsMode || !words) {
+        return { ok: false as const, error: "Для песни по референсу впишите свои слова во вкладке «Свой текст»." };
+      }
+      if (words.length > REFERENCE_SONG_MAX_LYRICS) {
+        return {
+          ok: false as const,
+          error: `По референсу модель споёт до ${REFERENCE_SONG_MAX_LYRICS} символов текста — сейчас ${words.length}. Оставьте куплет и припев.`
+        };
+      }
+    }
   }
   const imageReferences =
     params.request.section === "image" || params.request.section === "video"
@@ -396,7 +438,19 @@ export async function createAiStudioGeneration(params: {
   await ensureAiGenerationStorageSchema(params.prisma);
 
   // Checked before paying: a photo we cannot hand to the model must not cost the artist tokens.
+  // For a song the same list carries the reference track's link.
   let imageUrls: string[] = [];
+  if (audioReferences.length > 0) {
+    imageUrls = await resolveReferenceImageUrls({
+      prisma: params.prisma,
+      userId: params.userId,
+      referenceFiles: audioReferences,
+      kind: "audio"
+    });
+    if (imageUrls.length === 0) {
+      return { ok: false as const, error: "Не удалось открыть прикреплённый трек. Загрузите его ещё раз." };
+    }
+  }
   if (imageReferences.length > 0) {
     imageUrls = await resolveReferenceImageUrls({
       prisma: params.prisma,

@@ -13,7 +13,7 @@ import {
 
 import type { AnalyticsOverviewChartPointResponse } from "@/lib/api/contracts";
 
-const ANALYTICS_PURPLE = "#7b3df5";
+const ANALYTICS_PURPLE = "#7b61ff";
 const ANALYTICS_GREEN = "#4fffd2";
 
 export interface AnalyticsLineChartProps {

@@ -38,7 +38,7 @@ const emptyForm: FormState = {
   slug: "",
   brandName: "",
   logoUrl: "",
-  accentColor: "#7b3df5",
+  accentColor: "#7b61ff",
   tagline: "",
   theme: "dark",
   releaseCode: "",
@@ -350,7 +350,7 @@ export function AdminPartnersClient() {
               ) : (
                 <span
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[16px] font-semibold text-white"
-                  style={{ background: /^#[0-9a-f]{6}$/iu.test(form.accentColor) ? form.accentColor : "#7b3df5" }}
+                  style={{ background: /^#[0-9a-f]{6}$/iu.test(form.accentColor) ? form.accentColor : "#7b61ff" }}
                 >
                   {(form.brandName.trim() || "P").slice(0, 1).toUpperCase()}
                 </span>
@@ -388,7 +388,7 @@ export function AdminPartnersClient() {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={/^#[0-9a-f]{6}$/iu.test(form.accentColor) ? form.accentColor : "#7b3df5"}
+                  value={/^#[0-9a-f]{6}$/iu.test(form.accentColor) ? form.accentColor : "#7b61ff"}
                   onChange={(event) => set("accentColor", event.target.value)}
                   className="h-11 w-12 cursor-pointer rounded-lg border border-white/[0.12] bg-transparent"
                 />
@@ -413,7 +413,7 @@ export function AdminPartnersClient() {
             type="button"
             onClick={() => void save()}
             disabled={saving || !canSave}
-            className="flex h-11 items-center gap-2 rounded-xl bg-[#7b3df5] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
+            className="flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {form.partnerId ? "Сохранить" : "Подключить"}

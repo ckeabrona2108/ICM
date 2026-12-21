@@ -18,8 +18,8 @@ export function ContractCheckbox({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-2xl border border-white/12 bg-white/[0.03] px-5 py-4 sm:px-6", className)}>
-      <Label className="flex items-start gap-3 text-[15px] leading-relaxed text-white/85 [overflow-wrap:anywhere]">
+    <div className={cn("rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3.5 sm:px-5", className)}>
+      <Label className="flex items-start gap-3 text-[14px] leading-relaxed text-white/80 [overflow-wrap:anywhere]">
         <Checkbox
           checked={checked}
           disabled={disabled}

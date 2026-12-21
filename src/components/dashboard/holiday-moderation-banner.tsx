@@ -75,7 +75,7 @@ export function HolidayModerationBanner({ at }: { at?: Date } = {}) {
   const { title, lines } = texts(notice);
 
   return (
-    <div className="relative mb-5 mt-1 flex gap-3 overflow-hidden rounded-[22px] border border-rose-300/20 bg-[linear-gradient(110deg,rgba(244,114,182,0.11),rgba(123,97,255,0.10)_70%)] p-4 pr-12 sm:gap-4 sm:p-5 sm:pr-14">
+    <div className="relative mb-5 mt-1 flex gap-3 overflow-hidden rounded-[24px] border border-rose-300/20 bg-[linear-gradient(110deg,rgba(244,114,182,0.11),rgba(123,97,255,0.10)_70%)] p-4 pr-12 sm:gap-4 sm:p-5 sm:pr-14">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-300/15 text-rose-200">
         <CalendarHeart className="h-5 w-5" aria-hidden />
       </span>

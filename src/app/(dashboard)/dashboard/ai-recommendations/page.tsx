@@ -28,7 +28,7 @@ export default async function AiRecommendationsPage() {
   return (
     <DashboardShell>
       <PageHeader
-        title="AI Monitoring"
+        title="AI-подсказки"
         description="Демо-раздел персональных AI-подсказок по вашей статистике."
       />
 

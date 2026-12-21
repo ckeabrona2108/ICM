@@ -8,7 +8,7 @@ import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CONTROL_BASE =
-  "w-full rounded-[18px] border border-white/[0.12] bg-black/25 text-[15px] font-medium text-[var(--ux-text)] placeholder:text-white/35 outline-none transition-[border-color,background-color,box-shadow,color,transform] focus:border-[var(--ux-accent)]/60 focus:bg-white/[0.055] focus:shadow-[0_0_0_3px_rgba(123,97,255,0.14)]";
+  "w-full rounded-[16px] border border-white/10 bg-white/[0.03] text-[15px] font-medium text-[var(--ux-text)] placeholder:text-white/35 outline-none transition-[border-color,background-color,box-shadow,color,transform] hover:border-white/20 focus:border-[#7b61ff]/60 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(123,97,255,0.14)]";
 
 export function WizardCard({
   title,
@@ -24,15 +24,15 @@ export function WizardCard({
   return (
     <div
       className={cn(
-        "rounded-[28px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.86),rgba(13,16,30,0.82))] p-5 shadow-[var(--ux-shadow-soft)] backdrop-blur-xl sm:p-7",
+        "rounded-[24px] border border-white/10 bg-white/[0.03] p-5 sm:p-7",
         className
       )}
     >
       {title ? (
         <div className="mb-5 space-y-1.5">
-          <h3 className="text-[20px] font-semibold tracking-[-0.03em] text-white">{title}</h3>
+          <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-white">{title}</h3>
           {description ? (
-            <p className="max-w-2xl text-[13px] leading-6 text-[var(--ux-text-secondary)]">{description}</p>
+            <p className="max-w-2xl text-[13.5px] leading-6 text-white/55">{description}</p>
           ) : null}
         </div>
       ) : null}
@@ -55,10 +55,10 @@ export function FieldLabel({
   tooltipLabel?: string;
 }) {
   return (
-    <label className="mb-2.5 inline-flex min-h-6 w-fit max-w-full items-center gap-2 align-middle text-[11px] font-semibold uppercase tracking-[0.1em] text-white/50 sm:whitespace-nowrap">
+    <label className="mb-2 inline-flex min-h-6 w-fit max-w-full items-center gap-2 align-middle text-[13px] font-medium text-white/70 sm:whitespace-nowrap">
       <span className="inline">
         {children}
-        {required ? <span className="ml-1.5 whitespace-nowrap text-[var(--ux-accent)]">*</span> : null}
+        {required ? <span className="ml-1 whitespace-nowrap text-[#a78bfa]">*</span> : null}
       </span>
       {tooltip ? (
         <InfoTooltip

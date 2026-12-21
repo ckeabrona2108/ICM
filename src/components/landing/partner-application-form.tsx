@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { ctaClass } from "@/components/ui/cta";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -146,7 +146,7 @@ export function PartnerApplicationForm({ guest = false, loginHref }: { guest?: b
         {guest ? (
           <div className="grid gap-2">
             <span id="partner-application-contact-kind" className="text-sm font-medium leading-none">Как с вами связаться</span>
-            <div role="radiogroup" aria-labelledby="partner-application-contact-kind" className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-labelledby="partner-application-contact-kind" className="grid grid-cols-2 gap-1 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-1 sm:grid-cols-4 sm:rounded-full">
               {CONTACT_OPTIONS.map((option) => (
                 <button
                   key={option.kind}
@@ -154,7 +154,7 @@ export function PartnerApplicationForm({ guest = false, loginHref }: { guest?: b
                   role="radio"
                   aria-checked={contactKind === option.kind}
                   onClick={() => setContactKind(option.kind)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${contactKind === option.kind ? "border-[#7b61ff] bg-[#7b61ff]/20 text-white" : "border-white/15 bg-white/[0.03] text-white/70 hover:text-white"}`}
+                  className={`min-w-0 truncate rounded-full px-2 py-2 text-[13px] font-semibold transition-colors duration-150 sm:text-sm ${contactKind === option.kind ? "bg-white text-[#0a0b12]" : "text-white/60 hover:text-white"}`}
                 >
                   {option.label}
                 </button>
@@ -185,9 +185,9 @@ export function PartnerApplicationForm({ guest = false, loginHref }: { guest?: b
         </label>
       </fieldset>
       {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
-      <Button type="submit" disabled={state === "pending"} className="w-full rounded-full bg-[#7b61ff] text-white hover:bg-[#6a4ff0] sm:w-fit">
+      <button type="submit" disabled={state === "pending"} className={ctaClass("primary", "lg", "w-full sm:w-fit")}>
         {state === "pending" ? "Отправляем заявку…" : "Отправить заявку"}
-      </Button>
+      </button>
       {guest && loginHref ? (
         <p className="text-sm text-white/55">
           Уже есть аккаунт?{" "}

@@ -1,3 +1,4 @@
+import { CoverThumb } from "@/components/ui/cover-thumb";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import {
   Newspaper,
   Pin,
   Plus,
-  Sparkles,
   TrendingDown,
   TrendingUp,
   Wallet
@@ -93,7 +93,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/dashboard/releases/new"
-            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-[18px] px-4 text-[15px] font-semibold text-white"
+            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             Новый релиз
@@ -136,7 +136,7 @@ export default async function DashboardPage() {
           {changePercent != null ? (
             <span
               className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-                changePercent >= 0 ? "bg-emerald-500/12 text-emerald-400" : "bg-rose-500/12 text-rose-400"
+                changePercent >= 0 ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.05] text-rose-200"
               }`}
             >
               {changePercent >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
@@ -174,7 +174,7 @@ export default async function DashboardPage() {
         ) : (
           <Link href="/dashboard/releases/new" className={`${TILE} transition-colors hover:border-white/[0.16]`}>
             <p className="flex items-center gap-2 text-[13.5px] font-medium text-emerald-400">
-              <Sparkles className="h-4 w-4" /> Всё в порядке
+              Всё в порядке
             </p>
             <p className="mt-3 text-[22px] font-bold leading-tight tracking-[-0.02em] text-white">
               Замечаний по релизам нет
@@ -220,18 +220,7 @@ export default async function DashboardPage() {
                     href={`/dashboard/releases/${release.id}`}
                     className="flex items-center gap-3.5 rounded-2xl p-1.5 transition-colors hover:bg-white/[0.03]"
                   >
-                    {release.coverSrc ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={release.coverSrc}
-                        alt=""
-                        className="h-[52px] w-[52px] shrink-0 rounded-xl border border-white/10 object-cover"
-                      />
-                    ) : (
-                      <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04]">
-                        <Disc3 className="h-5 w-5 text-white/35" />
-                      </span>
-                    )}
+                    <CoverThumb src={release.coverSrc} className="size-[52px] rounded-xl" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold text-white">{release.title}</span>
                       <span className="block truncate text-[13px] text-white/45">{release.artist}</span>

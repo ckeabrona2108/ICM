@@ -454,8 +454,8 @@ export async function SmartLinkPublicView({
           <div
             className={`absolute inset-0 ${
               isLightTheme
-                ? "bg-[radial-gradient(circle_at_center,rgba(123,61,245,0.12),transparent_36%),linear-gradient(180deg,rgba(250,251,255,0.3),rgba(244,246,251,0.66)_18%,rgba(237,240,247,0.86)_100%)]"
-                : "bg-[radial-gradient(circle_at_center,rgba(123,61,245,0.16),transparent_34%),linear-gradient(180deg,rgba(7,8,13,0.22),rgba(9,10,16,0.58)_18%,rgba(9,10,16,0.8)_100%)]"
+                ? "bg-[radial-gradient(circle_at_center,rgba(123,97,255,0.12),transparent_36%),linear-gradient(180deg,rgba(250,251,255,0.3),rgba(244,246,251,0.66)_18%,rgba(237,240,247,0.86)_100%)]"
+                : "bg-[radial-gradient(circle_at_center,rgba(123,97,255,0.16),transparent_34%),linear-gradient(180deg,rgba(7,8,13,0.22),rgba(9,10,16,0.58)_18%,rgba(9,10,16,0.8)_100%)]"
             }`}
           />
         </div>
@@ -464,8 +464,8 @@ export async function SmartLinkPublicView({
           aria-hidden="true"
           className={`pointer-events-none fixed inset-0 ${
             isLightTheme
-              ? "bg-[radial-gradient(circle_at_top,rgba(123,61,245,0.08),transparent_28%),linear-gradient(180deg,#f8f9fd_0%,#eef1f7_100%)]"
-              : "bg-[radial-gradient(circle_at_top,rgba(123,61,245,0.18),transparent_28%),linear-gradient(180deg,#090a10_0%,#0d1017_100%)]"
+              ? "bg-[radial-gradient(circle_at_top,rgba(123,97,255,0.08),transparent_28%),linear-gradient(180deg,#f8f9fd_0%,#eef1f7_100%)]"
+              : "bg-[radial-gradient(circle_at_top,rgba(123,97,255,0.18),transparent_28%),linear-gradient(180deg,#090a10_0%,#0d1017_100%)]"
           }`}
         />
       )}
@@ -496,7 +496,7 @@ export async function SmartLinkPublicView({
           {isLightTheme ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-24 rounded-full bg-[radial-gradient(circle,rgba(123,61,245,0.12)_0%,rgba(123,61,245,0.04)_46%,transparent_76%)] blur-3xl"
+              className="pointer-events-none absolute inset-x-8 top-0 h-24 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.12)_0%,rgba(123,97,255,0.04)_46%,transparent_76%)] blur-3xl"
             />
           ) : null}
           <div className={`space-y-5 ${hasPhoneSnippet ? "mt-5 lg:mt-0" : ""}`}>

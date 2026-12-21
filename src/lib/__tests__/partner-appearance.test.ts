@@ -8,7 +8,7 @@ import { showcasePhotoPath } from "@/lib/partner-showcase-photo";
 
 const account = {
   id: "22222222-2222-4222-8222-222222222222", userId: "owner", theme: "dark",
-  logoUrl: null, coverUrl: "https://example.test/admin.jpg", accentColor: "#7b3df5"
+  logoUrl: null, coverUrl: "https://example.test/admin.jpg", accentColor: "#7b61ff"
 } as PartnerAccount;
 const defaults = cabinetDefaults(account);
 const own = showcasePhotoPath(account.id, "a".repeat(64) + ".webp");

@@ -15,7 +15,7 @@ export default async function SupportPage() {
   return (
     <DashboardShell>
       {partner ? (
-        <div className="flex items-start gap-3 rounded-[20px] border border-white/[0.08] bg-white/[0.03] px-4 py-3.5">
+        <div className="flex items-start gap-3 rounded-[24px] border border-white/[0.08] bg-white/[0.03] px-4 py-3.5">
           <span
             className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--ux-accent)]"
             style={{ background: "color-mix(in srgb, var(--ux-accent) 16%, transparent)" }}

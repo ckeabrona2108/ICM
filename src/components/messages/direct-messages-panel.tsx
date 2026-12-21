@@ -509,7 +509,7 @@ export function DirectMessagesPanel() {
                       </div>
                     ) : null}
                     <div className={`flex ${item.isOwn ? "justify-end" : "justify-start"} ${groupedWithPrevious ? "mt-1" : "mt-3"}`}>
-                      <div className={`group max-w-[65%] rounded-3xl px-4 py-2.5 shadow-[0_18px_45px_-34px_rgba(0,0,0,0.9)] ${item.isOwn ? "rounded-br-lg bg-[#7b3df5] text-white" : "rounded-bl-lg bg-white/[0.07] text-white/88"}`}>
+                      <div className={`group max-w-[65%] rounded-3xl px-4 py-2.5 shadow-[0_18px_45px_-34px_rgba(0,0,0,0.9)] ${item.isOwn ? "rounded-br-lg bg-[#7b61ff] text-white" : "rounded-bl-lg bg-white/[0.07] text-white/88"}`}>
                         <p className={`whitespace-pre-wrap break-words text-sm font-medium leading-relaxed ${item.deletedForEveryone ? "italic opacity-70" : ""}`}>
                           <LinkifiedText text={body} />
                         </p>

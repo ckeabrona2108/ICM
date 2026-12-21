@@ -471,7 +471,7 @@ export function ModelPicker({
               role="dialog"
               aria-label={title}
               style={{ ...style, height: Math.min(460, Number(style.maxHeight ?? 460)) }}
-              className="z-[80] flex flex-col overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#171a24] shadow-[0_40px_90px_-20px_rgba(0,0,0,0.95)]"
+              className="z-[80] flex flex-col overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#171a24] shadow-[0_40px_90px_-20px_rgba(0,0,0,0.95)]"
             >
               {search}
               {familyTabs}

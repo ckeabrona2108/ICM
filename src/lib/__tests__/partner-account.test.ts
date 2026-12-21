@@ -31,7 +31,7 @@ test("partner subdomain is a safe DNS label and never one of ours", () => {
   assert.throws(() => normalizePartnerSlug("ab"), PartnerAccountError);
   assert.throws(() => normalizePartnerSlug("a--b"), PartnerAccountError);
   assert.throws(() => normalizePartnerSlug("пупкин"), PartnerAccountError);
-  assert.equal(normalizeAccentColor(""), "#7b3df5");
+  assert.equal(normalizeAccentColor(""), "#7b61ff");
   assert.equal(normalizeAccentColor("#D85A30"), "#d85a30");
   assert.throws(() => normalizeAccentColor("red"), PartnerAccountError);
 });

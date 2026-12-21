@@ -38,10 +38,10 @@ const PRESETS = [
 
 const STATUS_STYLE: Record<StudioSlot["status"], string> = {
   free: "border-white/[0.1] bg-black/20 text-white/85",
-  booked: "border-amber-300/30 bg-amber-400/10 text-amber-100",
-  confirmed: "border-emerald-300/30 bg-emerald-400/10 text-emerald-100",
-  done: "border-sky-300/25 bg-sky-400/10 text-sky-100",
-  no_show: "border-rose-300/25 bg-rose-400/10 text-rose-100"
+  booked: "border-white/10 bg-white/[0.05] text-amber-200",
+  confirmed: "border-white/10 bg-white/[0.05] text-emerald-200",
+  done: "border-white/10 bg-white/[0.05] text-sky-200",
+  no_show: "border-white/10 bg-white/[0.05] text-rose-200"
 };
 
 const STATUS_LABEL: Record<StudioSlot["status"], string> = {
@@ -178,7 +178,7 @@ export function StudioCalendar({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11.5px] font-semibold uppercase tracking-wide text-white/40">
+        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11.5px] font-semibold text-white/40">
           {WEEKDAYS.map((day) => (
             <span key={day}>{day}</span>
           ))}

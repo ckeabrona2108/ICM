@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Download, Loader2, PenLine, X } from "lucide-react";
+import { CheckCircle2, Clock3, Download, FileSignature, Loader2, PenLine, X } from "lucide-react";
 
 import {
   CONTRACT_VERSION,
@@ -22,6 +22,7 @@ import { ContractCheckbox } from "@/components/verification/contract-checkbox";
 import { ContractControls } from "@/components/verification/contract-controls";
 
 type FlowStep = "intro" | "document" | "sign" | "success";
+const STEP_LABELS = ["Чтение", "Данные и подпись", "Готово"] as const;
 type PenColor = "#101114" | "#b2282f" | "#2457d6";
 
 const DEFAULT_FORM: ContractSignerFormData = {
@@ -142,6 +143,7 @@ export function ContractVerificationModal({
   initialSignerData?: ContractSignerFormData | null;
 }) {
   const [step, setStep] = React.useState<FlowStep>("intro");
+  const stepNumber = step === "document" ? 1 : step === "sign" ? 2 : step === "success" ? 3 : 0;
   const [form, setForm] = React.useState<ContractSignerFormData>(DEFAULT_FORM);
   const [issues, setIssues] = React.useState<ContractSignerValidationIssue[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -357,34 +359,47 @@ export function ContractVerificationModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#02030a]/88 p-3 backdrop-blur-xl sm:p-5">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(125,95,255,0.18),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(56,189,248,0.10),transparent_52%)]" />
-      <Card className="relative flex max-h-[calc(100dvh-24px)] w-full max-w-5xl flex-col overflow-hidden border border-white/15 bg-[#090d18] p-0 shadow-[0_55px_140px_-80px_rgba(0,0,0,0.98)] sm:max-h-[calc(100dvh-40px)]">
-        <div className="flex shrink-0 items-center justify-between border-b border-white/20 bg-white/[0.02] px-5 py-4 sm:px-7">
-          <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">Верификация договора</p>
+    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#05060a]/80 p-3 backdrop-blur-md sm:p-5">
+            <Card className="icm-menu-pop relative flex max-h-[calc(100dvh-24px)] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#111219] p-0 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] sm:max-h-[calc(100dvh-40px)] sm:p-0">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] px-5 py-3.5 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/70">
+              <FileSignature className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-semibold text-white">Лицензионный договор</p>
+              <p className="text-[12px] text-white/45">{stepNumber ? `Шаг ${stepNumber} из 3 · ${STEP_LABELS[stepNumber - 1]}` : "Подписание онлайн"}</p>
+            </div>
           </div>
-          <Button type="button" variant="ghost" className="h-9 w-9 rounded-full p-0" onClick={onLater}>
-            <X className="h-4 w-4 text-white/70" />
+          {stepNumber ? (
+            <div aria-hidden className="ml-auto hidden items-center gap-1.5 sm:flex">
+              {STEP_LABELS.map((label, index) => (
+                <span key={label} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]", index + 1 === stepNumber ? "w-6 bg-[#7b61ff]" : index + 1 < stepNumber ? "w-1.5 bg-[#7b61ff]/60" : "w-1.5 bg-white/15")} />
+              ))}
+            </div>
+          ) : null}
+          <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" onClick={onLater} aria-label="Закрыть">
+            <X className="h-4 w-4 text-white/60" />
           </Button>
         </div>
 
         {/* The header plus the body must fit the screen, otherwise the sign button is cut off. */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-white/[0.06] p-5 sm:p-7">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
           {step === "intro" ? (
             <div className="space-y-5 text-center">
               <div className="mx-auto max-w-4xl">
-                <h2 className="mt-2 text-[28px] font-semibold leading-tight text-white">
+                <h2 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-white">
                   {purpose === "payout" ? "Чтобы вывести деньги, подпишите договор" : "Перед выпуском релиза необходимо подписать договор"}
                 </h2>
-                <p className="mt-3 text-[15px] leading-relaxed text-white/70">
+                <p className="mx-auto mt-3 max-w-[56ch] text-[15px] leading-relaxed text-white/60">
                   {purpose === "payout"
                     ? "Выплаты производятся по лицензионному договору. Ознакомьтесь с ним и подтвердите согласие электронной подписью."
                     : "Для размещения музыки на площадках необходимо ознакомиться с договором и подтвердить согласие электронной подписью."}
                 </p>
               </div>
 
-              <div className="mx-auto inline-flex w-auto max-w-4xl items-center justify-center rounded-full border border-white/10 bg-white/[0.03] px-6 py-2.5 text-center text-[13px] text-white/70">
+              <div className="mx-auto inline-flex w-auto max-w-4xl items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5 text-center text-[13px] text-white/65">
+                <Clock3 className="h-3.5 w-3.5 shrink-0 text-white/45" />
                 {purpose === "payout"
                   ? "Это займёт ~1–2 минуты. Вывод станет доступен, как только администратор проверит договор."
                   : "Это займёт ~1–2 минуты. После подписания Вы сможете выпускать релизы без повторной проверки."}
@@ -412,17 +427,15 @@ export function ContractVerificationModal({
 
           {step === "document" ? (
             <div className="space-y-5">
-              <div className="border-b border-white/15 pb-5">
-                <h2 className="text-[24px] font-semibold leading-tight text-white [overflow-wrap:anywhere]">Просмотр договора</h2>
-                <p className="mt-2 text-[14px] leading-relaxed text-white/70 [overflow-wrap:anywhere]">
+              <div>
+                <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-white [overflow-wrap:anywhere]">Прочитайте договор</h2>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-white/55 [overflow-wrap:anywhere]">
                   Пролистайте договор до конца. Кнопка «Далее» станет активна после полного просмотра.
                 </p>
               </div>
 
-              <div className="border-b border-white/15 pb-5">
-                <ContractViewer onReadStateChange={setScrolledToEnd} />
-              </div>
-              <div className="border-b border-white/15 pb-5">
+              <ContractViewer onReadStateChange={setScrolledToEnd} />
+              <div>
                 <ContractCheckbox
                   checked={documentAgreed}
                   disabled={!scrolledToEnd}
@@ -440,8 +453,8 @@ export function ContractVerificationModal({
           {step === "sign" ? (
             <div className="space-y-5">
               <div>
-                <h2 className="text-[24px] font-semibold text-white">Данные для договора</h2>
-                <p className="mt-2 text-[14px] text-white/70">
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-white">Данные для договора</h2>
+                <p className="mt-1.5 text-[14px] text-white/55">
                   Заполните данные и подпишите договор электронной подписью.
                 </p>
               </div>
@@ -537,8 +550,8 @@ export function ContractVerificationModal({
                 </Field>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-white/12 bg-white/[0.03] p-4">
-                <Label className="flex items-start gap-3 text-[14px] leading-snug text-white/82">
+              <div className="space-y-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3.5">
+                <Label className="flex items-start gap-3 text-[14px] leading-snug text-white/80">
                   <Checkbox
                     checked={form.confirmationAccepted}
                     onChange={(event) => {
@@ -556,9 +569,9 @@ export function ContractVerificationModal({
                 ) : null}
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-white/12 bg-[#070a13] p-4">
+              <div className="space-y-3 rounded-[20px] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[14px] font-medium text-white/88">Электронная подпись</p>
+                  <p className="text-[14px] font-semibold text-white">Электронная подпись</p>
                   <div className="flex items-center gap-2">
                     {([
                       ["#101114", "Чёрный"],
@@ -570,10 +583,10 @@ export function ContractVerificationModal({
                         type="button"
                         onClick={() => setPenColor(value)}
                         className={cn(
-                          "inline-flex h-8 items-center gap-2 rounded-full border px-2.5 text-[12px]",
+                          "inline-flex h-8 items-center gap-2 rounded-full border px-3 text-[12px] font-medium transition-colors duration-150",
                           penColor === value
-                            ? "border-white/45 bg-white/15 text-white"
-                            : "border-white/20 bg-white/5 text-white/65"
+                            ? "border-white/25 bg-white/[0.08] text-white"
+                            : "border-white/10 text-white/55 hover:text-white/80"
                         )}
                       >
                         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: value }} />
@@ -583,7 +596,7 @@ export function ContractVerificationModal({
                   </div>
                 </div>
 
-                <div ref={canvasWrapRef} className="rounded-xl border border-white/15 bg-white p-2 sm:p-3">
+                <div ref={canvasWrapRef} className="rounded-[14px] bg-white p-2 sm:p-3">
                   <canvas
                     ref={canvasRef}
                     width={1200}
@@ -596,7 +609,7 @@ export function ContractVerificationModal({
                   />
                 </div>
                 {!hasInk ? (
-                  <p className="text-[12px] text-white/58">Поставьте подпись в области выше (мышь и touch).</p>
+                  <p className="text-[12px] text-white/45">Распишитесь в белой области — мышью или пальцем.</p>
                 ) : null}
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -630,8 +643,8 @@ export function ContractVerificationModal({
                 </div>
               </div>
 
-              <details className="rounded-2xl border border-white/12 bg-white/[0.03] p-4">
-                <summary className="cursor-pointer text-[14px] font-medium text-white/88">Просмотреть заполненный договор</summary>
+              <details className="rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3.5">
+                <summary className="cursor-pointer text-[14px] font-medium text-white/80">Просмотреть заполненный договор</summary>
                 <p className="mt-2 text-[13px] leading-relaxed text-white/62">
                   Данные и подпись ниже обновляются по мере заполнения формы.
                 </p>
@@ -645,7 +658,7 @@ export function ContractVerificationModal({
               </details>
 
               {error ? (
-                <div className="rounded-xl border border-rose-300/35 bg-rose-500/15 px-3 py-2 text-[13px] text-rose-100">
+                <div className="rounded-[14px] border border-rose-300/20 bg-rose-500/[0.06] px-4 py-2.5 text-[13px] text-rose-100">
                   {error}
                 </div>
               ) : null}
@@ -655,11 +668,11 @@ export function ContractVerificationModal({
           {step === "success" ? (
             <div className="space-y-5 py-3">
               <div className="flex flex-col items-center gap-3 text-center">
-                <span className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-200">
-                  <CheckCircle2 className="h-5 w-5" />
+                <span className="mt-0.5 inline-flex size-12 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-300">
+                  <CheckCircle2 className="h-6 w-6" />
                 </span>
                 <div>
-                  <h2 className="text-[25px] font-semibold text-white">Договор подписан!</h2>
+                  <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-white">Договор подписан</h2>
                   <p className="mt-2 text-[15px] text-white/75">
                     {signedStatus === "approved"
                       ? purpose === "payout" ? "Теперь Вы можете вывести деньги." : "Теперь Вы можете выпускать релизы."

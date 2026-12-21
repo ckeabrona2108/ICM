@@ -719,37 +719,37 @@ export function StepTracks() {
 
                     <div className="flex flex-wrap items-center gap-3">
                       {!t.hasAudio ? (
-                        <span className="hidden shrink-0 rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-white/62 sm:inline">
-                          Без аудио
+                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                          <span aria-hidden className="size-1.5 rounded-full bg-white/40" />Без аудио
                         </span>
                       ) : null}
 
                       {uploadStatus?.state === "uploading" ? (
-                        <span className="shrink-0 rounded-md bg-[var(--ux-accent)]/15 px-2 py-0.5 text-[10px] tabular-nums text-[#d8c9ff]">
-                          Загрузка {uploadStatus.percent}%
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 tabular-nums">
+                          <span aria-hidden className="size-1.5 rounded-full bg-[#a78bfa] animate-pulse" />Загрузка {uploadStatus.percent}%
                         </span>
                       ) : uploadStatus?.state === "error" ? (
-                        <span className="shrink-0 rounded-md bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-200/90">
-                          Ошибка загрузки
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+                          <span aria-hidden className="size-1.5 rounded-full bg-rose-300" />Ошибка загрузки
                         </span>
                       ) : t.hasAudio && uploadedToStorage ? (
-                        <span className="shrink-0 rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-200/90">
-                          Загружено
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+                          <span aria-hidden className="size-1.5 rounded-full bg-emerald-300" />Загружено
                         </span>
                       ) : t.hasAudio && t.localAudioFile ? (
-                        <span className="shrink-0 rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-white/62">
-                          Ожидает загрузки
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+                          <span aria-hidden className="size-1.5 rounded-full bg-white/40" />Ожидает загрузки
                         </span>
                       ) : null}
 
                       {metaIncomplete ? (
-                        <span className="hidden shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-200/90 sm:inline">
-                          Метаданные
+                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                          <span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Нужны данные
                         </span>
                       ) : null}
                       {authorsIncomplete ? (
-                        <span className="hidden shrink-0 rounded-md bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-200/90 sm:inline">
-                          Авторы
+                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                          <span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Нужны авторы
                         </span>
                       ) : null}
 
@@ -761,7 +761,7 @@ export function StepTracks() {
                         type="button"
                         onClick={() => moveTrack(t.id, "up")}
                         disabled={i === 0}
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/[0.08] text-white/42 transition-colors hover:border-[var(--ux-accent)]/35 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
                         title="Переместить вверх"
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -770,7 +770,7 @@ export function StepTracks() {
                         type="button"
                         onClick={() => moveTrack(t.id, "down")}
                         disabled={i === data.tracks.length - 1}
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/[0.08] text-white/42 transition-colors hover:border-[var(--ux-accent)]/35 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
                         title="Переместить вниз"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
@@ -781,15 +781,15 @@ export function StepTracks() {
                         title={open ? "Свернуть" : "Заполнить метаданные трека"}
                         onClick={() => setOpenMetaId(open ? null : t.id)}
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1.5 text-[10.5px] transition-colors sm:gap-1.5 sm:px-2.5 sm:text-[11px]",
+                          "inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[12px] font-medium transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] sm:gap-1.5",
                           open
-                            ? "border-[var(--ux-accent)]/50 bg-[var(--ux-accent)]/15 text-white"
-                            : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[var(--ux-accent)]/40 hover:text-white"
+                            ? "border-[#7b61ff]/45 bg-[#7b61ff]/[0.12] text-white"
+                            : "border-white/10 text-white/70 hover:border-white/20 hover:text-white"
                         )}
                       >
                         <Pencil className="h-3 w-3 shrink-0 opacity-80" />
                         <span className="max-w-[4.5rem] truncate sm:max-w-none">
-                          {open ? "Свернуть" : "Метаданные"}
+                          {open ? "Свернуть" : "Данные трека"}
                         </span>
                         {open ? (
                           <ChevronUp className="h-3.5 w-3.5 shrink-0" />

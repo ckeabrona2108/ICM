@@ -46,6 +46,8 @@ export interface SupportTicketResponse {
   release?: import("@/lib/support-release-request").SupportReleaseContext | null;
   /** Set for tickets of partner accounts: they are answered first. */
   partnerBrand?: string | null;
+  /** The artist removed it from their own list; only admins see it now. */
+  hiddenByUser?: boolean;
 }
 
 export interface CreateSupportTicketRequest {

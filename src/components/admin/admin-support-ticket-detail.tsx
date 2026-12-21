@@ -154,7 +154,7 @@ export function AdminSupportTicketDetail({
                 className={cn(
                   "max-w-[min(100%,640px)] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed",
                   message.senderType === "ADMIN"
-                    ? "rounded-br-md bg-[#7b3df5]/90 text-white"
+                    ? "rounded-br-md bg-[#7b61ff]/90 text-white"
                     : "rounded-bl-md border border-white/[0.08] bg-white/[0.05] text-white/90"
                 )}
               >
@@ -174,7 +174,7 @@ export function AdminSupportTicketDetail({
             value={reply}
             onChange={(event) => setReply(event.target.value)}
             rows={4}
-            className="mt-2 w-full resize-none rounded-xl border border-white/[0.12] bg-[#11131b] px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="mt-2 w-full resize-none rounded-xl border border-white/[0.12] bg-[#11131b] px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Введите ответ пользователю..."
           />
           <div className="mt-3 flex items-center gap-2">
@@ -184,7 +184,7 @@ export function AdminSupportTicketDetail({
                 void sendReply();
               }}
               disabled={busy || !reply.trim()}
-              className="rounded-lg bg-[#7b3df5] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b4ff7] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Отправить ответ
             </button>

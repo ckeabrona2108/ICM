@@ -105,7 +105,7 @@ export function StudioBookingForm({
 
   if (done) {
     return (
-      <div className="rounded-[26px] border border-emerald-300/20 bg-emerald-400/[0.07] px-6 py-10 text-center">
+      <div className="rounded-[24px] border border-emerald-300/20 bg-emerald-400/[0.07] px-6 py-10 text-center">
         <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-300" />
         <p className="mt-4 text-[20px] font-semibold">Заявка отправлена</p>
         <p className="mt-1 text-[15px] text-white/80">{done.when}</p>
@@ -124,14 +124,14 @@ export function StudioBookingForm({
 
   if (slots.length === 0) {
     return (
-      <p className="rounded-[26px] border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-[14.5px] text-white/65">
+      <p className="rounded-[24px] border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-[14.5px] text-white/65">
         Свободных окон пока нет. Загляните позже или напишите студии напрямую.
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-[26px] border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
+    <form onSubmit={submit} className="space-y-4 rounded-[24px] border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
       <div>
         <div className="flex items-center justify-between gap-2">
           <p className="whitespace-nowrap text-[16px] font-semibold sm:text-[17px]">

@@ -71,11 +71,11 @@ async function telegramNotifications(partnerId: string): Promise<"on" | "off" | 
 }
 
 const STATUS: Record<string, { label: string; tone: string }> = {
-  published: { label: "Витрина открыта", tone: "bg-emerald-400/15 text-emerald-300" },
-  pending: { label: "Витрина на проверке", tone: "bg-sky-400/15 text-sky-300" },
-  approved: { label: "Одобрена — можно публиковать", tone: "bg-violet-400/15 text-violet-200" },
-  changes_requested: { label: "Нужны правки", tone: "bg-amber-400/15 text-amber-300" },
-  suspended: { label: "Витрина приостановлена", tone: "bg-rose-400/15 text-rose-300" },
+  published: { label: "Витрина открыта", tone: "bg-white/[0.05] text-emerald-200" },
+  pending: { label: "Витрина на проверке", tone: "bg-white/[0.05] text-sky-200" },
+  approved: { label: "Одобрена — можно публиковать", tone: "bg-white/[0.05] text-violet-200" },
+  changes_requested: { label: "Нужны правки", tone: "bg-white/[0.05] text-amber-200" },
+  suspended: { label: "Витрина приостановлена", tone: "bg-white/[0.05] text-rose-200" },
   draft: { label: "Черновик витрины", tone: "bg-white/[0.08] text-white/70" }
 };
 
@@ -125,11 +125,11 @@ export async function PartnerWorkbench({
 
   return (
     <section aria-labelledby="partner-workbench-heading" className="space-y-3">
-      <div className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#12131b]/70 text-white">
+      <div className="relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#12131b]/70 text-white">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--ux-accent) 34%, transparent), transparent 62%)" }}
+          style={{ background: "radial-gradient(90% 120% at 0% 0%, rgba(123,97,255,0.14), transparent 62%)" }}
         />
         <div className="relative grid min-w-0 gap-8 p-6 sm:p-8 xl:grid-cols-[minmax(0,1fr)_minmax(380px,460px)]">
           <div className="min-w-0">
@@ -175,36 +175,36 @@ export async function PartnerWorkbench({
             )}
             {(legacy || connected) ? (
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/70">
-                {legacy && <Link className="underline underline-offset-4 hover:text-white" href="/dashboard/partner/legacy">Карьера · уровень {profile?.level ?? 1}</Link>}
-                {connected && <Link className="underline underline-offset-4 hover:text-white" href="/dashboard/partner/settings#connect">
+                {legacy && <Link className="hover:text-white" href="/dashboard/partner/legacy">Карьера · уровень {profile?.level ?? 1}</Link>}
+                {connected && <Link className="hover:text-white" href="/dashboard/partner/settings#connect">
                   {connected.length ? "Чаты: " + connected.map(row => row.channel === "telegram" ? "Telegram" : "VK").join(" · ") : "Подключить чаты с клиентами"}
                 </Link>}
               </div>
             ) : null}
             <div className="mt-7 flex flex-wrap gap-2">
               <Link href="/dashboard/partner/showcase"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#12131b] transition hover:bg-white/90">
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7b61ff] px-5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97]">
                 {publishedSlug || showcaseReady ? "Изменить витрину" : "Заполнить витрину"} <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link href="/dashboard/partner/showcase/services"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/[0.08]">
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
                 <Store className="size-4" aria-hidden /> {services.length ? "Мои услуги" : "Добавить услугу"}
               </Link>
               {studioAvailable ? (
                 <Link href="/dashboard/studio"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/[0.08]">
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
                   <Headphones className="size-4" aria-hidden /> Моя студия
                 </Link>
               ) : null}
             </div>
           </div>
 
-          <aside id="partner-site-link" aria-labelledby="partner-pages-heading" className="min-w-0 rounded-[22px] border border-white/[0.09] bg-black/30 p-5">
+          <aside id="partner-site-link" aria-labelledby="partner-pages-heading" className="min-w-0 rounded-[24px] border border-white/[0.09] bg-black/30 p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 id="partner-pages-heading" className="flex items-center gap-2 text-base font-semibold">
                 <Link2 className="size-4 text-white/60" aria-hidden /> Страницы для клиентов
               </h2>
-              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", publishedSlug ? "bg-emerald-400/15 text-emerald-300" : "bg-white/[0.08] text-white/60")}>
+              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", publishedSlug ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.08] text-white/60")}>
                 {publishedSlug ? "работают" : "пока закрыты"}
               </span>
             </div>
@@ -239,13 +239,13 @@ export async function PartnerWorkbench({
 
       {notifications && notifications !== "on" ? (
         <Link href="/dashboard/profile#notifications"
-          className="flex flex-wrap items-center gap-3 rounded-[22px] border border-[color-mix(in_srgb,var(--ux-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_10%,transparent)] px-4 py-3 text-sm text-white transition hover:bg-[color-mix(in_srgb,var(--ux-accent)_16%,transparent)] sm:px-5">
+          className="flex flex-wrap items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-[13px] text-white/75 transition-colors hover:bg-white/[0.05] sm:px-5">
           <Bell className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             <b className="font-semibold">Не пропускайте заявки.</b>{" "}
             {notifications === "off" ? "Включите уведомления в Telegram:" : "Подключите Telegram:"} бот ICECREAMMUSIC пришлёт новую заявку и сообщение клиента.
           </span>
-          <span className="font-semibold">{notifications === "off" ? "Включить" : "Подключить"} →</span>
+          <span className="font-semibold text-[#c4b5fd]">{notifications === "off" ? "Включить" : "Подключить"} →</span>
         </Link>
       ) : null}
 
@@ -256,10 +256,8 @@ export async function PartnerWorkbench({
               key={label}
               href={href}
               className={cn(
-                "group relative min-w-0 rounded-[22px] border p-4 transition sm:p-5",
-                hot
-                  ? "border-[color-mix(in_srgb,var(--ux-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_12%,transparent)]"
-                  : "border-white/[0.07] bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.05]"
+                "group relative min-w-0 rounded-[24px] border p-4 transition sm:p-5",
+                "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]"
               )}
             >
               <div className="flex items-center justify-between text-white/55">
@@ -267,7 +265,7 @@ export async function PartnerWorkbench({
                 <ArrowUpRight className="size-4 opacity-0 transition group-hover:opacity-100" aria-hidden />
               </div>
               <p className="mt-4 text-[28px] font-semibold leading-none tabular-nums text-white">{numberFormat.format(value ?? 0)}</p>
-              <p className="mt-1.5 text-[13px] text-white/60">{label}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-white/60">{hot ? <span aria-hidden className="size-1.5 rounded-full bg-[#a78bfa]" /> : null}{label}</p>
             </Link>
           ))}
         </div>

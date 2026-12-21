@@ -280,16 +280,18 @@ export function normalizeWizardSeed(seed?: Partial<WizardData>): WizardData {
 export function WizardProvider({
   children,
   seed,
-  submissionMode = "new"
+  submissionMode = "new",
+  initialStep
 }: {
   children: React.ReactNode;
   seed?: Partial<WizardData>;
   submissionMode?: WizardSubmissionMode;
+  initialStep?: StepId;
 }) {
   const seedSignature = React.useMemo(() => JSON.stringify(seed ?? {}), [seed]);
   const [data, setData] = React.useState<WizardData>(() => normalizeWizardSeed(seed));
   // An edited copy of an approved release starts by asking what changes.
-  const firstStep: StepId = seed?.changeRequest ? "changes" : "intro";
+  const firstStep: StepId = seed?.changeRequest ? "changes" : initialStep ?? "intro";
   const [step, setStep] = React.useState<StepId>(firstStep);
 
   const set = React.useCallback(

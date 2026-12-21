@@ -9,12 +9,15 @@ import {
   FileText,
   Loader2,
   MessageSquarePlus,
+  MessagesSquare,
   RotateCw,
   Search,
   Send,
+  Trash2,
   UserCog
 } from "lucide-react";
 
+import { DashboardEmptyState } from "@/components/layout/dashboard-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn } from "@/lib/utils";
 import type {
@@ -37,10 +40,10 @@ import {
 import { composeSupportBody } from "@/lib/support-attachments";
 
 const SUPPORT_TOPICS = [
-  { title: "Релиз и модерация", hint: "Статусы, правки, UPC", icon: Disc3, tone: "bg-[#7b61ff]/16 text-[#c4b5fd]" },
-  { title: "Выплаты и отчёты", hint: "Начисления, вывод", icon: CircleDollarSign, tone: "bg-emerald-500/12 text-emerald-300" },
-  { title: "Договор и документы", hint: "Подписание, реквизиты", icon: FileText, tone: "bg-amber-400/12 text-amber-300" },
-  { title: "Аккаунт и доступ", hint: "Вход, профиль, тариф", icon: UserCog, tone: "bg-sky-500/14 text-sky-300" }
+  { title: "Релиз и модерация", hint: "Статусы, правки, UPC", icon: Disc3, tone: "bg-white/[0.06] text-white/70" },
+  { title: "Выплаты и отчёты", hint: "Начисления, вывод", icon: CircleDollarSign, tone: "bg-white/[0.06] text-white/70" },
+  { title: "Договор и документы", hint: "Подписание, реквизиты", icon: FileText, tone: "bg-white/[0.06] text-white/70" },
+  { title: "Аккаунт и доступ", hint: "Вход, профиль, тариф", icon: UserCog, tone: "bg-white/[0.06] text-white/70" }
 ] as const;
 
 const TICKET_FILTERS = [
@@ -66,6 +69,9 @@ export function SupportTicketChat() {
   const chatImages = useSupportImages();
   const newImages = useSupportImages();
   const [creating, setCreating] = React.useState(false);
+  const submittingRef = React.useRef(false);
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [createMode, setCreateMode] = React.useState<"plain" | "release">("plain");
   const [releaseFormKey, setReleaseFormKey] = React.useState(0);
   const lastReleaseRequest = React.useRef<SupportReleaseRequestInput | null>(null);
@@ -270,14 +276,23 @@ export function SupportTicketChat() {
     const subject = newSubject.trim();
     const body = newBody.trim();
     if (!subject || (!body && !newImages.items.length) || newImages.busy) return;
-    let keys: string[];
+    // One submit at a time: a second click while the screenshot uploads used to create a twin ticket.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSaving(true);
     try {
-      keys = await newImages.upload();
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Не получилось загрузить скриншот.");
-      return;
+      let keys: string[];
+      try {
+        keys = await newImages.upload();
+      } catch (uploadError) {
+        setError(uploadError instanceof Error ? uploadError.message : "Не получилось загрузить скриншот.");
+        return;
+      }
+      await createTicket({ subject, body: composeSupportBody(body, keys) }, { force: true });
+    } finally {
+      submittingRef.current = false;
+      setSaving(false);
     }
-    void createTicket({ subject, body: composeSupportBody(body, keys) });
   };
 
   const openReleaseTicket = (releaseRequest: SupportReleaseRequestInput) => {
@@ -285,8 +300,29 @@ export function SupportTicketChat() {
     void createTicket({ releaseRequest });
   };
 
-  const createTicket = async (requestBody: Record<string, unknown>) => {
-    if (saving) return;
+  // Removes the ticket from the artist's list only; the admin panel keeps the dialog.
+  const deleteTicket = async (ticketId: string) => {
+    if (deletingId) return;
+    setDeletingId(ticketId);
+    setError(null);
+    try {
+      const response = await fetch(`/api/support/tickets/${ticketId}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Не получилось удалить обращение. Попробуйте ещё раз.");
+      setTickets((prev) => prev.filter((item) => item.id !== ticketId));
+      if (activeId === ticketId) {
+        setActiveId(null);
+        setMobileChat(false);
+      }
+      setConfirmDeleteId(null);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Не получилось удалить обращение.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const createTicket = async (requestBody: Record<string, unknown>, options: { force?: boolean } = {}) => {
+    if (saving && !options.force) return;
     setSaving(true);
     setError(null);
     setRetryMode(null);
@@ -392,7 +428,7 @@ export function SupportTicketChat() {
           <button
             type="button"
             onClick={() => startNewTicket()}
-            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-[18px] px-4 text-[15px] font-semibold text-white"
+            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-white"
           >
             <MessageSquarePlus className="h-4 w-4" />
             Новое обращение
@@ -408,7 +444,7 @@ export function SupportTicketChat() {
               key={topic.title}
               type="button"
               onClick={() => startNewTicket(topic.title)}
-              className="flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] border border-white/[0.09] bg-[#13151d] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
+              className="flex min-w-0 flex-col items-start gap-2.5 rounded-[24px] border border-white/[0.09] bg-[#13151d] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-2xl sm:h-11 sm:w-11", topic.tone)}>
                 <Icon className="h-5 w-5" />
@@ -489,42 +525,50 @@ export function SupportTicketChat() {
                 Загружаем тикеты...
               </div>
             ) : visibleTickets.length === 0 ? (
-              <div className="ux-empty rounded-[22px] border-dashed px-4 py-5 text-[14px] leading-6 text-white/52">
-                {tickets.length === 0
-                  ? "Обращений пока нет. Выберите тему выше или создайте новое обращение."
-                  : "Ничего не нашлось. Попробуйте другой запрос или фильтр."}
-              </div>
+              <p className="px-2 py-6 text-center text-[13px] leading-5 text-white/45">
+                {tickets.length === 0 ? "Обращений пока нет." : "Ничего не нашлось. Попробуйте другой запрос или фильтр."}
+              </p>
             ) : (
               visibleTickets.map((ticket) => {
                 const activeTicket = activeId === ticket.id && !creating;
                 return (
-                  <button
-                    key={ticket.id}
-                    type="button"
-                    onClick={() => {
-                      setMobileChat(true);
-                      setActiveId(ticket.id);
-                      setCreating(false);
-                      void loadTicketDetails(ticket.id);
-                    }}
-                    className={cn(
-                      "rounded-[22px] border p-3 text-left transition",
-                      activeTicket
-                        ? "ux-pill-active border-[#7b61ff]/40 text-white"
-                        : "ux-surface-soft text-white/74 hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 truncate text-[14.5px] font-semibold text-white">{ticket.subject}</p>
-                      <span className="shrink-0 text-[12px] text-white/45">{formatSupportDate(ticket.updatedAt)}</span>
-                    </div>
-                    {ticket.lastMessage ? (
-                      <p className="mt-1 truncate text-[13px] text-white/55">{ticket.lastMessage}</p>
-                    ) : null}
-                    <div className="mt-2">
-                      <SupportStatusPill status={ticket.status} />
-                    </div>
-                  </button>
+                  <div key={ticket.id} className="group relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileChat(true);
+                        setActiveId(ticket.id);
+                        setCreating(false);
+                        void loadTicketDetails(ticket.id);
+                      }}
+                      className={cn(
+                        "w-full rounded-[22px] border p-3 text-left transition-colors duration-150",
+                        activeTicket
+                          ? "ux-pill-active border-[#7b61ff]/40 text-white"
+                          : "ux-surface-soft text-white/74 hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 truncate text-[14.5px] font-semibold text-white">{ticket.subject}</p>
+                        <span className="shrink-0 text-[12px] text-white/45">{formatSupportDate(ticket.updatedAt)}</span>
+                      </div>
+                      {ticket.lastMessage ? (
+                        <p className="mt-1 truncate text-[13px] text-white/55">{ticket.lastMessage}</p>
+                      ) : null}
+                      <div className="mt-2 pr-24">
+                        <SupportStatusPill status={ticket.status} />
+                      </div>
+                    </button>
+                    <TicketDeleteControl
+                      confirming={confirmDeleteId === ticket.id}
+                      busy={deletingId === ticket.id}
+                      onAsk={() => setConfirmDeleteId(ticket.id)}
+                      onCancel={() => setConfirmDeleteId(null)}
+                      onConfirm={() => {
+                        void deleteTicket(ticket.id);
+                      }}
+                    />
+                  </div>
                 );
               })
             )}
@@ -585,7 +629,7 @@ export function SupportTicketChat() {
                     onPaste={newImages.onPaste}
                     placeholder="Опишите вопрос максимально подробно"
                     rows={7}
-                    className="ux-control min-h-[176px] w-full resize-none rounded-[22px] px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
+                    className="ux-control min-h-[176px] w-full resize-none rounded-[24px] px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
                   />
                 </Field>
                 <div>
@@ -604,7 +648,7 @@ export function SupportTicketChat() {
                     void openNewTicket();
                   }}
                   disabled={!newSubject.trim() || (!newBody.trim() && !newImages.items.length) || saving || newImages.busy}
-                  className="ux-button-primary inline-flex h-11 items-center rounded-[18px] px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
+                  className="ux-button-primary inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {saving ? "Создаём..." : "Отправить обращение"}
                 </button>
@@ -687,7 +731,7 @@ export function SupportTicketChat() {
                       </article>
                     ))
                   ) : (
-                    <div className="ux-empty rounded-[22px] border-dashed px-4 py-5 text-[14px] leading-6 text-white/50">
+                    <div className="ux-empty rounded-[24px] border-dashed px-4 py-5 text-[14px] leading-6 text-white/50">
                       Сообщений пока нет. Первым сообщением станет ваше описание проблемы.
                     </div>
                   )}
@@ -728,7 +772,7 @@ export function SupportTicketChat() {
                       <button
                         type="submit"
                         disabled={(!composer.trim() && !chatImages.items.length) || saving || chatImages.busy}
-                        className="ux-button-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[18px] text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        className="ux-button-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Отправить"
                       >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -746,10 +790,14 @@ export function SupportTicketChat() {
               </div>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center px-8 py-12 text-center">
-              <div className="ux-empty max-w-xl rounded-[24px] border-dashed px-6 py-8 text-sm leading-6 text-white/48">
-                Выберите тикет слева или создайте новый. Все сообщения сохраняются и остаются доступными после обновления страницы.
-              </div>
+            <div className="flex flex-1 flex-col items-center justify-center">
+              <DashboardEmptyState
+                compact
+                icon={MessagesSquare}
+                title={tickets.length === 0 ? "Напишите нам" : "Выберите обращение"}
+                description={tickets.length === 0 ? "Выберите тему выше или создайте обращение — ответ придёт сюда и в уведомления." : "Откройте обращение слева или создайте новое. Вся переписка сохраняется."}
+                action={{ label: "Новое обращение", onClick: () => startNewTicket() }}
+              />
             </div>
           )}
         </section>
@@ -786,5 +834,54 @@ function SupportStatusPill({ status }: { status: SupportTicketResponse["status"]
     >
       {SUPPORT_STATUS_LABEL[status] ?? status}
     </span>
+  );
+}
+
+function TicketDeleteControl({
+  confirming,
+  busy,
+  onAsk,
+  onCancel,
+  onConfirm
+}: {
+  confirming: boolean;
+  busy: boolean;
+  onAsk: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (confirming || busy) {
+    return (
+      <div className="icm-menu-pop absolute bottom-2.5 right-2.5 flex origin-right items-center gap-1 rounded-full border border-white/10 bg-[#14151c] p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.8)]">
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy}
+          className="inline-flex h-7 items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 text-[12px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          Удалить
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="inline-flex h-7 items-center rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+        >
+          Отмена
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onAsk}
+      aria-label="Удалить обращение"
+      title="Удалить из списка"
+      className="absolute bottom-2.5 right-2.5 grid size-8 place-items-center rounded-full text-white/35 transition-[opacity,color,background-color] duration-150 hover:bg-white/[0.06] hover:text-rose-200 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+    >
+      <Trash2 className="h-4 w-4" />
+    </button>
   );
 }

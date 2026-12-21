@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, Clock3, Lightbulb } from "lucide-react";
 
 import { IcmHeader } from "@/components/landing/icm-header";
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
+import { SiteFooter } from "@/components/landing-v2/site-footer";
+import { ctaClass } from "@/components/ui/cta";
 import {
   GUIDE_CATEGORIES,
   GUIDES,
@@ -76,7 +78,7 @@ function InlineText({ text }: { text: string }) {
 function Block({ block, slug }: { block: GuideBlock; slug: string }) {
   switch (block.type) {
     case "h2":
-      return <h2 className="mt-12 text-[24px] font-bold leading-tight tracking-[-0.01em] text-white sm:text-[28px]">{block.text}</h2>;
+      return <h2 className="mt-12 text-[24px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[30px]">{block.text}</h2>;
     case "p":
       return (
         <p className="mt-4 text-[16px] leading-[1.75] text-white/72 sm:text-[17px]">
@@ -118,12 +120,12 @@ function Block({ block, slug }: { block: GuideBlock; slug: string }) {
       );
     case "cta":
       return (
-        <aside className="mt-12 overflow-hidden rounded-[26px] border border-[#7b61ff]/30 bg-[radial-gradient(circle_at_85%_0%,rgba(123,97,255,0.35),transparent_45%),linear-gradient(180deg,rgba(23,20,42,0.95),rgba(13,13,24,0.95))] p-6 sm:p-8">
-          <p className="text-[22px] font-bold leading-tight text-white sm:text-[26px]">{block.title}</p>
+        <aside className="mt-12 overflow-hidden rounded-[28px] border border-white/[0.08] bg-[linear-gradient(135deg,#1a1440,#0f1018_60%)] p-6 sm:p-8">
+          <p className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[28px]">{block.title}</p>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/65">{block.text}</p>
           <Link
             href={registerHref(slug)}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#7b61ff] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_30px_-10px_rgba(123,97,255,0.8)] transition hover:bg-[#6d4dff]"
+            className={ctaClass("primary", "md", "mt-6")}
           >
             Выпустить свой первый трек
             <ArrowRight className="h-4 w-4" />
@@ -181,25 +183,24 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
   };
 
   return (
-    <main className="relative min-h-screen w-full max-w-full overflow-hidden bg-[radial-gradient(circle_at_50%_0%,rgba(94,76,255,0.16),transparent_30%),linear-gradient(180deg,#0a0b12_0%,#0a0b12_60%,#090a10_100%)] text-white">
+    <main className="relative min-h-screen w-full max-w-full overflow-x-clip bg-[linear-gradient(180deg,#0a0b12_0%,#0a0b12_60%,#090a10_100%)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <LandingScrollUnlock />
       <IcmHeader />
 
-      <article className="mx-auto max-w-3xl px-4 pb-16 pt-28 sm:px-8 sm:pt-36">
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[min(1100px,100%)] -translate-x-1/2 rounded-full bg-[#7b61ff]/12 blur-[150px]" aria-hidden />
+      <article className="relative mx-auto max-w-3xl px-6 pb-16 pt-[7rem] sm:px-8 sm:pt-36">
         <nav aria-label="Навигация" className="flex items-center gap-2 text-[13px] text-white/45">
-          <Link href="/guides" className="inline-flex items-center gap-1.5 transition hover:text-white">
+          <Link href="/guides" className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" />
             Все гайды
           </Link>
         </nav>
 
-        <span className="mt-8 inline-flex rounded-full border border-[#7b61ff]/30 bg-[#7b61ff]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c4b5fd]">
-          {guide.kicker}
-        </span>
-        <h1 className="mt-5 text-balance text-[32px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[46px]">{guide.title}</h1>
-        <p className="mt-5 text-[17px] leading-relaxed text-white/60 sm:text-[19px]">{guide.description}</p>
+        <h1 className="mt-6 text-balance text-[34px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[52px]">{guide.title}</h1>
+        <p className="mt-5 text-[17px] font-normal leading-relaxed text-white/60 sm:text-[19px]">{guide.description}</p>
         <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-white/40">
+          <span>{guide.kicker}</span>
           <span className="inline-flex items-center gap-1.5">
             <Clock3 className="h-3.5 w-3.5" />
             {guide.readingMinutes} мин чтения
@@ -207,7 +208,7 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
           <time dateTime={guide.updatedAt}>Обновлено {formatDate(guide.updatedAt)}</time>
         </p>
 
-        <div className="mt-8 border-t border-white/[0.08] pt-2">
+        <div className="mt-8 border-t border-white/[0.08] pt-2 font-normal">
           {guide.blocks.map((block, index) => (
             <Block key={index} block={block} slug={guide.slug} />
           ))}
@@ -220,9 +221,9 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
               <details key={item.q} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-white">
                   {item.q}
-                  <span className="text-[20px] leading-none text-white/40 transition group-open:rotate-45">+</span>
+                  <span className="text-[20px] leading-none text-white/40 transition-transform duration-200 group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-3 text-[15px] leading-relaxed text-white/62">
+                <p className="mt-3 text-[15px] font-normal leading-relaxed text-white/62">
                   <InlineText text={item.a} />
                 </p>
               </details>
@@ -232,22 +233,25 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
       </article>
 
       {others.length > 0 ? (
-        <section className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.22em] text-white/40">Читайте также</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <section className="mx-auto max-w-7xl px-6 pb-24 sm:px-8">
+          <h2 className="text-[28px] font-bold tracking-[-0.03em] sm:text-[34px]">Читайте также</h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-3">
             {others.map((item) => (
               <Link
                 key={item.slug}
                 href={`/guides/${item.slug}`}
-                className="rounded-[20px] border border-white/[0.08] bg-white/[0.02] p-5 transition hover:border-[#7b61ff]/40"
+                className="group overflow-hidden rounded-[28px] border border-white/[0.07] bg-[linear-gradient(180deg,#14151f,#0d0e16)] transition-[transform,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:border-[#7b61ff]/40"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a78bfa]">{item.kicker}</span>
-                <p className="mt-2 text-[15px] font-semibold leading-snug text-white">{item.title}</p>
+                <div className="p-5">
+                  <p className="text-[13px] text-white/45">{item.readingMinutes} мин чтения</p>
+                  <p className="mt-2 text-[16px] font-bold leading-snug text-white transition-colors duration-150 group-hover:text-[#c4b5fd]">{item.title}</p>
+                </div>
               </Link>
             ))}
           </div>
         </section>
       ) : null}
+      <SiteFooter className="mt-0" />
     </main>
   );
 }

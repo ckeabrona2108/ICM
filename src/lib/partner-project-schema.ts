@@ -56,7 +56,9 @@ export const projectAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("finish_upload"), fileId: uuid }),
   z.object({ action: z.literal("rename_file"), fileId: uuid, label: z.string().trim().min(1).max(120) }),
   z.object({ action: z.literal("invite_again") }),
-  z.object({ action: z.literal("release") })
+  z.object({ action: z.literal("release") }),
+  z.object({ action: z.literal("label_offer") }),
+  z.object({ action: z.literal("label_answer"), accept: z.boolean() })
 ]);
 export type ProjectsAction = z.infer<typeof projectsAction>;
 export type ProjectAction = z.infer<typeof projectAction>;

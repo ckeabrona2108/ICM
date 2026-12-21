@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 
+import { ctaClass } from "@/components/ui/cta";
 import { cn } from "@/lib/utils";
 import type { IcmTariffTier } from "@/lib/icm-tariffs";
 
@@ -19,7 +20,8 @@ function IcmTariffCardBase({
   showCurrentPlanBadge,
   ctaDisabled,
   ctaLoading,
-  onCtaClick
+  onCtaClick,
+  onShowDetails
 }: {
   tier: IcmTariffTier;
   className?: string;
@@ -31,12 +33,13 @@ function IcmTariffCardBase({
   ctaDisabled?: boolean;
   ctaLoading?: boolean;
   onCtaClick?: () => void;
+  /** Opens the «Все возможности» window; no link when not given. */
+  onShowDetails?: () => void;
 }) {
   const btnLabel =
-    ctaLabel ?? (ctaMode === "dashboard" ? "Подключить" : cleanLeadingDecor(tier.button.label));
+    ctaLabel ?? (ctaMode === "dashboard" ? "Подключить" : `Выбрать ${tier.title}`);
   const description = cleanLeadingDecor(tier.description);
   const features = tier.features.map(cleanLeadingDecor);
-  const footer = cleanLeadingDecor(tier.footer);
   const handleCtaClick = React.useCallback(() => {
     if (onCtaClick) {
       onCtaClick();
@@ -51,15 +54,15 @@ function IcmTariffCardBase({
   return (
     <div
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-[28px] border p-6 transition-[transform,border-color,box-shadow] duration-200 sm:p-7",
+        "group relative flex h-full flex-col overflow-hidden rounded-[28px] border p-6 transition-[border-color] duration-200 sm:p-7",
         tier.popular
-          ? "z-10 border-[#8a6bff]/80 bg-[radial-gradient(circle_at_top,rgba(122,97,255,0.28),transparent_45%),linear-gradient(180deg,rgba(24,22,42,0.98),rgba(12,12,20,0.98))] shadow-[0_0_0_6px_rgba(123,97,255,0.10),0_40px_110px_-40px_rgba(123,97,255,0.85)] lg:-my-4 lg:py-10"
-          : "border-white/[0.07] bg-[linear-gradient(180deg,rgba(18,19,29,0.98),rgba(11,12,18,0.98))] shadow-[0_20px_70px_-52px_rgba(0,0,0,0.9)] hover:-translate-y-0.5 hover:border-white/[0.14]",
+          ? "border-[#7b61ff]/60 bg-[radial-gradient(120%_60%_at_50%_0%,rgba(123,97,255,0.20),transparent_60%),linear-gradient(180deg,rgba(22,20,38,0.98),rgba(12,12,20,0.98))]"
+          : "border-white/[0.07] bg-[linear-gradient(180deg,rgba(18,19,29,0.98),rgba(11,12,18,0.98))] [@media(hover:hover)]:hover:border-white/[0.14]",
         className
       )}
     >
       {tier.popular ? (
-        <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(168,140,255,1),transparent)]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(168,140,255,0.8),transparent)]" />
       ) : null}
 
       {/* On a narrow card the badges move under the title instead of squeezing next to it. */}
@@ -67,12 +70,10 @@ function IcmTariffCardBase({
         <h3 className="shrink-0 text-[24px] font-bold tracking-[-0.03em] text-white sm:text-[26px]">{tier.title}</h3>
         <div className="flex flex-wrap items-center gap-2">
           {tier.popular ? (
-            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#7b61ff] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_24px_-8px_rgba(123,97,255,0.9)]">
-              Самый популярный
-            </span>
+            <span className="whitespace-nowrap text-[13px] font-medium text-[#c4b5fd]">Популярный</span>
           ) : null}
           {showCurrentPlanBadge ? (
-            <span className="whitespace-nowrap rounded-full border border-emerald-400/25 bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+            <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
               Текущий план
             </span>
           ) : null}
@@ -84,14 +85,13 @@ function IcmTariffCardBase({
           ) : null}
         </div>
       </div>
-      <p className="mt-2 text-[14px] leading-[1.55] text-white/58 sm:text-[15px]">{description}</p>
+      <p className="mt-2 text-[14px] leading-[1.55] text-white/58 sm:min-h-[4.65em] sm:text-[15px]">{description}</p>
 
       <div className="mt-6">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span
             className={cn(
-              "font-bold tracking-[-0.04em] text-white",
-              tier.popular ? "text-[48px] sm:text-[52px]" : "text-[40px] sm:text-[44px]"
+              "text-[40px] font-bold tracking-[-0.04em] text-white sm:text-[44px]"
             )}
           >
             {tier.price}
@@ -105,25 +105,16 @@ function IcmTariffCardBase({
             </span>
           ) : null}
           {tier.savingsNote ? (
-            <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-300">
+            <span className="text-[13px] font-semibold text-emerald-300">
               {tier.savingsNote}
             </span>
           ) : null}
         </div>
       </div>
 
-      {tier.promoBadge ? (
-        <div
-          className={cn(
-            "mt-4 inline-flex w-fit max-w-full items-center rounded-full border px-3 py-1.5 text-[12px] font-semibold",
-            tier.promoBadge.tone === "emerald"
-              ? "border-emerald-400/30 bg-emerald-500/12 text-emerald-200"
-              : "border-violet-400/30 bg-violet-500/12 text-violet-200"
-          )}
-        >
-          {tier.promoBadge.label}
-        </div>
-      ) : null}
+      <p className="mt-4 min-h-[20px] text-[13.5px] font-medium text-[#c4b5fd]">
+        {tier.promoBadge ? cleanLeadingDecor(tier.promoBadge.label) : null}
+      </p>
 
       <div className="mt-5 h-px w-full bg-white/[0.08]" />
 
@@ -143,23 +134,24 @@ function IcmTariffCardBase({
         ))}
       </ul>
 
-      <p className="mt-5 text-[12.5px] leading-relaxed text-white/42">{footer}</p>
-
       <div className="mt-auto pt-6">
         <button
           type="button"
           onClick={handleCtaClick}
           disabled={ctaDisabled || ctaLoading}
-          className={cn(
-            "inline-flex h-12 w-full items-center justify-center rounded-2xl px-5 text-[15px] font-semibold transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/60",
-            tier.popular
-              ? "bg-[linear-gradient(135deg,#6848ff_0%,#7a5cff_52%,#9068ff_100%)] text-white shadow-[0_24px_54px_-22px_rgba(123,97,255,1)] hover:brightness-110"
-              : "border border-white/[0.14] bg-white/[0.04] text-white/90 hover:border-white/[0.24] hover:bg-white/[0.08]",
-            (ctaDisabled || ctaLoading) && "pointer-events-none opacity-60"
-          )}
+          className={ctaClass(tier.popular ? "primary" : "outline", "md", "w-full")}
         >
           {ctaLoading ? "Переход к оплате..." : btnLabel}
         </button>
+        {onShowDetails ? (
+          <button
+            type="button"
+            onClick={onShowDetails}
+            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 py-1.5 text-[14px] font-medium text-white/55 transition-colors duration-150 hover:text-white"
+          >
+            Все возможности <ArrowUpRight className="size-3.5" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLyricsReport } from "@/components/admin/admin-lyrics-report";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -686,7 +687,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#181b2a]/90 via-[#15161d]/95 to-[#12131a]/95 p-5 shadow-[0_10px_40px_-20px_rgba(123,61,245,0.55)]">
+      <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#181b2a]/90 via-[#15161d]/95 to-[#12131a]/95 p-5 shadow-[0_10px_40px_-20px_rgba(123,97,255,0.55)]">
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           <div>
             <div className="relative h-[220px] w-[220px] overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
@@ -738,7 +739,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                 download={guessDownloadName("cover.jpg", (coverDownloadUrl ?? activeCoverUrl ?? "").split("/").pop())}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl bg-[#7b3df5] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8f5bf7]"
+                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl bg-[#7b61ff] px-3 text-[13px] font-semibold text-white transition hover:bg-[#8b72ff]"
               >
                 <Download className="h-4 w-4" />
                 Скачать обложку
@@ -861,7 +862,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                       <input
                         value={releaseTitle}
                         onChange={(event) => setReleaseTitle(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block">
@@ -869,7 +870,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                       <input
                         value={releaseSubtitle}
                         onChange={(event) => setReleaseSubtitle(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block md:col-span-2">
@@ -877,7 +878,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                       <input
                         value={releaseLabel}
                         onChange={(event) => setReleaseLabel(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block">
@@ -886,7 +887,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                         type="date"
                         value={preorderDate}
                         onChange={(event) => setPreorderDate(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block">
@@ -895,7 +896,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                         type="date"
                         value={startDate}
                         onChange={(event) => setStartDate(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block md:col-span-2">
@@ -904,7 +905,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                         type="date"
                         value={releaseDate}
                         onChange={(event) => setReleaseDate(event.target.value)}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <RoleInput label="Исполнитель(и)" value={performers} onChange={setPerformers} />
@@ -922,7 +923,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                         void saveReleaseMeta();
                       }}
                       disabled={busy !== null}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7b3df5] px-4 text-[13px] font-semibold text-white transition hover:bg-[#8f5bf7] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition hover:bg-[#8b72ff] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {busy === "edit" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                       Сохранить изменения
@@ -1240,7 +1241,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                     <button
                       type="button"
                       onClick={() => setLyricsModal({ title: track.title.trim() || `Трек ${index + 1}`, lyrics: lyricsText })}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7b3df5]/40 bg-[#7b3df5]/12 px-3 text-[12px] font-semibold text-[#d7cbff] transition hover:bg-[#7b3df5]/20"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7b61ff]/40 bg-[#7b61ff]/12 px-3 text-[12px] font-semibold text-[#d7cbff] transition hover:bg-[#7b61ff]/20"
                     >
                       <ScrollText className="h-3.5 w-3.5" />
                       Текст
@@ -1252,14 +1253,14 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                       download={guessDownloadName("file.bin", downloadableFiles[0]?.file.file_name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#7b3df5] px-3 text-[12px] font-semibold text-white transition hover:bg-[#8f5bf7]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#7b61ff] px-3 text-[12px] font-semibold text-white transition hover:bg-[#8b72ff]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Скачать
                     </a>
                   ) : downloadableFiles.length > 1 ? (
                     <details className="group relative">
-                      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-lg bg-[#7b3df5] px-3 text-[12px] font-semibold text-white transition hover:bg-[#8f5bf7]">
+                      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-lg bg-[#7b61ff] px-3 text-[12px] font-semibold text-white transition hover:bg-[#8b72ff]">
                         <Download className="h-3.5 w-3.5" />
                         Скачать
                       </summary>
@@ -1302,6 +1303,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                   </button>
                 </div>
               </div>
+              {hasLyricsText ? <AdminLyricsReport releaseId={details.id} trackId={track.id} /> : null}
               {getTrackDiagnosis(track.id, track.files.audio.diagnosis ?? undefined) ? (
                 <MediaDiagnosisCard
                   className="mb-4"
@@ -1343,7 +1345,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                             [track.id]: { ...(current[track.id] ?? buildTrackDraft(track)), title: event.target.value }
                           }))
                         }
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <label className="block">
@@ -1356,7 +1358,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                             [track.id]: { ...(current[track.id] ?? buildTrackDraft(track)), subtitle: event.target.value }
                           }))
                         }
-                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white outline-none transition focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
                       />
                     </label>
                     <RoleInput label="Исполнитель(и)" value={trackDraft.performers} onChange={(value) => setTrackDrafts((current) => ({ ...current, [track.id]: { ...(current[track.id] ?? buildTrackDraft(track)), performers: value } }))} />
@@ -1484,7 +1486,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
           <input
             value={upc}
             onChange={(event) => setUpc(event.target.value)}
-            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="5063635661195"
           />
           <label className="mt-4 block text-[13px] text-white/70">
@@ -1493,7 +1495,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
           <input
             value={zvonkoUrl}
             onChange={(event) => setZvonkoUrl(event.target.value)}
-            className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="https://zvonko.link/2D3ECB6"
           />
           <p className="mt-1.5 text-[12px] text-white/45">
@@ -1525,7 +1527,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             rows={4}
-            className="w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b3df5]/60"
+            className="w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Нужно заменить обложку: плохое качество изображения."
           />
         </ModalCard>
@@ -1662,7 +1664,7 @@ function TrackIsrcCard({
           type="button"
           onClick={() => void save()}
           disabled={busy || !dirty}
-          className="flex h-9 items-center gap-2 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-40"
+          className="flex h-9 items-center gap-2 rounded-lg bg-[#7b61ff] px-3 text-[13px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-40"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           Сохранить ISRC
@@ -1738,7 +1740,7 @@ function ZvonkoLinkCard({
         <input
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-10 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b3df5]/60"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[13px] text-white outline-none focus:border-[#7b61ff]/60"
           placeholder="https://zvonko.link/2D3ECB6"
         />
         <button
@@ -1747,7 +1749,7 @@ function ZvonkoLinkCard({
           onClick={() => {
             void save(value.trim());
           }}
-          className="h-10 shrink-0 rounded-lg bg-[#7b3df5] px-3 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
+          className="h-10 shrink-0 rounded-lg bg-[#7b61ff] px-3 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
         >
           {busy ? "Подтягиваем..." : link && link.url === value.trim() ? "Обновить" : "Сохранить"}
         </button>
@@ -1878,7 +1880,7 @@ function RoleInput({
         onChange={(event) => onChange(event.target.value)}
         rows={3}
         placeholder="Введите через запятую"
-        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[14px] text-white outline-none transition placeholder:text-white/28 focus:border-[#7b3df5]/60 focus:bg-white/[0.06]"
+        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[14px] text-white outline-none transition placeholder:text-white/28 focus:border-[#7b61ff]/60 focus:bg-white/[0.06]"
       />
     </label>
   );

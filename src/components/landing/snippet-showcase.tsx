@@ -25,7 +25,7 @@ const CHIP =
  * A phone with a smart link whose first screen is a playing studio snippet, tilted in 3D
  * with the Share Kit outputs floating around it.
  */
-export function SnippetShowcase() {
+export function SnippetShowcase({ badge = true }: { badge?: boolean } = {}) {
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const rigRef = React.useRef<HTMLDivElement | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
@@ -108,11 +108,13 @@ export function SnippetShowcase() {
   return (
     <div className="relative grid gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
       <div className="relative">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#8b5cf6]/25 bg-[#8b5cf6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#c4b5fd]">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#a78bfa]" />
-          Новинка · Snippet Studio
-        </span>
-        <h2 className="mt-4 text-balance text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
+        {badge ? (
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#8b5cf6]/25 bg-[#8b5cf6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#c4b5fd]">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#a78bfa]" />
+            Новинка · Snippet Studio
+          </span>
+        ) : null}
+        <h2 className=" text-balance text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
           Сниппеты, которые{" "}
           <span className="bg-gradient-to-r from-[#a78bfa] via-[#7b61ff] to-[#5d3dd1] bg-clip-text text-transparent">
             играют прямо в смарт-линке

@@ -2,33 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
-import {
-  ArrowRight,
-  Clock3,
-  Globe2,
-  Headset,
-  ShieldCheck,
-  Wallet
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-import { TelegramIcon, VkIcon } from "@/components/auth/social-login-buttons";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
-import { HeroCollage } from "@/components/landing/hero-collage";
 import { IcmHeader } from "@/components/landing/icm-header";
-import { LandingSubscriptionSection } from "@/components/landing/landing-subscription-section";
 import { LandingScrollUnlock } from "@/components/landing/landing-scroll-unlock";
-import { PartnerProgramTile } from "@/components/landing/partner-program-tile";
+import { LandingSubscriptionSection } from "@/components/landing/landing-subscription-section";
 import { SnippetShowcase } from "@/components/landing/snippet-showcase";
-import { TestimonialsColumns } from "@/components/landing/testimonials-columns";
-import { StandaloneSessionRedirect } from "@/components/pwa/standalone-session-redirect";
-import { NewYearBranch } from "@/components/seasonal/new-year-branch";
-import { NewYearHat } from "@/components/seasonal/new-year-hat";
-import { NewYearSnow } from "@/components/seasonal/new-year-snow";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { isNewYearThemeEnabled } from "@/lib/seasonal-theme";
-import { getTelegramAppBotConfig } from "@/lib/telegram-mini-app";
-import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
 import {
   AppleMusicLogo,
   SoundCloudLogo,
@@ -37,26 +17,33 @@ import {
   TikTokLogo,
   YouTubeMusicLogo
 } from "@/components/landing/platform-logos";
-import { Reveal, Stagger, StaggerItem } from "@/components/landing/reveal";
+import { TestimonialsColumns, type Testimonial } from "@/components/landing/testimonials-columns";
+import { HeroV2 } from "@/components/landing-v2/hero-v2";
+import { ReleasePath } from "@/components/landing-v2/release-path";
 import {
-  absoluteSiteUrl,
-  serializeJsonLd,
-  SITE_DESCRIPTION,
-  SITE_NAME
-} from "@/lib/site-metadata";
-
-/** Covers made in our AI Studio, shown as a slow strip on the main page. */
-const AI_GALLERY_COVERS = [
-  { src: "/landing/ai-gallery/ai-cover-1.webp", alt: "Обложка: персонаж в капюшоне на крыше под луной" },
-  { src: "/landing/ai-gallery/ai-cover-2.webp", alt: "Обложка: артист под красной луной" },
-  { src: "/landing/ai-gallery/ai-cover-8.webp", alt: "Обложка: 3D-персонаж в жёлтом худи с цепью" },
-  { src: "/landing/ai-gallery/ai-cover-5.webp", alt: "Обложка: неоновый переулок с граффити" },
-  { src: "/landing/ai-gallery/ai-cover-10.webp", alt: "Обложка: двое персонажей в неоновой студии звукозаписи" },
-  { src: "/landing/ai-gallery/ai-cover-3.webp", alt: "Обложка: цепь с бриллиантами" },
-  { src: "/landing/ai-gallery/ai-cover-7.webp", alt: "Обложка: гитара у штормового моря" },
-  { src: "/landing/ai-gallery/ai-cover-4.webp", alt: "Обложка: двое в ночном переулке" },
-  { src: "/landing/ai-gallery/ai-cover-9.webp", alt: "Обложка: девушка в розовой кепке на жёлтом фоне" }
-];
+  AiSection,
+  CoverFlow,
+  FeatureBento,
+  PlatformMarquee,
+  SectionTitle,
+  PartnerSection,
+  PathLinks,
+  Spotlight,
+  StatTiles,
+  ToolsGrid
+} from "@/components/landing-v2/sections-v2";
+import { StandaloneSessionRedirect } from "@/components/pwa/standalone-session-redirect";
+import { NewYearBranch } from "@/components/seasonal/new-year-branch";
+import { NewYearSnow } from "@/components/seasonal/new-year-snow";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { isNewYearThemeEnabled } from "@/lib/seasonal-theme";
+import { absoluteSiteUrl, serializeJsonLd, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-metadata";
+import { getGuide } from "@/lib/guides";
+import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
+import { ctaClass } from "@/components/ui/cta";
+import { SiteFooter } from "@/components/landing-v2/site-footer";
+import { GuideCover } from "@/components/guides/guide-cover";
 
 export const metadata: Metadata = {
   title: {
@@ -68,98 +55,23 @@ export const metadata: Metadata = {
   }
 };
 
-const COMPANY_STATS = [
-  {
-    kicker: "Старт",
-    value: "2023",
-    label: "год запуска",
-    note: "помогаем артистам пройти путь от подготовки релиза до публикации и сопровождения"
-  },
-  {
-    kicker: "Релизы",
-    value: "1 500+",
-    label: "релизов",
-    note: "выпустили — от первых синглов до полноформатных альбомов"
-  },
-  {
-    kicker: "Доход",
-    value: "100%",
-    label: "дохода артисту",
-    note: "на ENTERPRISE. На PRO — 95%, на STANDARD — 90%"
-  },
-  {
-    kicker: "Охват",
-    value: "150+",
-    label: "площадок",
-    note: "мировые стриминговые сервисы, социальные платформы и локальные музыкальные витрины"
-  },
-  {
-    kicker: "На связи",
-    value: "7/7",
-    label: "поддержка",
-    note: "помогаем с релизами, модерацией, правками и вопросами по выплатам"
-  }
-] as const;
+const PLATFORMS = [
+  { name: "Яндекс Музыка", node: <Image src="/landing/platforms/yandex-music.png" alt="" width={38} height={38} className="rounded-full" /> },
+  { name: "VK Музыка", node: <Image src="/landing/platforms/vk-music.webp" alt="" width={38} height={38} /> },
+  { name: "Spotify", node: <SpotifyLogo size={36} /> },
+  { name: "Apple Music", node: <AppleMusicLogo size={36} /> },
+  { name: "YouTube Music", node: <YouTubeMusicLogo size={36} /> },
+  { name: "TikTok", node: <TikTokLogo size={34} /> },
+  { name: "МТС Музыка", node: <Image src="/landing/platforms/mts-music-user.png" alt="" width={36} height={36} /> },
+  { name: "Shazam", node: <Image src="/landing/platforms/shazam-user.png" alt="" width={36} height={36} className="rounded-full" /> },
+  { name: "SoundCloud", node: <SoundCloudLogo size={36} /> },
+  { name: "Tidal", node: <TidalLogo size={34} /> }
+];
 
-const WHY_US = [
-  {
-    icon: ShieldCheck,
-    title: "Контроль на каждом этапе",
-    description:
-      "Вы всегда видите, что происходит с релизом: отправлен ли он на проверку, требует ли правок или уже готов к публикации."
-  },
-  {
-    icon: Clock3,
-    title: "Понятный процесс",
-    description:
-      "Без сложных инструкций и лишней путаницы. Каждый этап релиза последовательно ведёт к публикации."
-  },
-  {
-    icon: Headset,
-    title: "Поддержка реальных людей",
-    description:
-      "Если возникают вопросы, вы можете обратиться к команде и получить помощь по конкретной ситуации."
-  },
-  {
-    icon: Wallet,
-    title: "Всё под рукой",
-    description:
-      "Релизы, статистика, выплаты и история работы находятся в одном кабинете."
-  }
-] as const;
 
-const PLATFORM_MARQUEE_ITEMS = [
-  { name: "SoundCloud", Logo: SoundCloudLogo, logoSize: 38 },
-  { name: "Tidal", Logo: TidalLogo, logoSize: 36 },
-  { name: "Shazam", imageSrc: "/landing/platforms/shazam-user.png", rounded: true, imageClassName: "h-[37px] w-[37px]" },
-  { name: "VK Музыка", imageSrc: "/landing/platforms/vk-music.webp", imageClassName: "h-[38px] w-[38px]" },
-  { name: "Яндекс Музыка", imageSrc: "/landing/platforms/yandex-music.png", rounded: true, imageClassName: "h-[38px] w-[38px]" },
-  { name: "Apple Music", Logo: AppleMusicLogo, logoSize: 38 },
-  { name: "Spotify", Logo: SpotifyLogo, logoSize: 38 },
-  { name: "YouTube Music", Logo: YouTubeMusicLogo, logoSize: 38 },
-  { name: "TikTok", Logo: TikTokLogo, logoSize: 37 },
-  { name: "МТС Музыка", imageSrc: "/landing/platforms/mts-music-user.png", imageClassName: "h-[36px] w-[36px]" }
-] as const;
+const GUIDE_SLUGS = ["pitching-reliza", "smart-ssylka-dlya-muzyki", "skolko-platit-yandex-muzyka-za-proslushivanie"];
 
-const PROMO_CARDS = [
-  {
-    title: "Громкие новинки",
-    subtitle: "VK Музыка",
-    imageSrc: "/landing/promo/vk-music-cover.png",
-    rotate: "-rotate-[7deg]",
-    shift: "translate-y-6 md:translate-y-8",
-    textRotate: "-rotate-[2deg]"
-  },
-  {
-    title: "Популярное",
-    subtitle: "Яндекс Музыка",
-    imageSrc: "/landing/promo/yandex-music-cover.jpg",
-    rotate: "rotate-[6deg]",
-    shift: "-translate-y-2 md:-translate-y-4",
-    textRotate: "rotate-[1deg]"
-  }
-] as const;
-
+/** Each guide gets a cover made of the cabinet screen it talks about. */
 const FAQ_ITEMS = [
   {
     q: "Можно ли выпустить первый релиз бесплатно?",
@@ -167,33 +79,29 @@ const FAQ_ITEMS = [
   },
   {
     q: "Сколько процентов дохода остаётся артисту?",
-    a: "Зависит от тарифа: на ENTERPRISE — 100%, на PRO — 95%, на STANDARD, разовых релизах и бесплатном сингле — 90%. Доля закрепляется за релизом: считается по тарифу, с которым релиз был отправлен на модерацию. Начисления видны в разделе «Кошелёк» личного кабинета."
+    a: "На ENTERPRISE — 100%, на PRO — 95%, на STANDARD, разовых релизах и бесплатном сингле — 90%. Начисления видны в разделе «Кошелёк»."
   },
   {
     q: "Что будет с релизами, если подписка закончится?",
-    a: "Ничего не удалится. Все выпущенные релизы остаются на площадках и продолжают приносить доход, а ваша доля по ним не меняется: она закреплена за тарифом, с которым релиз был отправлен. Без подписки новые релизы можно выпускать разово за 449 ₽ или продлить подписку в любой момент."
+    a: "Ничего не удалится: выпущенные релизы остаются на площадках и приносят доход. Новые релизы можно выпускать разово за 449 ₽."
   },
   {
-    q: "За сколько дней до релиза нужно загрузить трек?",
-    a: "Выгрузка на площадки занимает до 5 дней на тарифе STANDARD, до 3 дней на PRO и от 24 часов на ENTERPRISE. Чтобы успеть с правками и питчингом в подборки, загружайте релиз хотя бы за 1–2 недели до даты выхода."
+    q: "Как попасть в плейлисты?",
+    a: "Подайте заявку в разделе «Промо» не позднее чем за 13 дней до выхода. Команда отправит релиз редакторам, а попадания будут видны в разделе «Плейлисты»."
   },
   {
     q: "Как и когда приходят выплаты?",
-    a: "Доход начисляется по квартальным отчётам площадок. Вывести деньги можно по согласованным отчётам от 2 000 ₽: физлицо подписывает расписку, самозанятый присылает чек из «Мой налог»."
-  },
-  {
-    q: "Как понять, что релиз принят?",
-    a: "Статус виден в кабинете на каждом этапе: проверка, модерация, отгрузка, публикация. Если нужны правки, вы увидите, что именно исправить."
-  },
-  {
-    q: "Какие права передаёт артист?",
-    a: "Права на музыку остаются за вами как за правообладателем. Мы распространяем релиз на площадки по условиям договора."
-  },
-  {
-    q: "Можно ли выпускать ремиксы и каверы?",
-    a: "Да, если у вас есть разрешение правообладателя оригинала или лицензия на кавер. Без этого площадки снимут релиз."
+    a: "Доход начисляется по квартальным отчётам площадок. Вывести деньги можно по согласованным отчётам от 2 000 ₽."
   }
-] as const;
+];
+
+// Отзывы наших артистов из группы ВКонтакте, добавлены 21.12.2026 (тексты и имена подтвердил владелец).
+const ARTIST_REVIEWS: Testimonial[] = [
+  { name: "Олег Барабанов", avatar: null, text: "Выпускаю уже не первый релиз: всё стабильно, в срок, без сюрпризов. Удобно, что в кабинете сразу видно, на какой стадии трек." },
+  { name: "Кирилл Лопатин", avatar: null, text: "Отправил сингл, на модерации подсказали, что поправить в обложке, — через день уже был принят. Быстро и по-человечески." },
+  { name: "Рома Шуман", avatar: null, text: "Перешёл от другого дистрибьютора и не пожалел: интерфейс понятный, релизы выходят день в день." },
+  { name: "Вадим Строгов", avatar: null, text: "Ребята на связи даже в выходные, помогли срочно поправить метаданные перед выходом трека. Спасибо команде ICECREAMMUSIC!" }
+];
 
 const HOME_PAGE_JSON_LD = {
   "@context": "https://schema.org",
@@ -252,52 +160,18 @@ const HOME_PAGE_JSON_LD = {
   ]
 };
 
-const SURFACE_PANEL =
-  "border border-white/[0.08] bg-[linear-gradient(180deg,rgba(17,18,28,0.92),rgba(11,13,21,0.88))] shadow-[0_30px_120px_-60px_rgba(91,75,255,0.32)] backdrop-blur-xl";
-
-const SURFACE_PANEL_GLOW =
-  "border border-white/[0.08] bg-[linear-gradient(180deg,rgba(17,18,28,0.92),rgba(11,13,21,0.88))] shadow-[0_30px_120px_-60px_rgba(91,75,255,0.32)] backdrop-blur-xl";
-
-type PlatformMarqueeItem = (typeof PLATFORM_MARQUEE_ITEMS)[number];
-
-function isImagePlatformItem(
-  item: PlatformMarqueeItem
-): item is Extract<PlatformMarqueeItem, { imageSrc: string }> {
-  return "imageSrc" in item;
-}
-
-function SectionEyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-[#8b5cf6]/25 bg-[#8b5cf6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#c4b5fd]">
-      {children}
-    </span>
-  );
-}
-
 export default async function HomePage() {
-  // The cabinet bot from the server settings; the main artist bot by default.
-  const telegramBot = getTelegramAppBotConfig()?.botUsername ?? "icecreammusictrackbot";
   const session = await getServerSession(authOptions);
   const newYear = await isNewYearThemeEnabled(prisma);
-  const standaloneRedirectTarget = session?.user?.id
-    ? session.user.role === "ADMIN"
-      ? "/admin"
-      : "/dashboard"
-    : null;
+  // The installed app opens straight into the cabinet for a signed-in user.
+  const standaloneRedirectTarget = session?.user?.id ? (session.user.role === "ADMIN" ? "/admin" : "/dashboard") : null;
+  const guides = GUIDE_SLUGS.map((slug) => getGuide(slug)).filter((guide): guide is NonNullable<typeof guide> => Boolean(guide));
 
   return (
-    <main className="relative min-h-screen w-full max-w-full bg-[radial-gradient(circle_at_50%_0%,rgba(94,76,255,0.18),transparent_26%),linear-gradient(180deg,#0a0b12_0%,#0a0b12_58%,#090a10_100%)] text-white">
+    <main className="relative min-h-screen w-full max-w-full overflow-x-clip bg-[#0a0b12] text-white">
       <LandingScrollUnlock />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(HOME_PAGE_JSON_LD) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(HOME_PAGE_JSON_LD) }} />
       <StandaloneSessionRedirect href={standaloneRedirectTarget} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="blob-a absolute -top-40 left-1/2 h-[600px] w-[1100px] rounded-full bg-[#7b61ff]/15 blur-[160px]" />
-        <div className="ambient-orbit-left absolute left-1/2 top-[14%] h-[420px] w-[760px] -translate-x-1/2 rounded-full border border-[#7b61ff]/10 bg-[#7b61ff]/10 blur-[140px]" />
-      </div>
-
       {newYear ? (
         <>
           <NewYearSnow />
@@ -307,487 +181,159 @@ export default async function HomePage() {
       ) : null}
       <IcmHeader user={session?.user ?? null} newYear={newYear} />
 
-      <section id="hero" className="relative overflow-x-clip">
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-8 pt-28 sm:px-8 sm:pb-12 sm:pt-32 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-32 lg:pt-36">
-          <Reveal>
-            <h1 className="max-w-2xl text-balance text-[44px] font-bold leading-[1.04] tracking-[-0.02em] sm:text-[56px] md:text-[68px] lg:text-[76px]">
-              <span className="relative inline-block">
-                О
-                {newYear ? (
-                  <NewYearHat className="absolute left-[-0.06em] top-[-0.2em] w-[0.72em] -rotate-[14deg]" />
-                ) : null}
-              </span>
-              т первого трека до первого хита —
-              <span className={`block bg-gradient-to-r bg-clip-text text-transparent ${newYear ? "from-[#a78bfa] via-[#8ce8ff] to-[#7b61ff]" : "from-[#a78bfa] via-[#7b61ff] to-[#5d3dd1]"}`}>
-                один кабинет
-              </span>
-            </h1>
-            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-white/65 sm:text-[17px]">
-              Релиз на 150+ площадок, смарт-линки со сниппетами, промо и аналитика. Всё,
-              чтобы вашу музыку не просто выпустили, а услышали.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3">
-              <Link
-                href="/register"
-                className="group inline-flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#7b61ff] px-6 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-[#6a4ff0] sm:w-auto sm:px-7"
-              >
-                Выпустить релиз бесплатно
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <div className="flex items-baseline justify-center gap-2 leading-tight sm:block">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[17px] font-semibold tabular-nums text-white sm:text-[24px]">0 ₽</span>
-                  <span className="text-[14px] tabular-nums text-white/40 line-through sm:text-[15px]">
-                    {RELEASE_BASE_PRICE_RUB} ₽
-                  </span>
-                </div>
-                <div className="text-[13px] text-white/55 sm:mt-0.5">за первый релиз</div>
-              </div>
-            </div>
+      <HeroV2 basePrice={RELEASE_BASE_PRICE_RUB} />
 
-            <div
-              aria-hidden
-              className="pointer-events-none mt-12 overflow-hidden rounded-[18px] [mask-image:linear-gradient(to_right,black_60%,transparent)] lg:hidden"
-            >
-              <Image
-                src="/landing/cabinet/analytics-kpi.webp"
-                alt=""
-                width={2244}
-                height={352}
-                sizes="(min-width: 640px) 1200px, 760px"
-                className="h-auto w-[200%] max-w-none"
-              />
-            </div>
+      {/* Platforms */}
+      <section className="relative pb-24">
+        <PlatformMarquee items={PLATFORMS} />
+      </section>
 
-            <div aria-hidden className="pointer-events-none relative mt-12 hidden lg:block">
-              <div className="absolute -left-8 top-0 w-[1080px] [perspective:1800px] xl:-left-16">
-                <div className="origin-top [transform:rotateX(26deg)_rotateZ(-5deg)] [mask-image:linear-gradient(to_right,black_65%,transparent_96%)]">
-                  <Image
-                    src="/landing/cabinet/analytics-kpi.webp"
-                    alt=""
-                    width={2244}
-                    height={352}
-                    sizes="1080px"
-                    className="h-auto w-full opacity-[0.85]"
-                  />
-                </div>
-              </div>
-            </div>
-          </Reveal>
-
-          <div className="relative">
-            <HeroCollage />
-          </div>
+      {/* Release path: stacking cards */}
+      <section className="relative mx-auto max-w-6xl px-6 pb-24 sm:px-8">
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+          <SectionTitle
+            first="Путь релиза"
+            second="от файла до плейлистов"
+            text="Четыре шага: от загрузки трека до первых подборок и слушателей."
+          />
+          <Link href="/guides/kak-podgotovit-reliz" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#c4b5fd] hover:text-white">
+            Как подготовить релиз <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
+        <ReleasePath />
       </section>
 
-      <section
-        id="company"
-        className="relative mx-auto -mt-12 max-w-7xl px-6 pb-18 pt-0 sm:-mt-16 sm:px-8 sm:pb-20 lg:-mt-20 lg:pb-24"
-      >
-        <Reveal className={`rounded-[34px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL}`}>
-          <div className="flex flex-col items-center gap-6 text-center">
-            <div className="max-w-2xl">
-              <SectionEyebrow>Статистика компании</SectionEyebrow>
-              <h2 className="mt-4 text-[34px] font-bold leading-[1.02] tracking-tight sm:text-[42px] lg:text-[54px]">
-                Работаем с 2023 года
-              </h2>
-            </div>
-            <p className="max-w-2xl text-[15px] leading-relaxed text-white/60 sm:text-[16px]">
-              Каждый релиз — это не просто загрузка музыки на площадки. Мы помогаем артистам пройти путь от подготовки релиза до его публикации и дальнейшего сопровождения.
-            </p>
-          </div>
-
-          <Stagger className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-5" stagger={0.06}>
-            {COMPANY_STATS.map((item) => (
-              <StaggerItem key={item.label}>
-                <div className="flex h-full flex-col rounded-[26px] border border-[#8b5cf6]/14 bg-[linear-gradient(180deg,rgba(123,97,255,0.08),rgba(13,13,20,0.92))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                  <div className="inline-flex self-start rounded-full border border-[#8b5cf6]/20 bg-[#8b5cf6]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#cfc0ff]">
-                    {item.kicker}
-                  </div>
-                  <div className="mt-4 whitespace-nowrap text-[38px] font-bold leading-none tracking-[-0.04em] text-white sm:text-[42px]">
-                    {item.value}
-                  </div>
-                  <div className="mt-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#c4b5fd]">
-                    {item.label}
-                  </div>
-                  <p className="mt-3 text-[13px] leading-relaxed text-white/55">{item.note}</p>
-                </div>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </Reveal>
+      {/* Cover flow */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-12">
+          <SectionTitle
+            first="Работать с нами —"
+            second="просто"
+            text="Наши артисты попадают на обложки редакторских плейлистов, а мы ведём релиз на каждом шаге — от загрузки до питчинга."
+          />
+        </div>
+        <CoverFlow />
       </section>
 
-      <section id="snippets" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`relative overflow-hidden rounded-[36px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
+      {/* Bento with cabinet screenshots */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-12">
+          <SectionTitle
+            first="Всё для дистрибуции и управления"
+            second="твоей музыкой"
+            text="Релизы, промо, смарт-ссылки и аналитика в одном кабинете. Никаких таблиц и писем в поддержку."
+          />
+        </div>
+        <FeatureBento />
+      </section>
+
+      {/* Pricing (live component of the current main page) */}
+      <div>
+        <LandingSubscriptionSection />
+      </div>
+
+      {/* Snippets: the same showcase as on the live main page */}
+      <section id="snippets" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] p-8 sm:p-10 lg:p-12">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-[380px] w-[560px] rounded-full bg-[#7b61ff]/14 blur-[130px]" />
-          <SnippetShowcase />
-        </Reveal>
-      </section>
-
-      <section id="ai-studio" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`relative overflow-hidden rounded-[36px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(123,97,255,0.16),transparent_24%),radial-gradient(circle_at_82%_32%,rgba(82,208,255,0.10),transparent_20%)]" />
-          <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center overflow-hidden">
-            <span className="select-none whitespace-nowrap text-center text-[64px] font-semibold uppercase tracking-[0.28em] text-white/[0.05] sm:text-[88px] lg:text-[132px]">
-              ICECREAM AI
-            </span>
-          </div>
-
-          <div className="relative mx-auto max-w-4xl text-center">
-            <SectionEyebrow>AI-студия</SectionEyebrow>
-            <h2 className="mt-4 text-balance text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
-              Ваша AI-студия для{" "}
-              <span className="bg-gradient-to-r from-[#a78bfa] via-[#7b61ff] to-[#5d3dd1] bg-clip-text text-transparent">
-                любого контента
-              </span>
-            </h2>
-            <p className="mx-auto mt-6 max-w-3xl text-[15px] leading-relaxed text-white/64 sm:text-[17px]">
-              От идеи до готового результата за несколько минут. Генерируйте изображения, видео,
-              музыку, тексты, озвучку и многое другое на базе лучших мировых AI-моделей.
-            </p>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                href={session?.user?.id ? "/dashboard/ai-studio" : "/register"}
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_36px_-10px_rgba(123,97,255,0.75)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6a4ff0]"
-              >
-                Начать создавать
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-
-            <div className="mx-auto mt-5 max-w-3xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-              <div className="icm-marquee flex min-w-max items-center gap-10 whitespace-nowrap text-[12.5px] leading-relaxed text-white/46 sm:text-[13px]">
-                <span>FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
-                <span aria-hidden="true">FLUX • GPT Image • Gemini • Imagen • Seedream • Ideogram • Krea • Google Veo 3 • Kling 4.0 / 3.0 / 2.6 • Grok Imagine • ByteDance Seedance 2.0 • Runway Gen-4 • Luma Dream Machine / Ray • MiniMax Hailuo • PixVerse • Vidu • Wan 2.2 • Nano Banana • Suno • Lyria • Mureka • MiniMax Music • ElevenLabs • GPT • Claude • DeepSeek</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative -mx-8 mt-10 overflow-hidden sm:-mx-10 lg:-mx-12 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-            <div className="icm-gallery-marquee flex w-max gap-4">
-              {[...AI_GALLERY_COVERS, ...AI_GALLERY_COVERS].map((cover, index) => (
-                <div
-                  key={`${cover.src}-${index}`}
-                  aria-hidden={index >= AI_GALLERY_COVERS.length}
-                  className="relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[22px] border border-white/[0.08] bg-white/[0.03] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)] sm:h-[240px] sm:w-[240px]"
-                >
-                  <Image src={cover.src} alt={index < AI_GALLERY_COVERS.length ? cover.alt : ""} fill sizes="240px" className="object-cover" />
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="relative mt-4 text-center text-[12.5px] text-white/40">Обложки, созданные в AI-студии ICECREAMMUSIC</p>
-        </Reveal>
-      </section>
-
-      <section className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-          <Reveal className="lg:sticky lg:top-24">
-            <SectionEyebrow>Почему артисты выбирают нас</SectionEyebrow>
-            <h2 className="mt-4 text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
-              Всё необходимое для выпуска музыки в одном месте
-            </h2>
-            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/60 sm:text-[16px]">
-              Мы стараемся сделать процесс выпуска музыки понятным и спокойным — независимо от того, выпускаете вы первый трек или работаете с релизами регулярно.
-            </p>
-          </Reveal>
-
-          <Stagger className="grid gap-4 md:grid-cols-2" stagger={0.08}>
-            {WHY_US.map((item) => {
-              const Icon = item.icon;
-              return (
-                <StaggerItem key={item.title}>
-                  <div className="group h-full rounded-[28px] border border-white/[0.08] bg-white/[0.025] p-6 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#7b61ff]/10 text-[#d6cbff] shadow-[0_0_40px_-14px_rgba(123,97,255,0.55)]">
-                      <Icon className="h-5 w-5" strokeWidth={1.6} />
-                    </div>
-                    <h3 className="mt-5 text-[22px] font-semibold tracking-tight text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 text-[14px] leading-relaxed text-white/60">
-                      {item.description}
-                    </p>
-                  </div>
-                </StaggerItem>
-              );
-            })}
-          </Stagger>
+          <SnippetShowcase badge={false} />
         </div>
       </section>
 
-      <PartnerProgramTile />
-
-      <section id="platforms" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`overflow-hidden rounded-[36px] py-10 sm:py-12 ${SURFACE_PANEL_GLOW}`}>
-          <div className="px-6 text-center sm:px-8">
-            <SectionEyebrow>Площадки</SectionEyebrow>
-            <h2 className="mt-4 text-[34px] font-bold tracking-tight sm:text-[42px] lg:text-[54px]">
-              Выпускайте музыку там, где её слушают
-            </h2>
-            <p className="mx-auto mt-4 max-w-3xl text-[15px] leading-relaxed text-white/60 sm:text-[16px]">
-              Мы доставляем релизы на популярные мировые и локальные музыкальные площадки — от
-              глобальных стримингов до российских витрин и соцсетей.
-            </p>
-            <div className="mt-6 inline-flex items-center gap-3 rounded-[22px] border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-left">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#7b61ff]/10 text-[#d7ccff]">
-                <Globe2 className="h-5 w-5" strokeWidth={1.6} />
-              </div>
-              <div>
-                <div className="text-[15px] font-semibold text-white">150+ площадок</div>
-                <div className="text-[13px] text-white/55">
-                  Spotify, Apple Music, YouTube Music, VK Музыка, Яндекс Музыка, TikTok, Shazam и другие.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-10 space-y-4">
-            {[false, true].map((reverse, rowIndex) => {
-              const items = [...PLATFORM_MARQUEE_ITEMS, ...PLATFORM_MARQUEE_ITEMS];
-              return (
-                <div
-                  key={rowIndex}
-                  className="[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-                >
-                  <div
-                    className={`flex w-max gap-4 whitespace-nowrap ${
-                      reverse ? "animate-marqueeReverse" : "animate-marqueeSlow"
-                    }`}
-                  >
-                    {items.map((item, index) => (
-                      <div
-                        key={`${item.name}-${rowIndex}-${index}`}
-                        className="flex items-center gap-3 rounded-full border border-white/[0.08] bg-white/[0.04] px-5 py-3 text-[15px] font-semibold text-white/78 backdrop-blur-md"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/[0.08] bg-black/20">
-                          {"Logo" in item && item.Logo ? (
-                            <item.Logo size={"logoSize" in item ? item.logoSize : 38} />
-                          ) : isImagePlatformItem(item) ? (
-                            <Image
-                              src={item.imageSrc}
-                              alt={item.name}
-                              width={32}
-                              height={32}
-                              className={`${"imageClassName" in item ? item.imageClassName : "h-8 w-8"} object-contain ${"rounded" in item && item.rounded ? "rounded-[9px]" : ""}`}
-                            />
-                          ) : null}
-                        </div>
-                        <span className="text-[20px] font-semibold tracking-tight text-white/72 sm:text-[24px]">
-                          {item.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Reveal>
+      {/* Partners */}
+      <section id="partners" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] p-8 pb-16 sm:p-10 sm:pb-16 lg:p-12 lg:pb-16">
+          <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 h-[380px] w-[560px] rounded-full bg-[#7b61ff]/14 blur-[130px]" />
+          <PartnerSection />
+        </div>
+        <div className="mt-5">
+          <PathLinks />
+        </div>
       </section>
 
-      <section id="reviews" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className="text-center">
-          <SectionEyebrow>Отзывы</SectionEyebrow>
-          <h2 className="mt-4 text-[34px] font-bold tracking-tight sm:text-[42px] lg:text-[54px]">
-            Нам доверяют артисты
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-white/58 sm:text-[16px]">
-            Настоящие отзывы артистов, которые выпускают музыку с ICECREAMMUSIC.
-          </p>
-        </Reveal>
-
-        <Reveal delay={0.08} className="mt-10">
-          <TestimonialsColumns />
-        </Reveal>
+      {/* Tools */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-12">
+          <SectionTitle first="Инструменты нового уровня" second="для каждого релиза" />
+        </div>
+        <ToolsGrid />
       </section>
 
-      <section className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className={`overflow-hidden rounded-[34px] p-8 sm:p-10 lg:p-12 ${SURFACE_PANEL_GLOW}`}>
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <div className="text-center">
-              <SectionEyebrow>Promo</SectionEyebrow>
-              <h2 className="mt-4 text-[34px] font-bold leading-[1.04] tracking-tight sm:text-[42px] lg:text-[54px]">
-                Поддержка редакторов
-              </h2>
-              <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-white/62 sm:text-[16px]">
-                Наша promo-команда отправляет твои релизы напрямую редакторам площадок и помогает
-                усиливать шанс на питчинг в заметные подборки.
-              </p>
-              <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-white/62 sm:text-[16px]">
-                VK Музыка, Яндекс Музыка и другие витрины получают релизы в аккуратной подаче,
-                чтобы качественная музыка не терялась в общем потоке.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link
-                  href="/register"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_36px_-10px_rgba(123,97,255,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6a4ff0]"
-                >
-                  Отправить релиз
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <Link
-                  href="https://vk.com/icecreammusicru"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] px-5 py-3.5 text-[15px] font-medium text-white/85 transition-colors hover:border-white/[0.16] hover:text-white"
-                >
-                  Узнать подробнее
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative min-h-[320px] md:min-h-[360px]">
-              <div className="pointer-events-none absolute inset-0 rounded-[34px] bg-[radial-gradient(circle_at_62%_36%,rgba(123,97,255,0.24),transparent_34%),radial-gradient(circle_at_80%_18%,rgba(255,255,255,0.08),transparent_18%)] blur-2xl" />
-              <div className="absolute inset-0 flex items-center justify-end">
-                <div className="relative h-[300px] w-full max-w-[520px] md:h-[340px]">
-                  {PROMO_CARDS.map((card, index) => {
-                    return (
-                      <div
-                        key={card.title}
-                        className={`absolute top-6 w-[220px] rounded-[30px] border border-white/[0.1] bg-[linear-gradient(180deg,rgba(22,23,36,0.96),rgba(15,16,26,0.94))] p-4 shadow-[0_28px_72px_-34px_rgba(0,0,0,0.82)] backdrop-blur-xl md:w-[248px] ${card.rotate} ${card.shift} ${
-                          index === 0 ? "right-[35%]" : "right-[6%]"
-                        }`}
-                        style={{ animation: `float-soft ${6.8 + index}s ease-in-out ${index * 0.6}s infinite` }}
-                      >
-                        <div className="relative">
-                          <div
-                            className="relative h-36 overflow-hidden rounded-[22px] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] md:h-40"
-                          >
-                            <Image
-                              src={card.imageSrc}
-                              alt={card.title}
-                              fill
-                              sizes="(max-width: 768px) 220px, 248px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className={`mt-4 text-[28px] font-bold leading-[0.95] tracking-tight text-white ${card.textRotate}`}>
-                            {card.title}
-                          </div>
-                          <div className="mt-2 text-[16px] font-medium text-white/58">
-                            {card.subtitle}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
+      {/* AI studio */}
+      <section id="ai-studio" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <AiSection />
       </section>
 
-      <LandingSubscriptionSection />
-
-      <section id="faq" className="relative mx-auto max-w-7xl px-6 pb-18 sm:px-8 sm:pb-20 lg:pb-24">
-        <Reveal className="text-center">
-          <SectionEyebrow>FAQ</SectionEyebrow>
-          <h2 className="mt-4 text-[34px] font-bold tracking-tight sm:text-[42px] lg:text-[54px]">
-            Частые вопросы
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.08} className="mt-12">
-          <FaqAccordion items={[...FAQ_ITEMS]} />
-        </Reveal>
+      {/* Reviews */}
+      <section id="reviews" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-10">
+          <SectionTitle first="Что говорят артисты" text="Настоящие отзывы тех, кто выпускает музыку с ICECREAMMUSIC." />
+        </div>
+        <TestimonialsColumns extra={ARTIST_REVIEWS} />
       </section>
 
-      <section className="relative mx-auto max-w-7xl px-6 pb-20 sm:px-8 lg:pb-28">
-        <Reveal className={`relative overflow-hidden rounded-[32px] p-10 text-center sm:p-14 ${SURFACE_PANEL_GLOW}`}>
-          <div className="pointer-events-none absolute -top-20 left-1/2 h-72 w-[800px] -translate-x-1/2 rounded-full bg-[#7b61ff]/30 blur-[120px]" />
-          <div className="relative">
-            <h2 className="mt-4 text-[30px] font-bold tracking-tight sm:text-[40px] lg:text-[48px]">
-              Выпускайте музыку вместе с ICECREAMMUSIC
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-white/64 sm:text-[16px]">
-              Независимый артист — не значит один.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/register"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_36px_-10px_rgba(123,97,255,0.75)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6a4ff0]"
-              >
-                Выпустить релиз
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="https://vk.com/icecreammusicru"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] px-5 py-3.5 text-[15px] font-medium text-white/85 transition-colors hover:border-white/[0.16] hover:text-white"
-              >
-                Задать вопрос
-              </Link>
-            </div>
-          </div>
-        </Reveal>
+      {/* Audiences + numbers */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-12">
+          <SectionTitle
+            first="Больше, чем"
+            second="просто дистрибуция"
+            text="Помогаем найти аудиторию: промо, плейлисты, конкурсы в сообществе и партнёры для совместных треков."
+          />
+        </div>
+        <StatTiles />
       </section>
 
-      <footer className="relative border-t border-white/[0.06] bg-transparent">
-        <div className="mx-auto max-w-7xl px-6 pt-10 sm:px-8">
-          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.18em] text-white/40">Мы на связи</p>
-          <div className="mx-auto mt-4 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
-            <a
-              href="https://vk.com/icecreammusicru"
-              target="_blank"
-              rel="noreferrer"
-              className="group flex min-w-0 items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[#0077FF]/50 hover:bg-[#0077FF]/[0.08]"
+      {/* Journal */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+          <SectionTitle first="Свежее в гайдах" text="Как выпустить релиз, попасть в плейлисты и вывести деньги со стримингов." />
+          <Link href="/guides" className={ctaClass("outline", "md")}>
+            Все статьи <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {guides.map((guide) => (
+            <Spotlight
+              key={guide.slug}
+              href={`/guides/${guide.slug}`}
+              className="block overflow-hidden rounded-[32px] border border-white/[0.07] bg-[#0f1018] transition-[transform,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:border-[#7b61ff]/40"
             >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0077FF]/15 [&_svg]:h-6 [&_svg]:w-6">
-                <VkIcon />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-[14.5px] font-semibold text-white">Сообщество ВКонтакте</span>
-                <span className="block text-[12.5px] text-white/50">Новости, конкурсы — и можно написать нам</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white/80" />
-            </a>
-            <a
-              href={`https://t.me/${telegramBot}`}
-              target="_blank"
-              rel="noreferrer"
-              className="group flex min-w-0 items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[#2AABEE]/50 hover:bg-[#2AABEE]/[0.08]"
-            >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#2AABEE]/15 [&_svg]:h-6 [&_svg]:w-6">
-                <TelegramIcon />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-[14.5px] font-semibold text-white">Кабинет в Telegram</span>
-                <span className="block text-[12.5px] text-white/50">Релизы, смарт-ссылки и поддержка в один тап</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white/80" />
-            </a>
-          </div>
+              <GuideCover slug={guide.slug} category={guide.category} />
+              <div className="relative p-6">
+                <p className="text-[13px] text-white/45">{guide.readingMinutes} мин чтения</p>
+                <h3 className="mt-2 text-[18px] font-bold leading-snug transition-colors duration-150 group-hover:text-[#c4b5fd]">{guide.title}</h3>
+                <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-white/50">{guide.description}</p>
+              </div>
+            </Spotlight>
+          ))}
         </div>
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-8 text-[12.5px] text-white/45 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-7 shrink-0 items-center">
-              <Image
-                src="/brand/logo.png"
-                alt="ICM"
-                width={317}
-                height={400}
-                className="h-7 w-auto object-contain"
-              />
-            </span>
-            <span>© 2026 ICECREAMMUSIC</span>
-          </div>
-          <nav aria-label="Полезное" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            <Link href="/guides" className="transition hover:text-white">Гайды для артистов</Link>
-            <Link href="/plugins" className="transition hover:text-white">Плагины</Link>
-          </nav>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-28 sm:px-8 lg:grid-cols-[0.8fr_1.4fr] lg:gap-16">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <SectionTitle first="Частые" second="вопросы" text="Не нашли ответ — напишите нам в Telegram или ВКонтакте." />
         </div>
-        <div className="mx-auto max-w-7xl border-t border-white/[0.06] px-6 pb-8 pt-5 text-center text-[12.5px] leading-relaxed text-white/55 sm:px-8">
-          <p>ИП Шманцарь Вячеслав Васильевич</p>
-          <p>ОГРН: 324390000034601</p>
-          <p>ИНН: 391301950740</p>
-          <p>+79024226647 (Поддержка по телефону не осуществляется)</p>
+        <FaqAccordion items={FAQ_ITEMS} />
+      </section>
+
+      {/* CTA */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-10 sm:px-8">
+        <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(135deg,#1a1440,#0f1018_60%)] p-10 text-center sm:p-16">
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[800px] -translate-x-1/2 rounded-full bg-[#7b61ff]/35 blur-[120px]" />
+          <h2 className="relative text-[34px] font-bold tracking-[-0.03em] sm:text-[52px]">Независимый — не значит один</h2>
+          <p className="relative mx-auto mt-4 max-w-xl text-[17px] text-white/60">Первый сингл — бесплатно. Дальше — от 449 ₽ за релиз или по подписке.</p>
+          <Link
+            href="/register"
+            className={ctaClass("white", "lg", "relative mt-8")}
+          >
+            Выпустить релиз <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-      </footer>
+      </section>
+
+      <SiteFooter />
     </main>
   );
 }

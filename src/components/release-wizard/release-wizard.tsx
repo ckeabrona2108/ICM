@@ -85,6 +85,9 @@ const WIZARD_TIMELINE = [
   { key: "final", label: "Финал" }
 ] as const;
 
+/** Steps whose card already starts with «Шаг N» and the title. */
+const STEPS_WITH_OWN_HEADING: ReadonlySet<StepId> = new Set<StepId>(["intro", "cover", "info", "persons", "codes", "stores"]);
+
 const COPY_STEP_LABELS: Partial<Record<StepId, string>> = {
   changes: "Что вы хотите изменить?",
   cover: "Новая обложка",
@@ -1836,11 +1839,14 @@ function WizardInner({
             </div>
           ) : null}
 
+          {/* These steps draw their own «Шаг N» heading inside the card; a second one above it doubled the title. */}
+          {!STEPS_WITH_OWN_HEADING.has(step) ? (
           <div className="space-y-2">
             <p className="text-[13px] font-medium text-[#c4b5fd]">{currentChrome.section}</p>
             <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-[34px]">{currentChrome.title}</h2>
             <p className="max-w-2xl text-[14px] leading-6 text-white/55">{currentChrome.description}</p>
           </div>
+          ) : null}
 
           {stepNavError ? (
             <div className="rounded-[16px] border border-rose-300/25 bg-rose-500/[0.06] px-4 py-3 text-[13.5px] text-rose-100">

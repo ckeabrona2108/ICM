@@ -45,13 +45,13 @@ function SyncedLyricsIllustration({ className }: { className?: string }) {
       )}
       style={{
         background:
-          "radial-gradient(120% 120% at 100% 0%, rgba(123,97,255,0.55), rgba(123,97,255,0.12) 45%, rgba(11,13,22,0.9) 75%)"
+          "radial-gradient(120% 120% at 100% 0%, rgba(123,97,255,0.55), rgba(123,97,255,0.12) 45%, rgba(14,14,17,0.9) 75%)"
       }}
     >
       <div className="absolute -left-10 top-6 h-px w-[140%] rotate-[14deg] bg-white/15" />
       <div className="absolute -left-10 top-28 h-px w-[140%] -rotate-[9deg] bg-white/10" />
 
-      <div className="absolute right-4 top-4 w-[292px] max-w-[calc(100%-2rem)] rounded-[16px] border border-white/10 bg-[#11131d]/95 p-3 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]">
+      <div className="absolute right-4 top-4 w-[292px] max-w-[calc(100%-2rem)] rounded-[16px] border border-white/10 bg-[#151518]/95 p-3 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]">
         <div className="flex items-center gap-2.5">
           <Image
             src={DEMO_TRACK.cover}
@@ -137,9 +137,9 @@ function MoreInfo() {
         <span
           role="dialog"
           aria-label="Что такое синхронизированный текст"
-          className="absolute left-0 top-full z-40 mt-2 block w-[min(340px,calc(100vw-3rem))] rounded-[14px] border border-white/10 bg-[#141622] p-4 pr-9 text-left text-[12px] font-normal leading-5 text-white/75 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]"
+          className="absolute left-0 top-full z-40 mt-2 block w-[min(340px,calc(100vw-3rem))] rounded-[14px] border border-white/10 bg-[#18181c] p-4 pr-9 text-left text-[12px] font-normal leading-5 text-white/75 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]"
         >
-          <span aria-hidden className="absolute -top-[6px] left-6 h-3 w-3 rotate-45 border-l border-t border-white/10 bg-[#141622]" />
+          <span aria-hidden className="absolute -top-[6px] left-6 h-3 w-3 rotate-45 border-l border-t border-white/10 bg-[#18181c]" />
           <button
             type="button"
             aria-label="Закрыть"

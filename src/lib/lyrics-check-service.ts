@@ -10,14 +10,18 @@ import { getActivePartnerAccount } from "@/lib/partner-account";
 import {
   LYRICS_CHECK_SYSTEM_PROMPT,
   LYRICS_LAYOUT_SYSTEM_PROMPT,
+  LYRICS_REWRITE_SYSTEM_PROMPT,
   acceptLyricsLayout,
   applyLyricsFormatFixes,
   applyTypoFixes,
   buildLyricsCheckPrompt,
+  buildLyricsRewritePrompt,
   findLyricsFormatIssues,
   normalizeLyricsForHash,
   parseLyricsAiAnswer,
-  type LyricsCheckResult
+  parseLyricsRewriteAnswer,
+  type LyricsCheckResult,
+  type LyricsLineEdit
 } from "@/lib/lyrics-check";
 
 /** AI uses a month without a subscription (partners have no limit). The artist never sees the counter, only the date to come back. */
@@ -27,6 +31,7 @@ const MOSCOW_OFFSET_MS = 3 * 60 * 60 * 1000;
 const RU_MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 export type LyricsAction = "check" | "layout";
+type StoredAction = LyricsAction | "edit";
 export type LyricsCheckSource = "artist" | "admin";
 
 export function lyricsHash(lyrics: string): string {
@@ -101,7 +106,7 @@ export async function lyricsLimitRetryDate(prisma: PrismaClient, userId: string,
 /** The same text already checked: by this artist (their own result) or, for the admin, by anyone. */
 export async function findSavedLyricsResult<T>(
   prisma: PrismaClient,
-  params: { hash: string; action: LyricsAction; userId?: string }
+  params: { hash: string; action: StoredAction; userId?: string }
 ): Promise<{ result: T; createdAt: Date; source: LyricsCheckSource } | null> {
   const rows = await prisma.$queryRaw<Array<{ result: T; created_at: Date; source: LyricsCheckSource }>>(Prisma.sql`
     SELECT "result", "created_at", "source" FROM "icecream"."lyrics_checks"
@@ -114,7 +119,7 @@ export async function findSavedLyricsResult<T>(
 
 async function saveLyricsResult(
   prisma: PrismaClient,
-  row: { userId: string; source: LyricsCheckSource; action: LyricsAction; lyrics: string; result: unknown; explicit?: boolean; drugs?: boolean; counted: boolean }
+  row: { userId: string; source: LyricsCheckSource; action: StoredAction; lyrics: string; result: unknown; explicit?: boolean; drugs?: boolean; counted: boolean }
 ): Promise<void> {
   await prisma.$executeRaw(Prisma.sql`
     INSERT INTO "icecream"."lyrics_checks" ("user_id", "source", "action", "lyrics_hash", "lyrics", "result", "explicit", "drugs", "counted")
@@ -234,6 +239,73 @@ export async function runArtistLyricsAction(
   return { ok: true, data: result, reused: false };
 }
 
+/** «Другие варианты» for one drug line. Free: it is part of a check already made. */
+export async function computeLyricsRewrite(params: { lineText: string; mention: string; before?: string; after?: string }): Promise<string[]> {
+  if (!hasFalApiKey()) return [];
+  const { output } = await callFalEndpoint({
+    modelId: CHAT_ROUTER_ENDPOINT,
+    input: {
+      model: ASSISTANT_LLM_MODEL,
+      system_prompt: LYRICS_REWRITE_SYSTEM_PROMPT,
+      prompt: buildLyricsRewritePrompt(params),
+      max_tokens: 400,
+      temperature: 0.8
+    },
+    timeoutMs: 30_000
+  });
+  const raw = extractChatText(output);
+  return raw ? parseLyricsRewriteAnswer(raw, params.lineText, params.mention) : [];
+}
+
+/** What the moderator sees for a text the artist changed after a drug finding. */
+export interface LyricsEditTrail {
+  /** The text as it was before the first change. */
+  original: string;
+  edits: LyricsLineEdit[];
+  /** The audio file in the release when the last line was changed. */
+  audioKey: string | null;
+}
+
+function splitLines(value: string): string[] {
+  return value.replace(/\r\n?/gu, "\n").split("\n");
+}
+
+/**
+ * Keeps the trail of drug lines the artist replaced. `after` must be `before` with only that line
+ * changed; earlier changes of the same text carry over, so the first original is never lost.
+ */
+export async function recordLyricsLineEdit(
+  prisma: PrismaClient,
+  params: { userId: string; before: string; after: string; line: number; from: string; to: string; mention: string; audioKey: string | null }
+): Promise<boolean> {
+  const before = splitLines(params.before);
+  const after = splitLines(params.after);
+  const index = params.line - 1;
+  if (index < 0 || before.length !== after.length || before[index]?.trim() !== params.from.trim() || after[index]?.trim() !== params.to.trim()) return false;
+  if (before.some((value, i) => i !== index && value !== after[i])) return false;
+  await ensureLyricsCheckStorage(prisma);
+  const previous = await findSavedLyricsResult<LyricsEditTrail>(prisma, { hash: lyricsHash(params.before), action: "edit", userId: params.userId });
+  const trail: LyricsEditTrail = {
+    original: previous?.result.original ?? params.before,
+    edits: [
+      ...(previous?.result.edits ?? []),
+      { line: params.line, from: params.from.trim(), to: params.to.trim(), mention: params.mention.trim().slice(0, 60), at: new Date().toISOString() }
+    ].slice(-30),
+    audioKey: params.audioKey
+  };
+  await saveLyricsResult(prisma, { userId: params.userId, source: "artist", action: "edit", lyrics: params.after, result: trail, drugs: false, counted: false });
+  return true;
+}
+
+/** The same file or not: keys may come with or without a bucket or URL prefix. */
+function sameAudio(a: string | null, b: string | null): boolean {
+  if (!a || !b) return false;
+  const tail = (value: string) => value.split("?")[0].replace(/^https?:\/\/[^/]+\//u, "").replace(/^\/+/u, "");
+  const x = tail(a);
+  const y = tail(b);
+  return x === y || x.endsWith(`/${y}`) || y.endsWith(`/${x}`);
+}
+
 export interface AdminTrackLyricsReport {
   trackId: string;
   title: string;
@@ -242,20 +314,48 @@ export interface AdminTrackLyricsReport {
   checkedAt: string | null;
   checkedBy: LyricsCheckSource | null;
   explicitMarked: boolean;
+  /** Drug lines the artist replaced, with the original text; null when nothing was changed. */
+  edits: (LyricsEditTrail & { audioReplaced: boolean | null }) | null;
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+/** The wizard's tracks as sent: the audio file key lives there, not in the track table. */
+function readSubmissionTracks(roles: unknown): unknown[] {
+  const tracks = asObject(asObject(roles)?.submissionData)?.tracks;
+  return Array.isArray(tracks) ? tracks : [];
+}
+
+function submissionAudioKey(track: unknown): string | null {
+  const data = asObject(track);
+  for (const candidate of [data?.audioUpload, data?.audioFile]) {
+    const ref = asObject(candidate);
+    const key = typeof ref?.storageKey === "string" ? ref.storageKey : typeof ref?.url === "string" ? ref.url : null;
+    if (key?.trim()) return key.trim();
+  }
+  return null;
 }
 
 /** For the moderator: the latest AI report for each track's current text, whoever ran it. */
 export async function getReleaseLyricsReports(prisma: PrismaClient, releaseId: string): Promise<AdminTrackLyricsReport[]> {
   await ensureLyricsCheckStorage(prisma);
-  const tracks = await prisma.track.findMany({
-    where: { releaseId },
-    orderBy: { index: "asc" },
-    select: { id: true, title: true, text: true, explicit: true }
-  });
+  const [tracks, release] = await Promise.all([
+    prisma.track.findMany({
+      where: { releaseId },
+      orderBy: { index: "asc" },
+      select: { id: true, title: true, text: true, explicit: true, index: true }
+    }),
+    prisma.release.findUnique({ where: { id: releaseId }, select: { roles: true } })
+  ]);
+  const submissionTracks = readSubmissionTracks(release?.roles);
   return Promise.all(
     tracks.map(async (track) => {
       const lyrics = track.text?.trim() ?? "";
       const saved = lyrics ? await findSavedLyricsResult<LyricsCheckResult>(prisma, { hash: lyricsHash(lyrics), action: "check" }) : null;
+      const trail = lyrics ? await findSavedLyricsResult<LyricsEditTrail>(prisma, { hash: lyricsHash(lyrics), action: "edit" }) : null;
+      const audioKey = submissionAudioKey(submissionTracks[track.index - 1]);
       return {
         trackId: track.id,
         title: track.title,
@@ -263,7 +363,10 @@ export async function getReleaseLyricsReports(prisma: PrismaClient, releaseId: s
         report: saved?.result ?? null,
         checkedAt: saved?.createdAt.toISOString() ?? null,
         checkedBy: saved?.source ?? null,
-        explicitMarked: track.explicit
+        explicitMarked: track.explicit,
+        edits: trail
+          ? { ...trail.result, audioReplaced: trail.result.audioKey && audioKey ? !sameAudio(trail.result.audioKey, audioKey) : null }
+          : null
       };
     })
   );

@@ -38,6 +38,7 @@ function normalizePercentInput(raw: string): string {
 export function TrackMetaForm({
   meta,
   hasAudio,
+  audioKey,
   onPatch,
   uploadingAssetKind,
   onUploadAsset,
@@ -45,6 +46,7 @@ export function TrackMetaForm({
 }: {
   meta: TrackMeta;
   hasAudio: boolean;
+  audioKey?: string | null;
   onPatch: (patch: Partial<TrackMeta>) => void;
   uploadingAssetKind: TrackAssetKind | null;
   onUploadAsset: (kind: TrackAssetKind, file: File) => void;
@@ -444,6 +446,7 @@ export function TrackMetaForm({
                         language={meta.metadataLanguage}
                         explicitMarked={meta.versionExplicit}
                         drugsMarked={meta.versionDrugReference}
+                        audioKey={audioKey}
                         onReplaceLyrics={(lyrics) => onPatch({ lyrics })}
                         onMarkExplicit={() => onPatch({ versionExplicit: true })}
                         onMarkDrugs={() => onPatch({ versionDrugReference: true })}

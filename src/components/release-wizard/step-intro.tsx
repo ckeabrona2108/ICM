@@ -72,7 +72,7 @@ export function StepIntro() {
               ))}
             </div>
 
-            <div className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] p-5">
+            <div className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
               <div className="space-y-0 divide-y divide-white/[0.06]">
                 <div className="pb-4">
                   <h3 className="text-[18px] font-semibold text-white">Куда загружается релиз?</h3>

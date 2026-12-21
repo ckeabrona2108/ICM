@@ -56,7 +56,7 @@ export function FreeReleaseOption({
   if (!status || (status.state !== "available" && status.state !== "locked")) return null;
 
   return (
-    <section className="rounded-[26px] border border-[#7b61ff]/30 bg-[linear-gradient(180deg,rgba(60,40,140,0.45),rgba(11,14,25,0.98))] p-5 sm:p-6">
+    <section className="rounded-[26px] border border-[#7b61ff]/30 bg-[linear-gradient(180deg,rgba(60,40,140,0.45),rgba(14,14,17,0.98))] p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#7b61ff]/20 text-[#c4b5fd]">
           <Gift className="h-4.5 w-4.5" />

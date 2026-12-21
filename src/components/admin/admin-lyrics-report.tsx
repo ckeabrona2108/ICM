@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Loader2, PencilLine, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import type { LyricsCheckResult } from "@/lib/lyrics-check";
 import type { AdminTrackLyricsReport } from "@/lib/lyrics-check-service";
@@ -90,6 +90,7 @@ export function AdminLyricsReport({ releaseId, trackId }: { releaseId: string; t
         </div>
       </div>
       {error ? <p className="mt-2 text-[12px] text-rose-200">{error}</p> : null}
+      {state.edits ? <EditsDetails edits={state.edits} /> : null}
       {report ? <ReportDetails report={report} explicitMarked={state.explicitMarked} /> : null}
     </div>
   );
@@ -157,6 +158,45 @@ function ReportDetails({ report, explicitMarked }: { report: LyricsCheckResult; 
             </li>
           ))}
         </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** Drug lines the artist rewrote in the wizard: the original, the new line, and whether the audio changed too. */
+function EditsDetails({ edits }: { edits: NonNullable<AdminTrackLyricsReport["edits"]> }) {
+  const [showOriginal, setShowOriginal] = React.useState(false);
+  const audioNote =
+    edits.audioReplaced === true
+      ? { tone: "text-emerald-200/85", text: "Аудио заменено после правки — проверьте, что в записи новые строки." }
+      : edits.audioReplaced === false
+        ? { tone: "text-rose-200", text: "Аудио не менялось: в записи, скорее всего, звучит исходный текст." }
+        : { tone: "text-amber-200/90", text: "Не удалось сверить аудио — прослушайте эти строки." };
+  return (
+    <div className="mt-2.5 rounded-[12px] border border-amber-300/25 bg-amber-400/[0.05] px-3 py-2.5 text-[12.5px] leading-5">
+      <p className="flex items-center gap-2 font-semibold text-amber-100">
+        <PencilLine className="h-3.5 w-3.5" />
+        Артист исправил строки после AI-проверки: {edits.edits.length}
+      </p>
+      <p className={cn("mt-0.5", audioNote.tone)}>{audioNote.text}</p>
+      <ul className="mt-2 space-y-1.5">
+        {edits.edits.map((edit, index) => (
+          <li key={`${edit.line}-${index}`} className="rounded-[10px] bg-black/20 px-2.5 py-2">
+            <span className="text-white/45">Строка {edit.line}{edit.mention ? ` · ${edit.mention}` : ""}</span>
+            <span className="block text-white/55 line-through decoration-rose-300/60">«{edit.from}»</span>
+            <span className="block font-medium text-white/90">«{edit.to}»</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => setShowOriginal((value) => !value)}
+        className="mt-2 text-[12px] font-semibold text-white/60 transition-colors duration-150 hover:text-white"
+      >
+        {showOriginal ? "Скрыть исходный текст" : "Показать исходный текст"}
+      </button>
+      {showOriginal ? (
+        <pre className="mt-1.5 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-[10px] bg-black/25 px-3 py-2 font-sans text-[12.5px] text-white/70">{edits.original}</pre>
       ) : null}
     </div>
   );

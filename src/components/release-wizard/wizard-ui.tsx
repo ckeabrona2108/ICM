@@ -175,12 +175,12 @@ export function InfoTooltip({
             <div
               id={panelId}
               role="tooltip"
-              className="pointer-events-none fixed z-[120] max-w-[min(380px,calc(100vw-24px))] rounded-[14px] border border-white/[0.1] bg-[#15192a] px-4 py-3 text-[12px] font-medium leading-5 text-white shadow-[0_18px_48px_-24px_rgba(0,0,0,0.85)]"
+              className="pointer-events-none fixed z-[120] max-w-[min(380px,calc(100vw-24px))] rounded-[14px] border border-white/[0.1] bg-[#1c1c21] px-4 py-3 text-[12px] font-medium leading-5 text-white shadow-[0_18px_48px_-24px_rgba(0,0,0,0.85)]"
               style={{ top: position.top, left: position.left }}
             >
               <span
                 aria-hidden
-                className="absolute h-3 w-3 rotate-45 border-white/[0.1] bg-[#15192a]"
+                className="absolute h-3 w-3 rotate-45 border-white/[0.1] bg-[#1c1c21]"
                 style={{
                   left: position.arrowLeft - 6,
                   top: placement === "top" ? "100%" : -6,

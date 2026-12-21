@@ -227,7 +227,7 @@ function TrackAudioPreview({
   };
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.88),rgba(14,17,31,0.84))] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-4">
+    <div className="rounded-2xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.88),rgba(17,17,20,0.84))] px-3 py-2.5 sm:px-4">
       <audio
         ref={audioRef}
         src={src}
@@ -577,7 +577,7 @@ export function StepTracks() {
   return (
     <div className="space-y-5">
       {showMobileUploadNotice ? (
-        <div className="rounded-2xl border border-amber-400/20 bg-[linear-gradient(180deg,rgba(255,184,77,0.08),rgba(255,184,77,0.03))] px-4 py-3 text-sm text-amber-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="rounded-2xl border border-amber-400/20 bg-[linear-gradient(180deg,rgba(255,184,77,0.08),rgba(255,184,77,0.03))] px-4 py-3 text-sm text-amber-50">
           <p className="font-medium text-amber-100">Загрузка WAV и FLAC на телефоне может быть нестабильной</p>
           <p className="mt-1 text-[13px] leading-6 text-amber-50/80">
             Во встроенных браузерах VK, Telegram и других webview большие аудиофайлы иногда теряют доступ к локальному
@@ -588,7 +588,7 @@ export function StepTracks() {
       ) : null}
 
       <div data-wizard-anchor="tracks-upload">
-      <WizardCard className="!p-0">
+      <WizardCard className="overflow-hidden !p-0">
         <div
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
@@ -598,10 +598,11 @@ export function StepTracks() {
           onDragLeave={() => setDrag(false)}
           onDrop={onDrop}
           className={cn(
-            "flex cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border px-6 py-16 text-center transition-colors",
+            // One frame only: the card around it draws the border, so the drop area has none of its own.
+            "flex cursor-pointer flex-col items-center justify-center gap-4 px-6 py-16 text-center transition-colors duration-150",
             drag
-              ? "border-[var(--ux-accent)]/60 bg-[var(--ux-accent)]/[0.05]"
-              : "border-white/[0.08] bg-[radial-gradient(circle_at_top,var(--ux-accent-soft),transparent_48%),rgba(17,20,34,0.96)] hover:border-[var(--ux-accent)]/40 hover:bg-[rgba(19,22,38,0.98)]"
+              ? "bg-[var(--ux-accent)]/[0.07]"
+              : "bg-[radial-gradient(circle_at_top,var(--ux-accent-soft),transparent_48%)] hover:bg-white/[0.025]"
           )}
         >
           <div className="grid h-12 w-12 place-items-center rounded-full bg-[var(--ux-accent)]/12 text-[#d8d1ff]">
@@ -703,7 +704,7 @@ export function StepTracks() {
               return (
                 <div
                   key={t.id}
-                  className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(20,23,38,0.96),rgba(13,16,29,0.98))] shadow-[0_18px_40px_-34px_rgba(0,0,0,0.95)]"
+                  className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(23,23,27,0.96),rgba(17,17,20,0.98))] shadow-[0_18px_40px_-34px_rgba(0,0,0,0.95)]"
                 >
                   <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -879,6 +880,7 @@ export function StepTracks() {
                       <TrackMetaForm
                         meta={t.meta}
                         hasAudio={t.hasAudio}
+                        audioKey={t.audioUpload?.storageKey ?? null}
                         onPatch={(patch) => patchTrackMeta(t.id, patch)}
                         uploadingAssetKind={
                           uploadingAsset?.trackId === t.id ? uploadingAsset.kind : null

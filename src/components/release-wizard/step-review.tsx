@@ -109,7 +109,7 @@ function TrackAudioPlayer({
   const progress = seekMax > 0 ? Math.min(100, Math.max(0, (currentSec / seekMax) * 100)) : 0;
 
   return (
-    <div className="rounded-[20px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.88),rgba(14,17,31,0.84))] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-4">
+    <div className="rounded-[20px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.88),rgba(17,17,20,0.84))] px-3 py-3 sm:px-4">
       <audio
         ref={audioRef}
         src={src}
@@ -304,7 +304,7 @@ export function StepReview({
       ) : null}
 
       <div className="space-y-6">
-          <section ref={releaseSummaryRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section ref={releaseSummaryRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <div className="grid gap-5 md:grid-cols-[160px_1fr]">
               <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#121521]">
                 {safeCoverSrc ? (
@@ -389,7 +389,7 @@ export function StepReview({
             </div>
           </section>
 
-          <section ref={trackListRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section ref={trackListRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <SectionTitle title={`Трек-лист (${data.tracks.length})`} />
               <button
@@ -550,7 +550,7 @@ export function StepReview({
             )}
           </section>
 
-          <section ref={storesRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section ref={storesRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <SectionTitle title="Площадки и территории" />
 
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -600,7 +600,7 @@ export function StepReview({
             </div>
           </section>
 
-          <section className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <SectionTitle title="Дополнительные параметры" />
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <ReviewValue label="Ранний старт в России" value={data.earlyRussiaStart ? "Включено" : "Выключено"} optional />
@@ -622,7 +622,7 @@ export function StepReview({
 
           {copyOriginal && data.changeRequest ? <CopyChangesReview original={copyOriginal} /> : null}
 
-          <section ref={moderatorRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section ref={moderatorRef} className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <SectionTitle title="Сообщение для модератора" />
             <p className="mt-2 max-w-3xl text-[13px] leading-6 text-white/52">
               Укажите информацию, которая поможет модераторам проверить релиз: ссылки на профиль артиста, особенности отгрузки видео, написания названий, исполнителей и т.д.
@@ -646,7 +646,7 @@ export function StepReview({
             </>
           )}
 
-          <section className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6">
+          <section className="rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6">
             <SectionTitle title="Финальная отправка" />
             <p className="mt-2 text-[13px] leading-6 text-white/52">
               {isReleaseEdit

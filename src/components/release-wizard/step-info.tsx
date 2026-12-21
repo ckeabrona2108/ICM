@@ -320,7 +320,7 @@ export function StepInfo({
   }, [data.partnerCode, set]);
 
   const coverField = (
-    <div data-wizard-anchor="info-cover" className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] p-5">
+    <div data-wizard-anchor="info-cover" className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
       <FieldLabel required>Обложка</FieldLabel>
       <label
         htmlFor="cover-upload"
@@ -415,7 +415,7 @@ export function StepInfo({
               <div className="grid items-stretch gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
                 {coverField}
 
-                <div data-wizard-anchor="info-basics" className="flex h-full flex-col gap-5 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] p-5">
+                <div data-wizard-anchor="info-basics" className="flex h-full flex-col gap-5 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
                   <div className="grid gap-4 sm:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
                     <div className="min-w-0">
                       <FieldLabel
@@ -507,7 +507,7 @@ export function StepInfo({
                 </p>
               </div>
 
-              <div data-wizard-anchor="info-persons" className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] p-5">
+              <div data-wizard-anchor="info-persons" className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
                 {data.persons.length === 0 ? (
                   <p className="mb-3 text-[12.5px] text-[#ff5d6d]">
                     Добавьте хотя бы одну персону и присвойте ей роль
@@ -581,7 +581,7 @@ export function StepInfo({
               <div className="grid items-stretch gap-6 xl:grid-cols-2 xl:gap-8">
                 <div
                   data-wizard-anchor="info-codes"
-                  className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] px-6 py-6 sm:px-7 sm:py-7"
+                  className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] px-6 py-6 sm:px-7 sm:py-7"
                 >
                   <div className="grid content-start gap-3">
                     <div className="min-h-[24px]">
@@ -662,7 +662,7 @@ export function StepInfo({
                   </div>
                 </div>
 
-                <div className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(24,26,42,0.82),rgba(13,16,30,0.78))] px-6 py-6 sm:px-7 sm:py-7">
+                <div className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] px-6 py-6 sm:px-7 sm:py-7">
                   <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
                     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[24px_52px] gap-3">
                       <CodesFieldLabel required>Дата предзаказа</CodesFieldLabel>

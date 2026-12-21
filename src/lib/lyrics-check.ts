@@ -25,6 +25,8 @@ export interface LyricsIssue {
   lineText?: string;
   /** For drugs: what the fragment refers to, in a word or two («марихуана», «кокаин»). */
   about?: string;
+  /** For drugs: whole clean lines to pick from (`fix` is the first of them). */
+  variants?: string[];
   /** `fix` is the whole new line, not a replacement for `text` (drug lines are rewritten whole). */
   replacesLine?: boolean;
 }
@@ -108,9 +110,10 @@ export const LYRICS_CHECK_SYSTEM_PROMPT = [
   "2) нецензурную лексику и грубый мат — тогда трек нужно отметить Explicit;",
   "3) упоминания наркотиков или психотропных веществ, в том числе сленгом и намёками (трава, дурь, кокс, мефедрон, «накуриться», закладки) — по 224-ФЗ такой трек не пройдёт без clean-версии.",
   "Не оценивай смысл и качество текста и не давай советов по творчеству.",
-  "Для typo в fix — правильное написание фрагмента. Для drugs в text — само упоминание (слово или пара слов), в fix — вся строка целиком, переписанная без упоминания веществ, складно и в тот же размер; в about — что упомянуто, одним-двумя словами без скобок. Для explicit fix пустой.",
+  "Для typo в fix — правильное написание фрагмента. Для explicit fix пустой.",
+  "Для drugs: в text — само упоминание (слово или пара слов); в about — что упомянуто, одним-двумя словами без скобок; в fixes — три разных варианта всей строки целиком, где нет ни одного вещества, ни сленга, ни намёка на них. Смысл и настроение строки сохрани, размер и рифму — по возможности. Нельзя повторять исходную строку.",
   "Ответь строго одним JSON-объектом без пояснений и без markdown:",
-  '{"explicit": boolean, "drugs": boolean, "issues": [{"kind": "typo"|"explicit"|"drugs", "line": number|null, "text": "фрагмент как в тексте", "fix": "typo: исправленный фрагмент; drugs: вся новая строка; иначе пустая строка", "about": "для drugs: что упомянуто, иначе пустая строка"}]}',
+  '{"explicit": boolean, "drugs": boolean, "issues": [{"kind": "typo"|"explicit"|"drugs", "line": number|null, "text": "фрагмент как в тексте", "fix": "для typo: исправленный фрагмент, иначе пустая строка", "fixes": ["для drugs: три новые строки"], "about": "для drugs: что упомянуто, иначе пустая строка"}]}',
   "Номер строки считай с 1 по исходному тексту. Не больше 20 пунктов. Если всё чисто — пустой список и false."
 ].join("\n");
 
@@ -123,7 +126,39 @@ export function buildLyricsCheckPrompt(lyrics: string, language: string | null):
   return `${language ? `Язык трека: ${language}.\n` : ""}Текст песни (номер строки, двоеточие, строка):\n${numbered}`;
 }
 
-type RawAiIssue = { kind?: unknown; line?: unknown; text?: unknown; fix?: unknown; about?: unknown };
+type RawAiIssue = { kind?: unknown; line?: unknown; text?: unknown; fix?: unknown; fixes?: unknown; about?: unknown };
+
+/** Word stems that still mean drugs; a «clean» line with any of them is not clean. */
+const DRUG_STEMS = /(?<![\p{L}])(?:наркот|наркоман|спайс|кокс|кокаин|мефедрон|героин|гашиш|марихуан|канабис|каннабис|конопл|амфетамин|метамфетамин|экстази|мдма|mdma|лсд|lsd|закладк|накур|обкур|укур|травк|барыг|ширн|ширя|снюх|нюхал|понюх|кодеин|ксанакс|xanax|weed|cocaine|heroin|(?:меф|гаш|дурь|дури|трава|траву|травы|травой|шишки|косяк|колёса|колеса|спиды?|грибы|соли|солями|coke|meth)(?![\p{L}]))/iu;
+
+function compactLine(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/** A rewritten line the artist may take: not the old line again, no mention left, no drug words. */
+export function isCleanDrugVariant(variant: string, lineText: string, mention: string): boolean {
+  const value = variant.trim();
+  if (!value || value.length > 200) return false;
+  if (compactLine(value) === compactLine(lineText)) return false;
+  if (mention && value.toLowerCase().includes(mention.toLowerCase().trim())) return false;
+  return !DRUG_STEMS.test(value);
+}
+
+/** Up to three different clean variants, in the model's order. */
+export function cleanDrugVariants(candidates: unknown[], lineText: string, mention: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    const value = candidate.trim().replace(/^[«"]+|[»"]+$/gu, "");
+    const key = compactLine(value);
+    if (seen.has(key) || !isCleanDrugVariant(value, lineText, mention)) continue;
+    seen.add(key);
+    out.push(value);
+    if (out.length === 3) break;
+  }
+  return out;
+}
 
 /** Reads the model answer; anything unexpected is dropped instead of shown. */
 export function parseLyricsAiAnswer(
@@ -151,7 +186,10 @@ export function parseLyricsAiAnswer(
       line = found >= 0 ? found + 1 : null;
     }
     const lineText = line ? lines[line - 1].trim() : "";
-    const fix = kind !== "explicit" && typeof item.fix === "string" ? item.fix.trim().slice(0, 200) : "";
+    const variants = kind === "drugs"
+      ? cleanDrugVariants([...(Array.isArray(item.fixes) ? item.fixes : []), item.fix], lineText, text)
+      : [];
+    const fix = kind === "typo" && typeof item.fix === "string" ? item.fix.trim().slice(0, 200) : kind === "drugs" ? variants[0] ?? "" : "";
     const about = kind === "drugs" && typeof item.about === "string" ? item.about.replace(/\s*\(.*$/u, "").trim().slice(0, 40) : "";
     const hint = kind === "typo"
       ? fix ? `Возможно, опечатка: «${text}» → «${fix}».` : `Проверьте написание: «${text}».`
@@ -159,7 +197,7 @@ export function parseLyricsAiAnswer(
         ? "Ненормативная лексика — отметьте трек как Explicit."
         : `Упоминание запрещённых веществ${about ? ` (${about})` : ""}. С такой строкой трек не пройдёт модерацию: перезапишите её в аудио и замените в тексте${fix ? `, например: «${fix}»` : ""}.`;
     const replacesLine = kind === "drugs" && Boolean(fix);
-    return [{ kind, line, text, fix, hint, lineText, about, replacesLine } as LyricsIssue & { fix: string }];
+    return [{ kind, line, text, fix, hint, lineText, about, replacesLine, ...(kind === "drugs" ? { variants } : {}) } as LyricsIssue & { fix: string }];
   });
   return {
     explicit: data.explicit === true || issues.some((issue) => issue.kind === "explicit"),
@@ -242,4 +280,43 @@ export function acceptLyricsLayout(original: string, laidOut: string): string | 
     i += caption - 1;
   }
   return j === after.length ? cleaned : null;
+}
+
+export const LYRICS_REWRITE_SYSTEM_PROMPT = [
+  "Ты помогаешь артисту убрать из строки песни упоминание наркотиков, чтобы трек прошёл модерацию площадок.",
+  "Перепиши строку тремя разными способами. В новых строках не должно быть ни веществ, ни сленга, ни намёков на них.",
+  "Сохрани смысл, настроение и лексику артиста (мат можно оставить), размер и рифму с соседними строками — по возможности.",
+  "Не повторяй исходную строку и не объясняй ничего.",
+  'Ответь строго одним JSON-объектом без markdown: {"variants": ["строка 1", "строка 2", "строка 3"]}'
+].join("\n");
+
+/** The line, what to remove, and its neighbours so the rhyme can hold. */
+export function buildLyricsRewritePrompt(params: { lineText: string; mention: string; before?: string; after?: string }): string {
+  return [
+    params.before ? `Строка перед: ${params.before}` : null,
+    `Строка: ${params.lineText}`,
+    params.after ? `Строка после: ${params.after}` : null,
+    `Убрать: ${params.mention}`
+  ].filter(Boolean).join("\n");
+}
+
+export function parseLyricsRewriteAnswer(raw: string, lineText: string, mention: string): string[] {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return [];
+  try {
+    const data = JSON.parse(raw.slice(start, end + 1)) as { variants?: unknown };
+    return Array.isArray(data.variants) ? cleanDrugVariants(data.variants, lineText, mention) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** One drug line the artist rewrote, kept so the moderator sees what was there before. */
+export interface LyricsLineEdit {
+  line: number;
+  from: string;
+  to: string;
+  mention: string;
+  at: string;
 }

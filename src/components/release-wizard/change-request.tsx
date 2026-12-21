@@ -18,7 +18,7 @@ import { buildReleaseSubmissionData } from "./release-submission";
 import { useWizard } from "./wizard-context";
 
 const cardClass =
-  "rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(18,21,34,0.96),rgba(11,14,25,0.98))] p-5 sm:p-6";
+  "rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6";
 
 /** First step when editing an approved release: what changes and why. */
 export function StepChanges() {

@@ -115,3 +115,12 @@ test("a video shot of its own is charged on top of the clip; the old shared file
   assert.equal(planExtrasSupplement({ paidTracks: legacy, nextTracks: withShot, extrasIncluded: true }), null);
   assert.equal(planExtrasSupplement({ paidTracks: withShot, nextTracks: withShot, extrasIncluded: false }), null);
 });
+
+test("the amount due for an added video shot is 150 ₽ and the payment records it as paid", () => {
+  const tracks = [{ video: null, video_shot: "video/shot.mp4" }];
+  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 }, amountRub: 150 });
+  const due = resolveReleaseAmountDue(roles, tracks);
+  assert.equal(due.supplement, true);
+  assert.equal(due.price.totalRub, 150);
+  assert.deepEqual(readPaidExtras(withPaidExtras(roles, countReleaseExtras(tracks))), { lyrics: 0, karaoke: 0, video: 0, videoShot: 1 });
+});

@@ -33,3 +33,13 @@ test("one video per track even when both video columns are filled", () => {
   assert.equal(price.totalRub, 449 + 150);
   assert.equal(price.lines[1]?.count, 1);
 });
+
+test("a clip and a video shot of its own are two extras", () => {
+  const price = calculateReleasePrice([{ video: "video/clip.mov", video_shot: "video/shot.mp4" }]);
+  assert.deepEqual(
+    price.lines.map((line) => [line.kind, line.amountRub]),
+    [["base", 449], ["video", 150], ["videoShot", 150]]
+  );
+  assert.equal(price.totalRub, 749);
+  assert.equal(calculateReleasePrice([{ video: null, video_shot: "video/shot.mp4" }]).totalRub, 599);
+});

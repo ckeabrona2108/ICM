@@ -325,7 +325,11 @@ export function StepTracks() {
   const { data, set } = useWizard();
   const { statuses: uploadStatuses, retry: retryUpload } = useTrackUploadStatus();
   const [drag, setDrag] = React.useState(false);
-  const [showMobileUploadNotice] = React.useState(() => detectMobileUploadRisk());
+  // Read after mount: the server cannot see the device, and the step may be the first one rendered.
+  const [showMobileUploadNotice, setShowMobileUploadNotice] = React.useState(false);
+  React.useEffect(() => {
+    setShowMobileUploadNotice(detectMobileUploadRisk());
+  }, []);
   const [error, setError] = React.useState<string | null>(null);
   const [openMetaId, setOpenMetaId] = React.useState<string | null>(null);
   const [loadingDuration, setLoadingDuration] = React.useState(false);

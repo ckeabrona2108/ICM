@@ -1554,16 +1554,16 @@ function VideoShotHint({ href }: { href: string }) {
   }, []);
   if (hidden) return null;
   return (
-    <div className="mt-4 flex items-center gap-3 rounded-[16px] border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[16px] border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#7b61ff]/12 text-[#b9a8ff]">
         <Clapperboard className="h-4 w-4" />
       </span>
-      <p className="min-w-0 flex-1 text-[13px] leading-[1.45] text-white/60">
+      <p className="min-w-0 flex-1 basis-[calc(100%-44px)] text-[13px] leading-[1.45] text-white/60 sm:basis-auto">
         <span className="font-semibold text-white/85">Добавьте видеошот</span> — он крутится в Яндекс Музыке и Spotify вместо обложки.
       </p>
       <Link
         href={href}
-        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/[0.12] px-3 text-[12.5px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
+        className="ml-11 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border sm:ml-0 border-white/[0.12] px-3 text-[12.5px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
       >
         <Plus className="h-3.5 w-3.5" />
         Видеошот
@@ -1579,7 +1579,7 @@ function VideoShotHint({ href }: { href: string }) {
             // Private mode: the hint just comes back next time.
           }
         }}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/70"
+        className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/70 sm:ml-0"
       >
         <X className="h-3.5 w-3.5" />
       </button>

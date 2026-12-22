@@ -163,17 +163,21 @@ export function ReleaseDatePicker({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "flex h-[52px] w-full min-w-0 items-center justify-center overflow-hidden rounded-[18px] border border-white/[0.12] bg-black/25 px-4 text-[14px] font-medium tabular-nums text-[var(--ux-text)] outline-none transition-colors hover:border-white/25 focus-visible:border-[var(--ux-accent)]/60",
+          "relative flex h-[52px] w-full min-w-0 items-center justify-center rounded-[18px] border border-white/[0.12] bg-black/25 px-4 text-[14px] font-medium tabular-nums text-[var(--ux-text)] outline-none transition-colors hover:border-white/25 focus-visible:border-[var(--ux-accent)]/60",
           className
         )}
       >
         {display ? (
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            {display}
+          <>
+            <span className="truncate whitespace-nowrap">{display}</span>
+            {/* Promo date: a small tag sitting on the field's top edge, so the date keeps its full width */}
             {promo && parseIsoDay(value) && isPromoReleaseDate(parseIsoDay(value)!) ? (
-              <span className="rounded-full bg-emerald-400/10 px-1.5 py-px text-[12px] font-semibold leading-[14px] tracking-[0.08em] text-emerald-300/90">промо</span>
+              <span className="pointer-events-none absolute -top-[9px] right-3 inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-[#10241c] px-2 py-[2px] text-[11px] font-semibold leading-[13px] text-emerald-300">
+                <span className="h-1 w-1 rounded-full bg-emerald-300" />
+                промо
+              </span>
             ) : null}
-          </span>
+          </>
         ) : (
           <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/40">
             <span className="text-white/38">Выбрать дату</span>

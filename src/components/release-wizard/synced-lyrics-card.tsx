@@ -206,7 +206,7 @@ export function SyncedLyricsCard({
   const hasLyrics = Boolean(handoff.lyrics?.trim());
 
   return (
-    <div ref={cardRef} className="rounded-[22px] border border-white/[0.08] bg-white/[0.03]">
+    <div ref={cardRef} className="rounded-[18px] bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className={cn("grid", wide ? "grid-cols-[1.15fr_1fr]" : "grid-cols-1")}>
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">

@@ -35,7 +35,7 @@ test("a release marked paid by an admin without a payment record just notes the 
 test("a second supplement payment is a surplus", () => {
   const roles = {
     paymentUsage: { type: "standalone_payment", orderId: "base" },
-    extrasSupplement: { paid: { lyrics: 0, karaoke: 0, video: 0 }, amountRub: 75, requestedAt: "2026-11-01T00:00:00Z", paidAt: "2026-11-02T00:00:00Z", orderId: "s1" }
+    extrasSupplement: { paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 }, amountRub: 75, requestedAt: "2026-11-01T00:00:00Z", paidAt: "2026-11-02T00:00:00Z", orderId: "s1" }
   };
   const release = { confirmed: true, roles };
   assert.deepEqual(classifyReleaseOrderPayment({ release, orderId: "s1", isSupplement: true }), { kind: "already_applied" });

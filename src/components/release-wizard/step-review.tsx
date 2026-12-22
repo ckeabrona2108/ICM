@@ -538,7 +538,8 @@ export function StepReview({
                                 optional
                               />
                               <ReviewValue label="Рингтон" value={track.meta.ringtoneFile?.fileName ?? ""} optional />
-                              <ReviewValue label="Видео" value={track.meta.videoFile?.fileName ?? ""} optional />
+                              <ReviewValue label="Клип" value={track.meta.videoFile?.fileName ?? ""} optional />
+                              <ReviewValue label="Видеошот" value={track.meta.videoShotFile?.fileName ?? ""} optional />
                             </ReviewGroup>
                           </div>
                         </div>

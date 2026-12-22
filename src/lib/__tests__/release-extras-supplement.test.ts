@@ -21,7 +21,7 @@ const withLyrics = { ...bare, text: "куплет" };
 const withAll = { text: "куплет", text_sync: "s3://k.ttml", video: "s3://v.mp4", video_shot: "s3://v.mp4" };
 
 test("countReleaseExtras counts tracks per extra, one video per track", () => {
-  assert.deepEqual(countReleaseExtras([bare, withLyrics, withAll]), { lyrics: 2, karaoke: 1, video: 1 });
+  assert.deepEqual(countReleaseExtras([bare, withLyrics, withAll]), { lyrics: 2, karaoke: 1, video: 1, videoShot: 0 });
 });
 
 test("lyrics, karaoke and video added to an approved release are charged, base fee is not", () => {
@@ -43,7 +43,7 @@ test("planExtrasSupplement: subscribers have extras included", () => {
 });
 
 test("a pending supplement keeps its baseline when the artist edits again", () => {
-  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0 }, amountRub: 75 });
+  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 }, amountRub: 75 });
   const pending = readPendingExtrasSupplement(roles);
   // The unpaid lyrics are already in the stored tracks; they must still be charged.
   const plan = planExtrasSupplement({ paidTracks: [withLyrics], nextTracks: [withLyrics], pending, extrasIncluded: false });
@@ -54,7 +54,7 @@ test("resolveReleaseAmountDue charges the supplement only, and the full price wi
   const roles = withExtrasSupplement({ submissionData: {} }, { paid: countReleaseExtras([bare]), amountRub: 150, sourceReleaseId: "r1" });
   assert.deepEqual(resolveReleaseAmountDue(roles, [{ ...bare, video: "v" }]), {
     supplement: true,
-    price: { lines: [{ kind: "video", label: "Видео", unitRub: 150, count: 1, amountRub: 150 }], totalRub: 150 }
+    price: { lines: [{ kind: "video", label: "Клип", unitRub: 150, count: 1, amountRub: 150 }], totalRub: 150 }
   });
   const full = resolveReleaseAmountDue({}, [withLyrics]);
   assert.equal(full.supplement, false);
@@ -90,15 +90,28 @@ test("extras recorded as paid stay paid after a moderator removed them", () => {
 });
 
 test("withPaidExtras never lowers what was paid", () => {
-  const roles = withPaidExtras(withPaidExtras({}, { lyrics: 2, karaoke: 1, video: 0 }), { lyrics: 0, karaoke: 0, video: 1 });
-  assert.deepEqual(readPaidExtras(roles), { lyrics: 2, karaoke: 1, video: 1 });
+  const roles = withPaidExtras(withPaidExtras({}, { lyrics: 2, karaoke: 1, video: 0, videoShot: 0 }), { lyrics: 0, karaoke: 0, video: 1, videoShot: 0 });
+  assert.deepEqual(readPaidExtras(roles), { lyrics: 2, karaoke: 1, video: 1, videoShot: 0 });
   assert.equal(readPaidExtras({}), null);
 });
 
 test("admin waiver closes the pending supplement and records the extras as paid", () => {
-  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0 }, amountRub: 150 });
-  const waived = withExtrasSupplementWaived(roles, { adminId: "a1", covered: { lyrics: 1, karaoke: 1, video: 0 } });
+  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 }, amountRub: 150 });
+  const waived = withExtrasSupplementWaived(roles, { adminId: "a1", covered: { lyrics: 1, karaoke: 1, video: 0, videoShot: 0 } });
   assert.equal(readPendingExtrasSupplement(waived), null);
-  assert.deepEqual(readPaidExtras(waived), { lyrics: 1, karaoke: 1, video: 0 });
-  assert.equal(withExtrasSupplementWaived({}, { adminId: "a1", covered: { lyrics: 1, karaoke: 0, video: 0 } }).paidExtras, undefined);
+  assert.deepEqual(readPaidExtras(waived), { lyrics: 1, karaoke: 1, video: 0, videoShot: 0 });
+  assert.equal(withExtrasSupplementWaived({}, { adminId: "a1", covered: { lyrics: 1, karaoke: 0, video: 0, videoShot: 0 } }).paidExtras, undefined);
+});
+
+test("a video shot of its own is charged on top of the clip; the old shared file is one clip", () => {
+  const legacy = [{ video: "video/clip.mp4", video_shot: "video/clip.mp4" }];
+  assert.deepEqual(countReleaseExtras(legacy), { lyrics: 0, karaoke: 0, video: 1, videoShot: 0 });
+
+  const withShot = [{ video: "video/clip.mp4", video_shot: "video/shot.mp4" }];
+  const plan = planExtrasSupplement({ paidTracks: legacy, nextTracks: withShot, extrasIncluded: false });
+  assert.equal(plan?.price.totalRub, 150);
+  assert.equal(plan?.price.lines[0]?.kind, "videoShot");
+
+  assert.equal(planExtrasSupplement({ paidTracks: legacy, nextTracks: withShot, extrasIncluded: true }), null);
+  assert.equal(planExtrasSupplement({ paidTracks: withShot, nextTracks: withShot, extrasIncluded: false }), null);
 });

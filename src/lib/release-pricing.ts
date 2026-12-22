@@ -4,6 +4,7 @@ export const RELEASE_BASE_PRICE_RUB = 449;
 export const RELEASE_LYRICS_PRICE_RUB = 75;
 export const RELEASE_KARAOKE_PRICE_RUB = 75;
 export const RELEASE_VIDEO_PRICE_RUB = 150;
+export const RELEASE_VIDEO_SHOT_PRICE_RUB = 150;
 
 export interface ReleasePricingTrack {
   text?: string | null;
@@ -12,7 +13,7 @@ export interface ReleasePricingTrack {
   video_shot?: string | null;
 }
 
-export type ReleasePriceExtraKind = "lyrics" | "karaoke" | "video";
+export type ReleasePriceExtraKind = "lyrics" | "karaoke" | "video" | "videoShot";
 
 export interface ReleasePriceLine {
   kind: "base" | ReleasePriceExtraKind;
@@ -29,7 +30,15 @@ export interface ReleasePrice {
 
 const filled = (value: string | null | undefined) => Boolean(value?.trim());
 
-const EXTRAS: Array<{
+/**
+ * A video shot of its own: the vertical loop shown instead of the cover. Releases sent before
+ * the clip and the video shot were split carry the same file in both columns; that is one clip.
+ */
+export function hasSeparateVideoShot(track: ReleasePricingTrack): boolean {
+  return filled(track.video_shot) && track.video_shot?.trim() !== track.video?.trim();
+}
+
+export const RELEASE_EXTRAS: ReadonlyArray<{
   kind: ReleasePriceExtraKind;
   label: string;
   unitRub: number;
@@ -37,9 +46,10 @@ const EXTRAS: Array<{
 }> = [
   { kind: "lyrics", label: "Текст трека", unitRub: RELEASE_LYRICS_PRICE_RUB, has: (t) => filled(t.text) },
   { kind: "karaoke", label: "Караоке (TTML)", unitRub: RELEASE_KARAOKE_PRICE_RUB, has: (t) => filled(t.text_sync) },
-  // The wizard stores its single video upload in both columns; it is one video per track.
-  { kind: "video", label: "Видео", unitRub: RELEASE_VIDEO_PRICE_RUB, has: (t) => filled(t.video) || filled(t.video_shot) }
+  { kind: "video", label: "Клип", unitRub: RELEASE_VIDEO_PRICE_RUB, has: (t) => filled(t.video) },
+  { kind: "videoShot", label: "Видеошот", unitRub: RELEASE_VIDEO_SHOT_PRICE_RUB, has: hasSeparateVideoShot }
 ];
+const EXTRAS = RELEASE_EXTRAS;
 
 export function calculateReleasePrice(tracks: ReleasePricingTrack[]): ReleasePrice {
   const lines: ReleasePriceLine[] = [

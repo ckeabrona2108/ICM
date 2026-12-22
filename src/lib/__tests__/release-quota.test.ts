@@ -156,7 +156,7 @@ test("partner-code paid release does not consume subscription quota", async () =
 
 test("a STANDARD release waiting for its extras payment holds its slot, a paid supplement keeps it", async () => {
   const waiting = withExtrasSupplement(usage("subscription") as Record<string, unknown>, {
-    paid: { lyrics: 0, karaoke: 0, video: 0 },
+    paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 },
     amountRub: 150
   });
   const paid = withExtrasSupplementPaid(waiting, { orderId: "order_extras" });

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
   Barcode,
+  Clapperboard,
+  Plus,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -24,6 +26,7 @@ import {
   Loader2,
   PackageCheck,
   Pause,
+  PanelRight,
   Pencil,
   Play,
   Radio,
@@ -57,6 +60,7 @@ import { StatusBadge } from "@/components/releases/status-badge";
 import { ReleaseChangesNotice } from "./release-changes-notice";
 import { ModerationTimingNotice } from "./moderation-timing-notice";
 import { ReleaseModerationStepper } from "./release-moderation-stepper";
+import { ReleaseDetailsSheet } from "./release-details-sheet";
 import { readValidIsrc } from "@/lib/track-isrc";
 import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
@@ -94,6 +98,8 @@ interface SubmissionTrackLike {
   copyrightPct?: string;
   relatedRightsPct?: string;
   trackPersons?: SubmissionTrackPersonLike[];
+  versionExplicit?: boolean;
+  explicit?: boolean;
 }
 
 interface SubmissionDataLike {
@@ -210,6 +216,17 @@ function hasTrackFile(input: unknown): boolean {
   return Boolean(readFileRef(input));
 }
 
+function fileRefKey(input: unknown): string {
+  const ref = readFileRef(input);
+  return ref?.storageKey || ref?.url || "";
+}
+
+/** A video shot of its own; older releases sent the clip as the video shot too. */
+function hasOwnVideoShot(track: { videoShotFile?: unknown; videoFile?: unknown; videoClipFile?: unknown } | null | undefined): boolean {
+  const shot = fileRefKey(track?.videoShotFile);
+  return Boolean(shot) && shot !== fileRefKey(track?.videoFile ?? track?.videoClipFile);
+}
+
 function ReleaseRowCardBase({
   release,
   index = 0,
@@ -223,6 +240,8 @@ function ReleaseRowCardBase({
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [quickPreviewTrackNum, setQuickPreviewTrackNum] = React.useState<number | null>(null);
+  /** Release details panel (from «Подробнее»); a track opened from it shows in the same panel. */
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [quickPreviewLoadingTrackNum, setQuickPreviewLoadingTrackNum] = React.useState<number | null>(null);
   const [quickPreviewCache, setQuickPreviewCache] = React.useState<
     Record<number, TrackQuickPreviewData | null>
@@ -250,6 +269,9 @@ function ReleaseRowCardBase({
   const inModerationQueue = release.status === "moderation" && release.paid;
   const moderationClaimed = Boolean(release.moderationClaimed);
   const editLocked = release.status === "moderation" && moderationClaimed;
+  const isReleasedToStores =
+    release.status === "approved" || release.status === "distributed" || release.status === "dsp_confirmed";
+  const videoShotHref = isReleasedToStores ? `/dashboard/releases/${release.id}/edit?add=video-shot` : null;
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
   const canRequestReleaseDeletion = release.status !== "draft";
   const activeCoverSrc = !coverBroken
@@ -314,8 +336,8 @@ function ReleaseRowCardBase({
           hasTrackFile(submissionTrack?.karaokeFile);
         const hasVideo =
           hasTrackFile(submissionTrack?.videoFile) ||
-          hasTrackFile(submissionTrack?.videoShotFile) ||
           hasTrackFile(submissionTrack?.videoClipFile);
+        const hasVideoShot = hasOwnVideoShot(submissionTrack);
         const audioUrl = resolveFileRefUrl(submissionTrack?.audioFile);
 
         return {
@@ -331,11 +353,13 @@ function ReleaseRowCardBase({
             relatedRightsPct: submissionTrack?.relatedRightsPct
           }),
           audioUrl,
+          explicit: Boolean(submissionTrack?.versionExplicit ?? submissionTrack?.explicit),
           services: {
             ringtone: hasRingtone,
             plainText: hasPlainText,
             syncedText: hasSyncedText,
-            video: hasVideo
+            video: hasVideo,
+            videoShot: hasVideoShot
           }
         };
       }),
@@ -507,18 +531,11 @@ function ReleaseRowCardBase({
     setQuickPreviewLoadingTrackNum(null);
   }, []);
 
-  React.useEffect(() => {
-    if (!isQuickPreviewOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeQuickPreview();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [closeQuickPreview, isQuickPreviewOpen]);
+  const closeDetails = React.useCallback(() => {
+    setDetailsOpen(false);
+    setQuickPreviewTrackNum(null);
+    setQuickPreviewLoadingTrackNum(null);
+  }, []);
 
   const openTrackQuickPreview = React.useCallback(
     (trackNum: number, event: React.MouseEvent | React.KeyboardEvent) => {
@@ -607,22 +624,10 @@ function ReleaseRowCardBase({
         openDraftForEditing();
       }}
       className={cn(
-        "group relative overflow-hidden rounded-[26px] border border-white/[0.07] bg-[#13141c] transition-colors hover:border-white/[0.12]",
+        "group relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#13151d] shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)] transition-colors duration-200 hover:border-white/[0.14]",
         isDraftCardClickable && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/50"
       )}
     >
-      <div className="pointer-events-none absolute -right-32 -top-32 h-64 w-64 rounded-full bg-[#7b61ff]/0 blur-3xl transition-all duration-500 group-hover:bg-[#7b61ff]/10" />
-      {isRenderableCover ? (
-        // Размытая обложка за шапкой окрашивает карточку в цвета релиза.
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[220px] overflow-hidden">
-          <img
-            src={activeCoverSrc ?? ""}
-            alt=""
-            className="h-full w-full scale-125 object-cover opacity-30 blur-[60px] saturate-150"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(19,20,28,0.2),#13141c_92%)]" />
-        </div>
-      ) : null}
 
       <div className="relative p-4">
         {/* action icons */}
@@ -721,31 +726,26 @@ function ReleaseRowCardBase({
         ) : null}
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          {/* cover + vinyl peeking out from behind it */}
-          <div className="relative shrink-0 self-start sm:mr-[38px] sm:self-center">
-            <div
-              aria-hidden
-              className="absolute left-[52px] top-[7px] hidden h-[86px] w-[86px] place-items-center rounded-full bg-[repeating-radial-gradient(circle,#111_0_2px,#1c1c21_2px_4px)] shadow-[0_20px_40px_-20px_#000] transition-transform duration-700 group-hover:translate-x-3 group-hover:rotate-45 sm:grid"
-            >
-              <span
-                className="h-[34%] w-[34%] rounded-full border-[3px] border-[#13141c] bg-[#2a2c38] bg-cover bg-center"
-                style={isRenderableCover ? { backgroundImage: `url("${activeCoverSrc}")` } : undefined}
-              />
-            </div>
-            <div className="relative h-[88px] w-[88px] overflow-hidden rounded-[16px] border border-white/[0.1] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.95)] sm:h-[100px] sm:w-[100px]">
+          {/* cover */}
+          <div className="relative shrink-0 self-start sm:self-center">
+            <div className="relative h-[88px] w-[88px] overflow-hidden rounded-[16px] border border-white/[0.08] bg-white/[0.03] sm:h-[100px] sm:w-[100px]">
               {isRenderableCover ? (
                 // Keep release cards stable even when remote host is not configured in next/image.
                 <img
+                  ref={(img) => {
+                    // A cover that failed before hydration never fires onError: check it once mounted.
+                    if (img && img.complete && img.naturalWidth === 0) setCoverBroken(true);
+                  }}
                   src={activeCoverSrc ?? ""}
                   alt=""
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                  className="h-full w-full object-cover"
                   loading="lazy"
                   onError={() => {
                     setCoverBroken(true);
                   }}
                 />
               ) : (
-                <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,97,255,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
+                <div className="grid h-full w-full place-items-center">
                   <Music2 className="h-7 w-7 text-white/30" strokeWidth={1.6} />
                 </div>
               )}
@@ -786,24 +786,38 @@ function ReleaseRowCardBase({
               {hasSmartLink ? (
                 <Link
                   href={`/dashboard/releases/${release.id}/smart-link`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[#7b61ff] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_14px_40px_-14px_rgba(123,97,255,0.9)] transition hover:bg-[#8b74ff]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b74ff] active:scale-[0.97]"
                 >
                   <Link2 className="h-4 w-4" />
                   Smart Link
                 </Link>
               ) : null}
-              <Link
-                href={release.status === "draft" ? `/dashboard/releases/${release.id}/edit` : `/dashboard/releases/${release.id}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-white/[0.14] px-3.5 text-[12.5px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white"
-              >
-                {release.status === "draft" ? <Pencil className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
-                {release.status === "draft" ? "Продолжить" : "Подробнее"}
-              </Link>
+              {release.status === "draft" ? (
+                <Link
+                  href={`/dashboard/releases/${release.id}/edit`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Продолжить
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setDetailsOpen(true);
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
+                >
+                  <PanelRight className="h-4 w-4" />
+                  Подробнее
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
           <MetaField
             icon={<Barcode className="h-3.5 w-3.5" />}
             label="UPC"
@@ -887,13 +901,17 @@ function ReleaseRowCardBase({
           />
         ) : null}
 
+        {videoShotHref && !trackServices.some((track) => track.services.videoShot) ? (
+          <VideoShotHint href={videoShotHref} />
+        ) : null}
+
         {/* tracklist */}
-        <div className="mt-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#13151d]">
+        <div className="-mx-4 -mb-4 mt-4 border-t border-white/[0.06]">
         <button
           type="button"
           onClick={() => setOpen((s) => !s)}
           aria-expanded={open}
-          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left outline-none transition-colors duration-150 hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50"
         >
           <span className="flex items-center gap-2 text-[14px] font-semibold text-white">
             <ListMusic className="h-4 w-4 text-[#a78bfa]" />
@@ -925,6 +943,14 @@ function ReleaseRowCardBase({
                   </p>
                 ) : (
                   <>
+                    <div className={cn(TRACK_GRID, "hidden border-b border-white/[0.06] px-4 py-2.5 text-[12px] font-semibold text-white/40 md:grid")}>
+                      <span />
+                      <span>Название</span>
+                      <span>Исполнитель</span>
+                      <span>Длительность</span>
+                      <span>Доля прав</span>
+                      <span className="text-center">Сервисы</span>
+                    </div>
                     {displayTracks.map((t) => {
                       const extra = trackServices.find((item) => item.trackNum === t.num);
                       return (
@@ -938,7 +964,9 @@ function ReleaseRowCardBase({
                           duration={extra?.duration ?? t.duration}
                           rightsShare={extra?.rightsShare ?? "100%"}
                           audioUrl={extra?.audioUrl}
+                          explicit={extra?.explicit}
                           services={extra?.services}
+                          addVideoShotHref={videoShotHref}
                           selected={isQuickPreviewOpen && quickPreviewTrackNum === t.num}
                           onOpen={(event) => openTrackQuickPreview(t.num, event)}
                         />
@@ -948,7 +976,8 @@ function ReleaseRowCardBase({
                       <span className="inline-flex items-center gap-1.5"><Smartphone className="h-3.5 w-3.5" />Рингтон</span>
                       <span className="inline-flex items-center gap-1.5"><Type className="h-3.5 w-3.5" />Текст</span>
                       <span className="inline-flex items-center gap-1.5"><ScrollText className="h-3.5 w-3.5" />Синхронный текст</span>
-                      <span className="inline-flex items-center gap-1.5"><Video className="h-3.5 w-3.5" />Видео</span>
+                      <span className="inline-flex items-center gap-1.5"><Video className="h-3.5 w-3.5" />Клип</span>
+                      <span className="inline-flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" />Видеошот</span>
                       <span className="ml-auto">Подсвечено — добавлено к треку</span>
                     </div>
                   </>
@@ -992,97 +1021,55 @@ function ReleaseRowCardBase({
         }}
       />
 
-      <AnimatePresence>
-        {isQuickPreviewOpen ? (
+      <ReleaseDetailsSheet
+        open={detailsOpen || isQuickPreviewOpen}
+        view={quickPreviewTrackNum != null ? { kind: "track", num: quickPreviewTrackNum } : { kind: "release" }}
+        canGoBack={detailsOpen}
+        releaseId={release.id}
+        title={title}
+        artist={artist}
+        coverSrc={isRenderableCover ? activeCoverSrc ?? null : null}
+        chips={
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              className="fixed inset-0 z-[90] bg-black/55"
-              onClick={closeQuickPreview}
-            />
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed right-0 top-0 z-[100] h-full w-full max-w-[560px] overflow-y-auto border-l border-white/10 bg-[#0e111a] shadow-2xl"
-            >
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0e111a]/95 px-5 py-4 backdrop-blur">
-                <div>
-                  <p className="text-[12px] uppercase tracking-[0.14em] text-white/55">Быстрый просмотр трека</p>
-                  <h3 className="mt-1 text-[20px] font-semibold text-white">
-                    {quickPreviewData?.title || "Данные не указаны"}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeQuickPreview}
-                  className="grid h-9 w-9 place-items-center rounded-lg border border-white/12 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {isQuickPreviewLoading ? (
-                <div className="space-y-4 p-5">
-                  <SkeletonBlock />
-                  <SkeletonBlock />
-                  <SkeletonBlock />
-                </div>
-              ) : (
-                <div className="space-y-4 p-5">
-                  <PreviewSection title="Идентификация">
-                    <PreviewRow label="ISRC" value={quickPreviewData?.identification.isrc} />
-                    <PreviewRow label="Код партнёра" value={quickPreviewData?.identification.partnerCode} />
-                  </PreviewSection>
-
-                  <PreviewSection title="Персоны и роли">
-                    {buildQuickPreviewRoleRows(quickPreviewData).map((row) => (
-                      <PreviewRow key={row.label} label={row.label} value={row.value} />
-                    ))}
-                  </PreviewSection>
-
-                  <PreviewSection title="Права">
-                    <PreviewRow label="Авторские права (%)" value={quickPreviewData?.rights.copyrightPct} />
-                    <PreviewRow
-                      label="Смежные права (%)"
-                      value={quickPreviewData?.rights.relatedRightsPct}
-                    />
-                  </PreviewSection>
-
-                  <PreviewSection title="Дополнительные параметры">
-                    <PreviewRow
-                      label="Focus track"
-                      value={quickPreviewData?.additional.focusTrack ? "✅" : "❌"}
-                    />
-                    <PreviewRow
-                      label="Начало предпрослушивания"
-                      value={quickPreviewData?.additional.previewStart}
-                    />
-                    <PreviewRow
-                      label="Explicit"
-                      value={quickPreviewData?.additional.explicit ? "✅" : "❌"}
-                    />
-                    <PreviewRow
-                      label="Language"
-                      value={quickPreviewData?.additional.language}
-                    />
-                  </PreviewSection>
-
-                  <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] text-white/65">
-                    Редактирование доступно на странице релиза
-                  </p>
-                </div>
-              )}
-            </motion.aside>
+            <StatusFieldValue release={release} />
+            {release.status !== "draft" && release.share ? <ReleaseShareBadge share={release.share} align="left" /> : null}
           </>
-        ) : null}
-      </AnimatePresence>
+        }
+        stepper={<ReleaseModerationStepper steps={timelineState.steps} activeIndex={timelineState.activeIndex} />}
+        rows={[
+          { label: "Дата релиза", value: release.releaseDate?.trim() || "" },
+          { label: "Старт продаж", value: release.startDate?.trim() || "" },
+          { label: "Предзаказ", value: release.preorderDate?.trim() || "" },
+          { label: "UPC", value: release.upc?.trim() || "", copy: true },
+          { label: "Лейбл", value: release.label?.trim() || "" },
+          { label: "Жанр", value: release.genre?.trim() || "" },
+          { label: "Создан", value: release.createdAt?.trim() || "" }
+        ]}
+        distribution={[
+          { label: "Площадки", value: release.platformsCount ? `${release.platformsCount}` : release.platforms || "" },
+          { label: "Территории", value: release.territoriesCount ? `${release.territoriesCount}` : release.territories || "" }
+        ]}
+        tracks={displayTracks.map((t) => {
+          const extra = trackServices.find((item) => item.trackNum === t.num);
+          return {
+            num: t.num,
+            title: t.title,
+            isrc: t.isrc ?? readValidIsrc(t.submissionTrack?.isrc) ?? undefined,
+            duration: extra?.duration ?? t.duration
+          };
+        })}
+        note={release.status === "rejected" || release.status === "changes_required" ? release.rejectionReason?.trim() || null : null}
+        awaitingPayment={!release.paid && release.status === "moderation"}
+        smartLink={hasSmartLink}
+        track={quickPreviewData}
+        trackLoading={isQuickPreviewLoading}
+        onOpenTrack={(num) => {
+          const fake = { stopPropagation() {}, type: "click" } as unknown as React.MouseEvent;
+          openTrackQuickPreview(num, fake);
+        }}
+        onBack={closeQuickPreview}
+        onClose={closeDetails}
+      />
     </motion.div>
   );
 }
@@ -1119,12 +1106,12 @@ function StatusFieldValue({ release }: { release: CabinetRelease }) {
 
 function MetaField({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-1.5">
-      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/40">
-        {icon}
+    <div className="min-w-0">
+      <p className="flex items-center gap-1.5 text-[12px] font-medium text-white/45">
+        <span className="text-white/35 [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
         {label}
       </p>
-      <div className="min-w-0 truncate text-[12.5px] font-semibold leading-snug text-white/90">{value}</div>
+      <div className="mt-0.5 min-w-0 truncate text-[14px] font-semibold leading-snug text-white/90">{value}</div>
     </div>
   );
 }
@@ -1550,6 +1537,80 @@ function SkeletonBlock() {
   );
 }
 
+/** Desktop track table: number + play, title, artist, duration, rights share, services. */
+const TRACK_GRID = "md:grid md:grid-cols-[76px_minmax(0,2.2fr)_minmax(0,1.3fr)_96px_96px_188px] md:items-center md:gap-4";
+
+const VIDEO_SHOT_HINT_KEY = "icm:video-shot-hint:dismissed";
+
+/** Quiet one-line offer above the track list of a released release without a video shot. */
+function VideoShotHint({ href }: { href: string }) {
+  const [hidden, setHidden] = React.useState(true);
+  React.useEffect(() => {
+    try {
+      setHidden(window.localStorage.getItem(VIDEO_SHOT_HINT_KEY) === "1");
+    } catch {
+      setHidden(false);
+    }
+  }, []);
+  if (hidden) return null;
+  return (
+    <div className="mt-4 flex items-center gap-3 rounded-[16px] border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#7b61ff]/12 text-[#b9a8ff]">
+        <Clapperboard className="h-4 w-4" />
+      </span>
+      <p className="min-w-0 flex-1 text-[13px] leading-[1.45] text-white/60">
+        <span className="font-semibold text-white/85">Добавьте видеошот</span> — он крутится в Яндекс Музыке и Spotify вместо обложки.
+      </p>
+      <Link
+        href={href}
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/[0.12] px-3 text-[12.5px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Видеошот
+      </Link>
+      <button
+        type="button"
+        aria-label="Скрыть подсказку"
+        onClick={() => {
+          setHidden(true);
+          try {
+            window.localStorage.setItem(VIDEO_SHOT_HINT_KEY, "1");
+          } catch {
+            // Private mode: the hint just comes back next time.
+          }
+        }}
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/70"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+/** «＋ Видеошот» on a released track: opens an edited copy on the tracks step. */
+function AddVideoShotButton({ href }: { href: string }) {
+  return (
+    <span className="group/svc relative inline-flex">
+      <Link
+        href={href}
+        onClick={(event) => event.stopPropagation()}
+        aria-label="Добавить видеошот"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-dashed border-[#7b61ff]/45 text-[#b9a8ff] transition-[transform,background-color,border-color] duration-150 hover:border-[#7b61ff]/70 hover:bg-[#7b61ff]/10 active:scale-[0.94]"
+      >
+        <Plus className="h-4 w-4" />
+      </Link>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-20 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#2a2a31] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
+      >
+        <span className="absolute -bottom-1 right-3 h-2 w-2 rotate-45 bg-[#2a2a31]" />
+        Добавить видеошот
+      </span>
+    </span>
+  );
+}
+
+/** One service of a track (ringtone, lyrics, synced lyrics, video): lit when added, with a tooltip on hover. */
 function TrackServiceIndicator({
   label,
   enabled,
@@ -1560,31 +1621,27 @@ function TrackServiceIndicator({
   icon: React.ReactNode;
 }) {
   return (
-    <span
-      title={enabled ? `${label}: добавлен` : `${label}: не добавлен`}
-      className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors",
-        enabled
-          ? "border-[#7b61ff]/35 bg-[#7b61ff]/18 text-[#c4b5fd]"
-          : "border-white/[0.08] bg-white/[0.02] text-white/25"
-      )}
-    >
-      {icon}
+    <span className="group/svc relative inline-flex">
+      <span
+        aria-label={enabled ? `${label}: доступен` : `${label}: не добавлен`}
+        className={cn(
+          "inline-flex h-8 w-8 items-center justify-center rounded-[9px] border transition-colors duration-150",
+          enabled
+            ? "border-[#7b61ff]/40 bg-[#7b61ff]/15 text-[#c4b5fd]"
+            : "border-white/[0.1] bg-transparent text-white/30 group-hover/svc:text-white/50"
+        )}
+      >
+        {icon}
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#2a2a31] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
+      >
+        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#2a2a31]" />
+        {enabled ? `${label} доступен` : `${label} не добавлен`}
+      </span>
     </span>
   );
-}
-
-// Волна декоративная: высоты столбиков стабильно выводятся из названия трека,
-// а закрашивается она по реальному прогрессу воспроизведения.
-function buildWaveform(seed: string, bars: number): number[] {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  return Array.from({ length: bars }, (_, index) => {
-    hash = (hash * 1103515245 + 12345) >>> 0;
-    const noise = (hash % 1000) / 1000;
-    const envelope = 0.55 + 0.45 * Math.sin((index / bars) * Math.PI);
-    return Math.round(22 + 78 * envelope * (0.35 + 0.65 * noise));
-  });
 }
 
 function TrackRow({
@@ -1596,7 +1653,9 @@ function TrackRow({
   duration,
   rightsShare,
   audioUrl,
+  explicit,
   services,
+  addVideoShotHref,
   selected,
   onOpen
 }: {
@@ -1608,14 +1667,16 @@ function TrackRow({
   duration: string;
   rightsShare: string;
   audioUrl?: string | null;
-  services?: { ringtone: boolean; plainText: boolean; syncedText: boolean; video: boolean };
+  explicit?: boolean;
+  services?: { ringtone: boolean; plainText: boolean; syncedText: boolean; video: boolean; videoShot: boolean };
+  /** Released track without a video shot: the last icon becomes «＋ Видеошот». */
+  addVideoShotHref?: string | null;
   selected: boolean;
   onOpen: (event: React.MouseEvent | React.KeyboardEvent) => void;
 }) {
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
-  const waveform = React.useMemo(() => buildWaveform(`${num}-${title}`, 64), [num, title]);
   const active = playing || progress > 0;
 
   const togglePlayback = (event: React.MouseEvent) => {
@@ -1642,86 +1703,83 @@ function TrackRow({
       onClick={onOpen}
       onKeyDown={onOpen}
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-l-[3px] border-b-white/[0.05] border-l-transparent px-4 py-2 transition-colors last:border-b-0 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50 sm:flex-nowrap",
-        active && "border-l-[#7b61ff] bg-[#7b61ff]/[0.07]",
-        selected && "bg-[#7b61ff]/12"
+        TRACK_GRID,
+        "relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/[0.05] px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50",
+        selected && "bg-white/[0.05]"
       )}
     >
-      <span className="w-5 shrink-0 text-center text-[13px] tabular-nums text-white/40">{num}</span>
-      {audioUrl ? (
-        <button
-          type="button"
-          onClick={togglePlayback}
-          className={cn(
-            "grid h-8 w-8 shrink-0 place-items-center rounded-full transition",
-            playing
-              ? "bg-[#7b61ff] text-white shadow-[0_10px_28px_-10px_rgba(123,97,255,1)]"
-              : "border border-white/15 text-white hover:border-[#7b61ff]/60 hover:bg-[#7b61ff]/15"
-          )}
-          title={playing ? "Пауза" : "Воспроизвести"}
-          aria-label={playing ? "Пауза" : "Воспроизвести"}
-        >
-          <audio
-            ref={audioRef}
-            src={audioUrl}
-            preload="none"
-            className="hidden"
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => {
-              setPlaying(false);
-              setProgress(0);
-            }}
-            onTimeUpdate={(event) => {
-              const audio = event.currentTarget;
-              setProgress(audio.duration ? audio.currentTime / audio.duration : 0);
-            }}
-          />
-          {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
-        </button>
-      ) : (
-        <span
-          title="Аудио не загружено"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/[0.08] text-white/25"
-        >
-          <Play className="ml-0.5 h-4 w-4" />
-        </span>
-      )}
-      <div className="min-w-0 flex-1 sm:w-[220px] sm:flex-none">
-        <p className="truncate text-[14px] font-semibold text-white">
-          {title}
-          {subtitle ? <span className="ml-1 font-medium text-white/45">{subtitle}</span> : null}
-        </p>
-        <p className="truncate text-[12.5px] text-white/45">
-          {artists}
-          {isrc ? ` · ISRC ${isrc}` : ""}
-        </p>
-      </div>
-      <div
-        onClick={audioUrl ? seek : undefined}
-        className={cn("order-last flex h-7 w-full items-center gap-[2px] sm:order-none sm:w-auto sm:flex-1", audioUrl && "cursor-pointer")}
-        aria-hidden
-      >
-        {waveform.map((height, index) => (
-          <span
-            key={index}
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="w-5 text-center text-[13px] tabular-nums text-white/40">{num}</span>
+        {audioUrl ? (
+          <button
+            type="button"
+            onClick={togglePlayback}
             className={cn(
-              "flex-1 rounded-full transition-colors",
-              index / waveform.length < progress ? "bg-[#8b7bff]" : "bg-white/[0.14]"
+              "grid h-8 w-8 place-items-center rounded-full transition-[transform,background-color,border-color] duration-150 active:scale-[0.94]",
+              playing ? "bg-[#7b61ff] text-white" : "border border-white/15 text-white hover:border-white/35"
             )}
-            style={{ height: `${height}%` }}
-          />
-        ))}
+            title={playing ? "Пауза" : "Воспроизвести"}
+            aria-label={playing ? "Пауза" : "Воспроизвести"}
+          >
+            <audio
+              ref={audioRef}
+              src={audioUrl}
+              preload="none"
+              className="hidden"
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => {
+                setPlaying(false);
+                setProgress(0);
+              }}
+              onTimeUpdate={(event) => {
+                const audio = event.currentTarget;
+                setProgress(audio.duration ? audio.currentTime / audio.duration : 0);
+              }}
+            />
+            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
+          </button>
+        ) : (
+          <span title="Аудио не загружено" className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] text-white/25">
+            <Play className="ml-0.5 h-3.5 w-3.5" />
+          </span>
+        )}
       </div>
-      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-white/60">{duration}</span>
-      <span className="hidden shrink-0 rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] font-semibold text-white/70 md:inline">
-        {rightsShare} прав
-      </span>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <TrackServiceIndicator label="Рингтон" enabled={Boolean(services?.ringtone)} icon={<Smartphone className="h-3.5 w-3.5" />} />
-        <TrackServiceIndicator label="Текст" enabled={Boolean(services?.plainText)} icon={<Type className="h-3.5 w-3.5" />} />
-        <TrackServiceIndicator label="Синх. текст" enabled={Boolean(services?.syncedText)} icon={<ScrollText className="h-3.5 w-3.5" />} />
-        <TrackServiceIndicator label="Видео" enabled={Boolean(services?.video)} icon={<Video className="h-3.5 w-3.5" />} />
+
+      <div className="min-w-0 flex-1 md:flex-none">
+        <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-white">
+          <span className="truncate">
+            {title}
+            {subtitle ? <span className="ml-1 font-medium text-white/45">{subtitle}</span> : null}
+          </span>
+          {explicit ? (
+            <span title="Explicit" className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px] bg-white/[0.12] text-[10px] font-bold text-white/70">E</span>
+          ) : null}
+        </p>
+        <p className="truncate text-[12.5px] tabular-nums text-white/45">
+          <span className="md:hidden">{artists}{isrc ? " · " : ""}</span>
+          {isrc ? `ISRC ${isrc}` : <span className="hidden md:inline">ISRC появится после выхода</span>}
+        </p>
+        {active ? (
+          <div onClick={seek} className="mt-1.5 h-1 w-full max-w-[260px] cursor-pointer overflow-hidden rounded-full bg-white/[0.1]">
+            <div className="h-full rounded-full bg-[#8b7bff]" style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+        ) : null}
+      </div>
+
+      <span className="hidden truncate text-[13.5px] font-medium text-white/80 md:block">{artists}</span>
+      <span className="shrink-0 text-[13.5px] font-medium tabular-nums text-white/70">{duration}</span>
+      <span className="hidden text-[13.5px] font-medium tabular-nums text-white/70 md:block">{rightsShare}</span>
+      <div className="flex w-full items-center gap-1.5 pl-[76px] md:w-auto md:justify-center md:pl-0">
+        <TrackServiceIndicator label="Рингтон" enabled={Boolean(services?.ringtone)} icon={<Smartphone className="h-4 w-4" />} />
+        <TrackServiceIndicator label="Текст трека" enabled={Boolean(services?.plainText)} icon={<Type className="h-4 w-4" />} />
+        <TrackServiceIndicator label="Синхронизированный текст" enabled={Boolean(services?.syncedText)} icon={<ScrollText className="h-4 w-4" />} />
+        <TrackServiceIndicator label="Клип" enabled={Boolean(services?.video)} icon={<Video className="h-4 w-4" />} />
+        {addVideoShotHref && !services?.videoShot ? (
+          <AddVideoShotButton href={addVideoShotHref} />
+        ) : (
+          <TrackServiceIndicator label="Видеошот" enabled={Boolean(services?.videoShot)} icon={<Clapperboard className="h-4 w-4" />} />
+        )}
       </div>
     </div>
   );

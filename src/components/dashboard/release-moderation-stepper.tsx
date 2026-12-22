@@ -62,7 +62,7 @@ export function ReleaseModerationStepper({
   const allDone = resolvedActiveIdx >= renderedSteps.length - 1;
 
   return (
-    <div className="mt-3 rounded-2xl border border-white/[0.07] bg-[#13151d] px-3 py-3 sm:px-5">
+    <div className="mt-5 px-1 sm:px-3">
       <ol className="flex w-full items-start" aria-label="Этапы релиза">
         {renderedSteps.map((step, i) => {
           const completed = allDone || i < resolvedActiveIdx;

@@ -105,6 +105,13 @@ function fileLabel(value: unknown): string {
   return text(file.fileName) || text(file.storageKey).split("/").pop() || text(file.url).split("/").pop() || "";
 }
 
+function ownVideoShot(track: AnyRecord): unknown {
+  const shot = track.videoShotFile;
+  if (!asRecord(shot) && !text(shot)) return null;
+  const clip = track.videoFile ?? track.videoClipFile;
+  return fileIdentity(shot) === fileIdentity(clip) ? null : shot;
+}
+
 function coverUrl(data: AnyRecord): string {
   const upload = asRecord(data.coverUpload);
   return text(upload?.url) || text(data.cover);
@@ -289,10 +296,21 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
     push(
       "tracks",
       key("video"),
-      `${prefix}: видео`,
-      fileLabel(before.videoFile ?? before.videoShotFile),
-      fileLabel(after.videoFile ?? after.videoShotFile),
-      [fileIdentity(before.videoFile ?? before.videoShotFile), fileIdentity(after.videoFile ?? after.videoShotFile)]
+      `${prefix}: клип`,
+      fileLabel(before.videoFile ?? before.videoClipFile),
+      fileLabel(after.videoFile ?? after.videoClipFile),
+      [fileIdentity(before.videoFile ?? before.videoClipFile), fileIdentity(after.videoFile ?? after.videoClipFile)]
+    );
+    // Older copies sent the clip as the video shot too; only a file of its own counts here.
+    const beforeShot = ownVideoShot(before);
+    const afterShot = ownVideoShot(after);
+    push(
+      "tracks",
+      key("videoShot"),
+      `${prefix}: видеошот`,
+      fileLabel(beforeShot),
+      fileLabel(afterShot),
+      [fileIdentity(beforeShot), fileIdentity(afterShot)]
     );
     push(
       "tracks",

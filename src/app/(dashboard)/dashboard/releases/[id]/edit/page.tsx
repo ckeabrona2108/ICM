@@ -11,7 +11,7 @@ import { findOpenReleaseCopy, readReleaseCopySourceId } from "@/lib/release-resu
 
 export const dynamic = "force-dynamic";
 
-export default async function EditReleasePage({ params, searchParams }: { params: { id: string }; searchParams?: { step?: string; quick?: string } }) {
+export default async function EditReleasePage({ params, searchParams }: { params: { id: string }; searchParams?: { step?: string; quick?: string; add?: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
@@ -34,10 +34,12 @@ export default async function EditReleasePage({ params, searchParams }: { params
   if (stored && canEditRelease({ status: getReleaseLifecycleStatus(stored.status, stored.roles) ?? "draft" }).createsModerationCopy) {
     const openCopy = await findOpenReleaseCopy(prisma, { userId: session.user.id, sourceReleaseId: params.id });
     if (openCopy?.kind === "moderation") redirect(`/dashboard/releases/${openCopy.id}`);
-    if (openCopy && !openCopy.stale) redirect(`/dashboard/releases/${openCopy.id}/edit`);
+    if (openCopy && !openCopy.stale) {
+      redirect(`/dashboard/releases/${openCopy.id}/edit${searchParams?.add === "video-shot" ? "?add=video-shot" : ""}`);
+    }
   }
   const copySourceId = readReleaseCopySourceId(stored?.roles);
   const copySource = copySourceId ? await getCabinetReleaseByIdForUser(session.user.id, copySourceId) : null;
 
-  return <ReleaseEditClient release={release} copySource={copySource} initialStep={searchParams?.step === "review" ? "review" : undefined} quick={searchParams?.quick === "1"} />;
+  return <ReleaseEditClient release={release} copySource={copySource} initialStep={searchParams?.step === "review" ? "review" : undefined} quick={searchParams?.quick === "1"} addVideoShot={searchParams?.add === "video-shot"} />;
 }

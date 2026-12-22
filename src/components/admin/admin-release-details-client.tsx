@@ -1246,8 +1246,8 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             { label: "Скачать аудио", file: track.files.audio },
             { label: "Скачать синхронизированный текст", file: track.files.text },
             { label: "Скачать рингтон", file: track.files.karaoke },
-            { label: "Скачать видео", file: track.files.video_shot },
-            { label: "Скачать video clip", file: track.files.video_clip }
+            { label: "Скачать клип", file: track.files.video_clip },
+            { label: "Скачать видеошот", file: track.files.video_shot }
           ]).filter((entry) => Boolean(entry.file.download_url));
 
           return (
@@ -1276,8 +1276,8 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                   <TrackFileIcon label="Аудио" ok={track.files.audio.available} icon={<Music2 className="h-3.5 w-3.5" />} />
                   <TrackFileIcon label="Синх. текст" ok={track.files.text.available} icon={<FileText className="h-3.5 w-3.5" />} />
                   <TrackFileIcon label="Рингтон" ok={track.files.karaoke.available} icon={<Music2 className="h-3.5 w-3.5" />} />
-                  <TrackFileIcon label="Видео" ok={track.files.video_shot.available} icon={<Video className="h-3.5 w-3.5" />} />
-                  <TrackFileIcon label="Video clip" ok={track.files.video_clip.available} icon={<Video className="h-3.5 w-3.5" />} />
+                  <TrackFileIcon label="Клип" ok={track.files.video_clip.available} icon={<Video className="h-3.5 w-3.5" />} />
+                  <TrackFileIcon label="Видеошот" ok={track.files.video_shot.available} icon={<Video className="h-3.5 w-3.5" />} />
                   {hasLyricsText ? (
                     <button
                       type="button"

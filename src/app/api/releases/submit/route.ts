@@ -979,7 +979,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
         buildReferralBonusPaymentUsage(),
         submissionData
       ) as Record<string, unknown>;
-      const bonusExtras = calculateExtrasSupplement(trackRows, { lyrics: 0, karaoke: 0, video: 0 });
+      const bonusExtras = calculateExtrasSupplement(trackRows, { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 });
       if (bonusExtras.totalRub > 0) {
         await updateReleaseAndSyncTracks({
           confirmed: false,
@@ -987,7 +987,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
           roles: withReleasePaymentWaitingSince(
             withReleaseLifecycleState(
               withExtrasSupplement(bonusRoles, {
-                paid: { lyrics: 0, karaoke: 0, video: 0 },
+                paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 },
                 amountRub: bonusExtras.totalRub
               }),
               "moderation"
@@ -1163,7 +1163,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
   // The release takes its subscription slot now and waits only for the extras payment.
   const standardExtras = extrasIncludedInSubscription(quota)
     ? null
-    : calculateExtrasSupplement(trackRows, { lyrics: 0, karaoke: 0, video: 0 });
+    : calculateExtrasSupplement(trackRows, { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 });
   if (standardExtras && standardExtras.totalRub > 0) {
     await updateReleaseAndSyncTracks({
       confirmed: false,
@@ -1171,7 +1171,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
       roles: withReleasePaymentWaitingSince(
         withReleaseLifecycleState(
           withExtrasSupplement(subscriptionRoles, {
-            paid: { lyrics: 0, karaoke: 0, video: 0 },
+            paid: { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 },
             amountRub: standardExtras.totalRub
           }),
           "moderation"

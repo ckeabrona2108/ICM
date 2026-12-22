@@ -45,6 +45,10 @@ const TRACK_ASSET_LIMITS = {
   video: {
     maxBytes: 6 * 1024 * 1024 * 1024,
     allowedExtensions: [".mov", ".mp4", ".avi"]
+  },
+  videoShot: {
+    maxBytes: 200 * 1024 * 1024,
+    allowedExtensions: [".mp4", ".mov"]
   }
 } as const;
 type TrackAssetKind = keyof typeof TRACK_ASSET_LIMITS;
@@ -227,7 +231,7 @@ function TrackAudioPreview({
   };
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.88),rgba(17,17,20,0.84))] px-3 py-2.5 sm:px-4">
+    <div className="py-1">
       <audio
         ref={audioRef}
         src={src}
@@ -247,14 +251,14 @@ function TrackAudioPreview({
           onClick={() => {
             void togglePlay();
           }}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--ux-accent)]/30 bg-[var(--ux-accent)]/15 text-[#ddceff] transition-colors hover:bg-[var(--ux-accent)]/25"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/80 transition-[transform,background-color,color] duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.94]"
           title={playing ? "Пауза" : "Воспроизвести"}
           aria-label={playing ? "Пауза" : "Воспроизвести"}
         >
           {playing ? (
-            <Pause className="h-3.5 w-3.5" />
+            <Pause className="h-[18px] w-[18px]" />
           ) : (
-            <Play className="h-3.5 w-3.5 fill-current" />
+            <Play className="ml-0.5 h-[18px] w-[18px]" />
           )}
         </button>
 
@@ -266,7 +270,7 @@ function TrackAudioPreview({
             step={0.01}
             value={currentSec}
             onChange={onSeek}
-            className="icm-audio-slider h-5 w-full"
+            className="icm-audio-slider icm-audio-slider--plain h-5 w-full"
             style={
               {
                 "--slider-progress": `${progress}%`
@@ -274,7 +278,7 @@ function TrackAudioPreview({
             }
             aria-label="Позиция воспроизведения"
           />
-          <div className="flex items-center justify-between px-0.5 text-[11px] leading-none tabular-nums text-white/42">
+          <div className="flex items-center justify-between px-0.5 text-[11px] leading-none tabular-nums text-white/40">
             <span>{formatDuration(currentSec)}</span>
             <span>{formatDuration(seekMax)}</span>
           </div>
@@ -391,6 +395,8 @@ export function StepTracks() {
           patchTrackMeta(trackId, { syncedLyricsFile: uploadedFile });
         } else if (kind === "ringtone") {
           patchTrackMeta(trackId, { ringtoneFile: uploadedFile });
+        } else if (kind === "videoShot") {
+          patchTrackMeta(trackId, { videoShotFile: uploadedFile });
         } else {
           patchTrackMeta(trackId, { videoFile: uploadedFile });
         }
@@ -413,6 +419,8 @@ export function StepTracks() {
       patchTrackMeta(trackId, { syncedLyricsFile: null });
     } else if (kind === "ringtone") {
       patchTrackMeta(trackId, { ringtoneFile: null });
+    } else if (kind === "videoShot") {
+      patchTrackMeta(trackId, { videoShotFile: null });
     } else {
       patchTrackMeta(trackId, { videoFile: null });
     }
@@ -704,7 +712,7 @@ export function StepTracks() {
               return (
                 <div
                   key={t.id}
-                  className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(23,23,27,0.96),rgba(17,17,20,0.98))] shadow-[0_18px_40px_-34px_rgba(0,0,0,0.95)]"
+                  className="overflow-hidden rounded-[22px] border border-white/[0.09] bg-white/[0.025] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_40px_-34px_rgba(0,0,0,0.9)] backdrop-blur-md"
                 >
                   <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -851,7 +859,7 @@ export function StepTracks() {
                   ) : null}
 
                   {open ? (
-                    <div className="border-t border-white/[0.08] bg-white/[0.02] px-3 py-4 sm:px-4">
+                    <div className="border-t border-white/[0.06] px-4 py-5 sm:px-5">
                       <div className="mb-4 space-y-3">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                           <div className="min-w-0">

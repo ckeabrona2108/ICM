@@ -13,7 +13,8 @@ const LINE_HINTS: Record<ReleasePriceLine["kind"], string> = {
   base: "Отправка на площадки и модерация",
   lyrics: "Текст песни на площадках, за каждый трек",
   karaoke: "Синхронизированный текст (TTML), за каждый трек",
-  video: "Видео к треку, за каждый трек"
+  video: "Клип к треку в Apple Music, за каждый трек",
+  videoShot: "Видео вместо обложки в Яндекс Музыке и Spotify, за каждый трек"
 };
 
 type PaymentReturnState =

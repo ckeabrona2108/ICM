@@ -22,10 +22,13 @@ export function ReleaseEditClient({
   release,
   copySource = null,
   initialStep,
-  quick = false
+  quick = false,
+  addVideoShot = false
 }: {
   /** Opened from a chat or a project: «Быстрый выпуск» shows over the wizard. */
   quick?: boolean;
+  /** «＋ Видеошот» on a released track: the copy opens on the tracks step with the reason filled in. */
+  addVideoShot?: boolean;
   release: CabinetRelease;
   /** After «Быстрый выпуск» the draft opens on the review step, ready to pay and send. */
   initialStep?: "review";
@@ -63,8 +66,26 @@ export function ReleaseEditClient({
   const seed = React.useMemo(() => {
     const mapped = mapCabinetReleaseToWizardSeed(release);
     // Every edit of an approved release starts by asking what the artist wants to change.
-    return createsModerationCopy ? { ...mapped, changeRequest: { areas: [], comment: "" } } : mapped;
-  }, [createsModerationCopy, release]);
+    if (!createsModerationCopy) {
+      // «＋ Видеошот» on a copy already in drafts: its reason gains the video shot too.
+      if (!addVideoShot || !mapped.changeRequest) return mapped;
+      const { areas, comment } = mapped.changeRequest;
+      const trimmed = comment.trim();
+      return {
+        ...mapped,
+        changeRequest: {
+          areas: areas.includes("tracks") ? areas : [...areas, "tracks" as const],
+          comment: /видеошот/iu.test(trimmed) ? comment : trimmed ? `${trimmed.replace(/[.\s]+$/u, "")}. Добавляю видеошот` : "Добавляю видеошот"
+        }
+      };
+    }
+    return {
+      ...mapped,
+      changeRequest: addVideoShot
+        ? { areas: ["tracks" as const], comment: "Добавляю видеошот" }
+        : { areas: [], comment: "" }
+    };
+  }, [addVideoShot, createsModerationCopy, release]);
   // The published version the copy is compared with on the review step.
   const copyOriginal = React.useMemo(() => {
     const original = createsModerationCopy ? release : copySource;
@@ -215,7 +236,7 @@ export function ReleaseEditClient({
         currentStatus={submissionMode === "edit" ? effectiveStatus : undefined}
         moderationStarted={cancelledModeration ? false : release.moderationStarted}
         unpaidResubmit={submissionMode === "edit" && !release.paid}
-        initialStep={isDraftRelease ? initialStep : undefined}
+        initialStep={addVideoShot && (isDraftRelease || createsModerationCopy) ? "tracks" : isDraftRelease ? initialStep : undefined}
       />
       {quickOpen ? <QuickReleaseDialog releaseId={release.id} onClose={() => setQuickOpen(false)} /> : null}
     </div>

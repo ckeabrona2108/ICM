@@ -89,7 +89,7 @@ export function buildReleaseSubmissionData(data: WizardData): ReleaseSubmissionD
       // Legacy aliases for current admin download resolver.
       textFile: normalizeUploadedFileRef(track.meta.syncedLyricsFile) ?? undefined,
       karaokeFile: normalizeUploadedFileRef(track.meta.ringtoneFile) ?? undefined,
-      videoShotFile: normalizeUploadedFileRef(track.meta.videoFile) ?? undefined
+      videoShotFile: normalizeUploadedFileRef(track.meta.videoShotFile ?? null) ?? undefined
     })),
     moderatorComment: data.moderatorComment,
     earlyRussiaStart: data.earlyRussiaStart,

@@ -547,7 +547,7 @@ export function ReleaseWizard({
   initialStep
 }: {
   /** «Быстрый выпуск» fills the draft and opens the wizard on its last step: check and pay. */
-  initialStep?: "review";
+  initialStep?: "review" | "tracks";
   seed?: Partial<WizardData>;
   submissionMode?: WizardSubmissionMode;
   pageTitle?: string;

@@ -25,6 +25,22 @@ function resolveUploadedAudioUrl(input: {
   return encoded ? `/api/uploads/object/${encoded}` : undefined;
 }
 
+type SeedFileRef = NonNullable<WizardData["tracks"][number]["meta"]["videoFile"]>;
+
+function fileRefKey(file: SeedFileRef | null | undefined): string | null {
+  if (!file) return null;
+  return file.storageKey || file.url || null;
+}
+
+/** A video shot only when it is not the clip itself (older releases sent one file as both). */
+function separateVideoShot(
+  shot: SeedFileRef | null | undefined,
+  clip: SeedFileRef | null | undefined
+): SeedFileRef | null {
+  if (!shot || !fileRefKey(shot)) return null;
+  return fileRefKey(shot) === fileRefKey(clip) ? null : shot;
+}
+
 function formatDuration(seconds?: number | null): string | undefined {
   if (!Number.isFinite(seconds) || !seconds || seconds <= 0) return undefined;
   const safe = Math.max(0, Math.floor(seconds));
@@ -135,11 +151,9 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
           ringtoneDurationSec: track.ringtoneDurationSec ?? "",
           syncedLyricsFile: track.syncedLyricsFile ?? track.textFile ?? null,
           ringtoneFile: track.ringtoneFile ?? track.karaokeFile ?? null,
-          videoFile:
-            track.videoFile ??
-            track.videoShotFile ??
-            track.videoClipFile ??
-            null,
+          videoFile: track.videoFile ?? track.videoClipFile ?? null,
+          // Older releases carry the clip in both fields; only a different file is a video shot.
+          videoShotFile: separateVideoShot(track.videoShotFile, track.videoFile ?? track.videoClipFile),
           syncedLyrics: []
         }
       })),
@@ -230,6 +244,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
         syncedLyricsFile: null,
         ringtoneFile: null,
         videoFile: null,
+        videoShotFile: null,
         syncedLyrics: []
       }
     })),

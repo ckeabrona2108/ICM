@@ -16,7 +16,7 @@ import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
 const TRACK_LANGUAGE_OPTIONS = [...LANGUAGES, "Без слов"];
-type TrackAssetKind = "syncedLyrics" | "ringtone" | "video";
+type TrackAssetKind = "syncedLyrics" | "ringtone" | "video" | "videoShot";
 type AiTrackField =
   | "aiGeneratedFullTrack"
   | "aiGeneratedMusicOnly"
@@ -140,7 +140,7 @@ export function TrackMetaForm({
       ) : null}
 
       <div className="space-y-5">
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-4">
+              <div className="space-y-4 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel
@@ -167,8 +167,8 @@ export function TrackMetaForm({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Идентификация</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Идентификация</h4>
                 <p className="text-[11px] text-white/38">
                   Если ISRC отсутствует, система присвоит код после модерации.
                 </p>
@@ -184,8 +184,8 @@ export function TrackMetaForm({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Персоны и роли</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Персоны и роли</h4>
                 <p className="text-[11px] text-white/42">
                   Для Исполнителей, Соисполнителей (feat.), Remixer указывайте псевдоним артиста. Для ролей «Автор музыки» и «Автор слов» — фактические имя и фамилию.
                 </p>
@@ -233,8 +233,8 @@ export function TrackMetaForm({
                 ) : null}
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Права</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Права</h4>
                 <p className="text-[11px] text-white/38">
                   Значение доли должно быть в диапазоне от 0 до 100.
                 </p>
@@ -275,8 +275,8 @@ export function TrackMetaForm({
                 ) : null}
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Дополнительные параметры</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Дополнительные параметры</h4>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel hint="Секунда начала превью на витрине">Начало предпрослушивания</FieldLabel>
@@ -331,8 +331,8 @@ export function TrackMetaForm({
                 ) : null}
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Использование ИИ</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Использование ИИ</h4>
                 <Checkbox
                   checked={meta.aiAssistanceUsed}
                   onChange={setAiAssistanceUsed}
@@ -368,8 +368,8 @@ export function TrackMetaForm({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Версия трека</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Версия трека</h4>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <Checkbox
                     checked={meta.versionExplicit}
@@ -418,8 +418,8 @@ export function TrackMetaForm({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
-                <h4 className="text-[13px] font-semibold text-white">Виды использования</h4>
+              <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
+                <h4 className="text-[14px] font-semibold text-white">Виды использования</h4>
                 <div>
                   <FieldLabel required>Язык трека</FieldLabel>
                   <Select
@@ -461,10 +461,11 @@ export function TrackMetaForm({
                   onUpload={(file) => onUploadAsset("syncedLyrics", file)}
                   onRemove={() => onRemoveAsset("syncedLyrics")}
                 />
-                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                <div className="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-3">
                   <TrackAssetUploadCard
-                    title="Добавление рингтона"
-                    hint="Форматы: .wav, .flac"
+                    title="Рингтон"
+                    description="Отрывок трека, который слушатели поставят на звонок или гудок."
+                    specs={["Формат: .wav, .flac", "Длина: от 5 до 30 секунд"]}
                     kind="ringtone"
                     fileName={meta.ringtoneFile?.fileName ?? null}
                     uploading={uploadingAssetKind === "ringtone"}
@@ -472,11 +473,22 @@ export function TrackMetaForm({
                     onRemoveAsset={onRemoveAsset}
                   />
                   <TrackAssetUploadCard
-                    title="Загрузка видео"
-                    hint="Форматы: .mov, .mp4, .avi"
+                    title="Клип к треку"
+                    description="Видео появится на странице релиза в Apple Music рядом с треком."
+                    specs={["Формат: .mov, .mp4", "Разрешение: 1920×1080 (Full HD)", "Размер: до 6 ГБ"]}
                     kind="video"
                     fileName={meta.videoFile?.fileName ?? null}
                     uploading={uploadingAssetKind === "video"}
+                    onUploadAsset={onUploadAsset}
+                    onRemoveAsset={onRemoveAsset}
+                  />
+                  <TrackAssetUploadCard
+                    title="Видеошот"
+                    description="Короткое зацикленное видео, которое крутится вместо обложки в Яндекс Музыке и Spotify."
+                    specs={["Формат: .mp4, .mov", "Вертикальное 9:16, от 720×1280", "Длина: 3–8 секунд, без звука"]}
+                    kind="videoShot"
+                    fileName={meta.videoShotFile?.fileName ?? null}
+                    uploading={uploadingAssetKind === "videoShot"}
                     onUploadAsset={onUploadAsset}
                     onRemoveAsset={onRemoveAsset}
                   />
@@ -489,7 +501,8 @@ export function TrackMetaForm({
 
 function TrackAssetUploadCard({
   title,
-  hint,
+  description,
+  specs,
   kind,
   fileName,
   uploading,
@@ -497,7 +510,8 @@ function TrackAssetUploadCard({
   onRemoveAsset
 }: {
   title: string;
-  hint: string;
+  description: string;
+  specs: string[];
   kind: TrackAssetKind;
   fileName: string | null;
   uploading: boolean;
@@ -511,34 +525,42 @@ function TrackAssetUploadCard({
       ? ".ttml"
       : kind === "ringtone"
         ? ".wav,.flac,audio/wav,audio/x-wav,audio/flac"
-        : ".mov,.mp4,.avi,video/quicktime,video/mp4,video/x-msvideo";
+        : kind === "videoShot"
+          ? ".mp4,.mov,video/mp4,video/quicktime"
+          : ".mov,.mp4,.avi,video/quicktime,video/mp4,video/x-msvideo";
 
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-3">
-      <p className="text-[12px] font-semibold text-white">{title}</p>
-      <p className="mt-1 text-[11px] text-white/42">{hint}</p>
+    <div className="flex flex-col rounded-[18px] bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <p className="text-[15px] font-semibold text-white">{title}</p>
+      <p className="mt-1 text-[13px] leading-[1.5] text-white/55">{description}</p>
+      <ul className="mt-2.5 space-y-0.5 text-[12.5px] text-white/45">
+        {specs.map((spec) => (
+          <li key={spec}>{spec}</li>
+        ))}
+      </ul>
 
       {fileName ? (
-        <p className="mt-2 truncate text-[11px] text-emerald-200/85">{fileName}</p>
-      ) : (
-        <p className="mt-2 text-[11px] text-white/30">Файл не загружен</p>
-      )}
+        <p className="mt-3 flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-emerald-300">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <span className="truncate">{fileName}</span>
+        </p>
+      ) : null}
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-auto flex items-center gap-2 pt-3.5">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.06] disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.14] px-4 text-[13px] font-semibold text-white/90 transition-[transform,border-color,background-color] duration-150 hover:border-white/30 hover:bg-white/[0.04] active:scale-[0.97] disabled:opacity-50"
         >
-          {uploading ? "Загружаем..." : "Загрузить файл"}
+          {uploading ? "Загружаем…" : fileName ? "Заменить файл" : "+ Загрузить файл"}
         </button>
         {fileName ? (
           <button
             type="button"
             onClick={() => onRemoveAsset(kind)}
             disabled={uploading}
-            className="rounded-lg border border-rose-400/20 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/15 disabled:opacity-50"
+            className="inline-flex h-9 items-center rounded-full px-3 text-[13px] font-semibold text-rose-300/90 transition-colors duration-150 hover:bg-rose-500/10 disabled:opacity-50"
           >
             Удалить
           </button>

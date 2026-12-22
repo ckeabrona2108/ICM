@@ -81,6 +81,8 @@ export interface TrackMeta {
   syncedLyricsFile: UploadedFileRef | null;
   ringtoneFile: UploadedFileRef | null;
   videoFile: UploadedFileRef | null;
+  /** Видеошот: короткое вертикальное видео вместо обложки (Яндекс Музыка, Spotify). */
+  videoShotFile?: UploadedFileRef | null;
   /** Синхронизированные строки (удержание Play → отпускание) */
   syncedLyrics: SyncedLine[];
 }
@@ -114,6 +116,7 @@ export function emptyTrackMeta(): TrackMeta {
     syncedLyricsFile: null,
     ringtoneFile: null,
     videoFile: null,
+    videoShotFile: null,
     syncedLyrics: []
   };
 }
@@ -291,7 +294,9 @@ export function WizardProvider({
   const seedSignature = React.useMemo(() => JSON.stringify(seed ?? {}), [seed]);
   const [data, setData] = React.useState<WizardData>(() => normalizeWizardSeed(seed));
   // An edited copy of an approved release starts by asking what changes.
-  const firstStep: StepId = seed?.changeRequest ? "changes" : initialStep ?? "intro";
+  // «＋ Видеошот» skips the «what changes» step: the reason is already filled in.
+  const firstStep: StepId =
+    initialStep === "tracks" ? "tracks" : seed?.changeRequest ? "changes" : initialStep ?? "intro";
   const [step, setStep] = React.useState<StepId>(firstStep);
 
   const set = React.useCallback(

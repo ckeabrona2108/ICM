@@ -1,8 +1,6 @@
 import {
   calculateReleasePrice,
-  RELEASE_KARAOKE_PRICE_RUB,
-  RELEASE_LYRICS_PRICE_RUB,
-  RELEASE_VIDEO_PRICE_RUB,
+  RELEASE_EXTRAS,
   type ReleasePrice,
   type ReleasePriceExtraKind,
   type ReleasePriceLine,
@@ -10,7 +8,7 @@ import {
 } from "@/lib/release-pricing";
 
 /**
- * Paid extras (lyrics, karaoke, video) added to an already paid release.
+ * Paid extras (lyrics, karaoke, clip, video shot) added to an already paid release.
  *
  * A paid release's tracks are what was paid for. When the artist re-sends a paid release
  * (an edited copy of an approved one, or a release returned for changes) with more tracks
@@ -20,21 +18,20 @@ import {
 
 export type ReleaseExtrasCounts = Record<ReleasePriceExtraKind, number>;
 
-const filled = (value: string | null | undefined) => Boolean(value?.trim());
+const EXTRAS = RELEASE_EXTRAS;
 
-const EXTRAS: Array<{
-  kind: ReleasePriceExtraKind;
-  label: string;
-  unitRub: number;
-  has: (track: ReleasePricingTrack) => boolean;
-}> = [
-  { kind: "lyrics", label: "Текст трека", unitRub: RELEASE_LYRICS_PRICE_RUB, has: (t) => filled(t.text) },
-  { kind: "karaoke", label: "Караоке (TTML)", unitRub: RELEASE_KARAOKE_PRICE_RUB, has: (t) => filled(t.text_sync) },
-  { kind: "video", label: "Видео", unitRub: RELEASE_VIDEO_PRICE_RUB, has: (t) => filled(t.video) || filled(t.video_shot) }
-];
+function emptyCounts(): ReleaseExtrasCounts {
+  return { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 };
+}
+
+function readCounts(marker: Record<string, unknown>): ReleaseExtrasCounts {
+  const counts = emptyCounts();
+  for (const extra of EXTRAS) counts[extra.kind] = readCount(marker[extra.kind]);
+  return counts;
+}
 
 export function countReleaseExtras(tracks: readonly ReleasePricingTrack[]): ReleaseExtrasCounts {
-  const counts: ReleaseExtrasCounts = { lyrics: 0, karaoke: 0, video: 0 };
+  const counts = emptyCounts();
   for (const extra of EXTRAS) counts[extra.kind] = tracks.filter(extra.has).length;
   return counts;
 }
@@ -65,11 +62,11 @@ export const RELEASE_PAID_EXTRAS_KEY = "paidExtras";
 export function readPaidExtras(roles: unknown): ReleaseExtrasCounts | null {
   const marker = asRecord(asRecord(roles)?.[RELEASE_PAID_EXTRAS_KEY]);
   if (!marker) return null;
-  return { lyrics: readCount(marker.lyrics), karaoke: readCount(marker.karaoke), video: readCount(marker.video) };
+  return readCounts(marker);
 }
 
 export function maxExtrasCounts(...counts: Array<ReleaseExtrasCounts | null | undefined>): ReleaseExtrasCounts {
-  const result: ReleaseExtrasCounts = { lyrics: 0, karaoke: 0, video: 0 };
+  const result = emptyCounts();
   for (const item of counts) {
     if (!item) continue;
     for (const extra of EXTRAS) result[extra.kind] = Math.max(result[extra.kind], item[extra.kind] ?? 0);
@@ -129,7 +126,7 @@ export function readExtrasSupplement(roles: unknown): ReleaseExtrasSupplement | 
   const paid = asRecord(marker?.paid);
   if (!marker || !paid || typeof marker.requestedAt !== "string") return null;
   const state: ReleaseExtrasSupplement = {
-    paid: { lyrics: readCount(paid.lyrics), karaoke: readCount(paid.karaoke), video: readCount(paid.video) },
+    paid: readCounts(paid),
     amountRub: readCount(marker.amountRub),
     requestedAt: marker.requestedAt
   };

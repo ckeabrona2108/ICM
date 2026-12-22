@@ -119,7 +119,7 @@ export async function checkReleaseOnServer(params: {
         quota.remaining == null ? "без лимита" : `осталось ${quota.remaining} из ${quota.includedLimit}`;
       const extras = extrasIncludedInSubscription(quota)
         ? null
-        : calculateExtrasSupplement(tracks, { lyrics: 0, karaoke: 0, video: 0 });
+        : calculateExtrasSupplement(tracks, { lyrics: 0, karaoke: 0, video: 0, videoShot: 0 });
       payment =
         extras && extras.totalRub > 0
           ? {

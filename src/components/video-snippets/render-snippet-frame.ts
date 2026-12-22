@@ -578,12 +578,16 @@ function drawTemplateBase(
     context.shadowBlur = 0;
     context.save();
     context.textAlign = "center";
+    // The caption lives on the white strip under the photo (140px tall) and never touches it.
+    const polaroidFamily = 'Georgia, "Times New Roman", serif';
     context.fillStyle = "#111";
-    context.font = `700 ${Math.round(canvasHeight * 0.045)}px "Comic Sans MS", "Segoe Print", cursive`;
-    context.fillText(title, 0, coverHeight / 2 + 70);
+    const polaroidTitle = fitFontSize(context, title, coverWidth, Math.round(Math.min(coverWidth * 0.08, canvasHeight * 0.034)), 20, 700, polaroidFamily);
+    context.font = `italic 700 ${polaroidTitle}px ${polaroidFamily}`;
+    if (title) context.fillText(title, 0, coverHeight / 2 + 60);
     context.fillStyle = "#666";
-    context.font = `400 ${Math.round(canvasHeight * 0.03)}px "Comic Sans MS", "Segoe Script", cursive`;
-    context.fillText(artist, 0, coverHeight / 2 + 118);
+    const polaroidArtist = fitFontSize(context, artist, coverWidth, Math.round(Math.min(coverWidth * 0.05, canvasHeight * 0.022)), 16, 400, polaroidFamily);
+    context.font = `italic 400 ${polaroidArtist}px ${polaroidFamily}`;
+    if (artist) context.fillText(artist, 0, coverHeight / 2 + 108);
     context.restore();
     context.beginPath();
     context.rect(-coverWidth / 2, -coverHeight / 2, coverWidth, coverHeight);
@@ -611,12 +615,16 @@ function drawTemplateBase(
     context.stroke();
     context.save();
     context.textAlign = "center";
+    // Title and artist share the 140px strip under the cover without touching each other.
+    const glassFamily = "Inter, system-ui, sans-serif";
     context.fillStyle = "#fff";
-    context.font = `800 ${Math.round(canvasHeight * 0.04)}px Inter, system-ui, sans-serif`;
-    context.fillText(title, 0, coverHeight / 2 + 65);
+    const glassTitle = fitFontSize(context, title, coverWidth + padding, Math.round(Math.min(coverWidth * 0.07, canvasHeight * 0.03)), 22, 800, glassFamily);
+    context.font = `800 ${glassTitle}px ${glassFamily}`;
+    if (title) context.fillText(title, 0, coverHeight / 2 + 62);
     context.fillStyle = accentColor;
-    context.font = `600 ${Math.round(canvasHeight * 0.025)}px Inter, system-ui, sans-serif`;
-    context.fillText(artist.toUpperCase(), 0, coverHeight / 2 + 105);
+    const glassArtist = fitFontSize(context, artist.toUpperCase(), coverWidth + padding, Math.round(Math.min(coverWidth * 0.038, canvasHeight * 0.018)), 14, 600, glassFamily);
+    context.font = `600 ${glassArtist}px ${glassFamily}`;
+    if (artist) context.fillText(artist.toUpperCase(), 0, coverHeight / 2 + 102);
     context.restore();
     context.shadowBlur = shadowBlur;
     context.shadowColor = accentColor;
@@ -664,8 +672,8 @@ function drawCoverAndTemplate(
   const coverRect = layout.coverRect;
   const coverCenterX = coverRect.x + coverRect.width / 2;
   const coverCenterY = coverRect.y + coverRect.height / 2 + config.coverOffsetY;
-  const title = config.title || "New Track";
-  const artist = config.artist || "Artist Name";
+  const title = config.title.trim();
+  const artist = config.artist.trim();
   const baseScale = clamp(config.coverScale, 0.5, 1.5);
   const pulseScale = 1 + motion.kickAmount * clamp(config.coverPulse, 0, 1.8) * clamp(config.coverZoom, 0, 0.6) + reaction.dropImpact * 0.05;
   const coverRotation = config.coverControls.autoRotation
@@ -903,8 +911,8 @@ function drawText(
   const titleWeight = clamp(config.titleWeight, 500, 900);
   const titleX = layout.align === "center" ? layout.titleRect.x + layout.titleRect.width / 2 : layout.titleRect.x;
   const artistX = layout.align === "center" ? layout.artistRect.x + layout.artistRect.width / 2 : layout.artistRect.x;
-  const titleText = config.title || "New Track";
-  const artistText = config.artist || "Artist Name";
+  const titleText = config.title.trim();
+  const artistText = config.artist.trim();
 
   if (config.stylePreset === "retro-vhs" || config.stylePreset === "glitch") {
     context.save();

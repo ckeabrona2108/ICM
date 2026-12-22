@@ -82,9 +82,9 @@ const ACCEPTED_AUDIO_TYPES = [
 const WATERMARK_TEXT = "video by ICECREAMMUSIC";
 
 const TEXT_ANIMATION_OPTIONS: Array<{ value: VideoSnippetTextAnimation; label: string }> = [
-  { value: "off", label: "Off" },
-  { value: "pulse", label: "Pulse" },
-  { value: "float", label: "Float" }
+  { value: "off", label: "Без анимации" },
+  { value: "pulse", label: "Пульс" },
+  { value: "float", label: "Парение" }
 ];
 
 function clamp(value: number, min: number, max: number): number {
@@ -154,7 +154,7 @@ function ToggleControl(props: {
               : "border-white/10 bg-black/20 text-white/55 hover:border-white/18 hover:bg-white/[0.05]"
           )}
         >
-          {checked ? "ON" : "OFF"}
+          {checked ? "Вкл" : "Выкл"}
         </button>
       </div>
     </div>
@@ -174,8 +174,8 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
   const [audioBuffer, setAudioBuffer] = React.useState<AudioBuffer | null>(null);
   const [coverUrl, setCoverUrl] = React.useState<string | null>(initialSeed?.coverUrl ?? null);
   const [audioUrl, setAudioUrl] = React.useState<string | null>(initialSeed?.audioUrl ?? null);
-  const [title, setTitle] = React.useState(initialSeed?.title ?? "New Track");
-  const [artist, setArtist] = React.useState(initialSeed?.artist ?? "Artist Name");
+  const [title, setTitle] = React.useState(initialSeed?.title ?? "");
+  const [artist, setArtist] = React.useState(initialSeed?.artist ?? "");
   const [format, setFormat] = React.useState<VideoSnippetFormat>("story");
   const [duration, setDuration] = React.useState<VideoSnippetDuration>(15);
   const [stylePreset, setStylePreset] = React.useState<VideoSnippetStyle>("classic");
@@ -198,11 +198,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
     animationTime: 1,
     barWidth: 13,
     positionX: 0.5,
-    positionY: 0.5,
+    positionY: 0.76,
     spectrumSpacing: 0,
     shadowBlur: 0,
     shadowAlpha: 0.286,
-    barHeightMultiplier: 0,
+    barHeightMultiplier: 1.6,
     shadowOffsetX: 0,
     shadowOffsetY: 0,
     timeSmoothing: 0.8,
@@ -813,7 +813,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
 
   function handleRemoveWatermarkToggle(nextValue: boolean) {
     if (nextValue && subscriptionStatus === "error") {
-      openProModal("Не удалось проверить подписку. Повторите попытку позже, чтобы изменить статус Remove Watermark.");
+      openProModal("Не удалось проверить подписку. Повторите попытку позже, чтобы изменить настройку вотермарки.");
       return;
     }
     if (nextValue && !canRemoveWatermark) {
@@ -830,7 +830,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
     <Card className="preview-wrap grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-white/10 bg-[#0f1118]/92 p-0 shadow-[0_28px_90px_-56px_rgba(123,97,255,0.45)] ring-1 ring-white/[0.04]">
       <div className="flex items-center justify-between border-b border-white/8 px-3 py-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/48">Live Preview</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/48">Предпросмотр</p>
           <p className="mt-1 text-[12px] text-white/58">{analysisStatus}</p>
           {audioMode === "element" ? (
             <p className="mt-1 text-[11px] text-white/42">Совместимый режим: проигрывание работает, анализ ограничен</p>
@@ -838,12 +838,12 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
           <p className="mt-1 text-[11px] text-white/42">
             {durationSeconds > 0
               ? `Длительность: ${formatSnippetTime(durationSeconds)} • Выбран участок: ${formatSnippetTime(effectiveSegment.startTime)} — ${formatSnippetTime(segmentEndTime)}`
-              : "Загрузите аудио, чтобы построить waveform"}
+              : "Загрузи трек, чтобы увидеть волну"}
           </p>
         </div>
         <div className="flex items-center gap-2 self-start">
           <span className="inline-flex h-8 items-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/72">
-            FMT: {selectedFormatLabel}
+            {selectedFormatLabel}
           </span>
           <span className="inline-flex h-8 min-w-[62px] items-center justify-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/72">
             {formatSnippetTime(currentTime)}
@@ -952,12 +952,6 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
 
         <div className="rounded-2xl border border-white/8 bg-[#11131a]/96 px-3 py-2 backdrop-blur-xl">
           <div className="mb-3 grid gap-2">
-            <div className="flex items-center justify-between text-[12px] text-white/60">
-              <span>Участок трека</span>
-              <span>
-                {formatSnippetTime(effectiveSegment.startTime)} — {formatSnippetTime(segmentEndTime)}
-              </span>
-            </div>
             <AudioRangeSelector
               audioBuffer={resolvedAudioBuffer}
               audioDuration={durationSeconds}
@@ -970,16 +964,16 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             />
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" variant="ghost" onClick={() => nudgeStartOffset(-5)} className="h-8 px-3 text-[12px]">
-                -5s
+                −5 с
               </Button>
               <Button type="button" variant="ghost" onClick={() => syncStartOffset(0)} className="h-8 px-3 text-[12px]">
-                Intro
+                Начало
               </Button>
               <Button type="button" variant="ghost" onClick={() => syncStartOffset(analysis.chorusStart)} className="h-8 px-3 text-[12px]">
-                Chorus
+                Припев
               </Button>
               <Button type="button" variant="ghost" onClick={() => syncStartOffset(analysis.dropAt)} className="h-8 px-3 text-[12px]">
-                Drop
+                Дроп
               </Button>
               <Button
                 type="button"
@@ -987,10 +981,10 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                 onClick={() => syncStartOffset(currentTime)}
                 className="h-8 px-3 text-[12px]"
               >
-                Use current
+                С текущего места
               </Button>
               <Button type="button" variant="ghost" onClick={() => nudgeStartOffset(5)} className="h-8 px-3 text-[12px]">
-                +5s
+                +5 с
               </Button>
             </div>
           </div>
@@ -1003,7 +997,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               disabled={!isReady || recordState.status === "recording"}
             >
               <Play className="h-4 w-4" />
-              Play
+              Слушать
             </Button>
             <Button
               type="button"
@@ -1013,7 +1007,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               disabled={!isReady || !isPlaying}
             >
               <Pause className="h-4 w-4" />
-              Pause
+              Пауза
             </Button>
             <Button
               type="button"
@@ -1023,7 +1017,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               disabled={!isReady}
             >
               <span className="inline-block h-2.5 w-2.5 rounded-full bg-current" />
-              Stop
+              Стоп
             </Button>
             <Button
               type="button"
@@ -1033,7 +1027,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               disabled={!isReady || recordState.status === "recording"}
             >
               <Wand2 className="h-4 w-4" />
-              Preview
+              Просмотр
             </Button>
             <Button
               type="button"
@@ -1042,7 +1036,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               disabled={recordState.status === "recording" || !isReady}
             >
               <Sparkles className="h-4 w-4" />
-              Generate Video
+              Собрать видео
             </Button>
             {recordState.status === "recording" ? (
               <Button type="button" variant="ghost" onClick={cancelRecording} className="h-9 px-3 text-[13px]">
@@ -1056,7 +1050,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                 className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-400 px-4 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
               >
                 <Download className="h-4 w-4" />
-                {recordState.mimeType?.includes("mp4") ? "Download MP4" : "Download Video"}
+                {recordState.mimeType?.includes("mp4") ? "Скачать MP4" : "Скачать видео"}
               </a>
             ) : null}
           </div>
@@ -1156,7 +1150,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     onChange={(event) => setFormat(event.target.value as VideoSnippetFormat)}
                     options={VIDEO_SNIPPET_FORMATS.map((entry) => ({
                       value: entry.value,
-                      label: entry.value === "story" ? "9:16 (Stories)" : entry.value === "square" ? "1:1 (Square)" : "16:9 (YouTube)"
+                      label: entry.value === "story" ? "9:16 · Reels, TikTok" : entry.value === "square" ? "1:1 · пост" : "16:9 · YouTube"
                     }))}
                     className="h-14 text-[14px]"
                   />
@@ -1180,7 +1174,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     onClick={() => setAccentMode(accentMode === "auto" ? "manual" : "auto")}
                     className="w-[96px] shrink-0 truncate text-right text-[11px] font-semibold text-cyan-200 transition-colors hover:text-cyan-100"
                   >
-                    {accentMode === "auto" ? "Auto" : "Manual"}
+                    {accentMode === "auto" ? "Авто" : "Вручную"}
                   </button>
                 </div>
                 <div className="grid grid-cols-[minmax(0,4fr)_minmax(72px,1fr)] gap-2">
@@ -1208,7 +1202,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               <div className="min-w-0 space-y-2 sm:col-span-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="snippet-text-font" className="text-[12px]">Текст</Label>
-                  <span className="text-[11px] text-white/42">Font + animation</span>
+                  <span className="text-[11px] text-white/42">Шрифт и анимация</span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
@@ -1238,8 +1232,8 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                       value={textControls.animationSource}
                       onChange={(event) => updateTextControls({ animationSource: event.target.value as TextControlsState["animationSource"] })}
                       options={[
-                        { value: "kick", label: "Kick" },
-                        { value: "bass", label: "Bass" }
+                        { value: "kick", label: "Бочка" },
+                        { value: "bass", label: "Бас" }
                       ]}
                       className="h-8 text-[13px]"
                     />
@@ -1320,11 +1314,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     }
                   }}
                 >
-                  {autoDetectEnabled ? "Auto Detect включён" : "Auto Detect выключен"}
+                  {autoDetectEnabled ? "Дроп ищется автоматически" : "Дроп задан вручную"}
                 </button>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="snippet-drop-time" className="text-[12px]">Тайминг (сек)</Label>
+                <Label htmlFor="snippet-drop-time" className="text-[12px]">Момент дропа, с</Label>
                 <Input
                   id="snippet-drop-time"
                   type="number"
@@ -1338,13 +1332,13 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="snippet-offset" className="text-[12px]">Старт участка</Label>
+                <Label htmlFor="snippet-offset" className="text-[12px]">Начало участка, с</Label>
                 <Input
                   id="snippet-offset"
                   type="number"
                   min={0}
                   step={0.1}
-                  value={startOffset}
+                  value={Math.round(startOffset * 10) / 10}
                   onChange={(event) => syncStartOffset(Number(event.target.value))}
                   className="h-8"
                 />
@@ -1368,7 +1362,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="snippet-glow" className="text-[12px]">Glow</Label>
+                  <Label htmlFor="snippet-glow" className="text-[12px]">Свечение</Label>
                   <span className="text-[12px] font-semibold text-white/55">{Math.round(glow * 100)}%</span>
                 </div>
                 <input
@@ -1385,7 +1379,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="snippet-vignette" className="text-[12px]">Vignette</Label>
+                  <Label htmlFor="snippet-vignette" className="text-[12px]">Виньетка</Label>
                   <span className="text-[12px] font-semibold text-white/55">{Math.round(vignette * 100)}%</span>
                 </div>
                 <input
@@ -1402,7 +1396,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="snippet-blur" className="text-[12px]">Blur BG</Label>
+                  <Label htmlFor="snippet-blur" className="text-[12px]">Размытие фона</Label>
                   <span className="text-[12px] font-semibold text-white/55">{Math.round(blurBackground * 100)}%</span>
                 </div>
                 <input
@@ -1419,7 +1413,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="snippet-font-weight" className="text-[12px]">Шрифт (Вес)</Label>
+                  <Label htmlFor="snippet-font-weight" className="text-[12px]">Жирность названия</Label>
                   <span className="text-[12px] font-semibold text-white/55">{titleWeight}</span>
                 </div>
                 <input
@@ -1436,7 +1430,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="snippet-text-y" className="text-[12px]">Позиция (Y)</Label>
+                  <Label htmlFor="snippet-text-y" className="text-[12px]">Текст выше / ниже</Label>
                   <span className="text-[12px] font-semibold text-white/55">{textOffsetY}px</span>
                 </div>
                 <input
@@ -1456,23 +1450,23 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
 
           <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
-              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">5. Bass Reaction</CardTitle>
+              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">5. Реакция на бас</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-2 sm:grid-cols-2">
-              <SliderControl id="bass-sensitivity" label="Bass Sensitivity" valueLabel={`${Math.round(bassReactionControls.bassSensitivity)}%`} min={0} max={200} step={1} value={bassReactionControls.bassSensitivity} onChange={(value) => updateBassReactionControls({ bassSensitivity: value })} />
-              <SliderControl id="bass-smoothness" label="Bass Smoothness" valueLabel={`${Math.round(bassReactionControls.bassSmoothness)}%`} min={0} max={100} step={1} value={bassReactionControls.bassSmoothness} onChange={(value) => updateBassReactionControls({ bassSmoothness: value })} />
-              <SliderControl id="bass-cover-pulse" label="Cover Pulse" valueLabel={`${Math.round(bassReactionControls.coverPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.coverPulse} onChange={(value) => updateBassReactionControls({ coverPulse: value })} />
-              <SliderControl id="bass-bg-pulse" label="Background Pulse" valueLabel={`${Math.round(bassReactionControls.backgroundPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.backgroundPulse} onChange={(value) => updateBassReactionControls({ backgroundPulse: value })} />
-              <SliderControl id="bass-spectrum-pulse" label="Spectrum Pulse" valueLabel={`${Math.round(bassReactionControls.spectrumPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.spectrumPulse} onChange={(value) => updateBassReactionControls({ spectrumPulse: value })} />
-              <SliderControl id="bass-glow-burst" label="Glow Burst" valueLabel={`${Math.round(bassReactionControls.glowBurst)}%`} min={0} max={100} step={1} value={bassReactionControls.glowBurst} onChange={(value) => updateBassReactionControls({ glowBurst: value })} />
-              <SliderControl id="bass-shake" label="Shake Amount" valueLabel={`${Math.round(bassReactionControls.shakeAmount)}px`} min={0} max={50} step={1} value={bassReactionControls.shakeAmount} onChange={(value) => updateBassReactionControls({ shakeAmount: value })} />
-              <SliderControl id="bass-drop-impact" label="Drop Impact" valueLabel={`${Math.round(bassReactionControls.dropImpact)}%`} min={0} max={100} step={1} value={bassReactionControls.dropImpact} onChange={(value) => updateBassReactionControls({ dropImpact: value })} />
+              <SliderControl id="bass-sensitivity" label="Чувствительность к басу" valueLabel={`${Math.round(bassReactionControls.bassSensitivity)}%`} min={0} max={200} step={1} value={bassReactionControls.bassSensitivity} onChange={(value) => updateBassReactionControls({ bassSensitivity: value })} />
+              <SliderControl id="bass-smoothness" label="Плавность реакции" valueLabel={`${Math.round(bassReactionControls.bassSmoothness)}%`} min={0} max={100} step={1} value={bassReactionControls.bassSmoothness} onChange={(value) => updateBassReactionControls({ bassSmoothness: value })} />
+              <SliderControl id="bass-cover-pulse" label="Пульс обложки" valueLabel={`${Math.round(bassReactionControls.coverPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.coverPulse} onChange={(value) => updateBassReactionControls({ coverPulse: value })} />
+              <SliderControl id="bass-bg-pulse" label="Пульс фона" valueLabel={`${Math.round(bassReactionControls.backgroundPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.backgroundPulse} onChange={(value) => updateBassReactionControls({ backgroundPulse: value })} />
+              <SliderControl id="bass-spectrum-pulse" label="Пульс спектра" valueLabel={`${Math.round(bassReactionControls.spectrumPulse)}%`} min={0} max={100} step={1} value={bassReactionControls.spectrumPulse} onChange={(value) => updateBassReactionControls({ spectrumPulse: value })} />
+              <SliderControl id="bass-glow-burst" label="Вспышка свечения" valueLabel={`${Math.round(bassReactionControls.glowBurst)}%`} min={0} max={100} step={1} value={bassReactionControls.glowBurst} onChange={(value) => updateBassReactionControls({ glowBurst: value })} />
+              <SliderControl id="bass-shake" label="Тряска" valueLabel={`${Math.round(bassReactionControls.shakeAmount)}px`} min={0} max={50} step={1} value={bassReactionControls.shakeAmount} onChange={(value) => updateBassReactionControls({ shakeAmount: value })} />
+              <SliderControl id="bass-drop-impact" label="Сила дропа" valueLabel={`${Math.round(bassReactionControls.dropImpact)}%`} min={0} max={100} step={1} value={bassReactionControls.dropImpact} onChange={(value) => updateBassReactionControls({ dropImpact: value })} />
             </CardContent>
           </Card>
 
           <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
-              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">6. Spectrum Controls</CardTitle>
+              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">6. Спектр</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -1481,7 +1475,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                   <Select
                     id="snippet-spectrum-mode"
                     value={spectrumControls.mode}
-                    onChange={(event) => updateSpectrumControls({ mode: event.target.value as SpectrumControlsState["mode"] })}
+                    onChange={(event) => {
+                      const mode = event.target.value as SpectrumControlsState["mode"];
+                      // Bars and waves sit in the free lower part; round modes stay centred on the frame.
+                      updateSpectrumControls({ mode, positionY: mode === "bars" || mode === "wave" ? 0.76 : 0.5 });
+                    }}
                     options={VIDEO_SNIPPET_SPECTRUMS.map((entry) => ({ value: entry.value, label: entry.label }))}
                     className="h-8 text-[13px]"
                   />
@@ -1499,62 +1497,69 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="snippet-spectrum-orientation" className="text-[12px]">Разворот Spectrum</Label>
+                  <Label htmlFor="snippet-spectrum-orientation" className="text-[12px]">Разворот</Label>
                   <Select
                     id="snippet-spectrum-orientation"
                     value={spectrumControls.orientation}
                     onChange={(event) => updateSpectrumOrientation(event.target.value as SpectrumControlsState["orientation"])}
                     options={[
-                      { value: "normal", label: "Normal" },
-                      { value: "mirror-x", label: "Mirror X" },
-                      { value: "mirror-y", label: "Flip Y" },
-                      { value: "mirror-both", label: "Mirror X + Y" }
+                      { value: "normal", label: "Обычный" },
+                      { value: "mirror-x", label: "Зеркально по горизонтали" },
+                      { value: "mirror-y", label: "Перевернуть" },
+                      { value: "mirror-both", label: "Зеркально и перевернуть" }
                     ]}
                     className="h-8 text-[13px]"
                   />
                 </div>
                 <ToggleControl id="viz-invert" label="Инверсия спектра" checked={spectrumInvert} onChange={setSpectrumInvert} />
-                <ToggleControl id="viz-follow-cover" label="Neon Orb следует за обложкой" checked={spectrumControls.followCover} onChange={(value) => updateSpectrumControls({ followCover: value })} />
-                <SliderControl id="viz-bars" label="barsToDraw" valueLabel={String(spectrumControls.barsToDraw)} min={8} max={256} step={1} value={spectrumControls.barsToDraw} onChange={(value) => updateSpectrumControls({ barsToDraw: value })} />
-                <SliderControl id="viz-size" label="spectrumSize" valueLabel={String(spectrumControls.spectrumSize)} min={1} max={200} step={1} value={spectrumControls.spectrumSize} onChange={(value) => updateSpectrumControls({ spectrumSize: value })} />
-                <SliderControl id="viz-animation-time" label="Animation time" valueLabel={spectrumControls.animationTime.toFixed(1)} min={0} max={5} step={0.1} value={spectrumControls.animationTime} onChange={(value) => updateSpectrumControls({ animationTime: value })} />
-                <SliderControl id="viz-bar-width" label="barWidth" valueLabel={String(spectrumControls.barWidth)} min={1} max={40} step={1} value={spectrumControls.barWidth} onChange={(value) => updateSpectrumControls({ barWidth: value })} />
-                <SliderControl id="viz-pos-x" label="positionX" valueLabel={spectrumControls.positionX.toFixed(2)} min={0} max={1} step={0.01} value={spectrumControls.positionX} onChange={(value) => updateSpectrumControls({ positionX: value })} />
-                <SliderControl id="viz-pos-y" label="positionY" valueLabel={spectrumControls.positionY.toFixed(2)} min={0} max={1} step={0.01} value={spectrumControls.positionY} onChange={(value) => updateSpectrumControls({ positionY: value })} />
-                <SliderControl id="viz-spacing" label="spectrumSpacing" valueLabel={String(spectrumControls.spectrumSpacing)} min={0} max={50} step={1} value={spectrumControls.spectrumSpacing} onChange={(value) => updateSpectrumControls({ spectrumSpacing: value })} />
-                <SliderControl id="viz-shadow-blur" label="shadowBlur" valueLabel={String(spectrumControls.shadowBlur)} min={0} max={100} step={1} value={spectrumControls.shadowBlur} onChange={(value) => updateSpectrumControls({ shadowBlur: value })} />
-                <SliderControl id="viz-shadow-alpha" label="shadowAlpha" valueLabel={spectrumControls.shadowAlpha.toFixed(3)} min={0} max={1} step={0.001} value={spectrumControls.shadowAlpha} onChange={(value) => updateSpectrumControls({ shadowAlpha: value })} />
-                <SliderControl id="viz-height-mult" label="barHeightMultiplier" valueLabel={spectrumControls.barHeightMultiplier.toFixed(1)} min={0} max={10} step={0.1} value={spectrumControls.barHeightMultiplier} onChange={(value) => updateSpectrumControls({ barHeightMultiplier: value })} />
-                <SliderControl id="viz-shadow-x" label="shadowOffsetX" valueLabel={String(spectrumControls.shadowOffsetX)} min={-500} max={500} step={1} value={spectrumControls.shadowOffsetX} onChange={(value) => updateSpectrumControls({ shadowOffsetX: value })} />
-                <SliderControl id="viz-shadow-y" label="shadowOffsetY" valueLabel={String(spectrumControls.shadowOffsetY)} min={-500} max={500} step={1} value={spectrumControls.shadowOffsetY} onChange={(value) => updateSpectrumControls({ shadowOffsetY: value })} />
-                <SliderControl id="viz-time-smooth" label="Time Smoothing" valueLabel={spectrumControls.timeSmoothing.toFixed(2)} min={0} max={0.99} step={0.01} value={spectrumControls.timeSmoothing} onChange={(value) => updateSpectrumControls({ timeSmoothing: value })} />
-                <SliderControl id="viz-smooth-points" label="smoothingPoints" valueLabel={String(spectrumControls.smoothingPoints)} min={0} max={20} step={1} value={spectrumControls.smoothingPoints} onChange={(value) => updateSpectrumControls({ smoothingPoints: value })} />
-                <SliderControl id="viz-smooth-passes" label="smoothingPasses" valueLabel={String(spectrumControls.smoothingPasses)} min={0} max={10} step={1} value={spectrumControls.smoothingPasses} onChange={(value) => updateSpectrumControls({ smoothingPasses: value })} />
+                <ToggleControl id="viz-follow-cover" label="Неоновое кольцо следует за обложкой" checked={spectrumControls.followCover} onChange={(value) => updateSpectrumControls({ followCover: value })} />
+                <SliderControl id="viz-bars" label="Количество полос" valueLabel={String(spectrumControls.barsToDraw)} min={8} max={256} step={1} value={spectrumControls.barsToDraw} onChange={(value) => updateSpectrumControls({ barsToDraw: value })} />
+                <SliderControl id="viz-size" label="Размер" valueLabel={String(spectrumControls.spectrumSize)} min={1} max={200} step={1} value={spectrumControls.spectrumSize} onChange={(value) => updateSpectrumControls({ spectrumSize: value })} />
+                <SliderControl id="viz-animation-time" label="Скорость анимации" valueLabel={spectrumControls.animationTime.toFixed(1)} min={0} max={5} step={0.1} value={spectrumControls.animationTime} onChange={(value) => updateSpectrumControls({ animationTime: value })} />
+                <SliderControl id="viz-bar-width" label="Ширина полос" valueLabel={String(spectrumControls.barWidth)} min={1} max={40} step={1} value={spectrumControls.barWidth} onChange={(value) => updateSpectrumControls({ barWidth: value })} />
+                <SliderControl id="viz-pos-x" label="Положение по горизонтали" valueLabel={spectrumControls.positionX.toFixed(2)} min={0} max={1} step={0.01} value={spectrumControls.positionX} onChange={(value) => updateSpectrumControls({ positionX: value })} />
+                <SliderControl id="viz-pos-y" label="Положение по вертикали" valueLabel={spectrumControls.positionY.toFixed(2)} min={0} max={1} step={0.01} value={spectrumControls.positionY} onChange={(value) => updateSpectrumControls({ positionY: value })} />
+                <SliderControl id="viz-height-mult" label="Высота полос" valueLabel={spectrumControls.barHeightMultiplier.toFixed(1)} min={0} max={10} step={0.1} value={spectrumControls.barHeightMultiplier} onChange={(value) => updateSpectrumControls({ barHeightMultiplier: value })} />
+                <details className="group sm:col-span-2">
+                  <summary className="cursor-pointer list-none py-1 text-[12px] font-semibold text-white/60 transition-colors hover:text-white/85">
+                    Тонкая настройка: тень и сглаживание
+                  </summary>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <SliderControl id="viz-spacing" label="Расстояние между полосами" valueLabel={String(spectrumControls.spectrumSpacing)} min={0} max={50} step={1} value={spectrumControls.spectrumSpacing} onChange={(value) => updateSpectrumControls({ spectrumSpacing: value })} />
+                  <SliderControl id="viz-shadow-blur" label="Размытие тени" valueLabel={String(spectrumControls.shadowBlur)} min={0} max={100} step={1} value={spectrumControls.shadowBlur} onChange={(value) => updateSpectrumControls({ shadowBlur: value })} />
+                  <SliderControl id="viz-shadow-alpha" label="Прозрачность тени" valueLabel={spectrumControls.shadowAlpha.toFixed(3)} min={0} max={1} step={0.001} value={spectrumControls.shadowAlpha} onChange={(value) => updateSpectrumControls({ shadowAlpha: value })} />
+                  <SliderControl id="viz-shadow-x" label="Сдвиг тени по горизонтали" valueLabel={String(spectrumControls.shadowOffsetX)} min={-500} max={500} step={1} value={spectrumControls.shadowOffsetX} onChange={(value) => updateSpectrumControls({ shadowOffsetX: value })} />
+                  <SliderControl id="viz-shadow-y" label="Сдвиг тени по вертикали" valueLabel={String(spectrumControls.shadowOffsetY)} min={-500} max={500} step={1} value={spectrumControls.shadowOffsetY} onChange={(value) => updateSpectrumControls({ shadowOffsetY: value })} />
+                  <SliderControl id="viz-time-smooth" label="Сглаживание во времени" valueLabel={spectrumControls.timeSmoothing.toFixed(2)} min={0} max={0.99} step={0.01} value={spectrumControls.timeSmoothing} onChange={(value) => updateSpectrumControls({ timeSmoothing: value })} />
+                  <SliderControl id="viz-smooth-points" label="Сглаживание соседних полос" valueLabel={String(spectrumControls.smoothingPoints)} min={0} max={20} step={1} value={spectrumControls.smoothingPoints} onChange={(value) => updateSpectrumControls({ smoothingPoints: value })} />
+                  <SliderControl id="viz-smooth-passes" label="Проходов сглаживания" valueLabel={String(spectrumControls.smoothingPasses)} min={0} max={10} step={1} value={spectrumControls.smoothingPasses} onChange={(value) => updateSpectrumControls({ smoothingPasses: value })} />
+                  </div>
+                </details>
               </div>
             </CardContent>
           </Card>
 
           <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
-              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">6. Cover Controls</CardTitle>
+              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">7. Обложка</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-2 sm:grid-cols-2">
-              <SliderControl id="cover-size" label="Cover Size" valueLabel={`${Math.round(coverScale * 100)}%`} min={0.65} max={1.4} step={0.01} value={coverScale} onChange={setCoverScale} />
-              <SliderControl id="cover-pos-y" label="Cover Position Y" valueLabel={`${Math.round(coverOffsetY)}px`} min={-260} max={260} step={2} value={coverOffsetY} onChange={setCoverOffsetY} />
-              <SliderControl id="cover-radius" label="Cover Radius" valueLabel={`${Math.round(coverRadius * 100)}%`} min={0} max={1.4} step={0.01} value={coverRadius} onChange={setCoverRadius} />
-              <SliderControl id="cover-glow" label="Cover Glow" valueLabel={`${Math.round(coverGlow * 100)}%`} min={0} max={1.5} step={0.01} value={coverGlow} onChange={setCoverGlow} />
-              <SliderControl id="cover-shadow" label="Cover Shadow" valueLabel={`${Math.round(coverShadow * 100)}%`} min={0} max={1.5} step={0.01} value={coverShadow} onChange={setCoverShadow} />
-              <SliderControl id="cover-pulse" label="Cover Pulse" valueLabel={`${Math.round(coverPulse * 100)}%`} min={0} max={1.5} step={0.01} value={coverPulse} onChange={setCoverPulse} />
-              <SliderControl id="cover-zoom" label="Cover Zoom" valueLabel={`${Math.round(coverZoom * 100)}%`} min={0} max={0.45} step={0.01} value={coverZoom} onChange={setCoverZoom} />
-              <SliderControl id="cover-rotation" label="Rotation" valueLabel={`${coverControls.rotation.toFixed(1)}°`} min={-31} max={31} step={0.1} value={coverControls.rotation} onChange={(value) => updateCoverControls({ rotation: value })} />
-              <ToggleControl id="cover-auto-rotation" label="Auto Rotation" checked={coverControls.autoRotation} onChange={(value) => updateCoverControls({ autoRotation: value })} />
-              <SliderControl id="cover-rotation-speed" label="Rotation Speed" valueLabel={coverControls.rotationSpeed.toFixed(1)} min={0.1} max={5} step={0.1} value={coverControls.rotationSpeed} onChange={(value) => updateCoverControls({ rotationSpeed: value })} disabled={!coverControls.autoRotation} />
+              <SliderControl id="cover-size" label="Размер" valueLabel={`${Math.round(coverScale * 100)}%`} min={0.65} max={1.4} step={0.01} value={coverScale} onChange={setCoverScale} />
+              <SliderControl id="cover-pos-y" label="Выше / ниже" valueLabel={`${Math.round(coverOffsetY)}px`} min={-260} max={260} step={2} value={coverOffsetY} onChange={setCoverOffsetY} />
+              <SliderControl id="cover-radius" label="Скругление углов" valueLabel={`${Math.round(coverRadius * 100)}%`} min={0} max={1.4} step={0.01} value={coverRadius} onChange={setCoverRadius} />
+              <SliderControl id="cover-glow" label="Свечение" valueLabel={`${Math.round(coverGlow * 100)}%`} min={0} max={1.5} step={0.01} value={coverGlow} onChange={setCoverGlow} />
+              <SliderControl id="cover-shadow" label="Тень" valueLabel={`${Math.round(coverShadow * 100)}%`} min={0} max={1.5} step={0.01} value={coverShadow} onChange={setCoverShadow} />
+              <SliderControl id="cover-pulse" label="Пульс" valueLabel={`${Math.round(coverPulse * 100)}%`} min={0} max={1.5} step={0.01} value={coverPulse} onChange={setCoverPulse} />
+              <SliderControl id="cover-zoom" label="Приближение" valueLabel={`${Math.round(coverZoom * 100)}%`} min={0} max={0.45} step={0.01} value={coverZoom} onChange={setCoverZoom} />
+              <SliderControl id="cover-rotation" label="Наклон" valueLabel={`${coverControls.rotation.toFixed(1)}°`} min={-31} max={31} step={0.1} value={coverControls.rotation} onChange={(value) => updateCoverControls({ rotation: value })} />
+              <ToggleControl id="cover-auto-rotation" label="Вращение" checked={coverControls.autoRotation} onChange={(value) => updateCoverControls({ autoRotation: value })} />
+              <SliderControl id="cover-rotation-speed" label="Скорость вращения" valueLabel={coverControls.rotationSpeed.toFixed(1)} min={0.1} max={5} step={0.1} value={coverControls.rotationSpeed} onChange={(value) => updateCoverControls({ rotationSpeed: value })} disabled={!coverControls.autoRotation} />
             </CardContent>
           </Card>
 
           <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
-              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">7. Background Controls</CardTitle>
+              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">8. Фон</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <label
@@ -1609,21 +1614,21 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     className="h-8 text-[13px]"
                   />
                 </div>
-                <ToggleControl id="bg-motion" label="Background Motion" checked={backgroundControls.motion} onChange={(value) => updateBackgroundControls({ motion: value })} />
+                <ToggleControl id="bg-motion" label="Движение фона" checked={backgroundControls.motion} onChange={(value) => updateBackgroundControls({ motion: value })} />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <SliderControl id="bg-blur" label="Background Blur" valueLabel={String(backgroundControls.blur)} min={0} max={100} step={1} value={backgroundControls.blur} onChange={(value) => updateBackgroundControls({ blur: value })} />
-                <SliderControl id="bg-brightness" label="Background Brightness" valueLabel={`${backgroundControls.brightness}%`} min={0} max={200} step={1} value={backgroundControls.brightness} onChange={(value) => updateBackgroundControls({ brightness: value })} />
-                <SliderControl id="bg-opacity" label="Background Opacity" valueLabel={`${backgroundControls.opacity}%`} min={0} max={100} step={1} value={backgroundControls.opacity} onChange={(value) => updateBackgroundControls({ opacity: value })} />
-                <SliderControl id="bg-scale" label="Background Scale" valueLabel={`${backgroundControls.scale}%`} min={100} max={200} step={1} value={backgroundControls.scale} onChange={(value) => updateBackgroundControls({ scale: value })} />
-                <SliderControl id="bg-motion-speed" label="Background Motion Speed" valueLabel={backgroundControls.motionSpeed.toFixed(1)} min={0} max={5} step={0.1} value={backgroundControls.motionSpeed} onChange={(value) => updateBackgroundControls({ motionSpeed: value })} />
+                <SliderControl id="bg-blur" label="Размытие" valueLabel={String(backgroundControls.blur)} min={0} max={100} step={1} value={backgroundControls.blur} onChange={(value) => updateBackgroundControls({ blur: value })} />
+                <SliderControl id="bg-brightness" label="Яркость" valueLabel={`${backgroundControls.brightness}%`} min={0} max={200} step={1} value={backgroundControls.brightness} onChange={(value) => updateBackgroundControls({ brightness: value })} />
+                <SliderControl id="bg-opacity" label="Непрозрачность" valueLabel={`${backgroundControls.opacity}%`} min={0} max={100} step={1} value={backgroundControls.opacity} onChange={(value) => updateBackgroundControls({ opacity: value })} />
+                <SliderControl id="bg-scale" label="Масштаб" valueLabel={`${backgroundControls.scale}%`} min={100} max={200} step={1} value={backgroundControls.scale} onChange={(value) => updateBackgroundControls({ scale: value })} />
+                <SliderControl id="bg-motion-speed" label="Скорость движения" valueLabel={backgroundControls.motionSpeed.toFixed(1)} min={0} max={5} step={0.1} value={backgroundControls.motionSpeed} onChange={(value) => updateBackgroundControls({ motionSpeed: value })} />
               </div>
             </CardContent>
           </Card>
 
           <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
-              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">8. Watermark / Export</CardTitle>
+              <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">9. Вотермарка и экспорт</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="rounded-2xl border border-white/10 bg-black/20 p-3 text-[12px] text-white/72">
@@ -1666,14 +1671,14 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </button>
               {subscriptionStatus === "error" ? (
                 <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-100">
-                  Не удалось проверить подписку. Доступность Remove Watermark не изменена автоматически.
+                  Не удалось проверить подписку, поэтому вотермарка пока остаётся.
                 </div>
               ) : null}
               <div className="text-[11px] text-white/42">
-                Preview и Export используют одну и ту же логику вотермарки.
+                В просмотре и в готовом видео вотермарка выглядит одинаково.
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-[12px] text-white/62">
-                Формат экспорта определяется браузером автоматически: MP4 при поддержке, иначе WebM.
+                Видео записывается в реальном времени, пока играет фрагмент: не сворачивай вкладку. Формат — MP4, а если браузер его не умеет, WebM. Быстрее и без записи — в новой студии.
               </div>
             </CardContent>
           </Card>
@@ -1689,7 +1694,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               </div>
               <div>
                 <h3 className="text-[18px] font-semibold text-white">Удаление вотермарки</h3>
-                <p className="text-[13px] text-white/58">ICECREAMMUSIC Video Snippets</p>
+                <p className="text-[13px] text-white/58">ICECREAMMUSIC · Видео-сниппеты</p>
               </div>
             </div>
             <p className="text-[14px] leading-6 text-white/72">{proMessage}</p>

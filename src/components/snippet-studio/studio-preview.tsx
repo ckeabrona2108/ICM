@@ -23,6 +23,11 @@ export function StudioPreview(props: {
   analysisRef: React.RefObject<VideoSnippetPlaybackFrame | null>;
   showSafeZones: boolean;
   className?: string;
+  /** Canvas resolution relative to the export size. */
+  scale?: number;
+  /** Off-screen previews skip drawing to save the phone's battery. */
+  active?: boolean;
+  label?: string;
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const rendererRef = React.useRef(new SceneRenderer());
@@ -30,6 +35,7 @@ export function StudioPreview(props: {
   latest.current = props;
 
   const { width, height } = SNIPPET_FORMATS[props.format];
+  const scale = props.scale ?? PREVIEW_SCALE;
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,6 +46,10 @@ export function StudioPreview(props: {
 
     const tick = () => {
       const current = latest.current;
+      if (current.active === false) {
+        frameId = window.requestAnimationFrame(tick);
+        return;
+      }
       const playback = current.analysisRef.current;
       const playing = current.isPlaying && playback !== null;
       // Paused: the background keeps drifting on a local clock, text stays settled.
@@ -69,7 +79,7 @@ export function StudioPreview(props: {
 
   return (
     <div className={cn("relative mx-auto overflow-hidden rounded-[22px] shadow-[0_40px_120px_-40px_rgba(123,97,255,0.55)] ring-1 ring-white/10", props.className)} style={{ aspectRatio: `${width} / ${height}` }}>
-      <canvas ref={canvasRef} width={width * PREVIEW_SCALE} height={height * PREVIEW_SCALE} className="block h-full w-full" aria-label="Превью сниппета" />
+      <canvas ref={canvasRef} width={Math.round(width * scale)} height={Math.round(height * scale)} className="block h-full w-full" aria-label={props.label ?? "Превью сниппета"} />
       {props.showSafeZones && props.format === "story" ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="absolute inset-x-0 top-0 h-[11%] border-b border-dashed border-rose-300/80 bg-rose-500/15" />

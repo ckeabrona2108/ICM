@@ -1,8 +1,8 @@
 import { AudioFeatureTracker } from "./audio-features";
 import { BackgroundPainter } from "./backgrounds";
 import { drawIntroFade, drawLetterbox, drawLightLeak, drawParticles, drawSparkles } from "./effects";
-import { drawBackgroundLyrics, drawKaraoke } from "./lyrics";
-import { BODY_FONT, clamp, DISPLAY_FONT, drawCover, fitFontSize, hash, type SceneContext, smoothstep } from "./draw-utils";
+import { drawBackgroundLyrics, drawKaraoke, karaokeActive, karaokeLayout } from "./lyrics";
+import { BODY_FONT, clamp, DISPLAY_FONT, drawCover, fitWrapped, hash, type SceneContext, smoothstep } from "./draw-utils";
 import { TEMPLATES } from "./templates";
 import type { SceneAssets, SceneFrame, SceneSettings } from "./types";
 
@@ -98,8 +98,36 @@ export class SceneRenderer {
       ctx.fillRect(0, 0, width, height);
     }
     if (settings.lyrics.mode === "background") drawBackgroundLyrics(scene);
-    template.draw(scene);
-    if (settings.lyrics.mode === "karaoke") drawKaraoke(scene);
+    if (karaokeActive(settings)) {
+      // Karaoke gets its own strip; the template is squeezed around it so nothing overlaps.
+      const layout = karaokeLayout(scene, template.lyricsOverlayY?.(scene) ?? null, Boolean(template.paper));
+      scene.lyricsBand = layout.band;
+      if (layout.map) {
+        const [fromTop, fromBottom] = layout.map.from;
+        const [toTop, toBottom] = layout.map.to;
+        const scale = (toBottom - toTop) / (fromBottom - fromTop);
+        ctx.save();
+        ctx.translate(width / 2, toTop);
+        ctx.scale(scale, scale);
+        ctx.translate(-width / 2, -fromTop);
+        template.draw(scene);
+        ctx.restore();
+      } else {
+        template.draw(scene);
+      }
+      // The end card takes over the last seconds; the lyric line steps aside instead of showing through it.
+      const endStart = frame.clipDuration - END_CARD_SECONDS;
+      const endCardShown = settings.endCard && frame.clipDuration >= 8 && !frame.still && !input.loop ? smoothstep(endStart, endStart + 0.5, frame.time) : 0;
+      if (endCardShown < 1) {
+        ctx.save();
+        ctx.globalAlpha *= 1 - endCardShown;
+        drawKaraoke(scene);
+        ctx.restore();
+      }
+    } else {
+      scene.lyricsBand = null;
+      template.draw(scene);
+    }
     if (settings.fx.particles) drawParticles(scene);
     if (settings.fx.sparkles) drawSparkles(scene);
     if (settings.fx.lightLeak) drawLightLeak(scene);
@@ -139,22 +167,23 @@ export class SceneRenderer {
     const size = unit * 0.38;
     const top = height / 2 - size * 0.85;
     drawCover({ ...scene, frame: { ...frame, still: true } }, (width - size) / 2, top, size, { radius: size * 0.06 });
-    const title = settings.text.title || "Название трека";
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffffff";
-    const titleSize = fitFontSize(ctx, title, width * 0.84, unit * 0.07, 700, DISPLAY_FONT);
-    ctx.font = `700 ${titleSize}px ${DISPLAY_FONT}`;
-    ctx.fillText(title, width / 2, top + size + unit * 0.1);
+    // A long title takes two lines; everything under it moves down by the extra line.
+    const fitted = fitWrapped(ctx, settings.text.title.trim(), width * 0.84, unit * 0.07, 2, 700, DISPLAY_FONT, unit * 0.04);
+    ctx.font = `700 ${fitted.size}px ${DISPLAY_FONT}`;
+    fitted.lines.forEach((line, index) => ctx.fillText(line, width / 2, top + size + unit * 0.1 + index * fitted.size * 1.08));
+    const extra = Math.max(0, fitted.lines.length - 1) * fitted.size * 1.08;
     ctx.font = `500 ${unit * 0.04}px ${BODY_FONT}`;
     ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.fillText(settings.text.artist || "", width / 2, top + size + unit * 0.16);
+    ctx.fillText(settings.text.artist || "", width / 2, top + size + extra + unit * 0.16);
     ctx.font = `700 ${unit * 0.04}px ${DISPLAY_FONT}`;
     ctx.fillStyle = settings.palette[2];
-    ctx.fillText(settings.text.cta, width / 2, top + size + unit * 0.25);
+    ctx.fillText(settings.text.cta, width / 2, top + size + extra + unit * 0.25);
     if (settings.showLink && settings.text.link) {
       ctx.font = `600 ${unit * 0.034}px ${BODY_FONT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(settings.text.link, width / 2, top + size + unit * 0.31);
+      ctx.fillText(settings.text.link, width / 2, top + size + extra + unit * 0.31);
     }
     ctx.restore();
   }

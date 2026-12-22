@@ -335,27 +335,22 @@ export function getVideoSnippetLayout(
     if (normalizedStyle === "vinyl-rotation") {
       return {
         ...baseStory,
-        coverX: 132,
-        coverY: 440,
-        coverWidth: 480,
-        coverHeight: 480,
+        // The record sits big and centred; the text runs under it, like the other story styles.
+        coverX: 150,
+        coverY: 250,
+        coverWidth: 780,
+        coverHeight: 780,
         coverRadius: 999,
-        textX: 700,
-        titleY: 824 + textOffsetY,
-        artistY: 936 + textOffsetY,
-        platformsY: 1570 + textOffsetY,
-        spectrumX: 624,
-        spectrumY: 1136 + textOffsetY,
-        spectrumWidth: 244,
-        spectrumHeight: 246,
-        align: "left",
-        titleMaxWidth: 264,
-        artistMaxWidth: 264,
-        platformsMaxWidth: 300,
-        titleBaseSize: 70,
+        titleY: 1216 + textOffsetY,
+        artistY: 1314 + textOffsetY,
+        platformsY: 1592 + textOffsetY,
+        spectrumX: 128,
+        spectrumY: 1458 + textOffsetY,
+        spectrumWidth: 824,
+        spectrumHeight: 116,
+        titleBaseSize: 76,
         artistBaseSize: 38,
-        platformsBaseSize: 24,
-        titleMaxLines: 3
+        platformsBaseSize: 24
       };
     }
 
@@ -667,22 +662,22 @@ export const VIDEO_SNIPPET_DURATIONS: Array<{ value: VideoSnippetDuration; label
 ];
 
 export const VIDEO_SNIPPET_STYLES: Array<{ value: VideoSnippetStyle; label: string; pro?: boolean }> = [
-  { value: "classic", label: "Classic" },
-  { value: "left-align", label: "Left Align" },
-  { value: "neon-wave", label: "Neon Wave" },
-  { value: "glass-card", label: "Glass Card" },
-  { value: "retro-vhs", label: "Retro VHS" },
-  { value: "polaroid", label: "Polaroid" },
-  { value: "poster-split", label: "Poster Split" },
-  { value: "vinyl-rotation", label: "Vinyl Rotation" },
-  { value: "glitch", label: "Glitch" }
+  { value: "classic", label: "Классика" },
+  { value: "left-align", label: "Слева" },
+  { value: "neon-wave", label: "Неоновая волна" },
+  { value: "glass-card", label: "Стеклянная карточка" },
+  { value: "retro-vhs", label: "Кассета VHS" },
+  { value: "polaroid", label: "Полароид" },
+  { value: "poster-split", label: "Постер" },
+  { value: "vinyl-rotation", label: "Пластинка" },
+  { value: "glitch", label: "Глитч" }
 ];
 
 export const VIDEO_SNIPPET_SPECTRUMS: Array<{ value: VideoSnippetSpectrum; label: string }> = [
-  { value: "bars", label: "Bars (Столбики)" },
-  { value: "wave", label: "Wave (Линия)" },
-  { value: "circle", label: "Circle" },
-  { value: "neon-orb", label: "Neon Orb" },
+  { value: "bars", label: "Столбики" },
+  { value: "wave", label: "Линия" },
+  { value: "circle", label: "Круг" },
+  { value: "neon-orb", label: "Неоновое кольцо" },
   { value: "off", label: "Выкл" }
 ];
 
@@ -690,8 +685,8 @@ export const VIDEO_SNIPPET_TEXT_FONTS: Array<{ value: VideoSnippetTextFont; labe
   { value: "inter", label: "Inter" },
   { value: "space-grotesk", label: "Space Grotesk" },
   { value: "montserrat", label: "Montserrat" },
-  { value: "serif", label: "Serif" },
-  { value: "mono", label: "Mono" }
+  { value: "serif", label: "С засечками" },
+  { value: "mono", label: "Моноширинный" }
 ];
 
 export const VIDEO_SNIPPET_BACKGROUNDS: Array<{ value: VideoSnippetBackground; label: string }> = [
@@ -703,15 +698,15 @@ export const VIDEO_SNIPPET_BACKGROUNDS: Array<{ value: VideoSnippetBackground; l
 ];
 
 export const VIDEO_SNIPPET_DROP_EFFECTS: Array<{ value: VideoSnippetDropEffect; label: string }> = [
-  { value: "auto", label: "Auto Detect" },
-  { value: "bass-hit", label: "Bass Hit" },
-  { value: "zoom-pulse", label: "Zoom Pulse" },
-  { value: "glow-burst", label: "Glow Burst" },
-  { value: "camera-shake", label: "Camera Shake" },
-  { value: "flash", label: "Flash" },
-  { value: "wave-explosion", label: "Wave Explosion" },
-  { value: "orb-expansion", label: "Orb Expansion" },
-  { value: "beat-bounce", label: "Beat Bounce" }
+  { value: "auto", label: "Авто" },
+  { value: "bass-hit", label: "Удар баса" },
+  { value: "zoom-pulse", label: "Наезд" },
+  { value: "glow-burst", label: "Вспышка свечения" },
+  { value: "camera-shake", label: "Тряска камеры" },
+  { value: "flash", label: "Вспышка" },
+  { value: "wave-explosion", label: "Взрыв волны" },
+  { value: "orb-expansion", label: "Расширение кольца" },
+  { value: "beat-bounce", label: "Прыжок в бит" }
 ];
 
 export const VIDEO_SNIPPET_PLATFORM_PRESETS: Array<{ value: VideoSnippetPlatformPreset; label: string; text: string }> = [
@@ -728,8 +723,8 @@ export const VIDEO_SNIPPET_PLATFORM_PRESETS: Array<{ value: VideoSnippetPlatform
   },
   {
     value: "available-en",
-    label: "Available on: Apple Music • Spotify",
-    text: "Available on: Apple Music • Spotify"
+    label: "Слушайте: Apple Music • Spotify",
+    text: "Слушайте: Apple Music • Spotify"
   },
   { value: "custom", label: "Свой вариант…", text: "" }
 ];

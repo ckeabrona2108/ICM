@@ -11,6 +11,7 @@ import {
   drawSpectrum,
   drawText,
   fitFontSize,
+  fitWrapped,
   formatClock,
   hash,
   hexToRgb,
@@ -20,7 +21,7 @@ import {
   roundRectPath,
   type SceneContext,
   textMotion,
-  wrapLines
+  tonedCover
 } from "./draw-utils";
 import type { TemplateId } from "./types";
 
@@ -37,6 +38,10 @@ export interface TemplateDefinition {
   ownBackground?: (scene: SceneContext) => void;
   /** Paper and full-bleed templates are built around their backdrop and never take a live one. */
   keepsOwnBackground?: boolean;
+  /** Light paper backdrop: karaoke is set in ink instead of white. */
+  paper?: boolean;
+  /** Full-bleed templates float karaoke over their picture at this height instead of being squeezed. */
+  lyricsOverlayY?: (scene: SceneContext) => number | null;
   draw: (scene: SceneContext) => void;
 }
 
@@ -131,18 +136,14 @@ function coverSize(scene: SceneContext, fraction: number) {
 }
 
 function titleItem(scene: SceneContext, options: { size: number; color: string; maxLines?: number; weight?: number; uppercase?: boolean; delay?: number; family?: string; maxWidth?: number }): ColumnItem | null {
-  const raw = scene.settings.text.title || "Название трека";
+  const raw = scene.settings.text.title;
+  if (!raw) return null;
   const text = options.uppercase ? raw.toUpperCase() : raw;
   const { ctx } = scene;
   const maxWidth = options.maxWidth ?? (scene.isWide ? scene.width * 0.42 : scene.width * 0.84);
   const family = options.family ?? DISPLAY_FONT;
   const weight = options.weight ?? 700;
-  ctx.font = `${weight} ${options.size}px ${family}`;
-  let lines = wrapLines(ctx, text, maxWidth, options.maxLines ?? 2);
-  const widest = lines.reduce((longest, line) => (line.length > longest.length ? line : longest), "");
-  const size = fitFontSize(ctx, widest, maxWidth, options.size, weight, family);
-  ctx.font = `${weight} ${size}px ${family}`;
-  lines = wrapLines(ctx, text, maxWidth, options.maxLines ?? 2);
+  const { size, lines } = fitWrapped(ctx, text, maxWidth, options.size, options.maxLines ?? 2, weight, family);
   const lineHeight = size * 1.04;
   return {
     height: lineHeight * lines.length,
@@ -203,9 +204,7 @@ function spectrumItem(scene: SceneContext, height: number, color: string): Colum
 }
 
 function ctaItems(scene: SceneContext, size: number, dark = false): ColumnItem[] {
-  const { text, showLink, lyrics } = scene.settings;
-  // Karaoke takes over the lower part of the frame; the end card still carries the call to action.
-  if (lyrics.mode === "karaoke" && lyrics.lines.length && lyrics.position === "bottom") return [];
+  const { text, showLink } = scene.settings;
   const items: Array<ColumnItem | null> = [
     pillItem(scene, text.cta, { size, background: dark ? "#111111" : "#ffffff", color: dark ? "#ffffff" : "#14112e", delay: 0.35 }),
     showLink ? lineItem(scene, text.link, { size: size * 0.82, color: dark ? "rgba(17,17,17,0.7)" : "rgba(255,255,255,0.78)", delay: 0.4 }) : null
@@ -217,8 +216,20 @@ function compact(items: Array<ColumnItem | null>) {
   return items.filter((item): item is ColumnItem => Boolean(item));
 }
 
+/** Empty fields stay empty: a placeholder word must never end up in the exported video. */
 function artistOf(scene: SceneContext) {
-  return scene.settings.text.artist || "Артист";
+  return scene.settings.text.artist.trim();
+}
+
+function titleOf(scene: SceneContext) {
+  return scene.settings.text.title.trim();
+}
+
+/** Title wrapped into up to `maxLines` lines; returns the lines, size and line height. */
+function wrappedTitle(scene: SceneContext, text: string, maxWidth: number, startSize: number, maxLines = 2, lineGap = 1.02) {
+  if (!text) return { lines: [] as string[], size: startSize, lineHeight: startSize * lineGap };
+  const fitted = fitWrapped(scene.ctx, text, maxWidth, startSize, maxLines, 700, DISPLAY_FONT, startSize * 0.42);
+  return { ...fitted, lineHeight: fitted.size * lineGap };
 }
 
 // ——— Classic ———
@@ -333,9 +344,13 @@ const vinyl: TemplateDefinition = {
     const textLeft = isWide ? width * 0.58 : width * 0.08;
     const textWidth = isWide ? width * 0.36 : width * 0.84;
     const baseY = isWide ? height * 0.42 : centerY + radius + unit * (isTall(scene) ? 0.16 : 0.13);
-    const titleSize = fitFontSize(ctx, scene.settings.text.title || "Название трека", textWidth, unit * 0.09, 700, DISPLAY_FONT);
-    drawText(scene, scene.settings.text.title || "Название трека", textLeft, baseY, { size: titleSize, color: "#ffffff", align: "left", delay: 0.1 });
-    drawText(scene, `${artistOf(scene)}${scene.settings.text.badge ? ` · ${scene.settings.text.badge}` : ""}`, textLeft, baseY + unit * 0.065, {
+    const vinylTitle = wrappedTitle(scene, titleOf(scene), textWidth, unit * 0.09);
+    vinylTitle.lines.forEach((line, index) => {
+      drawText(scene, line, textLeft, baseY + index * vinylTitle.lineHeight, { size: vinylTitle.size, color: "#ffffff", align: "left", delay: 0.1, maxWidth: textWidth });
+    });
+    const extra = Math.max(0, vinylTitle.lines.length - 1) * vinylTitle.lineHeight;
+    const subline = [artistOf(scene), scene.settings.text.badge].filter(Boolean).join(" · ");
+    drawText(scene, subline, textLeft, baseY + extra + unit * 0.065, {
       size: unit * 0.04,
       weight: 500,
       family: BODY_FONT,
@@ -343,7 +358,7 @@ const vinyl: TemplateDefinition = {
       align: "left",
       delay: 0.2
     });
-    const barTop = baseY + unit * 0.11;
+    const barTop = baseY + extra + unit * 0.11;
     ctx.save();
     ctx.globalAlpha *= textMotion(scene, 0.3).alpha;
     roundRectPath(ctx, textLeft, barTop, textWidth, unit * 0.012, unit * 0.006);
@@ -492,7 +507,7 @@ const player: TemplateDefinition = {
     const localScene: SceneContext = { ...scene, unit: innerWidth, textShift: 0 };
     drawCover(localScene, artX, artY, artSize, { radius: artSize * 0.05, glow: settings.fx.glow * frame.audio.bass });
     const textTop = artY + artSize + innerWidth * 0.13;
-    const title = settings.text.title || "Название трека";
+    const title = titleOf(scene);
     const titleSize = fitFontSize(ctx, title, artSize, innerWidth * 0.08, 700, DISPLAY_FONT);
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
@@ -564,6 +579,7 @@ const INK = "#111111";
 
 const headline: TemplateDefinition = {
   keepsOwnBackground: true,
+  paper: true,
   ownBackground(scene) {
     scene.ctx.fillStyle = PAPER;
     scene.ctx.fillRect(0, 0, scene.width, scene.height);
@@ -578,17 +594,32 @@ const headline: TemplateDefinition = {
     ctx.textAlign = "left";
     (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${unit * 0.004}px`;
     ctx.fillText("НОВЫЙ СИНГЛ", margin, top);
-    ctx.textAlign = "right";
-    ctx.fillText((settings.text.badge || "").toUpperCase(), width - margin, top);
+    const badge = (settings.text.badge || "").toUpperCase();
+    if (badge) {
+      // The badge shares the masthead with «НОВЫЙ СИНГЛ» and must not run into it.
+      const room = width - margin * 2 - ctx.measureText("НОВЫЙ СИНГЛ").width - unit * 0.05;
+      ctx.font = `700 ${fitFontSize(ctx, badge, room, unit * 0.026, 700, BODY_FONT)}px ${BODY_FONT}`;
+      ctx.textAlign = "right";
+      ctx.fillText(badge, width - margin, top);
+    }
     ctx.fillRect(margin, top + unit * 0.02, width - margin * 2, Math.max(2, unit * 0.004));
     ctx.restore();
 
-    const title = (settings.text.title || "Название").toUpperCase();
+    const title = titleOf(scene).toUpperCase();
     const maxWidth = width - margin * 2;
-    ctx.font = `700 ${unit * 0.2}px ${DISPLAY_FONT}`;
-    const lines = wrapLines(ctx, title, maxWidth, 3);
-    const widest = lines.reduce((a, b) => (ctx.measureText(a).width > ctx.measureText(b).width ? a : b), "");
-    const size = fitFontSize(ctx, widest, maxWidth, scene.isWide ? unit * 0.22 : unit * 0.2, 700, DISPLAY_FONT);
+    const imageSize = scene.isWide ? height * 0.36 : width * 0.42;
+    const imageY = height - (isTall(scene) ? height * 0.21 : margin) - imageSize;
+    // Title and artist must end above the photo: shrink the headline until the stack fits.
+    const room = imageY - unit * 0.05 - (top + unit * 0.04);
+    let start = scene.isWide ? unit * 0.22 : unit * 0.2;
+    let fitted = fitWrapped(ctx, title, maxWidth * 0.96, start, 3, 700, DISPLAY_FONT, unit * 0.05, 1);
+    for (let attempt = 0; attempt < 14; attempt += 1) {
+      const artistGuess = artistOf(scene) ? Math.min(fitted.size * 0.75, unit * 0.12) : 0;
+      if (fitted.lines.length * fitted.size * 0.88 + artistGuess <= room) break;
+      start *= 0.92;
+      fitted = fitWrapped(ctx, title, maxWidth * 0.96, start, 3, 700, DISPLAY_FONT, unit * 0.05, 1);
+    }
+    const { lines, size } = fitted;
     let y = top + unit * 0.04 + size * 0.88;
     lines.forEach((line, index) => {
       const drift = Math.sin(frame.time * 0.45 + index * 1.3) * unit * 0.012 * settings.motion;
@@ -596,14 +627,12 @@ const headline: TemplateDefinition = {
       y += size * 0.88;
     });
     const artist = artistOf(scene).toUpperCase();
-    const artistSize = fitFontSize(ctx, artist, maxWidth, size * 0.75, 700, DISPLAY_FONT);
+    const artistSize = fitFontSize(ctx, artist, maxWidth, Math.min(size * 0.75, unit * 0.12), 700, DISPLAY_FONT);
     drawText(scene, artist, margin, y, { size: artistSize, stroke: INK, strokeWidth: Math.max(2, unit * 0.004), align: "left", delay: 0.3 });
 
-    const imageSize = scene.isWide ? height * 0.36 : width * 0.42;
-    const imageY = height - (isTall(scene) ? height * 0.21 : margin) - imageSize;
     ctx.save();
     applyHero(scene, margin + imageSize / 2, imageY + imageSize / 2, 5);
-    drawCover(scene, margin, imageY, imageSize, { radius: 0, filter: "grayscale(1) contrast(1.35)", shadow: false });
+    drawCover(scene, margin, imageY, imageSize, { radius: 0, tone: { grayscale: 1, contrast: 1.35 }, shadow: false });
     ctx.restore();
     if (settings.text.cta) {
       ctx.save();
@@ -635,6 +664,8 @@ const headline: TemplateDefinition = {
 };
 
 const poster: TemplateDefinition = {
+  // Karaoke floats over the photo, which fades to black under it.
+  lyricsOverlayY: (scene) => (scene.isWide ? null : scene.height * 0.52),
   ownBackground(scene) {
     scene.ctx.fillStyle = "#0b0b0d";
     scene.ctx.fillRect(0, 0, scene.width, scene.height);
@@ -654,9 +685,8 @@ const poster: TemplateDefinition = {
     applyHero(scene, imageX + imageWidth / 2, imageY + imageHeight / 2, 6, { float: false });
     ctx.translate(imageX + imageWidth / 2 + pan, imageY + imageHeight / 2);
     ctx.scale(zoom, zoom);
-    ctx.filter = "grayscale(1) contrast(1.15)";
-    if (scene.assets.cover) drawImageCover(ctx, scene.assets.cover, -imageWidth / 2, -imageHeight / 2, imageWidth, imageHeight);
-    ctx.filter = "none";
+    const posterImage = tonedCover(scene, { grayscale: 1, contrast: 1.15 }) ?? scene.assets.cover;
+    if (posterImage) drawImageCover(ctx, posterImage, -imageWidth / 2, -imageHeight / 2, imageWidth, imageHeight);
     ctx.restore();
     const fade = scene.isWide ? ctx.createLinearGradient(imageX, 0, imageX + imageWidth * 0.5, 0) : ctx.createLinearGradient(0, imageY + imageHeight * 0.45, 0, imageY + imageHeight);
     fade.addColorStop(0, scene.isWide ? "rgba(11,11,13,1)" : "rgba(11,11,13,0)");
@@ -666,10 +696,13 @@ const poster: TemplateDefinition = {
 
     const margin = unit * 0.07;
     const textWidth = scene.isWide ? width * 0.45 - margin * 2 : width - margin * 2;
-    const title = (settings.text.title || "Трек").toUpperCase();
-    const titleSize = fitFontSize(ctx, title, textWidth, unit * 0.16, 700, DISPLAY_FONT);
+    const posterTitle = wrappedTitle(scene, titleOf(scene).toUpperCase(), textWidth * 0.97, unit * 0.16, 2, 0.98);
     const titleY = scene.isWide ? height * 0.42 : height * 0.17;
-    drawText(scene, title, margin, titleY, { size: titleSize, color: "#ffffff", align: "left", letterSpacing: titleSize * 0.02, delay: 0.05 });
+    // A two-line title grows upwards so it never covers the photo.
+    const firstLineY = titleY - (posterTitle.lines.length - 1) * posterTitle.lineHeight;
+    posterTitle.lines.forEach((line, index) => {
+      drawText(scene, line, margin, firstLineY + index * posterTitle.lineHeight, { size: posterTitle.size, color: "#ffffff", align: "left", letterSpacing: posterTitle.size * 0.02, delay: 0.05, maxWidth: textWidth });
+    });
 
     const rows: Array<[string, string]> = [
       ["АРТИСТ", artistOf(scene)],
@@ -772,20 +805,25 @@ const duotone: TemplateDefinition = {
     ctx.scale(zoom, zoom);
     if (processed) ctx.drawImage(processed, -size / 2, -size / 2, size, size);
     else if (scene.assets.cover) {
-      ctx.filter = "grayscale(1)";
-      drawImageCover(ctx, scene.assets.cover, -size / 2, -size / 2, size, size);
-      ctx.filter = "none";
+      drawImageCover(ctx, tonedCover(scene, { grayscale: 1 }) ?? scene.assets.cover, -size / 2, -size / 2, size, size);
     }
     ctx.restore();
     const textX = scene.isWide ? width * 0.06 + size + unit * 0.06 : x;
     const textWidth = scene.isWide ? width - textX - unit * 0.08 : size;
     const titleY = scene.isWide ? height * 0.48 : y + size + unit * 0.12;
-    const title = (settings.text.title || "Название").toUpperCase();
-    const titleSize = fitFontSize(ctx, title, textWidth, unit * 0.12, 700, DISPLAY_FONT);
-    drawText(scene, title, textX, titleY, { size: titleSize, color: duotonePair(settings.palette)[0], align: "left", letterSpacing: -titleSize * 0.03 });
-    drawText(scene, artistOf(scene), textX, titleY + unit * 0.065, { size: unit * 0.042, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.85)", align: "left", delay: 0.2 });
+    const duoTitle = wrappedTitle(scene, titleOf(scene).toUpperCase(), textWidth, unit * 0.12, 2, 0.98);
+    duoTitle.lines.forEach((line, index) => {
+      drawText(scene, line, textX, titleY + index * duoTitle.lineHeight, { size: duoTitle.size, color: duotonePair(settings.palette)[0], align: "left", letterSpacing: -duoTitle.size * 0.03, maxWidth: textWidth });
+    });
+    let lineY = titleY + Math.max(0, duoTitle.lines.length - 1) * duoTitle.lineHeight + unit * 0.065;
+    drawText(scene, artistOf(scene), textX, lineY, { size: unit * 0.042, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.85)", align: "left", delay: 0.2, maxWidth: textWidth });
+    lineY += unit * 0.065;
+    if (settings.text.cta) {
+      drawText(scene, `${settings.text.cta} →`, textX, lineY, { size: unit * 0.032, weight: 700, color: duotonePair(settings.palette)[0], align: "left", delay: 0.3, maxWidth: textWidth });
+      lineY += unit * 0.048;
+    }
     if (settings.showLink && settings.text.link) {
-      drawText(scene, `${settings.text.cta} → ${settings.text.link}`, textX, titleY + unit * 0.12, { size: unit * 0.026, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.7)", align: "left", delay: 0.35 });
+      drawText(scene, settings.text.link, textX, lineY, { size: unit * 0.027, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.72)", align: "left", delay: 0.35, maxWidth: textWidth });
     }
   }
 };
@@ -803,6 +841,7 @@ function halftoneGrid(scene: SceneContext) {
 
 const halftone: TemplateDefinition = {
   keepsOwnBackground: true,
+  paper: true,
   ownBackground(scene) {
     scene.ctx.fillStyle = PAPER;
     scene.ctx.fillRect(0, 0, scene.width, scene.height);
@@ -844,12 +883,14 @@ const halftone: TemplateDefinition = {
     const textX = scene.isWide ? x + size + unit * 0.06 : x;
     const textWidth = scene.isWide ? width - textX - unit * 0.08 : size;
     const titleY = scene.isWide ? height * 0.48 : y + size + unit * 0.13;
-    const title = (settings.text.title || "Название").toUpperCase();
-    const titleSize = fitFontSize(ctx, title, textWidth, unit * 0.12, 700, DISPLAY_FONT);
-    drawText(scene, title, textX, titleY, { size: titleSize, color: INK, align: "left", letterSpacing: -titleSize * 0.03 });
-    drawText(scene, artistOf(scene), textX, titleY + unit * 0.065, { size: unit * 0.042, weight: 600, family: BODY_FONT, color: INK, align: "left", delay: 0.2 });
+    const halfTitle = wrappedTitle(scene, titleOf(scene).toUpperCase(), textWidth, unit * 0.12, 2, 0.98);
+    halfTitle.lines.forEach((line, index) => {
+      drawText(scene, line, textX, titleY + index * halfTitle.lineHeight, { size: halfTitle.size, color: INK, align: "left", letterSpacing: -halfTitle.size * 0.03, maxWidth: textWidth });
+    });
+    const halfExtra = Math.max(0, halfTitle.lines.length - 1) * halfTitle.lineHeight;
+    drawText(scene, artistOf(scene), textX, titleY + halfExtra + unit * 0.065, { size: unit * 0.042, weight: 600, family: BODY_FONT, color: INK, align: "left", delay: 0.2, maxWidth: textWidth });
     if (settings.showLink && settings.text.link) {
-      drawText(scene, settings.text.link, textX, titleY + unit * 0.115, { size: unit * 0.028, weight: 500, family: BODY_FONT, color: "rgba(17,17,17,0.7)", align: "left", delay: 0.35 });
+      drawText(scene, settings.text.link, textX, titleY + halfExtra + unit * 0.115, { size: unit * 0.028, weight: 500, family: BODY_FONT, color: "rgba(17,17,17,0.7)", align: "left", delay: 0.35 });
     }
   }
 };
@@ -884,12 +925,11 @@ const film: TemplateDefinition = {
     ctx.beginPath();
     ctx.rect(x, y, frameWidth, shownHeight);
     ctx.clip();
-    ctx.filter = "sepia(0.35) contrast(1.12) saturate(0.9)";
     const zoom = scene.pulse;
     ctx.translate(x + frameWidth / 2, y + shownHeight / 2);
     ctx.scale(zoom, zoom);
-    if (scene.assets.cover) drawImageCover(ctx, scene.assets.cover, -frameWidth / 2, -shownHeight / 2, frameWidth, shownHeight);
-    ctx.filter = "none";
+    const filmImage = tonedCover(scene, { sepia: 0.35, contrast: 1.12, saturate: 0.9 }) ?? scene.assets.cover;
+    if (filmImage) drawImageCover(ctx, filmImage, -frameWidth / 2, -shownHeight / 2, frameWidth, shownHeight);
     ctx.restore();
     // Light leak on the drop
     if (scene.drop > 0) {
@@ -905,10 +945,14 @@ const film: TemplateDefinition = {
     ctx.restore();
     const captionX = scene.isWide ? x + frameWidth + unit * 0.12 : x;
     const captionY = scene.isWide ? height * 0.46 : y + shownHeight + unit * 0.1;
-    const caption = `▶ ${artistOf(scene).toUpperCase()} — ${(settings.text.title || "ТРЕК").toUpperCase()}`;
-    const captionSize = fitFontSize(ctx, caption, scene.isWide ? width * 0.4 : frameWidth, unit * 0.034, 600, MONO_FONT);
-    drawText(scene, caption, captionX, captionY, { size: captionSize, weight: 600, family: MONO_FONT, color: "#f1e7cf", align: "left" });
-    drawText(scene, `${formatClock(frame.trackTime)}  ${settings.showLink ? settings.text.link : settings.text.cta}`, captionX, captionY + unit * 0.05, {
+    const captionWidth = scene.isWide ? width * 0.4 : frameWidth;
+    const caption = [artistOf(scene), titleOf(scene)].filter(Boolean).join(" — ").toUpperCase();
+    const filmCaption = fitWrapped(ctx, caption ? `▶ ${caption}` : "", captionWidth, unit * 0.034, 2, 600, MONO_FONT, unit * 0.024);
+    filmCaption.lines.forEach((line, index) => {
+      drawText(scene, line, captionX, captionY + index * filmCaption.size * 1.35, { size: filmCaption.size, weight: 600, family: MONO_FONT, color: "#f1e7cf", align: "left", maxWidth: captionWidth });
+    });
+    const filmExtra = Math.max(0, filmCaption.lines.length - 1) * filmCaption.size * 1.35;
+    drawText(scene, settings.showLink && settings.text.link ? settings.text.link : settings.text.cta, captionX, captionY + filmExtra + unit * 0.05, {
       size: unit * 0.024,
       weight: 500,
       family: MONO_FONT,
@@ -937,9 +981,7 @@ const glitch: TemplateDefinition = {
     ctx.translate(width / 2, height / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-width / 2, -height / 2);
-    ctx.filter = "contrast(1.35) saturate(1.5)";
-    drawImageCover(ctx, scene.assets.cover, 0, 0, width, height);
-    ctx.filter = "none";
+    drawImageCover(ctx, tonedCover(scene, { contrast: 1.35, saturate: 1.5 }) ?? scene.assets.cover, 0, 0, width, height);
     ctx.restore();
     if (strength > 0.12) {
       const slices = 9;
@@ -969,16 +1011,21 @@ const glitch: TemplateDefinition = {
     const { ctx, width, height, unit, settings, frame } = scene;
     const margin = unit * 0.08;
     const baseY = isTall(scene) ? height * 0.7 : height * 0.74;
-    const title = (settings.text.title || "Название").toUpperCase();
-    const size = fitFontSize(ctx, title, width - margin * 2, unit * 0.14, 700, DISPLAY_FONT);
+    const glitchTitle = wrappedTitle(scene, titleOf(scene).toUpperCase(), (width - margin * 2) * 0.97, unit * 0.14, 2, 0.98);
+    const size = glitchTitle.size;
     const split = (frame.audio.kick * (settings.fx.kickGlitch ? 1.4 : 0.8) + scene.drop) * unit * 0.012;
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    drawText(scene, title, margin - split, baseY, { size, color: "#ff3d81", align: "left" });
-    drawText(scene, title, margin + split, baseY, { size, color: "#22d3ee", align: "left" });
-    ctx.restore();
-    drawText(scene, title, margin, baseY, { size, color: "#ffffff", align: "left" });
-    drawText(scene, `> ${artistOf(scene).toLowerCase()} // ${formatClock(frame.trackTime)}`, margin, baseY + unit * 0.06, {
+    // Extra title lines stack upwards so the artist line keeps its place.
+    const firstY = baseY - (glitchTitle.lines.length - 1) * glitchTitle.lineHeight;
+    glitchTitle.lines.forEach((line, index) => {
+      const lineY = firstY + index * glitchTitle.lineHeight;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      drawText(scene, line, margin - split, lineY, { size, color: "#ff3d81", align: "left" });
+      drawText(scene, line, margin + split, lineY, { size, color: "#22d3ee", align: "left" });
+      ctx.restore();
+      drawText(scene, line, margin, lineY, { size, color: "#ffffff", align: "left" });
+    });
+    drawText(scene, artistOf(scene) ? `> ${artistOf(scene)}` : "", margin, baseY + unit * 0.06, {
       size: unit * 0.032,
       weight: 600,
       family: MONO_FONT,
@@ -1052,12 +1099,14 @@ const orb: TemplateDefinition = {
     const align = scene.isWide ? "left" : "center";
     const textWidth = scene.isWide ? width * 0.36 : width * 0.84;
     const titleY = scene.isWide ? height * 0.46 : centerY + radius * 1.6 + unit * 0.08;
-    const title = settings.text.title || "Название трека";
-    const titleSize = fitFontSize(ctx, title, textWidth, unit * 0.08, 700, DISPLAY_FONT);
-    drawText(scene, title, textX, titleY, { size: titleSize, color: "#ffffff", align, shadow: true });
-    drawText(scene, artistOf(scene), textX, titleY + unit * 0.06, { size: unit * 0.042, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.8)", align, delay: 0.2 });
+    const orbTitle = wrappedTitle(scene, titleOf(scene), textWidth, unit * 0.08);
+    orbTitle.lines.forEach((line, index) => {
+      drawText(scene, line, textX, titleY + index * orbTitle.lineHeight, { size: orbTitle.size, color: "#ffffff", align, shadow: true, maxWidth: textWidth });
+    });
+    const orbExtra = Math.max(0, orbTitle.lines.length - 1) * orbTitle.lineHeight;
+    drawText(scene, artistOf(scene), textX, titleY + orbExtra + unit * 0.06, { size: unit * 0.042, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.8)", align, delay: 0.2 });
     if (settings.showLink && settings.text.link) {
-      drawText(scene, settings.text.link, textX, titleY + unit * 0.11, { size: unit * 0.028, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.7)", align, delay: 0.35 });
+      drawText(scene, settings.text.link, textX, titleY + orbExtra + unit * 0.11, { size: unit * 0.028, weight: 500, family: BODY_FONT, color: "rgba(255,255,255,0.7)", align, delay: 0.35 });
     }
   }
 };
@@ -1070,7 +1119,7 @@ const echo: TemplateDefinition = {
   },
   draw(scene) {
     const { ctx, width, height, unit, settings, frame } = scene;
-    const word = (settings.text.title || "Название").toUpperCase();
+    const word = (titleOf(scene) || artistOf(scene)).toUpperCase();
     const margin = unit * 0.06;
     // The stack fills a fixed band so the artist line below always has clear space.
     const bandTop = isTall(scene) ? height * 0.12 : height * 0.04;
@@ -1097,12 +1146,21 @@ const echo: TemplateDefinition = {
     const circleY = (bandTop + bandBottom) / 2;
     ctx.save();
     applyHero(scene, width / 2, circleY, 12);
+    // A framed print with a shadow reads as a sticker on the poster, not a hole in it.
+    ctx.save();
+    ctx.shadowColor = "rgba(60,0,0,0.55)";
+    ctx.shadowBlur = unit * 0.06;
+    ctx.shadowOffsetY = unit * 0.015;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(width / 2, circleY, radius + unit * 0.012, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.beginPath();
     ctx.arc(width / 2, circleY, radius, 0, Math.PI * 2);
     ctx.clip();
-    ctx.filter = "grayscale(1) contrast(1.3)";
-    if (scene.assets.cover) drawImageCover(ctx, scene.assets.cover, width / 2 - radius, circleY - radius, radius * 2, radius * 2);
-    ctx.filter = "none";
+    const echoImage = tonedCover(scene, { grayscale: 1, contrast: 1.3 }) ?? scene.assets.cover;
+    if (echoImage) drawImageCover(ctx, echoImage, width / 2 - radius, circleY - radius, radius * 2, radius * 2);
     ctx.restore();
     const footer = bandBottom + unit * 0.07;
     drawText(scene, artistOf(scene).toUpperCase(), width / 2, footer, { size: unit * 0.045, weight: 700, color: "#ffffff", align: "center", delay: 0.3, letterSpacing: unit * 0.006 });

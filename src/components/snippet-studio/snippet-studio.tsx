@@ -166,10 +166,23 @@ const LYRICS_MODES: Array<{ id: LyricsMode; label: string }> = [
 ];
 
 const LYRICS_POSITIONS: Array<{ id: LyricsPosition; label: string }> = [
-  { id: "top", label: "Сверху" },
-  { id: "middle", label: "По центру" },
-  { id: "bottom", label: "Снизу" }
+  { id: "bottom", label: "Снизу" },
+  { id: "top", label: "Сверху" }
 ];
+
+function releaseOptionLabel(item: VideoSnippetSource, all: VideoSnippetSource[]) {
+  const base = `${item.title} — ${item.artist}`;
+  // Two releases with the same name are told apart by their date.
+  const twins = all.filter((other) => other.title === item.title && other.artist === item.artist).length > 1;
+  if (!twins) return base;
+  const date = new Date(item.releaseDate);
+  return Number.isNaN(date.getTime()) ? base : `${base} · ${date.toLocaleDateString("ru-RU")}`;
+}
+
+function sampleBadge() {
+  const date = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  return `ПРЕМЬЕРА · ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
 
 /** Keeps each line's timing when the text is edited; new lines continue after the last one. */
 function linesFromText(text: string, previous: LyricLine[], clipStart: number) {
@@ -216,6 +229,31 @@ export function SnippetStudio(props: {
   const uploadedCoverUrlRef = React.useRef<string | null>(null);
   const [lyricsText, setLyricsText] = React.useState("");
   const [syncIndex, setSyncIndex] = React.useState<number | null>(null);
+  const inspectorRef = React.useRef<HTMLElement | null>(null);
+  const previewRef = React.useRef<HTMLElement | null>(null);
+  const [previewOnScreen, setPreviewOnScreen] = React.useState(true);
+  const [inspectorOnScreen, setInspectorOnScreen] = React.useState(false);
+  const [isNarrow, setIsNarrow] = React.useState(false);
+
+  // Phones: when the big preview scrolls away while settings are edited, a small one follows along.
+  React.useEffect(() => {
+    const media = window.matchMedia("(max-width: 1023px)");
+    const syncNarrow = () => setIsNarrow(media.matches);
+    syncNarrow();
+    media.addEventListener("change", syncNarrow);
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === previewRef.current) setPreviewOnScreen(entry.isIntersecting);
+        if (entry.target === inspectorRef.current) setInspectorOnScreen(entry.isIntersecting);
+      }
+    }, { threshold: 0.15 });
+    if (previewRef.current) observer.observe(previewRef.current);
+    if (inspectorRef.current) observer.observe(inspectorRef.current);
+    return () => {
+      media.removeEventListener("change", syncNarrow);
+      observer.disconnect();
+    };
+  }, []);
 
   const canRemoveWatermark = plan === "PRO" || plan === "ENTERPRISE";
   const source = sources?.find((item) => item.releaseId === releaseId) ?? null;
@@ -329,16 +367,22 @@ export function SnippetStudio(props: {
     }));
     setAudioUrl(null);
     setAudioStatus("Ищем аудио трека…");
+    // Old releases are looked up in the archive, which takes a while: say so instead of a silent spinner.
+    const slowHint = window.setTimeout(() => {
+      setAudioStatus((current) => (current === "Ищем аудио трека…" ? "Ищем аудио трека в архиве — ещё несколько секунд…" : current));
+    }, 3500);
     try {
       const response = await fetch(`/api/dashboard/video-snippets/sources/${nextId}/audio?track=${index}`, { cache: "no-store" });
+      window.clearTimeout(slowHint);
       const payload = (await response.json()) as { audioUrl?: string; error?: string };
       if (!response.ok || !payload.audioUrl) {
-        setAudioStatus(payload.error ?? "Аудио трека не найдено — загрузи файл вручную.");
+        setAudioStatus(payload.error ? `${payload.error.replace(/\.$/u, "")} — загрузи файл через «Свой трек».` : "Аудио трека не найдено — загрузи файл через «Свой трек».");
         return;
       }
       setAudioUrl(payload.audioUrl);
       setAudioStatus(null);
     } catch {
+      window.clearTimeout(slowHint);
       setAudioStatus("Не удалось загрузить аудио — загрузи файл вручную.");
     }
   };
@@ -460,6 +504,19 @@ export function SnippetStudio(props: {
   const fileBase = (settings.text.title || "snippet").toLowerCase().replace(/[^a-z0-9а-яё]+/giu, "-").replace(/^-+|-+$/gu, "") || "snippet";
   const exportBlocker = !isReady || !resolvedAudioBuffer ? "Сначала выбери релиз или загрузи трек" : null;
 
+  const missingFields = [!settings.text.title.trim() ? "название" : null, !settings.text.artist.trim() ? "артист" : null].filter(Boolean);
+  const exportNotice = missingFields.length
+    ? {
+        text: `Не указан${missingFields.length > 1 ? "ы" : ""} ${missingFields.join(" и ")} — в ролике ${missingFields.length > 1 ? "их" : "этой строки"} не будет.`,
+        onFix: () => {
+          setTab("text");
+          inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    : null;
+
+  const showMiniPreview = isNarrow && isReady && !previewOnScreen && inspectorOnScreen;
+
   const thumbSettings = React.useMemo(() => ({ ...settings, fx: { ...settings.fx, glow: 0 } }), [settings]);
   const visibleTemplates = TEMPLATE_LIST.filter((template) => category === "all" || template.category === category);
 
@@ -490,7 +547,7 @@ export function SnippetStudio(props: {
                 <option value="">{sources === null ? "Загружаем релизы…" : sources.length ? "Выбери релиз из каталога" : "Релизов с треками пока нет"}</option>
                 {(sources ?? []).map((item) => (
                   <option key={item.releaseId} value={item.releaseId}>
-                    {item.title} — {item.artist}
+                    {releaseOptionLabel(item, sources ?? [])}
                   </option>
                 ))}
               </select>
@@ -525,15 +582,15 @@ export function SnippetStudio(props: {
               </label>
             </div>
           </div>
-          <span className="flex min-w-0 items-center gap-2 text-[12px] text-white/60">
+          <span className="flex min-w-0 items-start gap-2 text-[12px] leading-snug text-white/60">
             <span
               aria-hidden="true"
               className={cn(
-                "h-2 w-2 shrink-0 rounded-full",
+                "mt-[5px] h-2 w-2 shrink-0 rounded-full",
                 isReady ? "bg-[#7df0c4]" : audioStatus && !audioStatus.startsWith("Ищем") ? "bg-rose-400" : releaseId || audioFile ? "animate-pulse bg-amber-300" : "bg-white/25"
               )}
             />
-            <span className="truncate">
+            <span className="min-w-0 sm:truncate">
               {audioStatus ??
                 (isReady
                   ? `${audioFile ? audioFile.name : "Трек загружен"} · ${formatSnippetTime(trackDuration)} · фрагмент ${formatSnippetTime(segment.startTime)}–${formatSnippetTime(segment.endTime)}`
@@ -553,7 +610,7 @@ export function SnippetStudio(props: {
       <div className="flex flex-wrap items-start gap-5">
         {/* Stage */}
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
-          <section aria-label="Превью" className={card}>
+          <section ref={previewRef} aria-label="Превью" className={card}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div role="group" aria-label="Формат" className="flex gap-1 rounded-[13px] bg-[#11131f] p-1">
                 {(Object.keys(SNIPPET_FORMATS) as SnippetFormatId[]).map((id) => (
@@ -585,6 +642,7 @@ export function SnippetStudio(props: {
                 isPlaying={isPlaying}
                 analysisRef={analysisRef}
                 showSafeZones={showSafeZones}
+                active={previewOnScreen}
                 className={format === "story" ? "w-full max-w-[340px]" : format === "square" ? "w-full max-w-[460px]" : "w-full max-w-[640px]"}
               />
             </div>
@@ -634,8 +692,8 @@ export function SnippetStudio(props: {
         </div>
 
         {/* Inspector */}
-        <aside className={cn(card, "flex min-w-0 flex-[1_1_340px] flex-col gap-4 pt-2 lg:max-w-[420px]")}>
-          <div role="tablist" aria-label="Настройки" className="-mx-1 flex gap-4 overflow-x-auto border-b border-white/[0.08] px-1">
+        <aside ref={inspectorRef} className={cn(card, "flex min-w-0 flex-[1_1_340px] scroll-mt-4 flex-col gap-4 pt-2 lg:max-w-[420px]")}>
+          <div role="tablist" aria-label="Настройки" className="flex justify-between gap-1 border-b border-white/[0.08]">
             {(
               [
                 ["template", "Шаблон"],
@@ -652,7 +710,10 @@ export function SnippetStudio(props: {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={cn("shrink-0 border-b-2 py-3 text-[14px] font-semibold", tab === id ? "border-[#7b61ff] text-white" : "border-transparent text-white/65 hover:text-white")}
+                className={cn(
+                  "-mb-px shrink-0 border-b-2 py-3 text-[13px] font-semibold transition-colors sm:text-[14px]",
+                  tab === id ? "border-[#7b61ff] text-white" : "border-transparent text-white/65 hover:text-white"
+                )}
               >
                 {label}
               </button>
@@ -696,7 +757,7 @@ export function SnippetStudio(props: {
                   «{TEMPLATE_LIST.find((item) => item.id === settings.template)?.name}» построен вокруг своего фона, поэтому живой фон к нему не применяется. Он работает во всех остальных шаблонах.
                 </p>
               ) : null}
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {BACKGROUND_LIST.map((background) => (
                   <button
                     key={background.id}
@@ -716,7 +777,7 @@ export function SnippetStudio(props: {
                       height={140}
                       className="aspect-[9/14] w-full rounded-lg"
                     />
-                    <span className="truncate px-0.5 text-[11px] font-semibold">{background.name}</span>
+                    <span className="px-0.5 pb-0.5 text-[11px] font-semibold leading-tight">{background.name}</span>
                   </button>
                 ))}
               </div>
@@ -839,9 +900,10 @@ export function SnippetStudio(props: {
                 ))}
               </div>
               {settings.lyrics.mode === "karaoke" ? (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[13px] text-white/70">Строка</span>
                   {LYRICS_POSITIONS.map((position) => (
-                    <Chip key={position.id} active={settings.lyrics.position === position.id} onClick={() => updateLyrics({ position: position.id })}>
+                    <Chip key={position.id} active={(settings.lyrics.position === "top" ? "top" : "bottom") === position.id} onClick={() => updateLyrics({ position: position.id })}>
                       {position.label}
                     </Chip>
                   ))}
@@ -928,7 +990,7 @@ export function SnippetStudio(props: {
                   <input
                     value={settings.text[key]}
                     onChange={(event) => updateText({ [key]: event.target.value })}
-                    placeholder={key === "badge" ? "ПРЕМЬЕРА · 31 ОКТ" : key === "title" ? "Название трека" : "Имя артиста"}
+                    placeholder={key === "badge" ? sampleBadge() : key === "title" ? "Название трека" : "Имя артиста"}
                     className="h-11 rounded-[10px] border border-white/10 bg-[#11131f] px-3 text-[14px] font-medium text-white placeholder:text-white/35"
                   />
                 </label>
@@ -1010,6 +1072,7 @@ export function SnippetStudio(props: {
           smartLinkUrl={source?.smartLinkUrl ?? null}
           releaseId={source?.releaseId ?? null}
           disabledReason={exportBlocker}
+          notice={exportNotice}
         />
       </section>
 
@@ -1032,6 +1095,43 @@ export function SnippetStudio(props: {
           disabledReason={exportBlocker}
         />
       </section>
+
+      {isNarrow ? (
+        <div
+          aria-hidden={!showMiniPreview}
+          className={cn(
+            "fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-3 z-40 origin-bottom-right transition-[opacity,transform] duration-200 ease-out",
+            showMiniPreview ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-95 opacity-0"
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => void togglePlay()}
+            aria-label={isPlaying ? "Пауза" : "Воспроизвести фрагмент"}
+            className="relative block active:scale-[0.97] transition-transform duration-150"
+          >
+            <StudioPreview
+              format={format}
+              settings={settings}
+              assets={assets}
+              clipStart={segment.startTime}
+              clipDuration={clipDuration}
+              trackDuration={trackDuration}
+              dropTrackTime={dropTrackTime}
+              isPlaying={isPlaying}
+              analysisRef={analysisRef}
+              showSafeZones={false}
+              scale={0.16}
+              active={showMiniPreview}
+              label="Маленькое превью"
+              className={cn("rounded-[14px] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]", format === "wide" ? "w-[168px]" : format === "square" ? "w-[112px]" : "w-[92px]")}
+            />
+            <span className="absolute bottom-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur">
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
+            </span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -136,7 +136,7 @@ function drawPreviewFallback(
   context.fillStyle = "rgba(255,255,255,0.94)";
   context.textAlign = "center";
   context.font = `700 ${Math.round(width * 0.032)}px Inter, system-ui, sans-serif`;
-  context.fillText(params.title || "New Track", width / 2, height * 0.63, width * 0.76);
+  context.fillText(params.title || "", width / 2, height * 0.63, width * 0.76);
 
   context.fillStyle = params.accentColor;
   context.font = `500 ${Math.round(width * 0.022)}px Inter, system-ui, sans-serif`;

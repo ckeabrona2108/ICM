@@ -69,6 +69,8 @@ export function StudioExport(props: {
   smartLinkUrl: string | null;
   releaseId: string | null;
   disabledReason: string | null;
+  /** Soft warning about empty fields; the video can still be made. */
+  notice?: { text: string; onFix: () => void } | null;
 }) {
   const [formats, setFormats] = React.useState<Record<SnippetFormatId, boolean>>({ story: true, square: false, wide: false });
   const [fps, setFps] = React.useState<30 | 60>(30);
@@ -241,7 +243,7 @@ export function StudioExport(props: {
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[14px] font-semibold text-white">{info.label}</span>
-                <span className="truncate text-[12px] text-white/60">
+                <span className="text-[12px] leading-snug text-white/60">
                   {info.hint} · {info.width}×{info.height}
                 </span>
               </span>
@@ -290,6 +292,14 @@ export function StudioExport(props: {
         ) : null}
         {props.disabledReason ? <span className="text-[13px] text-white/60">{props.disabledReason}</span> : null}
       </div>
+      {!props.disabledReason && props.notice ? (
+        <p className="-mt-2 text-[13px] text-amber-100/80">
+          {props.notice.text}{" "}
+          <button type="button" onClick={props.notice.onFix} className="font-semibold text-[#b3a6ff] hover:text-[#d6ceff]">
+            Заполнить
+          </button>
+        </p>
+      ) : null}
 
       {jobs.length ? (
         <div className="flex flex-col gap-2.5">

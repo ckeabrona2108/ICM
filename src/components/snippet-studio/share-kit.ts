@@ -88,13 +88,24 @@ export interface ShareKitCaption {
 
 function hashtag(value: string) {
   const tag = value.replace(/[^\p{L}\p{N}]+/gu, "");
-  return tag ? `#${tag.toLowerCase()}` : "";
+  // Long glued-up tags nobody searches for read as noise.
+  return tag && tag.length <= 24 ? `#${tag.toLowerCase()}` : "";
+}
+
+/** One tag per artist: «A feat. B & C» → #a #b #c. */
+function artistTags(value: string) {
+  return value
+    .split(/\s*(?:,|&|\+|\bfeat\.?|\bft\.?|\bx\b|\bи\b)\s*/iu)
+    .map((part) => hashtag(part))
+    .filter(Boolean)
+    .slice(0, 3);
 }
 
 /** Ready-to-paste captions, one per platform, in each platform's usual voice. */
 export function buildShareKitCaptions(params: { title: string; artist: string; link: string; releaseDate: string | null }): ShareKitCaption[] {
   const title = params.title.trim() || "Новый трек";
-  const artist = params.artist.trim() || "Артист";
+  const artist = params.artist.trim();
+  const credit = artist ? `${artist} — «${title}»` : `«${title}»`;
   const date = params.releaseDate ? new Date(params.releaseDate) : null;
   const upcoming = Boolean(date && !Number.isNaN(date.getTime()) && date.getTime() > Date.now());
   const day = upcoming && date ? date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : "";
@@ -105,7 +116,7 @@ export function buildShareKitCaptions(params: { title: string; artist: string; l
   } catch {
     // Keep the encoded link when it is not valid URI encoding.
   }
-  const tags = [hashtag(artist), hashtag(title), upcoming ? "#премьера" : "#новаямузыка", "#музыка"].filter(Boolean).join(" ");
+  const tags = [...new Set([...artistTags(artist), hashtag(title), upcoming ? "#премьера" : "#новаямузыка", "#музыка"])].filter(Boolean).join(" ");
   const linkLine = link ? (upcoming ? `Пресейв: ${link}` : `Слушать: ${link}`) : "";
 
   const short = upcoming ? `«${title}» выходит ${day} 🔥 Пресейв — ссылка в профиле` : `«${title}» уже на всех площадках 🔥 Ссылка в профиле`;
@@ -115,14 +126,14 @@ export function buildShareKitCaptions(params: { title: string; artist: string; l
     {
       id: "vk",
       platform: "VK",
-      text: [`${artist} — «${title}»`, upcoming ? `Премьера ${day}. Сохрани трек заранее, чтобы услышать его первым.` : "Трек уже вышел на всех площадках. Включай и делись с друзьями!", linkLine, tags]
+      text: [credit, upcoming ? `Премьера ${day}. Сохрани трек заранее, чтобы услышать его первым.` : "Трек уже вышел на всех площадках. Включай и делись с друзьями!", linkLine, tags]
         .filter(Boolean)
         .join("\n\n")
     },
     {
       id: "telegram",
       platform: "Telegram",
-      text: [`🎧 ${upcoming ? "Скоро" : "Вышло"}: ${artist} — «${title}»`, upcoming ? `Релиз ${day}. Жмите пресейв, в день выхода пришлю напоминание.` : "Слушайте на любой площадке, ссылка ниже 👇", linkLine]
+      text: [`🎧 ${upcoming ? "Скоро" : "Вышло"}: ${credit}`, upcoming ? `Релиз ${day}. Жмите пресейв, в день выхода пришлю напоминание.` : "Слушайте на любой площадке, ссылка ниже 👇", linkLine]
         .filter(Boolean)
         .join("\n\n")
     }

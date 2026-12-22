@@ -24,6 +24,8 @@ export interface SceneContext {
   /** Pixels the whole text block is moved by the user (layout → text position). */
   textShift: number;
   cache: Map<string, HTMLCanvasElement>;
+  /** Strip reserved for karaoke lines (the template is laid out around it), or null. */
+  lyricsBand?: { centerY: number; height: number; ink: boolean } | null;
 }
 
 export function clamp(value: number, min: number, max: number) {
@@ -102,7 +104,7 @@ export function drawCover(
   x: number,
   y: number,
   size: number,
-  options: { radius?: number; filter?: string; glow?: number; shadow?: boolean; height?: number } = {}
+  options: { radius?: number; tone?: CoverTone; glow?: number; shadow?: boolean; height?: number } = {}
 ) {
   const { ctx, assets, settings } = scene;
   const height = options.height ?? size;
@@ -122,13 +124,12 @@ export function drawCover(
   roundRectPath(ctx, x, y, size, height, radius);
   ctx.clip();
   if (assets.cover) {
-    if (options.filter) ctx.filter = options.filter;
+    const picture = options.tone ? tonedCover(scene, options.tone) ?? assets.cover : assets.cover;
     // Ken Burns: the picture slowly pushes in inside a steady frame.
     const drift = settings.fx.kenBurns && !scene.frame.still ? 1 + 0.1 * clamp(scene.frame.time / Math.max(1, scene.frame.clipDuration), 0, 1) : 1;
     ctx.translate(x + size / 2, y + height / 2);
     ctx.scale(drift, drift);
-    drawImageCover(ctx, assets.cover, -size / 2, -height / 2, size, height);
-    ctx.filter = "none";
+    drawImageCover(ctx, picture, -size / 2, -height / 2, size, height);
   } else {
     drawCoverPlaceholder(ctx, settings.palette, x, y, size, height);
   }
@@ -177,6 +178,80 @@ export function wrapLines(ctx: Ctx, text: string, maxWidth: number, maxLines: nu
   if (lines.length <= maxLines) return lines;
   // Anything past the limit joins the last line; callers shrink the font to fit it.
   return [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(" ")];
+}
+
+/**
+ * Largest size (≤ start) at which the text wraps into at most `maxLines` lines that all fit.
+ * Long titles get a second line instead of shrinking to a whisper.
+ */
+export function fitWrapped(
+  ctx: Ctx,
+  text: string,
+  maxWidth: number,
+  startSize: number,
+  maxLines: number,
+  weight: number,
+  family: string,
+  minSize = startSize * 0.3,
+  /** A title that fits on one line at this share of the size stays on one line. */
+  singleLineRatio = 0.5
+) {
+  // Text is the same from frame to frame: the layout is worked out once and reused.
+  const fontsReady = typeof document !== "undefined" && document.fonts ? document.fonts.status : "loaded";
+  const cacheKey = `${fontsReady}|${weight}|${family}|${maxWidth.toFixed(1)}|${startSize.toFixed(2)}|${maxLines}|${minSize.toFixed(2)}|${singleLineRatio}|${text}`;
+  const cached = wrapCache.get(cacheKey);
+  if (cached) return cached;
+  const result = computeWrapped(ctx, text, maxWidth, startSize, maxLines, weight, family, minSize, singleLineRatio);
+  if (wrapCache.size > 400) wrapCache.clear();
+  wrapCache.set(cacheKey, result);
+  return result;
+}
+
+const wrapCache = new Map<string, { size: number; lines: string[] }>();
+
+function computeWrapped(ctx: Ctx, text: string, maxWidth: number, startSize: number, maxLines: number, weight: number, family: string, minSize: number, singleLineRatio: number) {
+  if (maxLines > 1 && singleLineRatio < 1) {
+    const single = fitFontSize(ctx, text, maxWidth, startSize, weight, family, minSize);
+    ctx.font = `${weight} ${single}px ${family}`;
+    if (single >= startSize * singleLineRatio && ctx.measureText(text).width <= maxWidth) return { size: single, lines: [text] };
+  }
+  let size = startSize;
+  for (;;) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const lines = balancedLines(ctx, text, maxWidth, maxLines);
+    const fits = lines.every((line) => ctx.measureText(line).width <= maxWidth);
+    if (fits || size <= minSize) return { size, lines };
+    size = Math.max(minSize, size * 0.95);
+  }
+}
+
+function lineCount(ctx: Ctx, words: string[], maxWidth: number) {
+  let count = 0;
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (!current || ctx.measureText(next).width <= maxWidth) current = next;
+    else {
+      count += 1;
+      current = word;
+    }
+  }
+  return count + (current ? 1 : 0);
+}
+
+/** Greedy wrap, then the narrowest width that keeps the same line count: lines come out even, not long-then-short. */
+function balancedLines(ctx: Ctx, text: string, maxWidth: number, maxLines: number) {
+  const words = text.split(/\s+/u).filter(Boolean);
+  const target = Math.min(maxLines, lineCount(ctx, words, maxWidth));
+  if (target <= 1) return wrapLines(ctx, text, maxWidth, maxLines);
+  let low = maxWidth * 0.4;
+  let high = maxWidth;
+  for (let step = 0; step < 12; step += 1) {
+    const middle = (low + high) / 2;
+    if (lineCount(ctx, words, middle) <= target) high = middle;
+    else low = middle;
+  }
+  return wrapLines(ctx, text, high, maxLines);
 }
 
 /** Entrance animation and bass reaction for text, per the text-animation setting. */
@@ -228,7 +303,16 @@ export function drawText(
   const room =
     options.maxWidth ??
     (align === "center" ? Math.min(x, scene.width - x) * 2 - margin * 2 : align === "right" || align === "end" ? x - margin : scene.width - x - margin);
-  const size = fitFontSize(ctx, text, Math.max(room, scene.unit * 0.1), options.size, weight, family);
+  const available = Math.max(room, scene.unit * 0.1);
+  let size = options.size;
+  // Letter spacing widens the line, so it is part of the measurement.
+  const spacingRatio = options.letterSpacing ? options.letterSpacing / options.size : 0;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const measured = ctx.measureText(text).width + spacingRatio * size * Math.max(0, text.length - 1);
+    if (measured <= available || size <= options.size * 0.25) break;
+    size *= 0.95;
+  }
   ctx.save();
   ctx.globalAlpha *= motion.alpha;
   ctx.translate(x, y + motion.offsetY + scene.textShift);
@@ -349,6 +433,73 @@ export function drawSpectrum(
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** Colour treatment of the cover, done in pixels so it looks the same in every browser (Safari ignores ctx.filter). */
+export interface CoverTone {
+  grayscale?: number;
+  sepia?: number;
+  contrast?: number;
+  saturate?: number;
+}
+
+export function tonedCover(scene: SceneContext, tone: CoverTone) {
+  const key = `tone:${tone.grayscale ?? 0}:${tone.sepia ?? 0}:${tone.contrast ?? 1}:${tone.saturate ?? 1}`;
+  return cachedCanvas(scene, key, () => {
+    const cover = scene.assets.cover;
+    if (!cover) return null;
+    const { width: sourceWidth, height: sourceHeight } = sourceSize(cover);
+    if (!sourceWidth || !sourceHeight) return null;
+    const scale = Math.min(1, 1024 / Math.max(sourceWidth, sourceHeight));
+    const canvas = createCanvas(sourceWidth * scale, sourceHeight * scale);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(cover, 0, 0, canvas.width, canvas.height);
+    try {
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      const data = image.data;
+      const gray = clamp(tone.grayscale ?? 0, 0, 1);
+      const sepia = clamp(tone.sepia ?? 0, 0, 1);
+      const contrast = tone.contrast ?? 1;
+      const saturate = tone.saturate ?? 1;
+      for (let index = 0; index < data.length; index += 4) {
+        let r = data[index];
+        let g = data[index + 1];
+        let b = data[index + 2];
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (saturate !== 1) {
+          r = luma + (r - luma) * saturate;
+          g = luma + (g - luma) * saturate;
+          b = luma + (b - luma) * saturate;
+        }
+        if (gray) {
+          r += (luma - r) * gray;
+          g += (luma - g) * gray;
+          b += (luma - b) * gray;
+        }
+        if (sepia) {
+          const sr = 0.393 * r + 0.769 * g + 0.189 * b;
+          const sg = 0.349 * r + 0.686 * g + 0.168 * b;
+          const sb = 0.272 * r + 0.534 * g + 0.131 * b;
+          r += (sr - r) * sepia;
+          g += (sg - g) * sepia;
+          b += (sb - b) * sepia;
+        }
+        if (contrast !== 1) {
+          r = (r - 128) * contrast + 128;
+          g = (g - 128) * contrast + 128;
+          b = (b - 128) * contrast + 128;
+        }
+        data[index] = r;
+        data[index + 1] = g;
+        data[index + 2] = b;
+      }
+      context.putImageData(image, 0, 0);
+    } catch {
+      return null;
+    }
+    return canvas;
+  });
 }
 
 export function formatClock(seconds: number) {

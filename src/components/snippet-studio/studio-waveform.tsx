@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
 import { formatSnippetTime } from "@/lib/video-snippets";
 
 const BAR_COUNT = 140;
@@ -39,12 +40,12 @@ export function StudioWaveform(props: {
 }) {
   const { trackDuration, clipStart, clipDuration, onClipStartChange, markers: rawMarkers } = props;
   const bars = React.useMemo(() => buildBars(props.audioBuffer), [props.audioBuffer]);
-  // Markers closer than ~6% of the track share one label instead of overlapping.
+  // Labels are wide: markers closer than a fifth of the track share one label instead of overlapping.
   const markers = React.useMemo(() => {
     const merged: typeof rawMarkers = [];
     for (const marker of [...rawMarkers].sort((a, b) => a.time - b.time)) {
       const previous = merged[merged.length - 1];
-      if (previous && trackDuration > 0 && (marker.time - previous.time) / trackDuration < 0.06) {
+      if (previous && trackDuration > 0 && (marker.time - previous.time) / trackDuration < 0.2) {
         merged[merged.length - 1] = { ...previous, label: `${previous.label} · ${marker.label}`, tone: marker.tone };
       } else {
         merged.push(marker);
@@ -93,21 +94,24 @@ export function StudioWaveform(props: {
   return (
     <div className="flex flex-col gap-2">
       <div className="relative h-6">
-        {markers.map((marker) => (
-          <span
-            key={marker.label}
-            className={
-              marker.tone === "violet"
-                ? "absolute top-0 -translate-x-1/2 whitespace-nowrap text-[12px] font-semibold text-[#b3a6ff]"
-                : marker.tone === "mint"
-                  ? "absolute top-0 -translate-x-1/2 whitespace-nowrap text-[12px] font-semibold text-[#7df0c4]"
-                  : "absolute top-0 -translate-x-1/2 whitespace-nowrap text-[12px] text-white/60"
-            }
-            style={{ left: `${Math.min(94, Math.max(6, toPercent(marker.time)))}%` }}
-          >
-            ▼ {marker.label} {formatSnippetTime(marker.time)}
-          </span>
-        ))}
+        {markers.map((marker) => {
+          const percent = Math.min(100, Math.max(0, toPercent(marker.time)));
+          // Near the edges the label hangs inwards so it never leaves the card.
+          const shift = percent < 18 ? "translate-x-0" : percent > 82 ? "-translate-x-full" : "-translate-x-1/2";
+          return (
+            <span
+              key={marker.label}
+              className={cn(
+                "absolute top-0 whitespace-nowrap text-[12px]",
+                shift,
+                marker.tone === "violet" ? "font-semibold text-[#b3a6ff]" : marker.tone === "mint" ? "font-semibold text-[#7df0c4]" : "text-white/60"
+              )}
+              style={{ left: `${percent}%` }}
+            >
+              {marker.label} {formatSnippetTime(marker.time)}
+            </span>
+          );
+        })}
       </div>
       <div
         ref={trackRef}

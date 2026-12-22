@@ -1,4 +1,4 @@
-import { clamp, DISPLAY_FONT, fitFontSize, type SceneContext, smoothstep, wrapLines } from "./draw-utils";
+import { clamp, DISPLAY_FONT, fitFontSize, fitWrapped, type SceneContext, smoothstep, wrapLines } from "./draw-utils";
 import type { LyricLine } from "./types";
 
 const LAST_LINE_SECONDS = 4;
@@ -35,67 +35,106 @@ export function activeLyricLine(lines: LyricLine[], trackTime: number): ActiveLi
   return null;
 }
 
-function lineY(scene: SceneContext) {
-  const tall = scene.height > scene.width * 1.4;
-  switch (scene.settings.lyrics.position) {
-    case "top":
-      return scene.height * (tall ? 0.17 : 0.14);
-    case "middle":
-      return scene.height * 0.5;
-    case "bottom":
-    default:
-      return scene.height * (tall ? 0.74 : 0.82);
-  }
+export function karaokeActive(settings: SceneContext["settings"]) {
+  return settings.lyrics.mode === "karaoke" && settings.lyrics.lines.some((line) => line.text.trim());
 }
 
-/** Karaoke: the current line fills with colour as it is sung, the next one waits below. */
+/**
+ * Where the karaoke strip goes and how the template is squeezed to make room for it.
+ * The strip stays put for the whole clip, so the layout never jumps between lines.
+ * In 9:16 it lives inside the area the TikTok/Reels interface leaves free.
+ */
+export function karaokeLayout(scene: Pick<SceneContext, "width" | "height" | "unit" | "settings">, overlayY: number | null, ink: boolean) {
+  const { height, unit, settings } = scene;
+  const top = settings.lyrics.position === "top";
+  if (overlayY !== null) {
+    return { band: { centerY: overlayY, height: unit * 0.22, ink }, map: null };
+  }
+  const tall = height > scene.width * 1.4;
+  if (tall) {
+    const safeTop = height * 0.11;
+    const bandHeight = height * 0.11;
+    if (top) {
+      return { band: { centerY: safeTop + bandHeight / 2, height: bandHeight, ink }, map: { from: [safeTop, height * 0.86], to: [safeTop + bandHeight + height * 0.01, height * 0.86] } };
+    }
+    const bandBottom = height * 0.81;
+    return { band: { centerY: bandBottom - bandHeight / 2, height: bandHeight, ink }, map: { from: [safeTop, height * 0.86], to: [safeTop, bandBottom - bandHeight - height * 0.01] } };
+  }
+  const bandHeight = unit * 0.2;
+  if (top) {
+    const bandTop = unit * 0.04;
+    return { band: { centerY: bandTop + bandHeight / 2, height: bandHeight, ink }, map: { from: [height * 0.04, height * 0.92], to: [bandTop + bandHeight + unit * 0.01, height * 0.92] } };
+  }
+  const bandBottom = height - unit * 0.075;
+  return { band: { centerY: bandBottom - bandHeight / 2, height: bandHeight, ink }, map: { from: [height * 0.04, height * 0.92], to: [height * 0.04, bandBottom - bandHeight - unit * 0.01] } };
+}
+
+/** Karaoke: the current line (up to two rows) fills with colour as it is sung, the next one waits below. */
 export function drawKaraoke(scene: SceneContext) {
   const { ctx, width, unit, settings, frame } = scene;
+  const band = scene.lyricsBand;
+  if (!band) return;
   const active = activeLyricLine(settings.lyrics.lines, frame.trackTime);
   if (!active) return;
-  const maxWidth = width * 0.86;
-  const size = fitFontSize(ctx, active.line.text, maxWidth, unit * 0.07, 800, DISPLAY_FONT);
-  const centerY = lineY(scene);
+  const maxWidth = width * 0.84;
+  const start = Math.min(unit * 0.064, band.height * 0.3);
+  const { size, lines } = fitWrapped(ctx, active.line.text, maxWidth, start, 2, 800, DISPLAY_FONT, start * 0.55);
+  const lineHeight = size * 1.14;
+  const nextSize = size * 0.6;
+  const showNext = Boolean(active.next) && lines.length === 1;
+  const blockHeight = lineHeight * lines.length + (showNext ? nextSize * 1.5 : 0);
+  const firstY = band.centerY - blockHeight / 2 + lineHeight / 2;
+  const lift = (1 - active.presence) * unit * 0.02;
+
   ctx.save();
-  ctx.globalAlpha = active.presence;
+  if (!band.ink) {
+    // A soft wash keeps the line readable over bright live backgrounds.
+    const wash = ctx.createLinearGradient(0, band.centerY - band.height / 2, 0, band.centerY + band.height / 2);
+    wash.addColorStop(0, "rgba(0,0,0,0)");
+    wash.addColorStop(0.5, "rgba(0,0,0,0.32)");
+    wash.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, band.centerY - band.height / 2, width, band.height);
+  }
+  ctx.globalAlpha *= active.presence;
   ctx.font = `800 ${size}px ${DISPLAY_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const textWidth = ctx.measureText(active.line.text).width;
-  const left = width / 2 - textWidth / 2;
+  const widths = lines.map((line) => ctx.measureText(line).width);
+  const total = widths.reduce((sum, value) => sum + value, 0) || 1;
+  let sung = active.progress * total;
+  lines.forEach((line, index) => {
+    const y = firstY + index * lineHeight + lift;
+    const lineWidth = widths[index];
+    const left = width / 2 - lineWidth / 2;
+    const fill = clamp(sung / Math.max(1, lineWidth), 0, 1);
+    sung -= lineWidth;
+    if (!band.ink) {
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = size * 0.3;
+    }
+    ctx.fillStyle = band.ink ? "rgba(17,17,17,0.28)" : "rgba(255,255,255,0.38)";
+    ctx.fillText(line, width / 2, y);
+    ctx.shadowColor = "transparent";
+    if (fill <= 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left - size * 0.2, y - size, lineWidth * fill + size * 0.2, size * 2);
+    ctx.clip();
+    if (!band.ink) {
+      ctx.shadowColor = settings.palette[0];
+      ctx.shadowBlur = size * (0.45 + frame.audio.bass * 0.5);
+    }
+    ctx.fillStyle = band.ink ? "#111111" : "#ffffff";
+    ctx.fillText(line, width / 2, y);
+    ctx.restore();
+  });
 
-  // Soft backing so the line reads over any template.
-  const band = ctx.createLinearGradient(0, centerY - size * 1.6, 0, centerY + size * 1.9);
-  band.addColorStop(0, "rgba(0,0,0,0)");
-  band.addColorStop(0.3, "rgba(0,0,0,0.55)");
-  band.addColorStop(0.7, "rgba(0,0,0,0.55)");
-  band.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = band;
-  ctx.fillRect(0, centerY - size * 1.6, width, size * 3.5);
-
-  const lift = (1 - active.presence) * unit * 0.02;
-  ctx.shadowColor = "rgba(0,0,0,0.5)";
-  ctx.shadowBlur = size * 0.35;
-  ctx.fillStyle = "rgba(255,255,255,0.3)";
-  ctx.fillText(active.line.text, width / 2, centerY + lift);
-  ctx.shadowColor = "transparent";
-
-  // The sung part turns bright white with a glow in the cover's accent colour.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(left - size, centerY - size, (textWidth + size) * active.progress + size * 0.2, size * 2);
-  ctx.clip();
-  ctx.shadowColor = settings.palette[0];
-  ctx.shadowBlur = size * (0.5 + frame.audio.bass * 0.6);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(active.line.text, width / 2, centerY + lift);
-  ctx.restore();
-
-  if (active.next) {
-    const nextSize = fitFontSize(ctx, active.next.text, maxWidth, size * 0.62, 600, DISPLAY_FONT);
-    ctx.font = `600 ${nextSize}px ${DISPLAY_FONT}`;
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.fillText(active.next.text, width / 2, centerY + size * 1.05 + lift);
+  if (showNext && active.next) {
+    const fitted = fitWrapped(ctx, active.next.text, maxWidth, nextSize, 1, 600, DISPLAY_FONT, nextSize * 0.6);
+    ctx.font = `600 ${fitted.size}px ${DISPLAY_FONT}`;
+    ctx.fillStyle = band.ink ? "rgba(17,17,17,0.45)" : "rgba(255,255,255,0.5)";
+    ctx.fillText(fitted.lines[0] ?? "", width / 2, firstY + lineHeight * 0.5 + nextSize * 0.95 + lift);
   }
   ctx.restore();
 }

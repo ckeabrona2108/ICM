@@ -780,7 +780,8 @@ function WizardInner({
           data: payloadData,
           pendingLocalAudioIndexes,
           mode: submissionMode === "new" && !data.changeRequest ? "new" : "edit",
-          releaseId: draftReleaseIdRef.current
+          releaseId: draftReleaseIdRef.current,
+          copyOfReleaseId
         })
       });
       const body = await response.json().catch(() => null);
@@ -797,7 +798,7 @@ function WizardInner({
       if (run !== serverCheckRunRef.current) return;
       setServerCheck({ status: "error", message: "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз." });
     }
-  }, [data.changeRequest, data.tracks, submissionData, submissionMode]);
+  }, [copyOfReleaseId, data.changeRequest, data.tracks, submissionData, submissionMode]);
   const runServerCheckRef = React.useRef(runServerCheck);
   runServerCheckRef.current = runServerCheck;
   React.useEffect(() => {

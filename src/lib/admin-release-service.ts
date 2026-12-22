@@ -1,4 +1,4 @@
-import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import {
   countReleaseExtras,
   describePendingExtrasSupplement,
@@ -388,7 +388,8 @@ export async function approveReleaseByAdmin(params: {
   if (lifecycle === "moderation") {
     // An imprint can be suspended while a release is waiting for review.
     const submitted = asRecord(asRecord(release.roles)?.submissionData)?.label;
-    const label = await resolveReleaseImprint(release.userId, { label: submitted ?? release.labelName }, params.prisma);
+    const publishedLabel = await readPublishedReleaseLabel(params.prisma, release.userId, { roles: release.roles });
+    const label = await resolveReleaseImprint(release.userId, { label: submitted ?? release.labelName }, params.prisma, publishedLabel);
     if (!label || (release.labelName && release.labelName !== label)) {
       return { releaseId: params.releaseId, error: IMPRINT_DENIED } as const;
     }

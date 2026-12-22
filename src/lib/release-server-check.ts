@@ -1,4 +1,4 @@
-import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import type { PrismaClient } from "@prisma/client";
 
 import { getUserContractStatus } from "@/lib/contract-verification";
@@ -23,6 +23,8 @@ export interface ReleaseServerCheckRequest {
   mode?: "new" | "edit";
   /** The draft being checked, so it is not taken for its own twin. */
   releaseId?: string;
+  /** The approved release an edit is made from, before its copy is first saved. */
+  copyOfReleaseId?: string;
 }
 
 export interface ReleaseServerCheckResult {
@@ -59,7 +61,11 @@ export async function checkReleaseOnServer(params: {
     })
     .map((issue) => issue.message);
 
-  if (!(await resolveReleaseImprint(params.userId, params.request.data as Record<string, unknown>, params.prisma))) {
+  const publishedLabel = await readPublishedReleaseLabel(params.prisma, params.userId, {
+    copyOfReleaseId: params.request.copyOfReleaseId,
+    releaseId: params.request.releaseId
+  });
+  if (!(await resolveReleaseImprint(params.userId, params.request.data as Record<string, unknown>, params.prisma, publishedLabel))) {
     issues.push(IMPRINT_DENIED);
   }
 

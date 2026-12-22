@@ -1,4 +1,4 @@
-import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -332,7 +332,8 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     return NextResponse.json({ error: "Релиз не найден" }, { status: 404 });
   }
 
-  const labelName = await resolveReleaseImprint(session.user.id, data, db);
+  const publishedLabel = await readPublishedReleaseLabel(db, session.user.id, { roles: existing.roles });
+  const labelName = await resolveReleaseImprint(session.user.id, data, db, publishedLabel);
   if (!labelName) return NextResponse.json({ error: IMPRINT_DENIED }, { status: 403 });
   const lifecycle = getReleaseLifecycleStatus(existing.status, existing.roles) ?? "draft";
   if (payload.mode !== "edit" && lifecycle === "moderation") {

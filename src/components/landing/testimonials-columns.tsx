@@ -99,7 +99,7 @@ export function TestimonialsColumns({ extra = [] }: { extra?: Testimonial[] } = 
   const COLUMNS = COLUMN_STYLE.map((style, col) => ({ ...style, items: all.filter((_, i) => i % 3 === col) }));
   return (
     <div className="relative mx-auto h-[620px] max-w-6xl overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(123,97,255,0.18),transparent_45%)] blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(123,97,255,0.16),transparent_55%)]" />
       <div className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {COLUMNS.map((column, index) => (
           <div key={index} className={`group ${column.className}`}>

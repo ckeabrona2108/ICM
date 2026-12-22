@@ -133,8 +133,8 @@ export function HeroCollage() {
     >
       {/* glow blobs */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7b61ff]/30 blur-[100px]" />
-        <div className="absolute right-10 top-1/3 h-56 w-56 rounded-full bg-[#ff3b5c]/20 blur-[100px]" />
+        <div className="absolute left-1/2 top-1/2 h-[488px] w-[488px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(123,97,255,0.24),transparent)]" />
+        <div className="absolute -right-[60px] top-1/3 -mt-[100px] h-[424px] w-[424px] bg-[radial-gradient(closest-side,rgba(255,59,92,0.16),transparent)]" />
       </div>
 
       {CARDS.map((card) => (

@@ -640,7 +640,7 @@ export function AiSection() {
         </Link>
       </div>
       <div className="relative">
-        <div className="absolute -inset-10 -z-10 rounded-full bg-[#7b61ff]/20 blur-[90px]" />
+        <div className="absolute -inset-[130px] -z-10 bg-[radial-gradient(closest-side,rgba(123,97,255,0.2),transparent)]" />
         <AiChat />
       </div>
     </div>
@@ -825,7 +825,7 @@ function LabelCabinet() {
 
   return (
     <div ref={ref} className="relative">
-      <div className="absolute -inset-8 -z-10 rounded-full bg-[#7b61ff]/18 blur-[90px]" />
+      <div className="absolute -inset-[122px] -z-10 bg-[radial-gradient(closest-side,rgba(123,97,255,0.18),transparent)]" />
       <div className="overflow-hidden rounded-[28px] border border-white/10 bg-[#0e0f18] shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)]">
         <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3">
           <div className="flex gap-1.5">

@@ -24,7 +24,7 @@ import styles from "./landing-v2.module.css";
 export function GlowCover({ src, size, className = "" }: { src: string; size: number; className?: string; slow?: boolean }) {
   return (
     <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
-      <div className="absolute inset-[8%] rounded-[28%] bg-[#7b61ff]/45 blur-[46px]" />
+      <div className="absolute -inset-[6%] bg-[radial-gradient(closest-side,rgba(123,97,255,0.45),transparent)]" />
       <div className="relative h-full w-full overflow-hidden rounded-[22%] border border-white/15 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.85)]">
         <Image src={src} alt="" fill sizes={`${size}px`} className="object-cover" />
       </div>
@@ -644,7 +644,7 @@ function LiquidLink() {
         className="absolute left-1/2 top-1/2"
         style={{ width: LQ.w, height: LQ.h, marginLeft: -LQ.w / 2, marginTop: -LQ.h / 2, transform: `scale(${scale})` }}
       >
-        <div className="absolute rounded-full bg-[#7b61ff]/35 blur-[70px]" style={{ left: LQ.cx - 120, top: LQ.cy - 110, width: 240, height: 220 }} />
+        <div className="absolute bg-[radial-gradient(closest-side,rgba(123,97,255,0.35),transparent)]" style={{ left: LQ.cx - 190, top: LQ.cy - 180, width: 380, height: 360 }} />
 
         <svg width={LQ.w} height={LQ.h} viewBox={`0 0 ${LQ.w} ${LQ.h}`} className="absolute inset-0 overflow-visible" aria-hidden>
           <defs>

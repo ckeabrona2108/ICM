@@ -130,8 +130,8 @@ export function SnippetShowcase({ badge = true }: { badge?: boolean } = {}) {
         ref={stageRef}
         className="relative mx-auto h-[520px] w-full max-w-[560px] [perspective:1400px] sm:h-[600px]"
       >
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.34),rgba(93,61,209,0.16)_45%,transparent_70%)] blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute left-[62%] top-[30%] h-[180px] w-[180px] rounded-full bg-[#52d0ff]/10 blur-[70px]" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(123,97,255,0.3),rgba(93,61,209,0.14)_45%,transparent)]" />
+        <div aria-hidden className="pointer-events-none absolute left-[62%] top-[30%] -ml-[70px] -mt-[70px] h-[320px] w-[320px] bg-[radial-gradient(closest-side,rgba(82,208,255,0.1),transparent)]" />
 
         <div
           ref={rigRef}

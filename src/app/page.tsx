@@ -235,7 +235,7 @@ export default async function HomePage() {
       {/* Snippets: the same showcase as on the live main page */}
       <section id="snippets" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
         <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] p-8 sm:p-10 lg:p-12">
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-[380px] w-[560px] rounded-full bg-[#7b61ff]/14 blur-[130px]" />
+          <div aria-hidden className="pointer-events-none absolute -right-[226px] -top-[242px] h-[640px] w-[820px] bg-[radial-gradient(closest-side,rgba(123,97,255,0.14),transparent)]" />
           <SnippetShowcase badge={false} />
         </div>
       </section>
@@ -243,7 +243,7 @@ export default async function HomePage() {
       {/* Partners */}
       <section id="partners" className="relative mx-auto max-w-7xl px-6 pb-28 sm:px-8">
         <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] p-8 pb-16 sm:p-10 sm:pb-16 lg:p-12 lg:pb-16">
-          <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 h-[380px] w-[560px] rounded-full bg-[#7b61ff]/14 blur-[130px]" />
+          <div aria-hidden className="pointer-events-none absolute -left-[226px] -top-[242px] h-[640px] w-[820px] bg-[radial-gradient(closest-side,rgba(123,97,255,0.14),transparent)]" />
           <PartnerSection />
         </div>
         <div className="mt-5">
@@ -321,7 +321,7 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="relative mx-auto max-w-7xl px-6 pb-10 sm:px-8">
         <div className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[linear-gradient(135deg,#1a1440,#0f1018_60%)] p-10 text-center sm:p-16">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[800px] -translate-x-1/2 rounded-full bg-[#7b61ff]/35 blur-[120px]" />
+          <div className="pointer-events-none absolute -top-[216px] left-1/2 h-[528px] w-[1040px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(123,97,255,0.27),transparent)]" />
           <h2 className="relative text-[34px] font-bold tracking-[-0.03em] sm:text-[52px]">Независимый — не значит один</h2>
           <p className="relative mx-auto mt-4 max-w-xl text-[17px] text-white/60">Первый сингл — бесплатно. Дальше — от 449 ₽ за релиз или по подписке.</p>
           <Link

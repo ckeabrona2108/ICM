@@ -17,8 +17,8 @@ export function HeroV2({ basePrice }: { basePrice: number }) {
   return (
     <section className="relative overflow-x-clip">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-48 left-1/2 h-[640px] w-[1200px] -translate-x-1/2 rounded-full bg-[#7b61ff]/20 blur-[160px]" />
-        <div className="absolute right-[-10%] top-[30%] h-[420px] w-[520px] rounded-full bg-[#e66aa8]/10 blur-[140px]" />
+        <div className="absolute -top-[352px] left-1/2 h-[960px] w-[1520px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(123,97,255,0.2),transparent)]" />
+        <div className="absolute right-[calc(-10%-140px)] top-[calc(30%-140px)] h-[700px] w-[800px] bg-[radial-gradient(closest-side,rgba(230,106,168,0.1),transparent)]" />
       </div>
 
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-16 pt-28 sm:px-8 sm:pt-32 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-10 lg:pb-6 lg:pt-36">

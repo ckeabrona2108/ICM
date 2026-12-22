@@ -841,6 +841,11 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .ny-bulb, .ny-strand, .ny-branch, .ny-bauble { animation: none; }
 }
+/* Phones: the branch is an SVG of many needle paths under a drop-shadow filter; swaying it makes
+   Safari re-rasterize and re-filter the whole picture every frame. Hold it still on touch screens. */
+@media (hover: none) {
+  .ny-branch, .ny-bauble { animation: none; }
+}
 
 /*
  * Partner cabinet, light scheme. Tailwind's white/black read --icm-white/--icm-black (tailwind.config.ts),

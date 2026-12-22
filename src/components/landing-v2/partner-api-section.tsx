@@ -163,7 +163,7 @@ export function PartnerApiSection() {
         </ul>
 
         <div className="relative flex flex-col overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#0b0c13] p-5 sm:p-6">
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[#7b61ff]/20 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[416px] bg-[radial-gradient(closest-side,rgba(123,97,255,0.2),transparent)]" />
           <div className="relative flex flex-wrap items-center justify-between gap-3">
             <span className="text-[12px] text-white/40">ваш сервис → ICECREAMMUSIC</span>
             <div role="tablist" aria-label="Пример запроса" className="flex gap-1 rounded-full bg-white/[0.05] p-1">

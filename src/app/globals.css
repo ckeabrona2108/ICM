@@ -1025,6 +1025,10 @@ html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-a
   :where(.dashboard-ui :is(button, a[role="button"], [role="tab"]):not(:disabled):active) {
     transform: scale(0.97);
   }
+  /* Full-width rows (accordion headers, list toggles): 3% of a wide button is a visible jolt. */
+  :where(.dashboard-ui :is(button, a[role="button"], [role="tab"]).w-full:not(:disabled):active) {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   :where(.dashboard-ui :is(button, a[role="button"], [role="tab"]):not(:disabled):active) {

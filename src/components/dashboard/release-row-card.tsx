@@ -914,7 +914,7 @@ function ReleaseRowCardBase({
           type="button"
           onClick={() => setOpen((s) => !s)}
           aria-expanded={open}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left outline-none transition-colors duration-150 hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left outline-none transition-colors duration-150 hover:bg-white/[0.02] active:scale-100 active:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b61ff]/50"
         >
           <span className="flex items-center gap-2 text-[14px] font-semibold text-white">
             <ListMusic className="h-4 w-4 text-[#a78bfa]" />
@@ -930,15 +930,17 @@ function ReleaseRowCardBase({
             <ChevronDown className={cn("h-4 w-4 transition-transform duration-300", open && "rotate-180")} />
           </span>
         </button>
-        <AnimatePresence initial={false}>
-          {open ? (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
-            >
+        {/* CSS grid rows animate the height without measuring it, so nothing above the list moves
+            (the measured height animation shook the header in Safari). */}
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          )}
+          aria-hidden={!open}
+          {...((open ? {} : { inert: "" }) as React.HTMLAttributes<HTMLDivElement>)}
+        >
+            <div className="min-h-0 overflow-hidden">
               <div className="border-t border-white/[0.06]">
                 {displayTracks.length === 0 ? (
                   <p className="px-4 py-4 text-center text-[12.5px] text-white/40">
@@ -986,9 +988,8 @@ function ReleaseRowCardBase({
                   </>
                 )}
               </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+            </div>
+        </div>
         </div>
       </div>
 

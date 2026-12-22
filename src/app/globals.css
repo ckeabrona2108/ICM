@@ -153,9 +153,10 @@ html {
   contain: layout paint style;
 }
 
+/* No content-visibility here: these blocks are the page itself, always on screen. Safari stopped
+   painting the whole page after a panel closed and made the release cards jump while a track list
+   opened. */
 .perf-content-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: 720px;
 }
 
 .dashboard-field {
@@ -193,6 +194,24 @@ html {
 
 .icm-date-input {
   color-scheme: dark;
+}
+
+/* Our calendar popover: grows from the field it belongs to. */
+.icm-date-popover {
+  animation: icm-date-popover-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes icm-date-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icm-date-popover {
+    animation-duration: 1ms;
+  }
 }
 
 .icm-date-input::-webkit-calendar-picker-indicator {

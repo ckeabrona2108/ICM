@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -27,6 +26,7 @@ import {
 
 import { ReleaseGridCard } from "./release-grid-card";
 import { ReleaseRowCard } from "./release-row-card";
+import { DateField } from "@/components/ui/date-field";
 
 type ReleasesView = "list" | "grid";
 // v2: everyone starts on the list again (the grid confused people); a later choice is remembered.
@@ -256,8 +256,8 @@ export function ReleasesListShell({
             ]}
             disabled={isDraftSection}
           />
-          <DateInput value={startDate} onChange={setStartDate} placeholder="Дата старта" />
-          <DateInput value={createdDate} onChange={setCreatedDate} placeholder="Дата создания" />
+          <DateField value={startDate} onChange={setStartDate} placeholder="Дата старта" />
+          <DateField value={createdDate} onChange={setCreatedDate} placeholder="Дата создания" />
         </div>
 
         {filtersActive ? (
@@ -394,43 +394,6 @@ function SelectInput({
         ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
-    </div>
-  );
-}
-
-function DateInput({
-  value,
-  onChange,
-  placeholder
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  // Safari paints today's date into an empty date field, which reads as an active filter.
-  // While the field is empty and unfocused, hide the native text and show our own placeholder.
-  const [focused, setFocused] = React.useState(false);
-  const showPlaceholder = !value && !focused;
-  return (
-    <div className="relative">
-      <input
-        type="date"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        aria-label={placeholder}
-        className={cn(
-          "icm-date-input ux-control h-11 w-full rounded-[14px] px-3.5 pr-9 text-[14px] font-medium outline-none transition-colors focus:border-[#7b61ff]/60",
-          value ? "text-white" : showPlaceholder ? "text-transparent" : "text-white/70"
-        )}
-      />
-      {showPlaceholder ? (
-        <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-white/40">
-          {placeholder}
-        </span>
-      ) : null}
-      <Calendar className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
     </div>
   );
 }

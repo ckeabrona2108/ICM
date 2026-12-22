@@ -614,11 +614,14 @@ function ReleaseRowCardBase({
         if (!isDraftCardClickable) return;
         const target = event.target as HTMLElement | null;
         if (!target) return;
+        // The details panel and dialogs render in portals; their clicks still bubble here in React.
+        if (!event.currentTarget.contains(target)) return;
         if (target.closest("button, a")) return;
         openDraftForEditing();
       }}
       onKeyDown={(event) => {
         if (!isDraftCardClickable) return;
+        if (event.target !== event.currentTarget) return;
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         openDraftForEditing();
@@ -943,7 +946,7 @@ function ReleaseRowCardBase({
                   </p>
                 ) : (
                   <>
-                    <div className={cn(TRACK_GRID, "hidden border-b border-white/[0.06] px-4 py-2.5 text-[12px] font-semibold text-white/40 md:grid")}>
+                    <div className={cn(TRACK_GRID, "hidden border-b border-white/[0.06] px-4 py-2.5 text-[12px] font-semibold text-white/40 xl:grid")}>
                       <span />
                       <span>Название</span>
                       <span>Исполнитель</span>
@@ -1538,7 +1541,7 @@ function SkeletonBlock() {
 }
 
 /** Desktop track table: number + play, title, artist, duration, rights share, services. */
-const TRACK_GRID = "md:grid md:grid-cols-[76px_minmax(0,2.2fr)_minmax(0,1.3fr)_96px_96px_188px] md:items-center md:gap-4";
+const TRACK_GRID = "xl:grid xl:grid-cols-[76px_minmax(0,2.2fr)_minmax(0,1.3fr)_96px_96px_188px] xl:items-center xl:gap-4";
 
 const VIDEO_SHOT_HINT_KEY = "icm:video-shot-hint:dismissed";
 
@@ -1746,7 +1749,7 @@ function TrackRow({
         )}
       </div>
 
-      <div className="min-w-0 flex-1 md:flex-none">
+      <div className="min-w-0 flex-1 xl:flex-none">
         <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-white">
           <span className="truncate">
             {title}
@@ -1757,20 +1760,21 @@ function TrackRow({
           ) : null}
         </p>
         <p className="truncate text-[12.5px] tabular-nums text-white/45">
-          <span className="md:hidden">{artists}{isrc ? " · " : ""}</span>
-          {isrc ? `ISRC ${isrc}` : <span className="hidden md:inline">ISRC появится после выхода</span>}
+          <span className="xl:hidden">{artists}{isrc ? " · " : ""}</span>
+          {isrc ? `ISRC ${isrc}` : <span className="hidden xl:inline">ISRC появится после выхода</span>}
         </p>
-        {active ? (
-          <div onClick={seek} className="mt-1.5 h-1 w-full max-w-[260px] cursor-pointer overflow-hidden rounded-full bg-white/[0.1]">
-            <div className="h-full rounded-full bg-[#8b7bff]" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </div>
-        ) : null}
       </div>
+      {active ? (
+        // Pinned to the row's bottom edge so playing a track never changes the row's height.
+        <div onClick={seek} className="absolute inset-x-0 bottom-0 h-[3px] cursor-pointer bg-white/[0.06]">
+          <div className="h-full bg-[#8b7bff] transition-[width] duration-200 ease-linear" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </div>
+      ) : null}
 
-      <span className="hidden truncate text-[13.5px] font-medium text-white/80 md:block">{artists}</span>
+      <span className="hidden truncate text-[13.5px] font-medium text-white/80 xl:block">{artists}</span>
       <span className="shrink-0 text-[13.5px] font-medium tabular-nums text-white/70">{duration}</span>
-      <span className="hidden text-[13.5px] font-medium tabular-nums text-white/70 md:block">{rightsShare}</span>
-      <div className="flex w-full items-center gap-1.5 pl-[76px] md:w-auto md:justify-center md:pl-0">
+      <span className="hidden text-[13.5px] font-medium tabular-nums text-white/70 xl:block">{rightsShare}</span>
+      <div className="flex w-full items-center gap-1.5 pl-[76px] xl:w-auto xl:justify-center xl:pl-0">
         <TrackServiceIndicator label="Рингтон" enabled={Boolean(services?.ringtone)} icon={<Smartphone className="h-4 w-4" />} />
         <TrackServiceIndicator label="Текст трека" enabled={Boolean(services?.plainText)} icon={<Type className="h-4 w-4" />} />
         <TrackServiceIndicator label="Синхронизированный текст" enabled={Boolean(services?.syncedText)} icon={<ScrollText className="h-4 w-4" />} />

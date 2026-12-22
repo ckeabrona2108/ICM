@@ -182,6 +182,13 @@ html {
 .icm-date-input.text-transparent::-webkit-datetime-edit-month-field,
 .icm-date-input.text-transparent::-webkit-datetime-edit-year-field {
   color: transparent;
+  /* Safari paints the field's digits with the text fill colour, not `color`. */
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+}
+
+.icm-date-input.text-transparent {
+  -webkit-text-fill-color: transparent;
 }
 
 .icm-date-input {

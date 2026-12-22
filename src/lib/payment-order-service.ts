@@ -25,7 +25,13 @@ import {
   buildStandalonePaymentUsage,
   mergeReleaseRolesPaymentUsage
 } from "@/lib/release-quota";
-import { readPendingExtrasSupplement, withExtrasSupplementPaid } from "@/lib/release-extras-supplement";
+import {
+  countReleaseExtras,
+  readPendingExtrasSupplement,
+  withExtrasSupplementPaid,
+  withPaidExtras
+} from "@/lib/release-extras-supplement";
+import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
 import { notifyAdminAiTokensWaiting, notifyAdminReleaseSubmitted, sendTelegramMessage } from "@/lib/telegram-notifier";
@@ -434,7 +440,15 @@ async function applyConfirmedOrder(params: {
     const release = releaseId
       ? await params.prisma.release.findFirst({
           where: { id: releaseId, userId: params.order.userId },
-          select: { id: true, roles: true, confirmed: true, status: true, title: true, performer: true }
+          select: {
+            id: true,
+            roles: true,
+            confirmed: true,
+            status: true,
+            title: true,
+            performer: true,
+            track: { select: RELEASE_PRICING_TRACK_SELECT }
+          }
         })
       : null;
     const outcome = classifyReleaseOrderPayment({
@@ -480,9 +494,15 @@ async function applyConfirmedOrder(params: {
       const supplementRoles = readPendingExtrasSupplement(release.roles)
         ? withExtrasSupplementPaid(release.roles as Record<string, unknown>, { orderId: params.order.id })
         : null;
-      const paymentRoles = supplementRoles
-        ? (supplementRoles as Prisma.InputJsonValue)
-        : mergeReleaseRolesPaymentUsage(release.roles ?? null, buildStandalonePaymentUsage({ orderId: params.order.id }));
+      const usageRoles = supplementRoles
+        ? supplementRoles
+        : (mergeReleaseRolesPaymentUsage(
+            release.roles ?? null,
+            buildStandalonePaymentUsage({ orderId: params.order.id })
+          ) as Record<string, unknown>);
+      // The extras on the tracks now are paid: a moderator removing them later does not make the
+      // artist pay for them again.
+      const paymentRoles = withPaidExtras(usageRoles, countReleaseExtras(release.track ?? [])) as Prisma.InputJsonValue;
       if (outcome.kind === "covers") {
         // Only the request that actually confirms the release enters it into the queue and
         // tells the admin (the webhook and the return page may apply the same payment).

@@ -48,6 +48,7 @@ interface AdminReleaseDetailsResponse {
   /** "Взять в работу": the moderator checking this release now (the artist cannot change it). */
   moderation_claim?: { admin_id: string; admin_name: string | null; claimed_at: string } | null;
   payment_label?: string;
+  extras_supplement_due?: number | null;
   payment_usage?: string | null;
   payment_plan?: "STANDARD" | "PRO" | "ENTERPRISE" | null;
   commission_basis?: string | null;
@@ -657,6 +658,33 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
     }
   };
 
+  const waiveExtrasSupplement = async () => {
+    const amount = details.extras_supplement_due ?? 0;
+    if (
+      !window.confirm(
+        `Снять доплату${amount > 0 ? ` ${amount} ₽` : ""}? Используйте, если артист уже платил за эти дополнения (например, релиз приняли без караоке). Релиз уйдёт на модерацию без оплаты.`
+      )
+    ) {
+      return;
+    }
+    setBusy("payment");
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/releases/${details.id}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waiveSupplement: true })
+      });
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? "Не удалось снять доплату.");
+      router.refresh();
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Не удалось снять доплату.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const repairMediaBinding = async (input: {
     key: string;
     target: RepairTarget;
@@ -1166,6 +1194,19 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
           <CheckCircle2 className="h-4 w-4" />
           {details.payment_status === "paid" ? "Снять оплату" : "Отметить как оплачено"}
         </button>
+        {details.payment_status !== "paid" && details.extras_supplement_due != null ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => {
+              void waiveExtrasSupplement();
+            }}
+            title="Артист уже платил за эти дополнения: доплата снимается, релиз идёт на модерацию"
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 text-[13px] font-semibold text-amber-100 transition hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            Без доплаты
+          </button>
+        ) : null}
         <button
           type="button"
           disabled={busy !== null}

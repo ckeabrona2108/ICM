@@ -60,7 +60,12 @@ import { withReleasePaymentWaitingSince } from "@/lib/release-payment-followup";
 import { findPaidTwin, transferReleasePayment } from "@/lib/release-payment-transfer";
 import {
   calculateExtrasSupplement,
+  countReleaseExtras,
+  maxExtrasCounts,
+  paidExtrasBaseline,
   planExtrasSupplement,
+  readPaidExtras,
+  withPaidExtras,
   readPendingExtrasSupplement,
   withExtrasSupplement,
   withoutExtrasSupplement
@@ -437,22 +442,38 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     paidReleaseId: string;
     sourceReleaseId?: string | null;
   }): Promise<{ confirmed: boolean; roles: Record<string, unknown>; supplement: ReleasePrice | null }> => {
-    const paidTracks = await db.track.findMany({
-      where: { releaseId: params.paidReleaseId },
-      select: RELEASE_PRICING_TRACK_SELECT
-    });
+    const [paidTracks, paidRelease] = await Promise.all([
+      db.track.findMany({
+        where: { releaseId: params.paidReleaseId },
+        select: RELEASE_PRICING_TRACK_SELECT
+      }),
+      params.paidReleaseId === existing.id
+        ? Promise.resolve({ roles: existing.roles })
+        : db.release.findUnique({ where: { id: params.paidReleaseId }, select: { roles: true } })
+    ]);
+    // What was paid stays paid even if the moderator accepted the release without it.
+    const paidExtras = maxExtrasCounts(readPaidExtras(paidRelease?.roles), readPaidExtras(existing.roles));
+    const extrasIncluded = extrasIncludedInSubscription(quota);
     const plan = planExtrasSupplement({
       paidTracks,
       nextTracks: trackRows,
       pending: pendingSupplement,
-      extrasIncluded: extrasIncludedInSubscription(quota)
+      paidExtras,
+      extrasIncluded
     });
+    const baseline = paidExtrasBaseline({ paidTracks, pending: pendingSupplement, paidExtras });
     const roles = withoutExtrasSupplement(params.roles);
-    if (!plan) return { confirmed: true, roles, supplement: null };
+    if (!plan) {
+      return {
+        confirmed: true,
+        roles: withPaidExtras(roles, maxExtrasCounts(baseline, extrasIncluded ? countReleaseExtras(trackRows) : null)),
+        supplement: null
+      };
+    }
     return {
       confirmed: false,
       roles: withReleasePaymentWaitingSince(
-        withExtrasSupplement(roles, {
+        withExtrasSupplement(withPaidExtras(roles, baseline), {
           paid: plan.paid,
           amountRub: plan.price.totalRub,
           sourceReleaseId: params.sourceReleaseId

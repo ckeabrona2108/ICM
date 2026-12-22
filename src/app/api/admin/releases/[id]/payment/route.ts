@@ -32,7 +32,11 @@ export async function POST(
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (!payload || typeof payload !== "object" || typeof (payload as { paid?: unknown }).paid !== "boolean") {
+  const waiveSupplement = Boolean(payload && typeof payload === "object" && (payload as { waiveSupplement?: unknown }).waiveSupplement === true);
+  if (
+    !waiveSupplement &&
+    (!payload || typeof payload !== "object" || typeof (payload as { paid?: unknown }).paid !== "boolean")
+  ) {
     return NextResponse.json({ error: "Field `paid` must be boolean." }, { status: 400 });
   }
 
@@ -40,10 +44,15 @@ export async function POST(
     prisma,
     adminId: session.user.id,
     releaseId,
-    paid: (payload as { paid: boolean }).paid
+    paid: waiveSupplement ? true : (payload as { paid: boolean }).paid,
+    waiveSupplement
   });
   if (!updated) {
     return NextResponse.json({ error: "Release not found" }, { status: 404 });
+  }
+
+  if (waiveSupplement && "waived" in updated && !updated.waived) {
+    return NextResponse.json({ error: "Релиз не ждёт доплату за дополнения." }, { status: 409 });
   }
 
   return NextResponse.json(

@@ -1,5 +1,12 @@
 import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
-import { describePendingExtrasSupplement } from "@/lib/release-extras-supplement";
+import {
+  countReleaseExtras,
+  describePendingExtrasSupplement,
+  readPendingExtrasSupplement,
+  withExtrasSupplementWaived,
+  withPaidExtras
+} from "@/lib/release-extras-supplement";
+import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
 import type { Prisma, PrismaClient, verification_status } from "@prisma/client";
 import { z } from "zod";
 import { getReleaseLifecycleStatus, withReleaseLifecycleState } from "@/lib/release-counts";
@@ -617,12 +624,41 @@ export async function updateReleasePaymentStatusByAdmin(params: {
   adminId: string;
   releaseId: string;
   paid: boolean;
+  /**
+   * "Без доплаты": the artist had paid for these extras before (e.g. the release was accepted
+   * without its karaoke), so the pending supplement is waived and the release goes to moderation.
+   */
+  waiveSupplement?: boolean;
 }) {
   const release = await params.prisma.release.findUnique({
     where: { id: params.releaseId },
-    select: { id: true, confirmed: true, roles: true }
+    select: { id: true, confirmed: true, roles: true, track: { select: RELEASE_PRICING_TRACK_SELECT } }
   });
   if (!release) return null;
+
+  if (params.waiveSupplement) {
+    const pending = release.confirmed ? null : readPendingExtrasSupplement(release.roles);
+    if (!pending) return { releaseId: params.releaseId, confirmed: Boolean(release.confirmed), waived: false } as const;
+    const roles = withExtrasSupplementWaived((release.roles ?? {}) as Record<string, unknown>, {
+      adminId: params.adminId,
+      covered: countReleaseExtras(release.track ?? [])
+    });
+    await params.prisma.release.update({
+      where: { id: params.releaseId },
+      data: {
+        confirmed: true,
+        roles: withReleaseTimelineStamp(roles, "queuedAt") as Prisma.InputJsonValue
+      }
+    });
+    await createAdminLog(params.prisma, {
+      adminId: params.adminId,
+      action: "release.extras_supplement_waived",
+      targetType: "release",
+      targetId: params.releaseId,
+      oldValue: { amountRub: pending.amountRub, paid: pending.paid }
+    });
+    return { releaseId: params.releaseId, confirmed: true, waived: true } as const;
+  }
 
   if (Boolean(release.confirmed) === params.paid) {
     return {
@@ -639,7 +675,10 @@ export async function updateReleasePaymentStatusByAdmin(params: {
       // back: the release waits for payment again, so it is no longer "в работе" and the artist
       // may withdraw it as before.
       roles: (params.paid
-        ? withReleaseTimelineStamp(release.roles, "queuedAt")
+        ? withReleaseTimelineStamp(
+            withPaidExtras((release.roles ?? {}) as Record<string, unknown>, countReleaseExtras(release.track ?? [])),
+            "queuedAt"
+          )
         : withoutReleaseModerationClaim(release.roles)) as Prisma.InputJsonValue
     }
   });

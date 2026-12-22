@@ -6,10 +6,13 @@ import {
   countReleaseExtras,
   describePendingExtrasSupplement,
   planExtrasSupplement,
+  readPaidExtras,
   readPendingExtrasSupplement,
   resolveReleaseAmountDue,
   withExtrasSupplement,
   withExtrasSupplementPaid,
+  withExtrasSupplementWaived,
+  withPaidExtras,
   withoutExtrasSupplement
 } from "@/lib/release-extras-supplement";
 
@@ -66,4 +69,36 @@ test("a paid supplement no longer prices the release; labels follow", () => {
   assert.equal(readPendingExtrasSupplement(paid), null);
   assert.equal(resolveReleaseAmountDue(paid, [withLyrics]).supplement, false);
   assert.equal("extrasSupplement" in withoutExtrasSupplement(roles), false);
+});
+
+test("extras recorded as paid stay paid after a moderator removed them", () => {
+  // Paid with lyrics and karaoke, accepted without them: the approved tracks are bare.
+  const roles = withPaidExtras({}, countReleaseExtras([withAll]));
+  const withLyricsAndKaraoke = { ...bare, text: "куплет", text_sync: "s3://k.ttml" };
+  assert.equal(
+    planExtrasSupplement({
+      paidTracks: [bare],
+      nextTracks: [withLyricsAndKaraoke],
+      paidExtras: readPaidExtras(roles),
+      extrasIncluded: false
+    }),
+    null
+  );
+  // Without the record the artist would be charged 75 + 75.
+  const plan = planExtrasSupplement({ paidTracks: [bare], nextTracks: [withLyricsAndKaraoke], extrasIncluded: false });
+  assert.equal(plan?.price.totalRub, 150);
+});
+
+test("withPaidExtras never lowers what was paid", () => {
+  const roles = withPaidExtras(withPaidExtras({}, { lyrics: 2, karaoke: 1, video: 0 }), { lyrics: 0, karaoke: 0, video: 1 });
+  assert.deepEqual(readPaidExtras(roles), { lyrics: 2, karaoke: 1, video: 1 });
+  assert.equal(readPaidExtras({}), null);
+});
+
+test("admin waiver closes the pending supplement and records the extras as paid", () => {
+  const roles = withExtrasSupplement({}, { paid: { lyrics: 0, karaoke: 0, video: 0 }, amountRub: 150 });
+  const waived = withExtrasSupplementWaived(roles, { adminId: "a1", covered: { lyrics: 1, karaoke: 1, video: 0 } });
+  assert.equal(readPendingExtrasSupplement(waived), null);
+  assert.deepEqual(readPaidExtras(waived), { lyrics: 1, karaoke: 1, video: 0 });
+  assert.equal(withExtrasSupplementWaived({}, { adminId: "a1", covered: { lyrics: 1, karaoke: 0, video: 0 } }).paidExtras, undefined);
 });

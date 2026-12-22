@@ -55,6 +55,34 @@ export function calculateExtrasSupplement(
   return { lines, totalRub: lines.reduce((sum, line) => sum + line.amountRub, 0) };
 }
 
+/**
+ * Key in `release.roles` for the extras the artist has paid for (or got included), the most ever.
+ * A moderator may accept a release without its lyrics or karaoke; the payment still covers them,
+ * so a later re-send with them back costs nothing.
+ */
+export const RELEASE_PAID_EXTRAS_KEY = "paidExtras";
+
+export function readPaidExtras(roles: unknown): ReleaseExtrasCounts | null {
+  const marker = asRecord(asRecord(roles)?.[RELEASE_PAID_EXTRAS_KEY]);
+  if (!marker) return null;
+  return { lyrics: readCount(marker.lyrics), karaoke: readCount(marker.karaoke), video: readCount(marker.video) };
+}
+
+export function maxExtrasCounts(...counts: Array<ReleaseExtrasCounts | null | undefined>): ReleaseExtrasCounts {
+  const result: ReleaseExtrasCounts = { lyrics: 0, karaoke: 0, video: 0 };
+  for (const item of counts) {
+    if (!item) continue;
+    for (const extra of EXTRAS) result[extra.kind] = Math.max(result[extra.kind], item[extra.kind] ?? 0);
+  }
+  return result;
+}
+
+/** Records `covered` as paid, never lowering what an earlier payment covered. */
+export function withPaidExtras(roles: Record<string, unknown>, covered: ReleaseExtrasCounts): Record<string, unknown> {
+  const next = maxExtrasCounts(readPaidExtras(roles), covered);
+  return { ...roles, [RELEASE_PAID_EXTRAS_KEY]: next };
+}
+
 /** Key in `release.roles` for a pending or paid extras supplement. */
 export const RELEASE_EXTRAS_SUPPLEMENT_KEY = "extrasSupplement";
 
@@ -77,6 +105,23 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function readCount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/**
+ * Admin waiver: the pending supplement is dropped as if paid (the artist had paid for these extras
+ * before, e.g. the release was accepted without them). The release keeps its earlier payment.
+ */
+export function withExtrasSupplementWaived(
+  roles: Record<string, unknown>,
+  params: { adminId: string; covered: ReleaseExtrasCounts; at?: Date }
+): Record<string, unknown> {
+  const marker = asRecord(roles[RELEASE_EXTRAS_SUPPLEMENT_KEY]);
+  if (!marker) return roles;
+  const at = (params.at ?? new Date()).toISOString();
+  return withPaidExtras(
+    { ...roles, [RELEASE_EXTRAS_SUPPLEMENT_KEY]: { ...marker, paidAt: at, waivedAt: at, waivedBy: params.adminId } },
+    params.covered
+  );
 }
 
 export function readExtrasSupplement(roles: unknown): ReleaseExtrasSupplement | null {
@@ -144,6 +189,21 @@ export function resolveReleaseAmountDue(
 }
 
 /**
+ * What a paid release's payment covers: the stored tracks (unless an unpaid supplement is pending,
+ * when they already hold the unpaid extras), its pending baseline, and the extras recorded as paid.
+ */
+export function paidExtrasBaseline(params: {
+  paidTracks: readonly ReleasePricingTrack[];
+  pending?: ReleaseExtrasSupplement | null;
+  paidExtras?: ReleaseExtrasCounts | null;
+}): ReleaseExtrasCounts {
+  return maxExtrasCounts(
+    params.pending ? params.pending.paid : countReleaseExtras(params.paidTracks),
+    params.paidExtras
+  );
+}
+
+/**
  * Decides whether a paid release re-sent with `nextTracks` owes a supplement.
  * `paidTracks` are the tracks of the paid release before this edit (the approved original for a copy).
  */
@@ -152,10 +212,12 @@ export function planExtrasSupplement(params: {
   nextTracks: readonly ReleasePricingTrack[];
   /** An earlier unpaid supplement keeps its baseline, so a second edit cannot reset it. */
   pending?: ReleaseExtrasSupplement | null;
+  /** Extras recorded as paid on the paid release (`readPaidExtras`), even if removed since. */
+  paidExtras?: ReleaseExtrasCounts | null;
   extrasIncluded: boolean;
 }): { paid: ReleaseExtrasCounts; price: ReleasePrice } | null {
   if (params.extrasIncluded) return null;
-  const paid = params.pending?.paid ?? countReleaseExtras(params.paidTracks);
+  const paid = paidExtrasBaseline(params);
   const price = calculateExtrasSupplement(params.nextTracks, paid);
   return price.totalRub > 0 ? { paid, price } : null;
 }

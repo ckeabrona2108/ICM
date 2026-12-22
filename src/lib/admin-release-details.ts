@@ -1,4 +1,4 @@
-import { describePendingExtrasSupplement } from "@/lib/release-extras-supplement";
+import { describePendingExtrasSupplement, readPendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import { getReleasePaymentUsageFromRoles } from "@/lib/release-quota";
 import { findPaidTwin, PAYMENT_TRANSFER_KEY } from "@/lib/release-payment-transfer";
 import { describeReleaseCommissionBasis, readReleaseSubscriptionPlan } from "@/lib/tariff-commission";
@@ -51,6 +51,8 @@ interface AdminReleaseDetailsResponse {
   /** "Взять в работу": the moderator checking this release now (the artist cannot change it). */
   moderation_claim?: { admin_id: string; admin_name: string | null; claimed_at: string } | null;
   payment_label?: string;
+  /** Unpaid extras supplement asked on a re-sent paid release, ₽; null when none is pending. */
+  extras_supplement_due?: number | null;
   payment_usage?: string | null;
   payment_plan?: "STANDARD" | "PRO" | "ENTERPRISE" | null;
   /** How royalties of this release are commissioned, e.g. "Подписка PRO · 5%". Admin-only. */
@@ -1180,6 +1182,9 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
     payment_label: Boolean(release.confirmed)
       ? "Оплачен"
       : describePendingExtrasSupplement(release.roles, false) ?? "Не оплачен",
+    extras_supplement_due: Boolean(release.confirmed)
+      ? null
+      : (readPendingExtrasSupplement(release.roles)?.amountRub ?? null),
     payment_usage: getReleasePaymentUsageFromRoles(release.roles)?.type ?? null,
     payment_plan: readReleaseSubscriptionPlan(release.roles),
     commission_basis: describeReleaseCommissionBasis(release.roles),

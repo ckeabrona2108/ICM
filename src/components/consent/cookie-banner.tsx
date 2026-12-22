@@ -26,7 +26,7 @@ export function CookieBanner() {
     <div
       role="region"
       aria-label="Cookie"
-      className="icm-cookie-banner fixed inset-x-0 bottom-0 z-[95] px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:bottom-5 sm:left-5 sm:right-auto sm:px-0 sm:pb-0"
+      className="icm-cookie-banner fixed inset-x-0 bottom-0 z-[95] px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:bottom-5 sm:left-auto sm:right-5 sm:px-0 sm:pb-0"
     >
       <div className="mx-auto w-full max-w-[420px] rounded-[20px] border border-white/[0.08] bg-[#121216]/95 p-4 text-left shadow-[0_18px_50px_-20px_rgba(0,0,0,0.85)] sm:mx-0">
         <p className="text-[14px] font-medium leading-[1.45] text-white/75">

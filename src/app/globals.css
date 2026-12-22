@@ -1009,3 +1009,13 @@ html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-a
     opacity: 0;
   }
 }
+
+/* Cookie banner: rises in once, quick and quiet; no movement for reduced-motion visitors. */
+@keyframes icm-cookie-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.icm-cookie-banner { animation: icm-cookie-in 260ms cubic-bezier(0.23, 1, 0.32, 1) 600ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .icm-cookie-banner { animation: icm-cookie-fade 200ms ease 600ms both; }
+}
+@keyframes icm-cookie-fade { from { opacity: 0; } }

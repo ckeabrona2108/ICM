@@ -5,6 +5,7 @@ import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { YANDEX_METRIKA_ID as COUNTER_ID } from "@/lib/analytics";
+import { useCookieConsent } from "@/lib/cookie-consent";
 
 declare global {
   interface Window {
@@ -32,9 +33,14 @@ function PageHits() {
   return null;
 }
 
-/** Yandex Metrika counter; renders nothing until NEXT_PUBLIC_YANDEX_METRIKA_ID is set. */
+/**
+ * Yandex Metrika counter. Loads only after the visitor pressed «Принять» in the cookie banner;
+ * renders nothing without a counter id.
+ */
 export function YandexMetrika() {
+  const { consent } = useCookieConsent();
   if (!Number.isFinite(COUNTER_ID) || COUNTER_ID <= 0) return null;
+  if (consent !== "all") return null;
 
   return (
     <>

@@ -6,6 +6,7 @@ import { PlusSquare, Share, Smartphone, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { isBannerFreePlace, useCookieConsent } from "@/lib/cookie-consent";
 
 const IOS_INSTALL_PROMPT_DISMISSED_KEY = "pwa:ios-install-prompt:dismissed";
 
@@ -71,6 +72,9 @@ export function IosInstallPrompt() {
   const [mounted, setMounted] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  /* One bottom card at a time: the cookie question comes first */
+  const { consent, ready } = useCookieConsent();
+  const cookieBannerUp = ready && !consent && !isBannerFreePlace(pathname);
 
   React.useEffect(() => {
     setMounted(true);
@@ -83,7 +87,7 @@ export function IosInstallPrompt() {
     setVisible(true);
   }, []);
 
-  if (!mounted || !visible || focusedDashboardRoute) {
+  if (!mounted || !visible || focusedDashboardRoute || !ready || cookieBannerUp) {
     return null;
   }
 

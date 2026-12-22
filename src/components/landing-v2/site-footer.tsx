@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import { TelegramIcon, VkIcon } from "@/components/auth/social-login-buttons";
+import { CookieSettingsLink } from "@/components/consent/cookie-banner";
 import { getTelegramAppBotConfig } from "@/lib/telegram-mini-app";
 
 const POLICY_URL = "/docs/%D0%9F%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0.pdf";
@@ -120,6 +121,7 @@ export function SiteFooter({ className = "mt-16" }: { className?: string }) {
             <a href={POLICY_URL} className="transition-colors hover:text-white">
               Политика конфиденциальности
             </a>
+            <CookieSettingsLink className="transition-colors hover:text-white" />
           </div>
           <p className="leading-relaxed lg:text-right">
             ИП Шманцарь Вячеслав Васильевич · ОГРН 324390000034601 · ИНН 391301950740

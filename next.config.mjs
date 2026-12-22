@@ -52,6 +52,13 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }
         ]
       },
+      // Logos, landing pictures, cabinet icons and the sign-in video: kept 7 days, then reused while
+      // the browser re-checks in the background, so repeat visits don't download them again.
+      // A file replaced under the same name may show the old copy for up to a week: give it a new name.
+      ...["/brand/:path*", "/landing/:path*", "/assets/:path*", "/video/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }]
+      })),
       {
         source: "/",
         headers: [

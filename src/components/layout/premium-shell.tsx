@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { IosInstallPrompt } from "@/components/pwa/ios-install-prompt";
+import { CookieBanner } from "@/components/consent/cookie-banner";
 import { PwaDebugChip } from "@/components/pwa/pwa-debug-chip";
 
 interface PremiumShellProps {
@@ -22,6 +23,7 @@ export function PremiumShell({ children, className }: PremiumShellProps) {
         <PwaDebugChip />
       </React.Suspense>
       <IosInstallPrompt />
+      <CookieBanner />
     </div>
   );
 }

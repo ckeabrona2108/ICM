@@ -65,3 +65,20 @@ test("moderation rechecks the owner after suspension and before merging a copy",
     releaseId: "copy", error: IMPRINT_DENIED
   });
 });
+
+test("an edit keeps the label of the published release unless the artist's own imprint was suspended", async () => {
+  const row: ImprintRow = { name: "LORO22", active: true, status: "SUSPENDED", reason: null, revision: 1, basis: "test" };
+  let rows: ImprintRow[] = [];
+  const db = {
+    $queryRaw: async () => rows,
+    label_commission_rates: { findFirst: async () => ({ id: 1 }) }
+  } as unknown as LegacyDb;
+  // A label set by an admin (even a reserved one) stays on the edited copy.
+  assert.equal(await resolveReleaseImprint("artist", { label: "LORO22" }, db, "LORO22"), "LORO22");
+  // It does not open any other label, and is not a label for new releases.
+  assert.equal(await resolveReleaseImprint("artist", { label: "Other" }, db, "LORO22"), null);
+  assert.equal(await resolveReleaseImprint("artist", { label: "LORO22" }, db), null);
+  // The artist's own imprint of that name, suspended since: the edit must pick another label.
+  rows = [row];
+  assert.equal(await resolveReleaseImprint("artist", { label: "LORO22" }, db, "LORO22"), null);
+});

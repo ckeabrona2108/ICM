@@ -112,6 +112,14 @@ function ownVideoShot(track: AnyRecord): unknown {
   return fileIdentity(shot) === fileIdentity(clip) ? null : shot;
 }
 
+/** Older releases keep the format as `releaseType` or in another case; an absent one is a single. */
+function releaseFormat(data: AnyRecord): string {
+  const raw = (text(data.type) || text(data.releaseType)).toLowerCase();
+  if (raw === "album") return "Album";
+  if (raw === "ep") return "EP";
+  return "Single";
+}
+
 function coverUrl(data: AnyRecord): string {
   const upload = asRecord(data.coverUpload);
   return text(upload?.url) || text(data.cover);
@@ -218,7 +226,7 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
   push("metadata", "persons", "Исполнители и роли", persons(original.persons), persons(copy.persons));
   push("metadata", "genre", "Жанр", text(original.genre), text(copy.genre));
   push("metadata", "subgenre", "Поджанр", text(original.subgenre), text(copy.subgenre));
-  push("metadata", "type", "Формат", text(original.type), text(copy.type));
+  push("metadata", "type", "Формат", releaseFormat(original), releaseFormat(copy));
   push("metadata", "label", "Лейбл", text(original.label), text(copy.label));
   push("metadata", "language", "Язык", text(original.language), text(copy.language));
   push("metadata", "rightsYear", "Год прав", text(original.rightsYear), text(copy.rightsYear));

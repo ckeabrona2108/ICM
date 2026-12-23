@@ -90,5 +90,7 @@ export interface CabinetRelease {
   deletionRequestedAt?: string;
   earlyRussiaStart?: boolean;
   submissionData?: unknown;
+  /** Video shots an admin rejected that the artist still has to replace. */
+  videoShotRejections?: Array<{ trackId: string; trackNumber: number; trackTitle: string; message: string }>;
   sceneShowcase?: import("@/lib/scene-showcase-state").SceneShowcaseState;
 }

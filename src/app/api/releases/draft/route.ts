@@ -1,4 +1,4 @@
-import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
@@ -180,7 +180,10 @@ export async function POST(request: Request) {
   });
 
   const saved = await prisma.$transaction(async (tx) => {
-    const labelName = await resolveReleaseImprint(session.user.id, data, tx);
+    const publishedLabel = copySourceId
+      ? await readPublishedReleaseLabel(tx, session.user.id, { copyOfReleaseId: copySourceId })
+      : null;
+    const labelName = await resolveReleaseImprint(session.user.id, data, tx, publishedLabel);
     if (!labelName) return { denied: true };
     data.label = labelName;
     const columns = {
@@ -327,7 +330,8 @@ export async function PATCH(request: Request) {
     if (current.status !== existing.status || currentLifecycle !== lifecycle) {
       return { status: 409, error: "Релиз уже изменился (например, отправлен на модерацию). Обновите страницу." };
     }
-    const labelName = await resolveReleaseImprint(session.user.id, data, tx);
+    const publishedLabel = await readPublishedReleaseLabel(tx, session.user.id, { roles: current.roles });
+    const labelName = await resolveReleaseImprint(session.user.id, data, tx, publishedLabel);
     if (!labelName) return { status: 403, error: IMPRINT_DENIED };
     data.label = labelName;
     await tx.release.update({

@@ -111,6 +111,17 @@ export async function grantPartnerImprint(db: LegacyDb, params: { userId: string
   await audit(db, params.userId, params.actorId, "approve", params.name, "partner_api_application");
 }
 
+/**
+ * An edit of an approved release keeps that release's label, unless the artist's own imprint of that
+ * name was suspended, rejected or taken away since: then the edit has to pick another label.
+ */
+export async function canKeepPublishedImprint(userId: string, name: string, db: LegacyDb = prisma): Promise<boolean> {
+  if (!name || !userId) return false;
+  const row = await readRow(db, userId);
+  if (row?.name === name && !approvedImprint(row)) return false;
+  return true;
+}
+
 export async function updateImprint(actor: string, command: AdminCommand | UserCommand) {
   return prisma.$transaction(async tx => {
     if (command.action === "threshold") {

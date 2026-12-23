@@ -38,6 +38,7 @@ const cabinetReleaseSelect = {
       focus: true,
       explicit: true,
       author_rights: true,
+      video_shot: true,
       roles: true
     }
   },

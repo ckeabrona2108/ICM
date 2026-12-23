@@ -123,3 +123,12 @@ test("VK start and pre-save changes count as date changes; defaults compare equa
   assert.deepEqual(changes.map((change) => change.field), ["vkStartDate", "vkStartTime", "vkPreSave"]);
   assert.deepEqual(changedReleaseAreas(changes), ["dates"]);
 });
+
+test("format counts as changed only when it really differs", () => {
+  const fields = (original: Record<string, unknown>, copy: Record<string, unknown>) =>
+    diffReleaseSubmissions(original, copy).map((change) => change.field);
+  assert.deepEqual(fields({}, { type: "single" }), []);
+  assert.deepEqual(fields({ type: "Single" }, { type: "single" }), []);
+  assert.deepEqual(fields({ releaseType: "ep" }, { type: "ep" }), []);
+  assert.deepEqual(fields({ type: "single" }, { type: "album" }), ["type"]);
+});

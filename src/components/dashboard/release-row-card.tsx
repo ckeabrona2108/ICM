@@ -58,6 +58,7 @@ import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 import { PaymentStatusBadge } from "@/components/releases/payment-status-badge";
 import { StatusBadge } from "@/components/releases/status-badge";
 import { ReleaseChangesNotice } from "./release-changes-notice";
+import { VideoShotRejectionNotice } from "./video-shot-rejection-notice";
 import { ModerationTimingNotice } from "./moderation-timing-notice";
 import { ReleaseModerationStepper } from "./release-moderation-stepper";
 import { ReleaseDetailsSheet } from "./release-details-sheet";
@@ -904,7 +905,11 @@ function ReleaseRowCardBase({
           />
         ) : null}
 
-        {videoShotHref && !trackServices.some((track) => track.services.videoShot) ? (
+        {release.videoShotRejections?.map((rejection) => (
+          <VideoShotRejectionNotice key={rejection.trackId} releaseId={release.id} rejection={rejection} />
+        ))}
+
+        {videoShotHref && !release.videoShotRejections?.length && !trackServices.some((track) => track.services.videoShot) ? (
           <VideoShotHint href={videoShotHref} />
         ) : null}
 

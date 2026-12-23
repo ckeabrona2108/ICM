@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { deliverPartnerWebhookSafe } from "@/lib/partner-platform-webhooks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -10,6 +11,9 @@ import { bindReferralAfterSignUp } from "@/lib/referral-binding";
 import { isAnyPrismaColumnMissingError } from "@/lib/prisma-errors";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { ARTIST_PROFILE_TYPES } from "@/lib/artist-profile-type";
+import { readPartnerSlugFromHost, refreshConnectedPartnerDomains } from "@/lib/partner-account";
+import { addPartnerPlatformMember, getOpenPartnerPlatformBySlug } from "@/lib/partner-platform";
+import { notifyPlatformSignupSafe } from "@/lib/partner-platform-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +44,14 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(payload);
   if (!parsed.success) {
     return NextResponse.json({ error: "Проверьте заполнение полей" }, { status: 400 });
+  }
+
+  // On a partner's address the artist signs up to the partner's platform, if it is open.
+  await refreshConnectedPartnerDomains(prisma);
+  const hostSlug = readPartnerSlugFromHost(request.headers.get("host"));
+  const platformPartner = hostSlug ? await getOpenPartnerPlatformBySlug(prisma, hostSlug) : null;
+  if (hostSlug && !platformPartner) {
+    return NextResponse.json({ error: "Регистрация на этой платформе сейчас закрыта." }, { status: 403 });
   }
 
   const { email, password, artistProfileType } = parsed.data;
@@ -148,8 +160,18 @@ export async function POST(request: Request) {
     }
   }
 
-  await notifyUserRegistered(prisma, user.id);
-  await bindReferralAfterSignUp(user.id, parsed.data.referralCode);
+  if (platformPartner) {
+    await addPartnerPlatformMember(prisma, { userId: user.id, partnerId: platformPartner.id });
+    await notifyPlatformSignupSafe({ partner: platformPartner, artistUserId: user.id, artistName: user.name });
+    await deliverPartnerWebhookSafe(prisma, {
+      partnerId: platformPartner.id,
+      event: "artist.joined",
+      data: { artistId: user.id, name: user.name, email: user.email }
+    });
+  } else {
+    await notifyUserRegistered(prisma, user.id);
+    await bindReferralAfterSignUp(user.id, parsed.data.referralCode);
+  }
 
   return NextResponse.json(
     {

@@ -1,3 +1,4 @@
+import { getPartnerPlatformMember } from "@/lib/partner-platform";
 import type { PrismaClient } from "@prisma/client";
 
 import { summarizeCabinetRelease } from "@/lib/cabinet-release-server";
@@ -56,6 +57,8 @@ export async function notifyAppBotReleaseApproved(
 ): Promise<"sent" | "skipped" | "failed"> {
   const config = getTelegramAppBotConfig();
   if (!config) return "skipped";
+  // Artists of a label platform do not hear from our bot.
+  if (await getPartnerPlatformMember(prisma, release.userId).catch(() => null)) return "skipped";
   try {
     const [link, row] = await Promise.all([
       prisma.oauth_accounts.findUnique({

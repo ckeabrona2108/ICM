@@ -56,7 +56,12 @@ export function ImprintSettings() {
       <h2 className="flex items-center gap-2 text-xl font-semibold"><Disc3 className="text-amber-500" />Мой импринт</h2>
       {error && <p role="alert" className="text-rose-400">{error}</p>}
       {!state && !error && <p>Проверяем доступ…</p>}
-      {state && <>
+      {state?.platformLabel ? (
+        <>
+          <p className="break-words"><strong>{state.approvedName ?? state.platformLabel.brandName}</strong> · ставит лейбл</p>
+          <p className="break-words text-current/60">Ваши релизы выходят под импринтом лейбла «{state.platformLabel.brandName}». Заполнять ничего не нужно.</p>
+        </>
+      ) : state && <>
         <p aria-live="polite" className="break-words">
           <strong>{state.name || DEFAULT_IMPRINT}</strong> · {imprintStatuses[state.status]}
         </p>

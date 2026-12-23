@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { buildSmartLinkMetadata, SmartLinkPublicView, type SmartLinkBrand } from "@/components/smart-link/smart-link-public-view";
+import { letterIcon } from "@/lib/host-brand";
 import { getPartnerAccountByUser, partnerHostFor } from "@/lib/partner-account";
 import {
   normalizeShortCode,
@@ -54,7 +55,18 @@ const resolve = cache(async (partnerParam: string, codeParam: string): Promise<R
 export async function generateMetadata({ params }: { params: { partner: string; code: string } }): Promise<Metadata> {
   const resolved = await resolve(params.partner, params.code);
   if (resolved.kind !== "brand") return { title: "Релиз не найден" };
-  return buildSmartLinkMetadata(resolved.slug, resolved.brand);
+  const metadata = await buildSmartLinkMetadata(resolved.slug, resolved.brand);
+  // The label's page: none of our names in the head, the label's icon in the tab.
+  const icon = resolved.brand.logoUrl ?? letterIcon({ brandName: resolved.brand.name, logoUrl: null, accentColor: resolved.brand.accent });
+  return {
+    ...metadata,
+    applicationName: resolved.brand.name,
+    authors: null,
+    creator: null,
+    publisher: null,
+    manifest: null,
+    icons: { icon: [{ url: icon }], shortcut: [icon], apple: [{ url: icon }] }
+  };
 }
 
 export default async function PartnerShortLinkPage({

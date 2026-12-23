@@ -51,6 +51,7 @@ import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/components/user/user-provider";
 import { VerificationAccessModal } from "@/components/verification/verification-access-modal";
 import { isPartnerHiddenPath } from "@/lib/partner-cabinet-scope";
+import { isPlatformArtistHiddenPath, PLATFORM_ARTIST_HOME_PATH } from "@/lib/partner-platform-scope";
 
 function RobotStickerIcon({ className }: { className?: string }) {
   return (
@@ -133,7 +134,8 @@ function buildNav(
   partnerAnalyticsEnabled = false,
   partnerWorkspaceEnabled = false,
   partnerStudioAvailable = true,
-  legacyEnabled = false
+  legacyEnabled = false,
+  platformArtist = false
 ): NavItem[] {
   const base: NavItem[] = [
     { type: "leaf", href: "/dashboard", label: "Обзор", icon: LayoutDashboard },
@@ -279,7 +281,7 @@ function buildNav(
       countTone: "danger"
     },
     ...(isPartner
-      ? [{ type: "leaf" as const, href: "/dashboard/partner/api", label: "API и White Label", icon: Code2, badge: "Скоро", badgeTone: "soon" as const }]
+      ? [{ type: "leaf" as const, href: "/dashboard/partner/api", label: "API и White Label", icon: Code2 }]
       : []),
     { type: "leaf", href: "/dashboard/subscription", label: "Тарифы", icon: CreditCard },
     { type: "leaf", href: "/dashboard/referrals", label: "Пригласить друга", icon: Gift }
@@ -298,6 +300,20 @@ function buildNav(
     ]
   });
 
+  if (platformArtist) {
+    // An artist of a partner platform: the label page first, our products and money hidden.
+    const visible = base.flatMap((item): NavItem[] => {
+      if (item.type === "section") return [item];
+      if (item.type === "leaf") return isPlatformArtistHiddenPath(item.href) ? [] : [item];
+      const children = item.children.filter((child) => !isPlatformArtistHiddenPath(child.href));
+      return children.length ? [{ ...item, children }] : [];
+    });
+    return [
+      { type: "leaf" as const, href: PLATFORM_ARTIST_HOME_PATH, label: "Главная", icon: Handshake },
+      { type: "leaf" as const, href: "/dashboard/label/chat", label: "Чат с лейблом", icon: MessagesSquare },
+      ...visible
+    ];
+  }
   if (!isPartner) return base;
   // A partner cabinet drops AI, plugins, tariffs and referrals; a group with nothing left goes too.
   const visible = base.flatMap((item): NavItem[] => {
@@ -410,9 +426,12 @@ export function DashboardSidebar({
   partnerAnalyticsEnabled = false,
   partnerWorkspaceEnabled = false,
   partnerStudioAvailable = true,
-  legacyEnabled = false
+  legacyEnabled = false,
+  platformArtist = false
 }: {
   partner?: DashboardPartnerBrand | null;
+  /** An artist of a partner platform: the partner's brand on top, a trimmed menu. */
+  platformArtist?: boolean;
   partnerShowcaseEnabled?: boolean;
   partnerRequestsEnabled?: boolean;
   partnerAnalyticsEnabled?: boolean;
@@ -444,8 +463,8 @@ export function DashboardSidebar({
   const [unavailableToast, setUnavailableToast] = React.useState<string | null>(null);
   const unavailableToastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const nav = React.useMemo(
-    () => buildNav(liveCounts, Boolean(partner), partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled),
-    [liveCounts, partner, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled]
+    () => buildNav(liveCounts, Boolean(partner) && !platformArtist, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled, platformArtist),
+    [liveCounts, partner, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled, platformArtist]
   );
   const activePath = optimisticPath ?? pathname;
   const handleLogout = React.useCallback(async () => {
@@ -701,7 +720,12 @@ export function DashboardSidebar({
     setMobileMenuOpen(false);
   }, []);
   const mobileNavItems = React.useMemo(
-    () => partner && partnerShowcaseEnabled ? [
+    () => platformArtist ? [
+      { href: "/dashboard/label", label: "Главная", icon: LayoutDashboard },
+      { href: "/dashboard/releases", label: "Релизы", icon: Package },
+      { href: "/dashboard/label/chat", label: "Чат", icon: MessagesSquare },
+      { href: "/dashboard/profile", label: "Профиль", icon: UserRound }
+    ] : partner && partnerShowcaseEnabled ? [
       { href: "/dashboard/partner", label: "Главная", icon: LayoutDashboard },
       { href: "/dashboard/partner/showcase", label: "Витрина", icon: Globe },
       { href: "/dashboard/partner/connect", label: "Чаты", icon: MessagesSquare },
@@ -715,7 +739,7 @@ export function DashboardSidebar({
       { href: "/dashboard/finance", label: "Кошелёк", icon: Wallet },
       { href: "/dashboard/profile", label: "Профиль", icon: UserRound }
     ],
-    [partner, partnerRequestsEnabled, partnerShowcaseEnabled, partnerWorkspaceEnabled]
+    [partner, partnerRequestsEnabled, partnerShowcaseEnabled, partnerWorkspaceEnabled, platformArtist]
   );
 
   React.useEffect(() => {
@@ -883,7 +907,7 @@ export function DashboardSidebar({
           <span className="block truncate text-[13px] font-semibold tracking-[0.01em] text-white">
             {partner ? partner.brandName : "ICECREAMMUSIC"}
           </span>
-          {partner ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
+          {partner && !platformArtist ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
         </span>
       </Link>
 
@@ -988,7 +1012,7 @@ export function DashboardSidebar({
         <div className={cn("mx-auto grid max-w-xl gap-1", mobileNavItems.length === 6 ? "grid-cols-6" : mobileNavItems.length === 4 ? "grid-cols-4" : "grid-cols-5")}>
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
-            const isOverview = item.href === "/dashboard" || item.href === "/dashboard/partner";
+            const isOverview = item.href === "/dashboard" || item.href === "/dashboard/partner" || item.href === "/dashboard/label";
             const active = activePath === item.href || (!isOverview && activePath.startsWith(`${item.href}/`));
             return (
               <Link

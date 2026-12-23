@@ -27,7 +27,48 @@ const LOCAL_SUFFIX = ".localhost";
 function isLocalPartnerHost(host: string | undefined): boolean {
   return process.env.NODE_ENV !== "production" && Boolean(host?.endsWith(LOCAL_SUFFIX));
 }
+/** A partner's own domain we connected: PARTNER_CUSTOM_DOMAINS="music.label.ru=slug,…". */
+function customDomainSlug(host: string | undefined): string | null {
+  const raw = process.env.PARTNER_CUSTOM_DOMAINS;
+  if (!raw || !host) return null;
+  for (const pair of raw.split(",")) {
+    const [domain, slug] = pair.split("=").map((part) => part?.trim().toLowerCase());
+    if (domain && slug && domain === host && /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/u.test(slug)) return slug;
+  }
+  return null;
+}
+/**
+ * Domains partners connected themselves live in the database: the middleware asks our own server
+ * for the list (once a minute) when a request comes to a host that is not ours.
+ */
+let connectedDomains: { at: number; map: Record<string, string> } = { at: 0, map: {} };
+let connectedLoading: Promise<void> | null = null;
+
+function isOurOwnHost(host: string): boolean {
+  return host === BARE_HOST || host.endsWith(`.${BARE_HOST}`) || host === "localhost" || host.endsWith(".localhost") ||
+    /^\d{1,3}(\.\d{1,3}){3}$/u.test(host) || host.startsWith("[") || !host.includes(".");
+}
+
+async function loadConnectedDomains(): Promise<void> {
+  if (Date.now() - connectedDomains.at < 60_000) return;
+  connectedLoading ??= (async () => {
+    try {
+      const base = process.env.INTERNAL_APP_URL?.trim() || `http://127.0.0.1:${process.env.PORT || 3000}`;
+      const response = await fetch(`${base}/api/public/partner-domains`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+      const json = (await response.json().catch(() => null)) as { domains?: Record<string, string> } | null;
+      connectedDomains = { at: Date.now(), map: response.ok && json?.domains ? json.domains : connectedDomains.map };
+    } catch {
+      connectedDomains = { ...connectedDomains, at: Date.now() - 50_000 };
+    } finally {
+      connectedLoading = null;
+    }
+  })();
+  await connectedLoading;
+}
+
 function partnerSlug(host: string | undefined): string | null {
+  const custom = customDomainSlug(host) ?? (host ? connectedDomains.map[host] ?? null : null);
+  if (custom) return custom;
   const suffix = isLocalPartnerHost(host) ? LOCAL_SUFFIX : `.${BARE_HOST}`;
   if (!host || !host.endsWith(suffix)) return null;
   const label = host.slice(0, -suffix.length);
@@ -36,7 +77,7 @@ function partnerSlug(host: string | undefined): string | null {
 }
 
 /** What a partner subdomain serves: the cabinet and its sign-in. Everything else is the main site, on www. */
-const PARTNER_PATHS = ["/dashboard", "/login", "/forgot-password", "/reset-password"];
+const PARTNER_PATHS = ["/dashboard", "/login", "/register", "/forgot-password", "/reset-password", "/developers"];
 
 /** The dashboard layout reads the path from here to send a partner to the same page on their own address. */
 function withPathHeader(request: NextRequest) {
@@ -72,7 +113,9 @@ function moveSessionCookie(request: NextRequest, response: NextResponse, moves: 
   return result;
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
+  if (host && !isOurOwnHost(host) && !request.nextUrl.pathname.startsWith("/api/public/partner-domains")) await loadConnectedDomains();
   const response = route(request);
   if (!isSharedSessionCookieEnabled()) return response;
   return moveSessionCookie(request, response, planSessionCookieMove(request.cookies.getAll()));

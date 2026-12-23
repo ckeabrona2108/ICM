@@ -66,6 +66,10 @@ interface AdminReleaseDetailsResponse {
   /** Store links the release's smart link has now (platform code → url). */
   live_platform_links?: Record<string, string>;
   priority: boolean;
+  /** Moved from another distributor: keep the UPC and ISRC as they are. */
+  transfer?: { from_distributor: string; original_release_date: string } | null;
+  /** A transfer whose UPC or ISRC is already on another account here: check the rights first. */
+  transfer_conflicts?: Array<{ id: string; title: string; owner: string; code: string }>;
   hidden?: boolean;
   resubmission?: { source_release_id?: string; source_release_title?: string } | null;
   /** Tracks whose performer is not a performer of the release. */
@@ -874,6 +878,12 @@ function removeAccountNameFromPerformersIfLeaked(
   return filtered.length > 0 ? filtered : performers;
 }
 
+function readTransfer(release: Record<string, unknown>): { from_distributor: string; original_release_date: string } | null {
+  const transfer = asRecord(parseSubmissionData(release)?.transfer);
+  if (!transfer) return null;
+  return { from_distributor: asString(transfer.fromDistributor) ?? "—", original_release_date: (asString(transfer.originalReleaseDate) ?? "—").replace(/^(\d{4})-(\d{2})-(\d{2})$/u, "$3.$2.$1") };
+}
+
 function parseSubmissionData(release: Record<string, unknown>): Record<string, unknown> | null {
   const inline = asRecord(release.submissionData);
   if (inline) return inline;
@@ -1189,6 +1199,7 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
     payment_plan: readReleaseSubscriptionPlan(release.roles),
     commission_basis: describeReleaseCommissionBasis(release.roles),
     priority: getReleasePriorityFromRoles(release.roles, Boolean(release.priority)),
+    transfer: readTransfer(release as Record<string, unknown>),
     cover: {
       url: coverCandidateUrls[0] ?? "",
       download_url:
@@ -1364,6 +1375,37 @@ export function resolveAdminReleaseFileTargetFromRelease(
   };
 }
 
+/**
+ * A transfer only keeps codes the artist typed. The same UPC or ISRC on someone else's release here
+ * means one of the two has no rights to it: the moderator asks for proof before approving.
+ */
+async function findTransferConflicts(release: { id: string; userId: string; upc: string | null; roles: unknown; track: Array<{ isrc: string | null }> }) {
+  const submission = asRecord(asRecord(release.roles)?.submissionData);
+  const upc = release.upc?.trim() || (typeof submission?.upc === "string" ? submission.upc.trim() : "");
+  const tracks = Array.isArray(submission?.tracks) ? (submission.tracks as unknown[]) : [];
+  const isrcs = [...new Set([...release.track.map((track) => track.isrc), ...tracks.map((track) => asRecord(track)?.isrc)]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .map((value) => value.replace(/[^A-Za-z0-9]/gu, "").toUpperCase()))];
+  if (!upc && isrcs.length === 0) return [];
+  const others = await prisma.release.findMany({
+    where: {
+      id: { not: release.id },
+      userId: { not: release.userId },
+      OR: [...(upc ? [{ upc }] : []), ...(isrcs.length ? [{ track: { some: { isrc: { in: isrcs } } } }] : [])]
+    },
+    select: { id: true, title: true, upc: true, roles: true, user: { select: { name: true, email: true } }, track: { select: { isrc: true } } },
+    take: 10
+  });
+  return others
+    .filter((other) => getReleaseDeletionState(other.roles)?.status !== "deleted")
+    .map((other) => ({
+      id: other.id,
+      title: other.title || "Без названия",
+      owner: other.user?.name || other.user?.email || "—",
+      code: upc && other.upc === upc ? `UPC ${upc}` : `ISRC ${other.track.map((track) => track.isrc).find((isrc) => isrc && isrcs.includes(isrc)) ?? ""}`.trim()
+    }));
+}
+
 export async function getAdminReleaseDetailsById(releaseId: string) {
   const release = await prisma.release.findUnique({
     where: { id: releaseId },
@@ -1399,6 +1441,7 @@ export async function getAdminReleaseDetailsById(releaseId: string) {
       title: typeof transfer.title === "string" ? transfer.title : "Без названия"
     };
   }
+  if (details.transfer) details.transfer_conflicts = await findTransferConflicts(release).catch(() => []);
   details.zvonko_link = readZvonkoLinkState(release.roles);
   details.live_platform_links = Object.fromEntries(
     Object.values(readReleasePlatformLinks(release.roles))

@@ -59,6 +59,8 @@ interface AdminReleaseDetailsResponse {
   priority: boolean;
   hidden?: boolean;
   resubmission?: { source_release_id?: string; source_release_title?: string } | null;
+  transfer?: { from_distributor: string; original_release_date: string } | null;
+  transfer_conflicts?: Array<{ id: string; title: string; owner: string; code: string }>;
   copy_changes?: AdminReleaseCopyChanges | null;
   performer_mismatches?: string[];
   media_health?: {
@@ -310,6 +312,10 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [upc, setUpc] = React.useState(details.release.upc && details.release.upc !== "-" ? details.release.upc : "");
   const [zvonkoUrl, setZvonkoUrl] = React.useState(details.zvonko_link?.url ?? "");
+  // An edit of an approved release keeps the original's UPC, ISRC and Zvonko link: one click approves it.
+  const editOfApproved = Boolean(details.resubmission?.source_release_id);
+  const [showCodes, setShowCodes] = React.useState(false);
+  const keepOriginalCodes = editOfApproved && !showCodes;
   const isrcTracks = React.useMemo(
     () =>
       details.tracks.map((track) => ({
@@ -439,11 +445,11 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
 
   const approve = async () => {
     const normalized = upc.trim();
-    if (!/^\d{12,14}$/u.test(normalized)) {
+    if (!keepOriginalCodes && !/^\d{12,14}$/u.test(normalized)) {
       setError("UPC обязателен и должен содержать 12-14 цифр.");
       return;
     }
-    const isrcError = findInvalidTrackIsrc(isrcTracks, trackIsrcs);
+    const isrcError = keepOriginalCodes ? null : findInvalidTrackIsrc(isrcTracks, trackIsrcs);
     if (isrcError) {
       setError(isrcError);
       return;
@@ -454,10 +460,19 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       const response = await fetch(`/api/admin/releases/${details.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc: normalized, zvonkoUrl: zvonkoUrl.trim(), isrcs: trackIsrcs })
+        // Empty codes: the server takes the original's UPC and keeps its ISRC and Zvonko link.
+        body: JSON.stringify(
+          keepOriginalCodes
+            ? { upc: "", zvonkoUrl: "", isrcs: {} }
+            : { upc: normalized, zvonkoUrl: zvonkoUrl.trim(), isrcs: trackIsrcs }
+        )
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? "Не удалось принять релиз.");
+      if (!response.ok) {
+        // The original has no usable UPC: the codes are asked for as for a new release.
+        if (keepOriginalCodes) setShowCodes(true);
+        throw new Error(payload?.error ?? "Не удалось принять релиз.");
+      }
       setApproveOpen(false);
       router.push("/admin/releases");
       router.refresh();
@@ -808,12 +823,38 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                   Повторная модерация
                 </span>
               ) : null}
+              {details.transfer ? (
+                <span className="inline-flex items-center rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
+                  Перенос от {details.transfer.from_distributor}
+                </span>
+              ) : null}
               {details.hidden ? (
                 <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-white/70">
                   Скрыт
                 </span>
               ) : null}
             </div>
+            {details.transfer ? (
+              <p className="rounded-xl border border-violet-400/20 bg-violet-500/[0.07] px-3 py-2 text-[12px] leading-relaxed text-violet-100/85">
+                Перенос от {details.transfer.from_distributor}, впервые вышел {details.transfer.original_release_date}. Отгружать с тем же UPC и ISRC треков, указать дату первого выхода (original release date). Артист снимет релиз у старого дистрибьютора после выхода у нас.
+              </p>
+            ) : null}
+            {details.transfer_conflicts?.length ? (
+              <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-[12px] leading-relaxed text-rose-100">
+                <p className="font-semibold">Эти коды уже есть у нас на другом аккаунте — до приёмки попросите подтверждение прав (скрин кабинета прошлого дистрибьютора или договор):</p>
+                <ul className="mt-1 space-y-0.5">
+                  {details.transfer_conflicts.map((conflict) => (
+                    <li key={conflict.id}>
+                      {conflict.code} —{" "}
+                      <Link href={`/admin/releases/${conflict.id}`} className="underline-offset-2 hover:underline">
+                        «{conflict.title}»
+                      </Link>{" "}
+                      ({conflict.owner})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {details.resubmission?.source_release_id ? (
               <p className="text-[12px] text-white/55">
                 Повторная отправка ранее оплаченного релиза{" "}
@@ -1512,18 +1553,36 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
 
       {approveOpen ? (
         <ModalCard
-          title="Принять релиз"
-          subtitle="Укажите UPC-код перед подтверждением."
+          title={keepOriginalCodes ? "Принять правку" : "Принять релиз"}
+          subtitle={
+            keepOriginalCodes
+              ? "Это правка уже принятого релиза. Изменения перенесутся в оригинал, а UPC, ISRC и ссылка на Звонко останутся прежними."
+              : "Укажите UPC-код перед подтверждением."
+          }
           onCancel={() => {
             setApproveOpen(false);
+            setShowCodes(false);
             setError(null);
           }}
-          confirmLabel="Подтвердить принятие"
+          confirmLabel={keepOriginalCodes ? "Принять" : "Подтвердить принятие"}
           confirmBusy={busy === "approve"}
           onConfirm={() => {
             void approve();
           }}
         >
+          {keepOriginalCodes ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowCodes(true)}
+                className="text-[13px] text-white/55 underline decoration-white/25 underline-offset-4 transition hover:text-white/80"
+              >
+                Указать другие коды
+              </button>
+              {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
+            </>
+          ) : (
+          <>
           <input
             value={upc}
             onChange={(event) => setUpc(event.target.value)}
@@ -1549,6 +1608,8 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             <TrackIsrcFields tracks={isrcTracks} values={trackIsrcs} onChange={setTrackIsrcs} />
           </div>
           {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
+          </>
+          )}
         </ModalCard>
       ) : null}
 

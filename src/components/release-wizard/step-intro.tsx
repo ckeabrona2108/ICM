@@ -4,6 +4,8 @@ import * as React from "react";
 
 import { InfoTooltip, RadioPill, WizardCard } from "./wizard-ui";
 import { useStepNumber } from "./step-number";
+import { TransferBlock } from "./step-transfer";
+import { usePartnerUpload } from "./use-extras-included";
 import { useWizard, type ReleaseKind, type ReleaseType } from "./wizard-context";
 
 const TYPE_OPTIONS: Array<{ value: ReleaseType; label: string; tooltip: string }> = [
@@ -28,6 +30,8 @@ const TYPE_OPTIONS: Array<{ value: ReleaseType; label: string; tooltip: string }
 export function StepIntro() {
   const { data, set } = useWizard();
   const stepLabel = useStepNumber("intro", "Шаг 1");
+  const partnerUpload = usePartnerUpload();
+  const labelBrand = partnerUpload?.label ? partnerUpload.brandName : null;
 
   React.useEffect(() => {
     if (data.releaseKind === "single_maxi") {
@@ -90,14 +94,21 @@ export function StepIntro() {
                 </div>
                 <div className="pt-4">
                   <h3 className="text-[18px] font-semibold text-white">Какие финансовые условия?</h3>
-                  <p className="mt-2 max-w-3xl text-[13px] leading-6 text-white/72">
-                    Ваша доля зависит от тарифа: 100% на ENTERPRISE, 95% на PRO, 90% на STANDARD
-                    и разовых релизах. Вывод средств доступен при накоплении минимального
-                    баланса в 2000 рублей.
-                  </p>
+                  {labelBrand ? (
+                    <p className="mt-2 max-w-3xl text-[13px] leading-6 text-white/72">
+                      Ваша доля и выплаты — по договору с лейблом «{labelBrand}». Начисления видны в разделе с доходами.
+                    </p>
+                  ) : (
+                    <p className="mt-2 max-w-3xl text-[13px] leading-6 text-white/72">
+                      Ваша доля зависит от тарифа: 100% на ENTERPRISE, 95% на PRO, 90% на STANDARD
+                      и разовых релизах. Вывод средств доступен при накоплении минимального
+                      баланса в 2000 рублей.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
+            <TransferBlock />
           </section>
         </div>
       </WizardCard>

@@ -1,4 +1,5 @@
 import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { onPlatformReleaseModerated } from "@/lib/partner-platform-webhooks";
 import {
   countReleaseExtras,
   describePendingExtrasSupplement,
@@ -30,6 +31,7 @@ import { notifyArtistPromoOpen } from "@/lib/promo-notifications";
 import {
   findPaidPredecessorRelease,
   readReleaseCopySourceId,
+  readReleaseUpc,
   getReleaseResubmission
 } from "@/lib/release-resubmission";
 import { notifyAppBotReleaseApproved } from "@/lib/telegram-app-bot-notify";
@@ -345,17 +347,23 @@ async function mergeResubmittedCopyIntoSource(params: {
   return true;
 }
 
+/** UPC of the artist's approved release (column, else the one in the submitted form). */
+export async function readApprovedReleaseUpc(
+  prisma: Pick<PrismaClient, "release">,
+  releaseId: string,
+  userId: string
+): Promise<string | null> {
+  const source = await prisma.release.findFirst({ where: { id: releaseId, userId }, select: { upc: true, roles: true } });
+  const upc = source ? readReleaseUpc(source) : null;
+  return upc && upcSchema.safeParse(upc).success ? upc : null;
+}
+
 export async function approveReleaseByAdmin(params: {
   prisma: PrismaClient;
   adminId: string;
   releaseId: string;
   upc: string;
 }) {
-  const upcParsed = upcSchema.safeParse(params.upc);
-  if (!upcParsed.success) {
-    return { releaseId: params.releaseId, error: upcParsed.error.issues[0]?.message ?? "UPC обязателен." } as const;
-  }
-
   const release = await params.prisma.release.findUnique({
     where: { id: params.releaseId },
     select: {
@@ -378,6 +386,26 @@ export async function approveReleaseByAdmin(params: {
   });
 
   if (!release) return null;
+
+  // A copy of an approved release is merged into the original instead of becoming a duplicate.
+  const sourceReleaseId =
+    getReleaseResubmission(release.roles)?.sourceReleaseId ??
+    (await findPaidPredecessorRelease(params.prisma, {
+      userId: release.userId,
+      releaseId: release.id,
+      // Merged only into the release it was explicitly copied from: a matching UPC alone must not
+      // overwrite another approved release of the artist.
+      upc: null,
+      sourceReleaseId: readReleaseCopySourceId(release.roles)
+    }))?.id;
+  // An edit of an approved release (a new cover, a typo) keeps the original's codes: the admin
+  // just presses "Принять" and the UPC is taken from the original unless another one is typed.
+  const sourceUpc = sourceReleaseId ? await readApprovedReleaseUpc(params.prisma, sourceReleaseId, release.userId) : null;
+  const upcParsed = upcSchema.safeParse(params.upc.trim() || sourceUpc || "");
+  if (!upcParsed.success) {
+    return { releaseId: params.releaseId, error: upcParsed.error.issues[0]?.message ?? "UPC обязателен." } as const;
+  }
+
   // The column alone is not enough: drafts and releases whose moderation the artist cancelled
   // keep `status = moderating`. Only a release actually waiting for review (or a re-approval of an
   // approved one) can be approved, so a stale admin page cannot approve a release being edited.
@@ -421,18 +449,6 @@ export async function approveReleaseByAdmin(params: {
     return { releaseId: params.releaseId, error: "UPC_ALREADY_EXISTS" } as const;
   }
 
-  // A copy of an approved release is merged into the original instead of becoming a duplicate.
-  // The admin may enter the original's UPC for a copy that was sent without one.
-  const sourceReleaseId =
-    getReleaseResubmission(release.roles)?.sourceReleaseId ??
-    (await findPaidPredecessorRelease(params.prisma, {
-      userId: release.userId,
-      releaseId: release.id,
-      // Merged only into the release it was explicitly copied from: a matching UPC alone must not
-      // overwrite another approved release of the artist.
-      upc: null,
-      sourceReleaseId: readReleaseCopySourceId(release.roles)
-    }))?.id;
   if (sourceReleaseId) {
     const merged = await mergeResubmittedCopyIntoSource({
       prisma: params.prisma,
@@ -507,6 +523,14 @@ export async function approveReleaseByAdmin(params: {
   await notifyArtistPromoOpen(params.prisma, release);
   // ICECREAMMUSIC LEGACY: approval may open achievements (off until LEGACY_ENABLED=1, never throws).
   queueLegacySync(params.prisma, "ARTIST", release.userId);
+  // A partner platform release: the partner's site (webhook) and his artist hear it too.
+  await onPlatformReleaseModerated(params.prisma, {
+    roles: release.roles,
+    releaseId: release.id,
+    title: release.title ?? "Без названия",
+    decision: "approved",
+    upc: upcParsed.data
+  });
 
   return {
     releaseId: params.releaseId,
@@ -599,6 +623,13 @@ export async function rejectReleaseByAdmin(params: {
     href: "/dashboard/changes-required",
     sendEmail: false,
     resetReadState: true
+  });
+  await onPlatformReleaseModerated(params.prisma, {
+    roles: release.roles,
+    releaseId: release.id,
+    title: release.title ?? "Без названия",
+    decision: params.action === "request_changes" ? "changes_required" : "rejected",
+    reason
   });
 
   return { ok: true as const, reason, remarks: moderationRemarks };

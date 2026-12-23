@@ -17,6 +17,8 @@ export default async function EditReleasePage({ params, searchParams }: { params
 
   const release = await getCabinetReleaseByIdForUser(session.user.id, params.id);
   if (!release) notFound();
+  // A label's release: its artist looks at it, the label changes it.
+  if (release.labelRelease) redirect(`/dashboard/releases/${params.id}`);
 
   // A release in moderation must never reopen its editable wizard after a
   // refresh. The details page is the single source of truth for its status.

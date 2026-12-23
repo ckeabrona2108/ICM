@@ -178,3 +178,13 @@ export async function partnerShortUrlsFor(
   const codes = await ensurePartnerShortCodes(db, releaseIds);
   return new Map(Array.from(codes, ([releaseId, code]) => [releaseId, partnerShortUrl(partner.slug, code)]));
 }
+
+/** The label whose short links a user shares: his own partner account, or the label he releases with. */
+export async function shortLinkPartnerFor(db: Db, userId: string): Promise<{ slug: string; status: string; brandName: string } | null> {
+  const { getActivePartnerAccount, getActivePartnerById } = await import("@/lib/partner-account");
+  const own = await getActivePartnerAccount(db as never, userId).catch(() => null);
+  if (own) return own;
+  const { getPartnerPlatformMember } = await import("@/lib/partner-platform");
+  const member = await getPartnerPlatformMember(db as never, userId).catch(() => null);
+  return member ? getActivePartnerById(db as never, member.partnerId).catch(() => null) : null;
+}

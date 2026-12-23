@@ -1341,6 +1341,7 @@ function WizardInner({
       const draftMethod =
         submissionMode === "new" && !draftReleaseIdRef.current ? "POST" : "PATCH";
       let savedDraft = pendingSubmission?.draft;
+      let sentToLabel = false;
       const draftResult = await submitReleaseWithLatestDraft({
         savedDraft,
         saveLatestDraft: async () => {
@@ -1414,6 +1415,7 @@ function WizardInner({
             | null;
           if (!parsed?.ok) throw new Error("Не удалось подтвердить отправку релиза. Повторите попытку.");
           if (parsed.ok) {
+            if ("sentToLabel" in parsed && parsed.sentToLabel === true) sentToLabel = true;
             completePendingSubmission(window.localStorage, releaseId);
             setLastSubmitResult(parsed);
             setUploadProgress(100);
@@ -1456,7 +1458,8 @@ function WizardInner({
 
       // The submitted release is no longer editable. Replace the wizard URL so a
       // refresh or repeated click cannot reopen the form and submit it again.
-      router.replace(`/dashboard/releases/${draftResult.releaseId}?submitted=1`);
+      // An artist of a partner platform sends to the label, not to us: its page shows what is next.
+      router.replace(sentToLabel ? `/dashboard/label?sent=${draftResult.releaseId}` : `/dashboard/releases/${draftResult.releaseId}?submitted=1`);
 
     } catch (error) {
       setStep("review");
@@ -1920,6 +1923,7 @@ function WizardInner({
                   }
                   copyOriginal={copyOriginal}
                   onBack={goPrev}
+                  labelReleaseId={(submissionMode === "new" ? draftReleaseIdRef.current : sourceReleaseId) ?? undefined}
                 />
               ) : null}
               {step === "upload" ? (

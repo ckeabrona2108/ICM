@@ -876,10 +876,10 @@ export function StepTracks() {
                             type="button"
                             onClick={() => replaceInputRefs.current[t.id]?.click()}
                             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white/72 transition-colors hover:border-[var(--ux-accent)]/40 hover:text-white"
-                            title="Заменить аудио с сохранением метаданных"
+                            title={t.hasAudio ? "Заменить аудио с сохранением метаданных" : "Загрузить аудио — название и ISRC сохранятся"}
                           >
                             <Upload className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                            Заменить аудио
+                            {t.hasAudio ? "Заменить аудио" : "Загрузить аудио"}
                           </button>
                         </div>
                         {previewUrl ? (

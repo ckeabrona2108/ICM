@@ -67,6 +67,8 @@ export interface CabinetRelease {
   paymentPlan?: "STANDARD" | "PRO" | "ENTERPRISE" | null;
   /** "Ваша доля 90 / 95 / 100%"; absent for contract, individual and label rates. */
   share?: import("@/lib/release-share").ReleaseShare | null;
+  /** Sent on by the artist's label: his to look at, the label's to change or remove. */
+  labelRelease?: boolean;
   tracks: CabinetTrack[];
   moderationStep?: 1 | 2 | 3 | 4;
   releaseCatalogId?: string;

@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActivePartnerAccount } from "@/lib/partner-account";
+import { getActivePartnerAccount, getActivePartnerById } from "@/lib/partner-account";
+import { getPartnerPlatformMember, readPartnerPlatformSettings } from "@/lib/partner-platform";
 import { getUserReleaseQuota } from "@/lib/release-quota";
 import { getSubscriptionOverview } from "@/lib/subscription-limits";
 
@@ -24,6 +25,10 @@ export async function GET() {
     getUserReleaseQuota(session.user.id, prisma),
     getActivePartnerAccount(prisma, session.user.id)
   ]);
+  // An artist of a partner platform: the label's own prices, paid to the label, no code to type.
+  const member = partner ? null : await getPartnerPlatformMember(prisma, session.user.id).catch(() => null);
+  const label = member ? await getActivePartnerById(prisma, member.partnerId).catch(() => null) : null;
+  const labelPrices = label ? (await readPartnerPlatformSettings(prisma, label.id)).prices : null;
   return NextResponse.json(
     {
       has_active_subscription: subscription.hasActiveSubscription,
@@ -37,6 +42,7 @@ export async function GET() {
       partner_account: partner
         ? { brand_name: partner.brandName, tier: partner.tier, code: partner.releaseCode }
         : null,
+      platform_label: label && labelPrices ? { brand_name: label.brandName, prices: labelPrices } : null,
       features: {
         releases_limit: subscription.limits.releasesLimit,
         ai_day_limit: subscription.limits.aiDayLimit,

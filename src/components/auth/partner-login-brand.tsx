@@ -8,6 +8,11 @@ export interface PartnerLoginBrand {
   logoUrl: string | null;
   accentColor: string;
   tagline: string | null;
+  /** The partner platform's own sign-in heading and text (stage «Внешний вид»). */
+  loginTitle?: string | null;
+  loginText?: string | null;
+  /** Artists can sign up on this address (the platform is paid for). */
+  registerOpen?: boolean;
 }
 
 const PartnerLoginBrandContext = React.createContext<PartnerLoginBrand | null>(null);

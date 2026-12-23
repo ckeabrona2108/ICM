@@ -5,6 +5,8 @@ import { canReceiveAccountEmail } from "@/lib/account-security";
 import { readNotificationSettings } from "@/lib/notification-settings";
 import { toNotificationStorageId } from "@/lib/notification-storage-id";
 import { sendDashboardEventEmail } from "@/lib/user-event-email";
+import { getActivePartnerById } from "@/lib/partner-account";
+import { getPartnerPlatformMember } from "@/lib/partner-platform";
 import { isVkNotificationKind } from "@/lib/vk-messages";
 import { appBotReplacesLoginBotMessage, sendAppBotUserNotification } from "@/lib/telegram-app-bot-notify";
 import { isTelegramNotificationKind, sendTelegramUserNotification } from "@/lib/telegram-notification-channel";
@@ -99,10 +101,41 @@ async function sendPushNotifications(prisma: PrismaClient, event: UserNotificati
   }));
 }
 
+async function labelBrandFor(prisma: PrismaClient, userId: string): Promise<{ partnerId: string; rebrand: (value: string) => string } | null> {
+  const member = await getPartnerPlatformMember(prisma, userId).catch(() => null);
+  if (!member) return null;
+  const partner = await getActivePartnerById(prisma, member.partnerId).catch(() => null);
+  if (!partner) return null;
+  return { partnerId: partner.id, rebrand: (value: string) => value.replace(/ICE\s?CREAM\s?MUSIC|ICECREAMMUSIC|Ice Cream Music|IceCreamMusic/gu, partner.brandName) };
+}
+
+/** A label's artist hears from the label's own bot, if the label has one and he linked it. */
+async function sendLabelBotNotification(prisma: PrismaClient, partnerId: string, event: UserNotificationEvent): Promise<void> {
+  const { sendLabelBotMessage } = await import("@/lib/partner-platform-telegram");
+  const { labelBaseUrlFor } = await import("@/lib/partner-platform-mail");
+  const base = await labelBaseUrlFor(partnerId).catch(() => null);
+  const url = base && event.href.startsWith("/") ? `${base}${event.href}` : null;
+  await sendLabelBotMessage(prisma, { partnerId, userId: event.userId, text: `${event.title}\n\n${event.message}`, url }).catch((error) => {
+    console.error("[notification-delivery] label bot failed", { eventId: event.id, error });
+  });
+}
+
 export async function deliverUserNotification(
   prisma: PrismaClient,
   event: UserNotificationEvent
 ): Promise<void> {
+  // An artist of a label platform: the label's name in place of ours, and no messages from our bots.
+  const label = await labelBrandFor(prisma, event.userId);
+  const viaLabelBot = Boolean(label) && (event.sendTelegram ?? isTelegramNotificationKind(event.kind));
+  if (label) {
+    event = {
+      ...event,
+      title: label.rebrand(event.title),
+      message: label.rebrand(event.message),
+      sendVk: false,
+      sendTelegram: false
+    };
+  }
   const storageId = toNotificationStorageId(event.id);
   await prisma.ai_user_notifications.upsert({
     where: { id: storageId },
@@ -173,6 +206,7 @@ export async function deliverUserNotification(
     if (!appBotReplacesLoginBotMessage(event.kind)) deliveries.push(sendTelegramUserNotification(prisma, event));
     deliveries.push(sendAppBotUserNotification(prisma, event));
   }
+  if (label && viaLabelBot) deliveries.push(sendLabelBotNotification(prisma, label.partnerId, event));
   await Promise.all(deliveries);
 }
 

@@ -191,6 +191,8 @@ export interface WizardData {
   priorityRelease: boolean;
   /** Only for an edited copy of an approved release: what the artist changes and why. */
   changeRequest: ReleaseChangeRequest | null;
+  /** The release came out through another distributor and moves here with its codes. */
+  transfer: { fromDistributor: string; originalReleaseDate: string; keepUntilLive: boolean } | null;
 }
 
 const initial: WizardData = {
@@ -227,7 +229,8 @@ const initial: WizardData = {
   vkPreSaveDate: "",
   moderatorComment: "",
   priorityRelease: false,
-  changeRequest: null
+  changeRequest: null,
+  transfer: null
 };
 
 export type StepId =

@@ -6,7 +6,7 @@ import { thresholdKey } from "@/lib/legacy/imprint-threshold";
 import { readOwnLabelProgress } from "@/lib/legacy/unlocks-server";
 import { ensureFresh, isLegacyEnabled } from "@/lib/legacy/sync";
 import {
-  approvedImprint, DEFAULT_IMPRINT, ImprintError, transitionImprint,
+  approvedImprint, DEFAULT_IMPRINT, ImprintError, transitionImprint, validImprintName,
   type AdminCommand, type ImprintRow, type UserCommand
 } from "./imprint-policy";
 
@@ -34,7 +34,27 @@ async function initialize(db: LegacyDb, userId: string, active: boolean, basis: 
     VALUES (${userId}::uuid,${active},${basis}) ON CONFLICT (user_id) DO NOTHING`;
 }
 
+/** An artist of a label's platform releases under the label's imprint: the label's own user. */
+async function platformLabelOwner(db: LegacyDb, userId: string): Promise<{ userId: string; brandName: string } | null> {
+  const rows = await db.$queryRaw<Array<{ user_id: string; brand_name: string }>>`
+    SELECT pa.user_id::text AS user_id, pa.brand_name FROM icecream.partner_platform_members m
+      JOIN icecream.partner_accounts pa ON pa.id = m.partner_id
+     WHERE m.user_id = ${userId}::uuid LIMIT 1`.catch(() => []);
+  const row = rows[0];
+  return row && typeof row.user_id === "string" && row.user_id ? { userId: row.user_id, brandName: row.brand_name ?? "" } : null;
+}
+
 export async function getImprintState(userId: string) {
+  const label = await platformLabelOwner(prisma, userId);
+  if (label) {
+    const labelRow = await readRow(prisma, label.userId);
+    const labelApproved = approvedImprint(labelRow);
+    return {
+      active: false, status: "UNSET" as const, name: null, reason: null, revision: 0, ownerType: "ARTIST" as const, streams: 0, threshold: 0,
+      approvedName: labelApproved && !await reserved(prisma, labelApproved) ? labelApproved : null,
+      platformLabel: { brandName: label.brandName }
+    };
+  }
   const partner = await getActivePartnerAccount(prisma, userId);
   const ownerType = partner ? "PARTNER" as const : "ARTIST" as const;
   const ownerId = partner?.id ?? userId;
@@ -52,7 +72,8 @@ export async function getImprintState(userId: string) {
   return {
     active: row?.active ?? false, status: row?.status ?? "UNSET", name: row?.name ?? null,
     reason: row?.reason ?? null, revision: row?.revision ?? 0, ownerType, streams, threshold,
-    approvedName: approved && !await reserved(prisma, approved) ? approved : null
+    approvedName: approved && !await reserved(prisma, approved) ? approved : null,
+    platformLabel: null as { brandName: string } | null
   };
 }
 
@@ -60,7 +81,34 @@ export async function canUseImprint(userId: string, name: string, db: LegacyDb =
   if (name === DEFAULT_IMPRINT) return true;
   if (!name || !userId) return false;
   const row = await readRow(db, userId, db !== prisma);
-  return approvedImprint(row) === name && !await reserved(db, name);
+  if (approvedImprint(row) === name) return !await reserved(db, name);
+  const label = await platformLabelOwner(db, userId);
+  if (!label) return false;
+  return approvedImprint(await readRow(db, label.userId)) === name && !await reserved(db, name);
+}
+
+/** Why a label cannot get this imprint, or null when it can: reserved for a label commission, or another user's approved name. */
+export async function partnerImprintBlocked(db: LegacyDb, userId: string, name: string): Promise<string | null> {
+  if (!validImprintName(name)) return "Название импринта не подходит.";
+  if (await reserved(db, name)) return `Импринт «${name}» зарезервирован. Согласуйте с лейблом другое название.`;
+  const [taken] = await db.$queryRaw<Array<{ user_id: string }>>`
+    SELECT user_id::text AS user_id FROM icecream.custom_imprints
+     WHERE status IN ('APPROVED', 'SUSPENDED') AND lower(name) = lower(${name}) AND user_id <> ${userId}::uuid LIMIT 1`;
+  return taken ? `Импринт «${name}» уже одобрен другому пользователю. Согласуйте с лейблом другое название.` : null;
+}
+
+/**
+ * Approving a label's API and White Label application approves its imprint too: the label's
+ * own row becomes active and APPROVED with that name, and its artists release under it.
+ */
+export async function grantPartnerImprint(db: LegacyDb, params: { userId: string; actorId: string; name: string }): Promise<void> {
+  const blocked = await partnerImprintBlocked(db, params.userId, params.name);
+  if (blocked) throw new ImprintError(blocked);
+  await db.$executeRaw`INSERT INTO icecream.custom_imprints (user_id, active, basis, status, name, reason, revision)
+    VALUES (${params.userId}::uuid, true, 'PARTNER_API', 'APPROVED', ${params.name}, null, 1)
+    ON CONFLICT (user_id) DO UPDATE SET active = true, basis = 'PARTNER_API', status = 'APPROVED', name = EXCLUDED.name,
+      reason = null, revision = icecream.custom_imprints.revision + 1, updated_at = now()`;
+  await audit(db, params.userId, params.actorId, "approve", params.name, "partner_api_application");
 }
 
 export async function updateImprint(actor: string, command: AdminCommand | UserCommand) {

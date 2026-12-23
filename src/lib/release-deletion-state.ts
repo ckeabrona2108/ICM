@@ -53,6 +53,17 @@ export function isReleaseHiddenFromCabinet(roles: unknown): boolean {
   return deletion?.status === "requested" || deletion?.status === "deleted";
 }
 
+/**
+ * A release that no longer stands on its own: hidden by an admin, an edited copy merged into its
+ * original, or a release whose payment moved to the one the artist sent instead. Royalty rows go
+ * to the live release first; such a release gets them only when nothing else matches.
+ */
+export function isReleaseCopyClosed(roles: unknown): boolean {
+  const root = asRecord(roles);
+  if (typeof root?.mergedIntoReleaseId === "string" || typeof root?.paymentMovedToReleaseId === "string") return true;
+  return getReleaseDeletionState(roles)?.status === "deleted";
+}
+
 function cloneRoles(roles: unknown): Record<string, unknown> {
   const root = asRecord(roles);
   return root ? structuredClone(root) : {};

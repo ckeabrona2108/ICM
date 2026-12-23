@@ -26,14 +26,17 @@ export interface ResolvedCommission {
   basis: CommissionBasis;
 }
 
-/** A partner's releases: STANDARD partners always leave 10%, LABEL partners keep 100%. */
-export const PARTNER_COMMISSION_RATES = { standard: 0.1, label: 0 } as const;
+/**
+ * A partner's releases: STANDARD partners always leave 10%, LABEL partners keep 100%; releases of a
+ * partner platform on the lifetime API plan leave 5% (monthly and yearly plans use STANDARD).
+ */
+export const PARTNER_COMMISSION_RATES = { standard: 0.1, label: 0, api_lifetime: 0.05 } as const;
 
 /** Commission fixed by the partner account the release was sent from, or null. */
 export function resolveReleasePartnerCommission(roles: unknown): ResolvedCommission | null {
   const usage = getReleasePaymentUsageFromRoles(roles);
   if (usage?.type !== "partner_account") return null;
-  const tier = usage.partnerTier === "label" ? "label" : "standard";
+  const tier = usage.partnerTier === "label" || usage.partnerTier === "api_lifetime" ? usage.partnerTier : "standard";
   return { rate: PARTNER_COMMISSION_RATES[tier], basis: { kind: "partner", tier } };
 }
 

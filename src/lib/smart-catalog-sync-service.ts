@@ -23,6 +23,7 @@ import {
   type ResolvedCommission
 } from "@/lib/tariff-commission";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
+import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
 import { prisma } from "@/lib/prisma";
 import {
   SUPPLEMENT_FILE_FORMAT,
@@ -1375,6 +1376,7 @@ export function pickFinancialReleaseMatchByNormalizedUpc(params: {
     title?: string | null;
     userId?: string | null;
     confirmed?: boolean | null;
+    roles?: unknown;
     track?: Array<{ id: string; title?: string | null }>;
   }>;
 }): {
@@ -1411,11 +1413,16 @@ export function pickFinancialReleaseMatchByNormalizedUpc(params: {
         release: candidate,
         track: bestTrack?.track ?? null,
         score: Math.max(releaseScore, bestTrack?.score ?? 0),
+        // A hidden or merged copy never takes money from the live release with the same UPC.
+        openPriority: isReleaseCopyClosed(candidate.roles) ? 0 : 1,
         confirmedPriority: candidate.confirmed ? 1 : 0
       };
     })
     .filter(Boolean)
     .sort((left, right) => {
+      if (right.openPriority !== left.openPriority) {
+        return right.openPriority - left.openPriority;
+      }
       if (right.confirmedPriority !== left.confirmedPriority) {
         return right.confirmedPriority - left.confirmedPriority;
       }
@@ -1537,9 +1544,15 @@ type FinancialTrackCandidate = {
     feat?: string | null;
     labelName?: string | null;
     confirmed?: boolean | null;
+    roles?: unknown;
     user?: { name?: string | null; label?: string | null } | null;
   };
 };
+
+/** The track of a live release before one of a hidden or merged copy (same ISRC or code). */
+export function pickOpenFinanceTrack<T extends { release: { roles?: unknown } }>(candidates: readonly T[]): T | undefined {
+  return candidates.find((candidate) => !isReleaseCopyClosed(candidate.release.roles)) ?? candidates[0];
+}
 
 const FINANCE_TRACK_INCLUDE = {
   release: { include: { user: { select: { name: true, label: true } } } }
@@ -1607,6 +1620,7 @@ export function pickFinancialTrackByTitleArtist(params: {
     .sort(
       (left, right) =>
         right.artistScore - left.artistScore ||
+        Number(!isReleaseCopyClosed(right.candidate.release.roles)) - Number(!isReleaseCopyClosed(left.candidate.release.roles)) ||
         Number(Boolean(right.candidate.release.confirmed)) - Number(Boolean(left.candidate.release.confirmed)) ||
         Number(Boolean(right.candidate.release.upc)) - Number(Boolean(left.candidate.release.upc))
     );
@@ -1648,7 +1662,7 @@ async function findFinancialMatchWithoutUpc(
     )) as FinancialTrackCandidate[];
     const owners = new Set(byIsrc.map((candidate) => candidate.release.userId));
     if (byIsrc.length > 0 && owners.size === 1) {
-      return financeTrackOutcome(byIsrc[0], "FINANCIAL_ISRC", 100, "Совпал ISRC");
+      return financeTrackOutcome(pickOpenFinanceTrack(byIsrc) ?? byIsrc[0], "FINANCIAL_ISRC", 100, "Совпал ISRC");
     }
   }
 
@@ -1658,7 +1672,7 @@ async function findFinancialMatchWithoutUpc(
     )) as FinancialTrackCandidate[];
     const owners = new Set(byCode.map((candidate) => candidate.release.userId));
     if (byCode.length > 0 && owners.size === 1) {
-      return financeTrackOutcome(byCode[0], "FINANCIAL_CODE", 100, "Совпал код партнёра у трека");
+      return financeTrackOutcome(pickOpenFinanceTrack(byCode) ?? byCode[0], "FINANCIAL_CODE", 100, "Совпал код партнёра у трека");
     }
   }
 

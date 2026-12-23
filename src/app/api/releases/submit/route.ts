@@ -1,4 +1,5 @@
 import { IMPRINT_DENIED, resolveReleaseImprint } from "@/lib/release-imprint";
+import { deliverPartnerWebhookSafe } from "@/lib/partner-platform-webhooks";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -47,6 +48,20 @@ import {
   mergeReleaseRolesPaymentUsage
 } from "@/lib/release-quota";
 import { getActivePartnerAccount } from "@/lib/partner-account";
+import {
+  getPartnerPlatformMember,
+  memberSignedCurrentContract,
+  readPartnerPlatformAccess,
+  readPartnerPlatformSettings
+} from "@/lib/partner-platform";
+import { notifyPartnerPlatformReviewSafe } from "@/lib/partner-platform-notify";
+import {
+  nextSubmissionMark,
+  partnerPlatformReleasePrice,
+  PartnerPlatformReleaseError,
+  readPartnerPlatformMark,
+  withPartnerPlatformMark
+} from "@/lib/partner-platform-release";
 import { shouldResubmitEditedRelease } from "@/lib/release-wizard-mode";
 import {
   describeReleaseCopySubmitBlock,
@@ -372,9 +387,23 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     existing.roles = withoutModerationDecision(asRecord(existing.roles) ?? {}) as Prisma.JsonValue;
   }
 
-  const contract = await getUserContractStatus({ prisma: db as PrismaClient, userId: session.user.id });
-  if (contract.status === "unavailable") return NextResponse.json({ error: contract.reason }, { status: 503 });
-  if (!contract.canSubmitReleases) {
+  // An artist of a partner platform signs the partner's contract, not ours: we contract with the partner.
+  const platformMember = await getPartnerPlatformMember(db as PrismaClient, session.user.id);
+  const platformSettings = platformMember ? await readPartnerPlatformSettings(db as PrismaClient, platformMember.partnerId) : null;
+  if (platformMember && platformSettings) {
+    const access = await readPartnerPlatformAccess(db as PrismaClient, platformMember.partnerId);
+    if (!access.open) {
+      return NextResponse.json({ error: "Лейбл временно не принимает релизы. Попробуйте позже или напишите лейблу." }, { status: 403 });
+    }
+    if (!memberSignedCurrentContract(platformMember, platformSettings)) {
+      return NextResponse.json({ error: "Сначала подпишите договор с лейблом на главной странице." }, { status: 403 });
+    }
+  }
+  const contract = platformMember
+    ? null
+    : await getUserContractStatus({ prisma: db as PrismaClient, userId: session.user.id });
+  if (contract?.status === "unavailable") return NextResponse.json({ error: contract.reason }, { status: 503 });
+  if (contract && !contract.canSubmitReleases) {
     return NextResponse.json(
       { error: contract.reason || "Для отправки релиза требуется подтвержденный договор." },
       { status: 403 }
@@ -623,7 +652,9 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     !readReleaseCopySourceId(existing.roles) &&
     (lifecycle === "moderation" || shouldResubmitEditedRelease(lifecycle));
 
-  if (payload.mode === "edit" && !unpaidEditedSend) {
+  // A partner platform artist's release is with him until the partner sends it: every send,
+  // edit or not, goes to the partner branch below.
+  if (payload.mode === "edit" && !unpaidEditedSend && !platformMember) {
     // A free single stays a one-track single after edits too.
     if (!freeReleaseShape.ok && (await isFreeReleaseClaimedBy(db, existing.id))) {
       return pricingFailure("free_release_shape", freeReleaseShape.message);
@@ -744,6 +775,54 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
         }
       } as Prisma.JsonValue;
     }
+  }
+
+  // A partner platform artist: the release goes to the partner (payment to the partner, then the
+  // partner's check), not to our moderation. It stays a draft for us until the partner sends it.
+  if (platformMember && platformSettings) {
+    let mark: ReturnType<typeof nextSubmissionMark>;
+    try {
+      mark = nextSubmissionMark({
+        current: readPartnerPlatformMark(existing.roles),
+        partnerId: platformMember.partnerId,
+        artistUserId: session.user.id,
+        priceRub: partnerPlatformReleasePrice(platformSettings.prices, baseReleaseData.type)
+      });
+    } catch (error) {
+      if (error instanceof PartnerPlatformReleaseError) return NextResponse.json({ error: error.message }, { status: 409 });
+      throw error;
+    }
+    if (mark.state === "awaiting_payment" && !platformSettings.cashier) {
+      return NextResponse.json({ error: "Лейбл ещё не подключил оплату. Напишите лейблу." }, { status: 409 });
+    }
+    await updateReleaseAndSyncTracks({
+      confirmed: false,
+      status: "moderating",
+      roles: withPartnerPlatformMark(
+        withReleaseLifecycleState(mergeSubmissionData(existing.roles, submissionData), "draft"),
+        mark
+      ) as Prisma.InputJsonValue
+    });
+    if (mark.state === "review") {
+      await notifyPartnerPlatformReviewSafe({ partnerId: platformMember.partnerId, releaseId: existing.id, title: baseReleaseData.title });
+    }
+    await deliverPartnerWebhookSafe(prisma, {
+      partnerId: platformMember.partnerId,
+      event: "release.submitted",
+      data: { releaseId: existing.id, title: baseReleaseData.title, artistId: session.user.id, state: mark.state, priceRub: mark.priceRub }
+    });
+    const response: ReleaseSubmitSuccessResponse & { partnerPaymentRequired?: boolean; sentToLabel: true } = {
+      ok: true,
+      releaseId: existing.id,
+      nextStatus: "draft",
+      sentToLabel: true,
+      ...(mark.state === "awaiting_payment" ? { partnerPaymentRequired: true } : {}),
+      message:
+        mark.state === "awaiting_payment"
+          ? `Релиз сохранён. Оплатите выпуск (${mark.priceRub.toLocaleString("ru-RU")} ₽) на главной странице — после оплаты лейбл его проверит.`
+          : "Релиз отправлен лейблу на проверку. Статус — на главной странице."
+    };
+    return NextResponse.json(response, { status: 200 });
   }
 
   // A partner account uploads for free: no payment, no subscription slot, extras included.

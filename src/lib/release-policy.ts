@@ -134,6 +134,32 @@ const trackSchema = z.object({
   videoClipFile: uploadedFileSchema.optional()
 });
 
+/**
+ * A release that already came out through another distributor: it keeps its UPC and every ISRC, so
+ * the stores join it with the old one (streams, playlists, statistics stay). The artist takes the
+ * old one down only after ours is live.
+ */
+export const releaseTransferSchema = z.object({
+  fromDistributor: z.string().trim().max(80),
+  originalReleaseDate: z.string().trim(),
+  keepUntilLive: z.boolean()
+});
+export type ReleaseTransfer = z.infer<typeof releaseTransferSchema>;
+
+export const RELEASE_TRANSFER_DISTRIBUTORS = [
+  "Believe",
+  "ONErpm",
+  "FreshTunes",
+  "Zvonko Digital",
+  "Sound Space",
+  "DistroKid",
+  "TuneCore",
+  "CD Baby",
+  "RouteNote",
+  "Amuse",
+  "Другой"
+] as const;
+
 export const releaseSubmissionDataSchema = z.object({
   cover: z.string().nullable(),
   coverUpload: uploadedCoverSchema.nullable().optional(),
@@ -169,6 +195,8 @@ export const releaseSubmissionDataSchema = z.object({
   vkPreSave: z.boolean().optional(),
   vkPreSaveDate: z.string().trim().optional(),
   priorityRelease: z.boolean().optional(),
+  /** Moved here from another distributor with its codes kept. */
+  transfer: releaseTransferSchema.nullable().optional(),
   /** Edited copy of an approved release: what the artist says they change and why. */
   changeRequest: z
     .object({
@@ -1015,6 +1043,7 @@ export function validateReleaseSubmission(data: ReleaseSubmissionData): ReleaseV
     pushIssue(issues, "invalid", "tracks", message);
   }
 
+  issues.push(...validateReleaseTransfer(data));
   return issues;
 }
 
@@ -1095,4 +1124,22 @@ export function canCancelModeration(params: {
   }
 
   return { allowed: true };
+}
+
+
+/** A transfer keeps the old codes, so they must all be there, and the old release must stay up for now. */
+export function validateReleaseTransfer(data: Pick<ReleaseSubmissionData, "transfer" | "upc" | "tracks">, now = new Date()): ReleaseValidationIssue[] {
+  const transfer = data.transfer;
+  if (!transfer) return [];
+  const issues: ReleaseValidationIssue[] = [];
+  if (!transfer.fromDistributor.trim()) pushIssue(issues, "required", "transfer.fromDistributor", "Перенос: укажите, у какого дистрибьютора релиз выходил раньше.");
+  const original = /^\d{4}-\d{2}-\d{2}$/u.test(transfer.originalReleaseDate) ? new Date(`${transfer.originalReleaseDate}T00:00:00Z`) : null;
+  if (!original || Number.isNaN(original.getTime())) pushIssue(issues, "required", "transfer.originalReleaseDate", "Перенос: укажите дату первого выхода релиза.");
+  else if (original.getTime() > now.getTime()) pushIssue(issues, "invalid", "transfer.originalReleaseDate", "Перенос: дата первого выхода не может быть в будущем.");
+  if (!data.upc?.trim()) pushIssue(issues, "required", "upc", "Перенос: укажите UPC релиза у прошлого дистрибьютора — иначе площадки создадут новый релиз и статистика начнётся с нуля.");
+  data.tracks.forEach((track, index) => {
+    if (!track.isrc?.trim()) pushIssue(issues, "required", `tracks.${index}.isrc`, `Перенос: укажите ISRC трека №${index + 1} — его можно найти в кабинете прошлого дистрибьютора.`);
+  });
+  if (!transfer.keepUntilLive) pushIssue(issues, "required", "transfer.keepUntilLive", "Перенос: подтвердите, что не удалите релиз у прошлого дистрибьютора, пока он не появится через нас.");
+  return issues;
 }

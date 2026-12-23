@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isReleaseVisibleOnScene } from "@/lib/scene-policy";
 import { isReleaseHiddenFromCabinet } from "@/lib/release-deletion-state";
 import { resolveReleaseSharesForUser } from "@/lib/release-share-server";
+import { ownOrSentReleaseWhere } from "@/lib/partner-platform-release";
 
 const cabinetReleaseSelect = {
   id: true,
@@ -45,6 +46,11 @@ const cabinetReleaseSelect = {
 
 type CabinetReleaseRow = { id: string; labelName: string | null; roles: unknown };
 
+/** A label's release as its artist sees it: none of the label's terms with us, no changes from here. */
+function asLabelRelease(release: CabinetRelease): CabinetRelease {
+  return { ...release, share: null, paymentKind: "paid", paymentLabel: "Через лейбл", paymentUsage: null, paymentPlan: null, labelRelease: true };
+}
+
 async function mapWithShares(userId: string, rows: CabinetReleaseRow[], mapped: CabinetRelease[]): Promise<CabinetRelease[]> {
   // The share is extra: if it cannot be resolved, the releases still show, just without it.
   const shares = await resolveReleaseSharesForUser(prisma, userId, rows).catch((error) => {
@@ -82,14 +88,18 @@ export async function getCabinetReleasesByUser(userId: string): Promise<CabinetR
   await deleteExpiredDraftsForUser(userId);
 
   const releases = await prisma.release.findMany({
-    where: { userId },
+    where: await ownOrSentReleaseWhere(prisma, userId),
     orderBy: { date: "desc" },
     select: cabinetReleaseSelect
   });
 
   const visible = releases.filter((release) => !isReleaseHiddenFromCabinet(release.roles));
   const mapped = await Promise.all(visible.map((release, index) => mapReleaseToCabinetRelease(release, index + 1)));
-  return mapWithShares(userId, visible, mapped);
+  // A label's release carries no share of ours: the artist's money comes from his label's contract.
+  const own = visible.filter((release) => release.userId === userId);
+  const shared = await mapWithShares(userId, own, mapped.filter((_, index) => visible[index].userId === userId));
+  const byId = new Map(shared.map((release) => [release.id, release]));
+  return mapped.map((release) => byId.get(release.id) ?? asLabelRelease(release));
 }
 
 export async function getSceneEligibleCabinetReleasesByUser(
@@ -129,10 +139,7 @@ export async function getCabinetDraftReleasesByUser(userId: string): Promise<Cab
 
 export async function getCabinetReleaseByIdForUser(userId: string, releaseId: string) {
   const release = await prisma.release.findFirst({
-    where: {
-      id: releaseId,
-      userId
-    },
+    where: { AND: [{ id: releaseId }, await ownOrSentReleaseWhere(prisma, userId)] },
     select: cabinetReleaseSelect
   });
   if (!release) return null;
@@ -143,6 +150,7 @@ export async function getCabinetReleaseByIdForUser(userId: string, releaseId: st
     await removeDraftMasters([release]);
     return null;
   }
+  if (release.userId !== userId) return asLabelRelease(await mapReleaseToCabinetRelease(release, 1));
   const [mapped] = await mapWithShares(userId, [release], [await mapReleaseToCabinetRelease(release, 1)]);
   return mapped ?? null;
 }

@@ -1490,10 +1490,41 @@ export function validateContractSignerData(input: ContractSignerFormData): Contr
   return issues;
 }
 
+const PLATFORM_ARTIST_CONTRACT_STATUS: ContractStatusPayload = {
+  status: "not_signed",
+  signed: false,
+  isVerified: false,
+  canSubmitReleases: true,
+  canCreateRelease: true,
+  signedAt: null,
+  contractVersion: null,
+  contractNumber: null,
+  reason: "",
+  rejectionReason: null,
+  rejectionKind: null,
+  verificationId: null
+};
+
+async function isPartnerPlatformArtist(prisma: PrismaClient, userId: string): Promise<boolean> {
+  try {
+    const rows = await prisma.$queryRawUnsafe<Array<{ one: number }>>(
+      `SELECT 1 AS one FROM icecream.partner_platform_members WHERE user_id = $1::uuid LIMIT 1`,
+      userId
+    );
+    return rows.length > 0;
+  } catch {
+    // The table may not exist yet, or the id is not a uuid: an ordinary artist.
+    return false;
+  }
+}
+
 export async function getUserContractStatus(params: {
   prisma: PrismaClient;
   userId: string;
 }): Promise<ContractStatusPayload> {
+  // An artist of a partner platform signs the partner's contract, not ours: our verification does
+  // not hold back his releases (the submit route checks the partner's contract instead).
+  if (await isPartnerPlatformArtist(params.prisma, params.userId)) return PLATFORM_ARTIST_CONTRACT_STATUS;
   const model = getModel(params.prisma);
   if (!model) {
     return buildVerificationUnavailableStatus();

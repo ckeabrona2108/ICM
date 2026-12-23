@@ -65,6 +65,8 @@ interface SmartLinkSettingsClientProps {
   initialData: SmartLinkOwnerView;
   /** A partner's short address (<slug>.icecreammusic.net/<code>): copied and opened instead of /l/<slug>. */
   shortUrl?: string | null;
+  /** The label whose page this is (shown at the foot of the preview instead of our name). */
+  brandName?: string | null;
 }
 
 interface SmartLinkDraft {
@@ -221,7 +223,7 @@ function isSectionShown(key: SectionKey, visibility: SmartLinkSectionVisibility)
   }
 }
 
-export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = null }: SmartLinkSettingsClientProps) {
+export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = null, brandName = null }: SmartLinkSettingsClientProps) {
   const [view, setView] = React.useState(initialData);
   const [saved, setSaved] = React.useState(() => draftFromView(initialData));
   const [draft, setDraft] = React.useState(() => draftFromView(initialData));
@@ -465,7 +467,7 @@ export function SmartLinkSettingsClient({ releaseId, initialData, shortUrl = nul
           aria-label="Предпросмотр"
           className="sticky top-[112px] hidden w-[360px] shrink-0 flex-col items-center gap-4 rounded-[14px] border border-white/10 bg-white/[0.03] p-4 2xl:flex"
         >
-          <PhonePreview draft={draft} view={view} />
+          <PhonePreview draft={draft} view={view} brandName={brandName} />
         </aside>
       </div>
     </div>
@@ -781,7 +783,7 @@ function PlatformsSection({
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium">Праздничное оформление</div>
           <div className="mt-0.5 text-[13px] text-white/55">
-            Снег и гирлянда на странице, пока на ICECREAMMUSIC идёт новогодняя тема.
+            Снег и гирлянда на странице, пока идёт новогодняя тема.
           </div>
         </div>
         <Switch
@@ -1571,7 +1573,7 @@ function AnalyticsSection({ view }: { view: SmartLinkOwnerView }) {
 
 /* ---------- Phone preview ---------- */
 
-function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkOwnerView }) {
+function PhonePreview({ draft, view, brandName }: { draft: SmartLinkDraft; view: SmartLinkOwnerView; brandName: string | null }) {
   const [autoMode, setAutoMode] = React.useState<"dark" | "light">("dark");
   const isLight = draft.theme === "light" || (draft.theme === "auto" && autoMode === "light");
   const prerelease = isSmartLinkPrerelease(view.releaseDate);
@@ -1675,7 +1677,7 @@ function PhonePreview({ draft, view }: { draft: SmartLinkDraft; view: SmartLinkO
               ) : null}
             </div>
             <div className="flex-1" />
-            <div className={`pt-4 text-[10.5px] uppercase tracking-[0.18em] ${isLight ? "text-[#55555f]" : "text-white/55"}`}>by ICECREAMMUSIC</div>
+            <div className={`pt-4 text-[10.5px] uppercase tracking-[0.18em] ${isLight ? "text-[#55555f]" : "text-white/55"}`}>{brandName ?? "by ICECREAMMUSIC"}</div>
           </div>
         </div>
       </div>

@@ -347,3 +347,37 @@ export function buildPartnerApplicationTelegramText(payload: TelegramPartnerAppl
 export async function notifyAdminPartnerApplication(payload: TelegramPartnerApplicationPayload): Promise<boolean> {
   return sendTelegramMessage(buildPartnerApplicationTelegramText(payload));
 }
+
+/** A partner asked for API access, or paid for it: the admin decides in /admin/partners/api. */
+export function buildPartnerApiTelegramText(payload: { kind: "applied" | "paid"; brandName: string; email: string; project?: string; planTitle?: string; amountRub?: number }): string {
+  const adminUrl = `${resolveAppUrl().replace(/\/$/, "")}/admin/partners/api`;
+  if (payload.kind === "paid") {
+    return [
+      "Партнёр оплатил доступ к API",
+      "",
+      `Партнёр: ${payload.brandName}`,
+      `Email: ${payload.email}`,
+      `Тариф: ${payload.planTitle ?? "—"}`,
+      `Сумма: ${(payload.amountRub ?? 0).toLocaleString("ru-RU")} ₽`,
+      "",
+      adminUrl
+    ].join("\n");
+  }
+  const project = (payload.project ?? "").length > 600 ? `${payload.project!.slice(0, 600)}…` : payload.project ?? "";
+  return [
+    "Заявка на API и White Label",
+    "",
+    `Партнёр: ${payload.brandName}`,
+    `Email: ${payload.email}`,
+    ...(payload.planTitle ? [`Тариф: ${payload.planTitle}`] : []),
+    "",
+    project,
+    "",
+    "Рассмотреть заявку:",
+    adminUrl
+  ].join("\n");
+}
+
+export async function notifyAdminPartnerApi(payload: Parameters<typeof buildPartnerApiTelegramText>[0]): Promise<boolean> {
+  return sendTelegramMessage(buildPartnerApiTelegramText(payload));
+}

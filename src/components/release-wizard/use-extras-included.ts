@@ -7,6 +7,7 @@ import { getCachedRequest } from "@/lib/client-request-cache";
 type SubscriptionPayload = {
   release_quota?: { plan?: string; isActive?: boolean };
   partner_account?: { brand_name?: string; tier?: string; code?: string } | null;
+  platform_label?: { brand_name?: string; prices?: { single?: number; ep?: number; album?: number } } | null;
 } | null;
 
 function loadSubscription(): Promise<SubscriptionPayload> {
@@ -27,7 +28,7 @@ export function useExtrasIncludedInPlan(): boolean | null {
     void loadSubscription()
       .then((payload) => {
         if (cancelled) return;
-        if (payload?.partner_account) {
+        if (payload?.partner_account || payload?.platform_label) {
           setIncluded(true);
           return;
         }
@@ -43,9 +44,16 @@ export function useExtrasIncludedInPlan(): boolean | null {
   return included;
 }
 
-/** The partner account the artist uploads from (free uploads), or null. */
-export function usePartnerUpload(): { brandName: string; code: string } | null {
-  const [partner, setPartner] = React.useState<{ brandName: string; code: string } | null>(null);
+export interface PartnerUpload {
+  brandName: string;
+  code: string;
+  /** An artist of a partner platform: the release goes to the label, priced by the label. */
+  label?: { prices: { single: number; ep: number; album: number } };
+}
+
+/** The partner account the artist uploads from (free uploads), the artist's label, or null. */
+export function usePartnerUpload(): PartnerUpload | null {
+  const [partner, setPartner] = React.useState<PartnerUpload | null>(null);
   React.useEffect(() => {
     let cancelled = false;
     void loadSubscription()
@@ -53,6 +61,15 @@ export function usePartnerUpload(): { brandName: string; code: string } | null {
         const account = payload?.partner_account;
         if (!cancelled && account) {
           setPartner({ brandName: account.brand_name ?? "Партнёр", code: account.code?.trim() ?? "" });
+        }
+        const label = payload?.platform_label;
+        if (!cancelled && !account && label) {
+          const prices = label.prices ?? {};
+          setPartner({
+            brandName: label.brand_name ?? "Лейбл",
+            code: "",
+            label: { prices: { single: Number(prices.single ?? 0), ep: Number(prices.ep ?? 0), album: Number(prices.album ?? 0) } }
+          });
         }
       })
       .catch(() => undefined);

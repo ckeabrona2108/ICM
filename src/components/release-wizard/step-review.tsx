@@ -34,6 +34,7 @@ import { ReferralBonusOption } from "./referral-bonus-option";
 import { ModerationSubmitNotices } from "./moderation-date-notice";
 import { useExtrasIncludedInPlan, usePartnerUpload } from "./use-extras-included";
 import { useWizard, type PersonRole, type TrackFile } from "./wizard-context";
+import { SplitEditor } from "@/components/dashboard/partner-platform-splits";
 
 const TYPE_LABEL = {
   single: "Single",
@@ -188,7 +189,8 @@ export function StepReview({
   freeRelease,
   referralBonus,
   copyOriginal,
-  onBack
+  onBack,
+  labelReleaseId
 }: {
   onSubmit: () => void | Promise<void>;
   errors: string[];
@@ -205,6 +207,8 @@ export function StepReview({
   copyOriginal?: ReleaseSubmissionData | null;
   /** Previous step of the current route (an edited copy skips most steps). */
   onBack?: () => void;
+  /** The saved draft, for an artist of a label's platform: he sets his release participants' shares here. */
+  labelReleaseId?: string;
 }) {
   const { data, set, setStep } = useWizard();
   // An edited approved release is sent as a release edit, not as a new release.
@@ -636,7 +640,22 @@ export function StepReview({
             />
           </section>
 
-          {partnerUpload ? (
+          {partnerUpload?.label ? (
+            <section className="rounded-[22px] border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-[13px] leading-6 text-emerald-100/90">
+              {labelReleasePriceText(partnerUpload.brandName, partnerUpload.label.prices, data.type ?? "single")}
+            </section>
+          ) : null}
+          {partnerUpload?.label && labelReleaseId ? (
+            <section className="rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4 sm:p-5">
+              <h3 className="text-[15px] font-semibold text-white">Доли участников</h3>
+              <p className="mt-1 mb-3 text-[13px] leading-5 text-white/55">
+                Битмейкер, фит или соавтор должен получать часть дохода с релиза? Укажите его почту и процент — ему придёт письмо, а начисления будут в его кабинете.
+                Если релиз полностью ваш, ничего не заполняйте.
+              </p>
+              <SplitEditor releaseId={labelReleaseId} ownerName="Вы" initial={[]} endpoint="/api/label/splits" load refresh={false} />
+            </section>
+          ) : null}
+          {partnerUpload?.label ? null : partnerUpload ? (
             <section className="rounded-[22px] border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-[13px] leading-6 text-emerald-100/90">
               Загрузка из партнёрского кабинета «{partnerUpload.brandName}» бесплатна: оплачивать релиз и дополнения не нужно.
             </section>
@@ -906,4 +925,12 @@ function BooleanPills({
       ))}
     </div>
   );
+}
+
+/** What a partner platform artist pays and to whom: the label's own price for this release type. */
+function labelReleasePriceText(brandName: string, prices: { single: number; ep: number; album: number }, releaseType: string): string {
+  const price = releaseType === "album" ? prices.album : releaseType === "ep" ? prices.ep : prices.single;
+  return price > 0
+    ? `Релиз уйдёт лейблу «${brandName}». Выпуск стоит ${price.toLocaleString("ru-RU")} ₽ — оплата лейблу на главной странице, затем лейбл проверит релиз и отправит на модерацию.`
+    : `Релиз уйдёт лейблу «${brandName}» на проверку — после неё лейбл отправит его на модерацию.`;
 }

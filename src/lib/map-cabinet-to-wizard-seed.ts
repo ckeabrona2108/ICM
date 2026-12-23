@@ -95,6 +95,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
         ...(person.isNewArtist ? { isNewArtist: true } : {})
       })),
       upc: createsCopy ? "" : submission.upc?.trim() || "",
+      transfer: createsCopy ? null : submission.transfer ?? null,
       partnerCode: submission.partnerCode?.trim() || "",
       rightsYear: submission.rightsYear?.trim() || releaseYear,
       preorderDate: submission.preorderDate,

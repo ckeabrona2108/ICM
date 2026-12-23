@@ -48,9 +48,21 @@ export function useCookieConsent(): { consent: CookieConsent | null; ready: bool
 }
 
 /** Pages where the banner never shows: the Telegram Mini App and the karaoke video render. */
+/**
+ * A label's address (northline.icecreammusic.net, its own domain, northline.localhost locally):
+ * no Yandex Metrika of ours there, so nothing to ask about either.
+ */
+export function isLabelHost(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  if (host === "localhost" || host === "127.0.0.1" || host === "icecreammusic.net" || host === "www.icecreammusic.net" || host === "icecreammusic.ru" || host === "www.icecreammusic.ru") return false;
+  return true;
+}
+
 export function isBannerFreePlace(pathname: string): boolean {
   if (pathname === "/tg" || pathname.startsWith("/karaoke")) return true;
   if (typeof window === "undefined") return false;
+  if (isLabelHost()) return true;
   if (window.location.hash.includes("tgWebAppData")) return true;
   try {
     return Boolean(window.sessionStorage.getItem("icm-tg-init-data"));

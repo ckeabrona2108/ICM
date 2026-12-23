@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { ownOrSentReleaseWhere } from "@/lib/partner-platform-release";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -1623,10 +1624,7 @@ export async function ensureSmartLinkForRelease(params: {
   releaseId: string;
 }): Promise<SmartLinkOwnerView | null> {
   const release = await prisma.release.findFirst({
-    where: {
-      id: params.releaseId,
-      userId: params.userId
-    },
+    where: { AND: [{ id: params.releaseId }, await ownOrSentReleaseWhere(prisma, params.userId)] },
     include: {
       user: {
         select: {
@@ -1669,9 +1667,7 @@ export async function getSmartLinkOwnerView(params: {
 
 export async function getSmartLinksByUser(userId: string): Promise<SmartLinkOwnerView[]> {
   const releases = await prisma.release.findMany({
-    where: {
-      userId
-    },
+    where: await ownOrSentReleaseWhere(prisma, userId),
     include: {
       user: {
         select: {

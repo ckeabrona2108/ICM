@@ -383,3 +383,62 @@ test("withoutModerationDecision drops the old return reason but keeps the artist
     submissionData: { title: "LASER SHOT", partnerCode: "CODE" }
   });
 });
+
+test("approving an edit with no UPC typed takes the original's UPC (one-click approve)", async () => {
+  const { approveReleaseByAdmin } = await import("@/lib/admin-release-service");
+  const releaseUpdates: Array<{ where: { id: string }; data: Record<string, unknown> }> = [];
+  const copyRoles = {
+    lifecycleState: "moderation",
+    copyOfReleaseId: "rel_paid",
+    resubmission: { resubmittedAt: "2026-12-22T10:00:00Z", sourceReleaseId: "rel_paid" },
+    submissionData: { upc: "", title: "Ночью" }
+  };
+  const tx = {
+    release: {
+      update: async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+        releaseUpdates.push(args);
+        return {};
+      }
+    },
+    track: { update: async () => ({}), create: async () => ({}), deleteMany: async () => ({ count: 0 }) }
+  };
+  const prisma = {
+    release: {
+      findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+        if (args.where.id === "rel_copy" && !args.include) {
+          return { id: "rel_copy", title: "Ночью", status: "moderating", confirmed: false, roles: copyRoles, upc: null, userId: "u1", user: { email: null, name: null } };
+        }
+        if (args.where.id === "rel_copy") return { id: "rel_copy", userId: "u1", title: "Ночью", roles: copyRoles, track: [] };
+        return { id: "rel_paid", userId: "u1", roles: { lifecycleState: "approved" }, track: [] };
+      },
+      // The original's UPC is read by id; the "UPC of another artist" check finds nothing.
+      findFirst: async (args: { where: { id?: unknown } }) =>
+        args.where.id === "rel_paid" ? { upc: "5064133307028", roles: { lifecycleState: "approved" } } : null,
+      findMany: async () => [
+        { id: "rel_paid", title: "Ночью", status: "approved", upc: "5064133307028", roles: { lifecycleState: "approved" } }
+      ]
+    },
+    $transaction: async (fn: (client: typeof tx) => Promise<void>) => fn(tx),
+    userNotification: undefined
+  } as unknown as Parameters<typeof approveReleaseByAdmin>[0]["prisma"];
+
+  const result = await approveReleaseByAdmin({ prisma, adminId: "admin", releaseId: "rel_copy", upc: "" });
+
+  assert.ok(result && !("error" in result), JSON.stringify(result));
+  assert.equal(result.releaseId, "rel_paid");
+  const original = releaseUpdates.find((update) => update.where.id === "rel_paid");
+  assert.equal(original?.data.upc, "5064133307028");
+});
+
+test("a new release (not an edit) still needs a UPC typed by the admin", async () => {
+  const { approveReleaseByAdmin } = await import("@/lib/admin-release-service");
+  const prisma = {
+    release: {
+      findUnique: async () => ({ id: "rel_new", title: "Новый", status: "moderating", confirmed: true, roles: { lifecycleState: "moderation" }, upc: null, userId: "u1", user: { email: null, name: null } }),
+      findFirst: async () => null,
+      findMany: async () => []
+    }
+  } as unknown as Parameters<typeof approveReleaseByAdmin>[0]["prisma"];
+  const result = await approveReleaseByAdmin({ prisma, adminId: "admin", releaseId: "rel_new", upc: "" });
+  assert.ok(result && "error" in result);
+});

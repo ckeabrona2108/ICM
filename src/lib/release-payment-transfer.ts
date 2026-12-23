@@ -75,7 +75,8 @@ export async function findPaidTwin(
   params: { userId: string; releaseId: string; title: string | null; upc: string | null }
 ): Promise<PaidTwin | null> {
   const candidates = await db.release.findMany({
-    where: { userId: params.userId, confirmed: true, id: { not: params.releaseId } },
+    // A release not saved yet has no id: then there is nothing of its own to leave out.
+    where: { userId: params.userId, confirmed: true, ...(/^[0-9a-f-]{36}$/iu.test(params.releaseId) ? { id: { not: params.releaseId } } : {}) },
     select: { id: true, title: true, status: true, confirmed: true, upc: true, roles: true }
   });
   return pickPaidTwin(candidates, { id: params.releaseId, title: params.title, upc: params.upc });

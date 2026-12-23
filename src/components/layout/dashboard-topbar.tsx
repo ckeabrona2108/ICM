@@ -196,7 +196,8 @@ export function DashboardTopbar({
   hasSubscription,
   subscriptionEndsAt,
   contractStatus,
-  partnerBrandName = null
+  partnerBrandName = null,
+  platformArtist = false
 }: {
   userName: string;
   userEmail?: string;
@@ -208,6 +209,8 @@ export function DashboardTopbar({
   contractStatus: ContractStatusPayload;
   /** Set for a partner cabinet: AI tokens and tariffs are hidden, the brand is shown instead of the plan. */
   partnerBrandName?: string | null;
+  /** An artist of a partner platform: no royalty balance or AI tokens (the partner settles with him). */
+  platformArtist?: boolean;
 }) {
   const isPartner = Boolean(partnerBrandName);
   const { user } = useCurrentUser();
@@ -458,7 +461,7 @@ export function DashboardTopbar({
         ref={menuRef}
       >
         {/* One capsule: wallet · AI · notifications · profile, separated by thin dividers. */}
-        <div className="relative flex shrink-0 items-center">
+        <div className={cn("relative flex shrink-0 items-center", platformArtist && "hidden")}>
         <Link
           href="/dashboard/finance"
           className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.06] sm:gap-2 sm:px-3 sm:text-[14px]"
@@ -643,7 +646,7 @@ export function DashboardTopbar({
                 >
                   {isPartner ? partnerBrandName : hasSubscription && effectivePlan ? `Тариф ${effectivePlan}` : "Без подписки"}
                 </span>
-                {effectiveVerification.status !== "approved" ? (
+                {effectiveVerification.status !== "approved" && !platformArtist ? (
                   <VerificationStatusBadge
                     status={effectiveVerification.status}
                     className="-translate-y-0.5"
@@ -678,15 +681,21 @@ export function DashboardTopbar({
                       {subscriptionExpiresLabel ? <span className="text-white/45"> · {subscriptionExpiresLabel}</span> : null}
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <MenuStat label="AI-токены" value={effectiveAiBalance} />
-                    <MenuStat label="Роялти" value={effectiveRoyaltyBalance} />
-                  </div>
+                  {platformArtist ? null : (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <MenuStat label="AI-токены" value={effectiveAiBalance} />
+                      <MenuStat label="Роялти" value={effectiveRoyaltyBalance} />
+                    </div>
+                  )}
                   <div className="mt-2 grid gap-0.5 border-t border-white/[0.06] pt-2">
                     <TopbarMenuLink href="/dashboard/profile" icon={UserRound} label="Профиль" />
-                    <TopbarMenuLink href="/dashboard/ai-tokens" icon={Coins} label="История токенов" />
-                    <TopbarMenuLink href="/dashboard/ai-studio/archive" icon={History} label="История генераций" />
-                    <TopbarMenuLink href="/dashboard/ai-studio/chat" icon={Settings2} label="Настройки AI" />
+                    {platformArtist ? null : (
+                      <>
+                        <TopbarMenuLink href="/dashboard/ai-tokens" icon={Coins} label="История токенов" />
+                        <TopbarMenuLink href="/dashboard/ai-studio/archive" icon={History} label="История генераций" />
+                        <TopbarMenuLink href="/dashboard/ai-studio/chat" icon={Settings2} label="Настройки AI" />
+                      </>
+                    )}
                   </div>
                   <div className="mt-2 border-t border-white/[0.06] pt-2">
                     <button

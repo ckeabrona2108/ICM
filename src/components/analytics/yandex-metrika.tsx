@@ -5,7 +5,7 @@ import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { YANDEX_METRIKA_ID as COUNTER_ID } from "@/lib/analytics";
-import { useCookieConsent } from "@/lib/cookie-consent";
+import { isLabelHost, useCookieConsent } from "@/lib/cookie-consent";
 
 declare global {
   interface Window {
@@ -41,6 +41,8 @@ export function YandexMetrika() {
   const { consent } = useCookieConsent();
   if (!Number.isFinite(COUNTER_ID) || COUNTER_ID <= 0) return null;
   if (consent !== "all") return null;
+  // Our counter does not run on a label's own platform.
+  if (isLabelHost()) return null;
 
   return (
     <>

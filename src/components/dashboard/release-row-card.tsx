@@ -268,12 +268,12 @@ function ReleaseRowCardBase({
   // takes it in work (grey). An unpaid one is not in the queue yet and keeps the pencil.
   const inModerationQueue = release.status === "moderation" && release.paid;
   const moderationClaimed = Boolean(release.moderationClaimed);
-  const editLocked = release.status === "moderation" && moderationClaimed;
+  const editLocked = (release.status === "moderation" && moderationClaimed) || Boolean(release.labelRelease);
   const isReleasedToStores =
     release.status === "approved" || release.status === "distributed" || release.status === "dsp_confirmed";
-  const videoShotHref = isReleasedToStores ? `/dashboard/releases/${release.id}/edit?add=video-shot` : null;
+  const videoShotHref = isReleasedToStores && !release.labelRelease ? `/dashboard/releases/${release.id}/edit?add=video-shot` : null;
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
-  const canRequestReleaseDeletion = release.status !== "draft";
+  const canRequestReleaseDeletion = release.status !== "draft" && !release.labelRelease;
   const activeCoverSrc = !coverBroken
     ? resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null })
     : null;
@@ -666,7 +666,7 @@ function ReleaseRowCardBase({
           ) : editLocked ? (
             <ActionIcon
               ariaLabel="Редактирование недоступно"
-              title="Редактирование релиза на модерации недоступно."
+              title={release.labelRelease ? "Изменить или убрать релиз можно через лейбл." : "Редактирование релиза на модерации недоступно."}
             >
               <Pencil className="h-4 w-4" strokeWidth={2} />
             </ActionIcon>

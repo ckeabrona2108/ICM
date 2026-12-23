@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+
+import { labelAwareMetadata } from "@/lib/host-brand";
 import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,7 +30,11 @@ import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
 import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
 import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
 import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
-import { getActivePartnerAccount, partnerCabinetRedirect } from "@/lib/partner-account";
+import { getActivePartnerAccount, getActivePartnerById, partnerCabinetRedirect } from "@/lib/partner-account";
+import { getPartnerPlatformMember, readPartnerPlatformSettings } from "@/lib/partner-platform";
+import { PLATFORM_THEME_SPECS } from "@/lib/partner-platform-themes";
+import { PLATFORM_ARTIST_HOME_PATH } from "@/lib/partner-platform-scope";
+import { PlatformArtistGuard } from "@/components/dashboard/platform-artist-guard";
 import { withCabinetAppearance } from "@/lib/partner-appearance-server";
 import { readPartnerStudioAvailability } from "@/lib/partner-onboarding";
 import { partnerWorkspaceEnabled } from "@/lib/partner-project-schema";
@@ -37,12 +43,9 @@ import { TelegramMiniAppBridge } from "@/components/telegram/telegram-mini-app-b
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false
-  }
-};
+export function generateMetadata(): Promise<Metadata> {
+  return labelAwareMetadata({ robots: { index: false, follow: false } });
+}
 
 function isDashboardDataUnavailable(error: unknown): boolean {
   return (
@@ -209,15 +212,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
     return null;
   });
   const partnerAccount = await withCabinetAppearance(prisma, basePartner);
+  // An artist of a partner platform: the partner's brand and address, a trimmed cabinet.
+  const platformMember = basePartner
+    ? null
+    : await getPartnerPlatformMember(prisma, session.user.id).catch((error) => {
+        console.error("[dashboard] platform membership unavailable", error);
+        return null;
+      });
+  const platformPartner = platformMember ? await getActivePartnerById(prisma, platformMember.partnerId).catch(() => null) : null;
   // A partner's cabinet lives on its subdomain, everyone else's on www (sessions are per host,
   // so moving between them asks to sign in again there).
   const requestHeaders = headers();
   const cabinetRedirect = partnerCabinetRedirect({
     host: requestHeaders.get("host"),
     path: requestHeaders.get("x-icm-pathname") ?? "/dashboard",
-    partnerSlug: partnerAccount?.slug ?? null
+    partnerSlug: partnerAccount?.slug ?? platformPartner?.slug ?? null
   });
   if (cabinetRedirect) redirect(cabinetRedirect);
+  if (platformMember && (requestHeaders.get("x-icm-pathname") ?? "").split("?")[0].replace(/\/+$/, "") === "/dashboard") {
+    redirect(PLATFORM_ARTIST_HOME_PATH);
+  }
   // A partner's home is the partner page. Sent here and not from the overview page: that page sits
   // inside loading.tsx, and a redirect from there arrives after the spinner and breaks the app's router.
   if (partnerAccount && (requestHeaders.get("x-icm-pathname") ?? "").split("?")[0].replace(/\/+$/, "") === "/dashboard") {
@@ -226,7 +240,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const partnerBrand = partnerAccount
     ? { brandName: partnerAccount.brandName, logoUrl: partnerAccount.logoUrl, accentColor: partnerAccount.accentColor }
-    : null;
+    : platformPartner
+      ? { brandName: platformPartner.brandName, logoUrl: platformPartner.logoUrl, accentColor: platformPartner.accentColor }
+      : null;
+  const isPlatformArtist = Boolean(platformMember);
+  // The label's look: one of the ready themes it picked in «Оформление».
+  const platformSettings = platformPartner ? await readPartnerPlatformSettings(prisma, platformPartner.id).catch(() => null) : null;
+  const platformTheme = platformSettings ? PLATFORM_THEME_SPECS[platformSettings.look.theme] : null;
+  // A label with its own domain keeps its artists there.
+  if (platformSettings?.domain?.status === "active" && platformPartner) {
+    const host = (requestHeaders.get("host") ?? "").split(":")[0].toLowerCase();
+    if (host.endsWith("icecreammusic.net")) redirect(`https://${platformSettings.domain.host}${requestHeaders.get("x-icm-pathname") ?? "/dashboard"}`);
+  }
   const partnerShowcaseEnabled = process.env.PARTNERS_V2_ENABLED === "true";
   const partnerStudioAvailable = !partnerAccount || !partnerShowcaseEnabled
     || await readPartnerStudioAvailability(prisma, partnerAccount.id).catch(() => false);
@@ -265,12 +290,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <ModerationCalendarProvider calendar={moderationCalendar}>
     <div
-      data-partner-theme={partnerAccount?.theme}
+      data-partner-theme={partnerAccount?.theme ?? (platformTheme?.light ? "light" : undefined)}
+      style={platformTheme ? { background: platformTheme.background } : undefined}
       className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#0e0f16_0%,#0b0c12_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
     >
       {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}
+      {isPlatformArtist ? <PlatformArtistGuard theme={platformTheme?.light ? "light" : "dark"} /> : null}
       {/* One soft corner glow, as on the main page; the partner's slider scales it down from there. */}
-      <div style={{ opacity: ((partnerAccount?.glow ?? 100) / 100) * 0.5 }} className="partner-ambient pointer-events-none absolute right-0 top-[-200px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.10] blur-[110px]" />
+      <div style={platformTheme ? { background: platformTheme.glow, opacity: 1 } : { opacity: ((partnerAccount?.glow ?? 100) / 100) * 0.5 }} className="partner-ambient pointer-events-none absolute right-0 top-[-200px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.10] blur-[110px]" />
 
       <div className="relative h-screen min-w-0 overflow-hidden">
         <DashboardSidebar
@@ -282,7 +309,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           partnerWorkspaceEnabled={Boolean(partnerAccount) && partnerWorkspaceEnabled()}
           partnerRequestsEnabled={partnerShowcaseEnabled && process.env.PARTNER_REQUESTS_ENABLED === "true"}
           partnerStudioAvailable={partnerStudioAvailable}
-          legacyEnabled={process.env.LEGACY_ENABLED === "1" || session.user.role === "ADMIN"}
+          legacyEnabled={!isPlatformArtist && (process.env.LEGACY_ENABLED === "1" || session.user.role === "ADMIN")}
+          platformArtist={isPlatformArtist}
         />
         <div className="h-screen min-w-0 lg:pl-[258px]">
           <div className="perf-scroll-shell relative isolate h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
@@ -292,8 +320,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
             ) : null}
             <DashboardPrefetch />
             <TelegramMiniAppBridge />
-            <DashboardVerificationStatusModal initialStatus={contractStatus} />
-            <LuckyWheelPopup />
+            {isPlatformArtist ? null : <DashboardVerificationStatusModal initialStatus={contractStatus} />}
+            {isPlatformArtist ? null : <LuckyWheelPopup />}
             <DashboardTopbar
               userName={userName}
               userEmail={userEmail}
@@ -303,19 +331,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
               hasSubscription={hasSubscription}
               subscriptionEndsAt={subscriptionOverview.endsAt}
               contractStatus={contractStatus}
-              partnerBrandName={partnerAccount?.brandName ?? null}
+              partnerBrandName={partnerAccount?.brandName ?? platformPartner?.brandName ?? null}
+              platformArtist={isPlatformArtist}
             />
-            <ReportsToConfirmBanner
-              count={reportsToConfirm.count}
-              amount={reportsToConfirm.amount}
-              quarterLabels={reportsToConfirm.quarterLabels}
-            />
+            {isPlatformArtist ? null : (
+              <ReportsToConfirmBanner
+                count={reportsToConfirm.count}
+                amount={reportsToConfirm.amount}
+                quarterLabels={reportsToConfirm.quarterLabels}
+              />
+            )}
             <HolidayModerationBanner />
             {children}
           </div>
         </div>
       </div>
-      {hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? (
+      {!isPlatformArtist && hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? (
         <ArtistAssistant />
       ) : null}
     </div>

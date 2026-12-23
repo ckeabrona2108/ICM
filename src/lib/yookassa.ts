@@ -108,10 +108,16 @@ export function isConfirmedYooKassaPayment(details: Pick<YooKassaPaymentDetails,
   return details.status === "succeeded" && details.paid === true && (details.currency ?? "").toUpperCase() === "RUB";
 }
 
+/** Another shop's keys: a partner platform takes payments from its artists into its own YooKassa. */
+export interface YooKassaShopCredentials {
+  shopId: string;
+  secretKey: string;
+}
+
 export async function createYooKassaPayment(
-  params: YooKassaCreatePaymentParams
+  params: YooKassaCreatePaymentParams & { credentials?: YooKassaShopCredentials }
 ): Promise<YooKassaCreatePaymentResult> {
-  const { shopId, secretKey } = readYooKassaCredentials();
+  const { shopId, secretKey } = params.credentials ?? readYooKassaCredentials();
   const idempotenceKey = params.idempotenceKey ?? randomUUID();
   const customerEmail = params.customerEmail?.trim();
 
@@ -185,8 +191,8 @@ export async function createYooKassaPayment(
   };
 }
 
-export async function getYooKassaPayment(providerPaymentId: string): Promise<YooKassaPaymentDetails> {
-  const { shopId, secretKey } = readYooKassaCredentials();
+export async function getYooKassaPayment(providerPaymentId: string, credentials?: YooKassaShopCredentials): Promise<YooKassaPaymentDetails> {
+  const { shopId, secretKey } = credentials ?? readYooKassaCredentials();
   const response = await fetch(`${YOOKASSA_API_BASE}/payments/${encodeURIComponent(providerPaymentId)}`, {
     method: "GET",
     headers: {
@@ -251,4 +257,13 @@ export function getWebhookStatus(payload: YooKassaWebhookPayload) {
 
 export function getWebhookMetadata(payload: YooKassaWebhookPayload) {
   return payload.object?.metadata ?? {};
+}
+
+/** Checks a shop's keys: YooKassa answers /me only to the right shopId and secret key. */
+export async function checkYooKassaShopCredentials(credentials: YooKassaShopCredentials): Promise<boolean> {
+  const response = await fetch(`${YOOKASSA_API_BASE}/me`, {
+    method: "GET",
+    headers: { Authorization: `Basic ${toBasicAuth(credentials.shopId, credentials.secretKey)}` }
+  }).catch(() => null);
+  return Boolean(response?.ok);
 }

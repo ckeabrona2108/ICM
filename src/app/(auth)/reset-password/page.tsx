@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { AuthBrandLogo } from "@/components/auth/auth-brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,16 +74,7 @@ function ResetPasswordPageContent() {
   return (
     <div className="w-full max-w-[560px]">
       <div className="mb-12 flex justify-center">
-        <Link href="/" className="flex items-center">
-          <Image
-            src="/brand/logo.png"
-            alt="ICECREAMMUSIC"
-            width={317}
-            height={400}
-            priority
-            className="h-12 w-auto object-contain"
-          />
-        </Link>
+        <AuthBrandLogo />
       </div>
 
       <h1 className="text-center text-[40px] font-semibold leading-[1.05] tracking-tight text-white sm:text-[48px]">

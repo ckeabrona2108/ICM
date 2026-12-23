@@ -4,6 +4,7 @@ import { randomBytes, createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 
 import { hashPassword } from "@/lib/password";
+import { deliverMail } from "@/lib/partner-platform-mail";
 import { getSmtpBzTransporter, getSmtpFromAddress } from "@/lib/smtp-bz";
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -77,8 +78,7 @@ async function sendPasswordResetEmail(payload: PasswordResetEmailPayload, logger
     return null;
   }
 
-  await transporter.sendMail({
-    from,
+  await deliverMail({
     to: payload.userEmail,
     subject: "Восстановление пароля",
     html: [

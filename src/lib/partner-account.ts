@@ -235,8 +235,52 @@ export function partnerCabinetRedirect(params: {
 }
 
 /** "pupkin.icecreammusic.net" → "pupkin"; null for www, the bare domain and anything else. */
+/**
+ * A partner's own domain, connected by us (proxy and certificate): PARTNER_CUSTOM_DOMAINS lists
+ * them as "music.label.ru=slug,other.ru=slug2". Read by the middleware too.
+ */
+let connectedDomains: { at: number; map: Record<string, string> } = { at: 0, map: {} };
+
+/**
+ * Domains partners connected themselves (DNS check + certificate, see partner-domain-connect).
+ * Kept for a minute; call before readPartnerSlugFromHost on pages a custom domain can open.
+ */
+export async function refreshConnectedPartnerDomains(db: Db, now: number = Date.now()): Promise<void> {
+  if (now - connectedDomains.at < 60_000) return;
+  try {
+    const rows = await db.$queryRawUnsafe<Array<{ host: string | null; slug: string }>>(
+      `SELECT s.value_json->'domain'->>'host' AS host, a.slug
+         FROM icecream.platform_settings s
+         JOIN icecream.partner_accounts a ON a.id::text = substring(s.key from 18)
+        WHERE s.key LIKE 'partner_platform:%' AND s.value_json->'domain'->>'status' = 'active' AND a.status = 'active'`
+    );
+    connectedDomains = { at: now, map: Object.fromEntries(rows.filter((row) => row.host).map((row) => [row.host!.toLowerCase(), row.slug])) };
+  } catch (error) {
+    console.error("[partner-account] connected domains unavailable", error);
+    connectedDomains = { ...connectedDomains, at: now };
+  }
+}
+
+export function partnerSlugForCustomDomain(host: string, raw: string | undefined = process.env.PARTNER_CUSTOM_DOMAINS): string | null {
+  const connected = connectedDomains.map[host];
+  if (connected) return connected;
+  if (!raw) return null;
+  for (const pair of raw.split(",")) {
+    const [domain, slug] = pair.split("=").map((part) => part?.trim().toLowerCase());
+    if (domain && slug && domain === host && /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/u.test(slug)) return slug;
+  }
+  return null;
+}
+
 export function readPartnerSlugFromHost(host: string | null | undefined): string | null {
   const name = String(host ?? "").split(":")[0].trim().toLowerCase();
+  const custom = partnerSlugForCustomDomain(name);
+  if (custom) return custom;
+  // A local server answers northline.localhost the same way, so partner addresses can be tried locally.
+  if (process.env.NODE_ENV !== "production" && name.endsWith(".localhost")) {
+    const local = name.slice(0, -".localhost".length);
+    return local && !local.includes(".") && !RESERVED_SLUGS.has(local) && /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/u.test(local) ? local : null;
+  }
   const suffix = `.${PARTNER_ROOT_DOMAIN}`;
   if (!name.endsWith(suffix)) return null;
   const label = name.slice(0, -suffix.length);
@@ -258,6 +302,14 @@ const SELECT = `SELECT p.id, p.user_id, p.slug, p.brand_name, p.logo_url, p.acce
 export async function getPartnerAccountByUser(db: Db, userId: string): Promise<PartnerAccount | null> {
   return tolerateMissingTable(async () => {
     const rows = await db.$queryRawUnsafe<PartnerRow[]>(`${SELECT} WHERE p.user_id = $1::uuid LIMIT 1`, userId);
+    return rows[0] ? mapRow(rows[0]) : null;
+  }, null);
+}
+
+/** An active partner by its id (artists of a partner platform know only the partner id). */
+export async function getActivePartnerById(db: Db, partnerId: string): Promise<PartnerAccount | null> {
+  return tolerateMissingTable(async () => {
+    const rows = await db.$queryRawUnsafe<PartnerRow[]>(`${SELECT} WHERE p.id = $1::uuid AND p.status = 'active' LIMIT 1`, partnerId);
     return rows[0] ? mapRow(rows[0]) : null;
   }, null);
 }

@@ -43,6 +43,7 @@ export function buildReleaseSubmissionData(data: WizardData): ReleaseSubmissionD
       ...(person.isNewArtist ? { isNewArtist: true } : {})
     })),
     upc: data.upc,
+    ...(data.transfer ? { transfer: data.transfer } : {}),
     partnerCode: data.partnerCode,
     rightsYear: data.rightsYear,
     preorderDate: data.preorderDate,

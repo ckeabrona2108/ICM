@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+
+import { labelAwareMetadata } from "@/lib/host-brand";
 import type { ReactNode } from "react";
 
 import { AuthBackground } from "@/components/auth/auth-background";
 import { AuthScrollUnlock } from "@/components/auth/auth-scroll-unlock";
 
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false
-  }
-};
+export function generateMetadata(): Promise<Metadata> {
+  return labelAwareMetadata({ robots: { index: false, follow: false } });
+}
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (

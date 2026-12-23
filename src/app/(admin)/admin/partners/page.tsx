@@ -6,6 +6,7 @@ import { AdminPartnerPlanPauses } from "@/components/admin/admin-partner-plan-pa
 import { AdminPartnersClient } from "@/components/admin/admin-partners-client";
 import { Button } from "@/components/ui/button";
 import { authOptions } from "@/lib/auth";
+import { countPendingPartnerApiApplications } from "@/lib/partner-api-subscription";
 import { countNewPartnerApplications } from "@/lib/partner-guest-applications";
 import { prisma } from "@/lib/prisma";
 
@@ -17,6 +18,7 @@ export default async function AdminPartnersPage() {
     ? await prisma.partner_showcases.count({ where: { review_status: "pending" } }).catch(() => 0)
     : 0;
   const newApplications = await countNewPartnerApplications().catch(() => 0);
+  const newApiApplications = await countPendingPartnerApiApplications(prisma).catch(() => 0);
 
   return (
     <div className="pb-10">
@@ -32,6 +34,16 @@ export default async function AdminPartnersPage() {
           {newApplications > 0 && (
             <span className="ml-2 rounded-full bg-[#7b61ff] px-2 py-0.5 text-[12px] font-semibold text-white">
               {newApplications} новых
+            </span>
+          )}
+        </Link>
+      </Button>
+      <Button asChild variant="outline">
+        <Link href="/admin/partners/api">
+          API и White Label
+          {newApiApplications > 0 && (
+            <span className="ml-2 rounded-full bg-[#7b61ff] px-2 py-0.5 text-[12px] font-semibold text-white">
+              {newApiApplications} новых
             </span>
           )}
         </Link>

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
-import { getActivePartnerAccount } from "@/lib/partner-account";
-import { partnerShortUrlsFor } from "@/lib/partner-short-links";
+import { partnerShortUrlsFor, shortLinkPartnerFor } from "@/lib/partner-short-links";
 import { prisma } from "@/lib/prisma";
 import { getSmartLinksByUser, type SmartLinkOwnerView } from "@/lib/smart-link-service";
 import { getSmartLinkCountDelta, getSmartLinkRateDelta, type SmartLinkDelta } from "@/lib/smart-link-stats";
@@ -40,7 +39,7 @@ export default async function SmartLinksDashboardPage() {
 
   const smartLinks = await getSmartLinksByUser(session.user.id);
   // A partner shares its short links: <slug>.icecreammusic.net/<code>.
-  const partner = await getActivePartnerAccount(prisma, session.user.id).catch(() => null);
+  const partner = await shortLinkPartnerFor(prisma, session.user.id).catch(() => null);
   const shortUrls = await partnerShortUrlsFor(prisma, partner, smartLinks.map((item) => item.releaseId)).catch(() => new Map<string, string>());
   const monthKeys = lastDayKeys(30);
   const previousMonthKeys = lastDayKeys(30, 30);

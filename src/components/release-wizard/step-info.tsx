@@ -27,6 +27,7 @@ import { ModerationDateHint } from "./moderation-date-notice";
 import { ReleaseDatePicker } from "./release-date-picker";
 import { useStepNumber } from "./step-number";
 import { usePartnerUpload } from "./use-extras-included";
+import { TransferBlock } from "./step-transfer";
 import { useWizard, type PersonRole } from "./wizard-context";
 import {
   FieldLabel,
@@ -578,6 +579,8 @@ export function StepInfo({
                 </p>
               </div>
 
+              {data.transfer ? <TransferBlock /> : null}
+
               <div className="grid items-stretch gap-6 xl:grid-cols-2 xl:gap-8">
                 <div
                   data-wizard-anchor="info-codes"
@@ -608,7 +611,12 @@ export function StepInfo({
                         Код партнёра
                       </FieldLabel>
                     </div>
-                    {lockedPartnerCode ? (
+                    {partnerUpload?.label ? (
+                      <p className="flex items-start gap-2 text-[12px] text-white/50">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                        <span>Код ставит лейбл «{partnerUpload.brandName}» — заполнять не нужно.</span>
+                      </p>
+                    ) : lockedPartnerCode ? (
                       <div className="grid gap-1.5">
                         <TextInput value={lockedPartnerCode} readOnly aria-readonly className="w-full min-w-0 cursor-not-allowed opacity-80" />
                         <p className="flex items-start gap-2 text-[12px] text-white/50">

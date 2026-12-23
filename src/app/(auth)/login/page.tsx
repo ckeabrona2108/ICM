@@ -107,11 +107,11 @@ export default function LoginPage() {
       </div>
 
       <h1 className="text-center text-[40px] font-semibold leading-[1.05] tracking-tight text-white sm:text-[48px]">
-        {partner ? "Вход в кабинет" : "С возвращением"}
+        {partner ? partner.loginTitle || "Вход в кабинет" : "С возвращением"}
       </h1>
       <p className="mx-auto mt-4 max-w-[420px] text-center text-[15px] leading-relaxed text-white/55">
         {partner
-          ? partner.tagline ?? `Партнёрский кабинет ${partner.brandName} на ICECREAMMUSIC`
+          ? partner.loginText || partner.tagline || (partner.registerOpen ? `Кабинет артиста ${partner.brandName}` : `Партнёрский кабинет ${partner.brandName} на ICECREAMMUSIC`)
           : "Войдите в аккаунт, чтобы продолжить работу с релизами и аналитикой"}
       </p>
 
@@ -217,9 +217,13 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <SocialLoginButtons callbackUrl={callbackUrl} handoffOrigin={partner ? "https://www.icecreammusic.net" : null} />
+      {/* A partner platform signs artists up by email on its own address: sign-in through VK/Yandex
+          would go through www and create an ordinary ICECREAMMUSIC account instead. */}
+      {partner?.registerOpen ? null : (
+        <SocialLoginButtons callbackUrl={callbackUrl} handoffOrigin={partner ? "https://www.icecreammusic.net" : null} />
+      )}
 
-      <p className={partner ? "hidden" : "mt-8 text-center text-[14px] text-white/55"}>
+      <p className={partner && !partner.registerOpen ? "hidden" : "mt-8 text-center text-[14px] text-white/55"}>
         Нет аккаунта?{' '}
         <Link
           href={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/register"}

@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 
 import { isOAuthPlaceholderEmail } from "@/lib/oauth-login";
 import { prisma } from "@/lib/prisma";
+import { deliverMail } from "@/lib/partner-platform-mail";
 import { getSmtpBzTransporter, getSmtpFromAddress } from "@/lib/smtp-bz";
 
 // Password links, email confirmation and the notices that follow them. Links are single-use
@@ -141,10 +142,8 @@ export function buildEmailChangedNoticeEmail(params: {
 }
 
 export async function sendAccountEmail(email: AccountEmail): Promise<void> {
-  const transporter = getSmtpBzTransporter();
-  const from = getSmtpFromAddress();
-  if (!transporter || !from) throw new AccountEmailUnavailableError();
-  await transporter.sendMail({ from, ...email });
+  if (!getSmtpBzTransporter() || !getSmtpFromAddress()) throw new AccountEmailUnavailableError();
+  if (!(await deliverMail(email))) throw new AccountEmailUnavailableError();
 }
 
 // Notices are best effort: a failed notice must not undo the change it reports.

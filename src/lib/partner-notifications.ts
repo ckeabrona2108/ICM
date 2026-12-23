@@ -6,7 +6,7 @@ import { appBotReplacesLoginBotMessage, sendAppBotUserNotification } from "@/lib
 import { getTelegramSendConfig, sendTelegramUserNotification } from "@/lib/telegram-notification-channel";
 
 type PartnerNotification = Pick<UserNotificationEvent, "id" | "userId" | "title" | "message" | "href"> & {
-  kind: "partner_request_confirmed" | "partner_showcase_review" | "partner_project_update";
+  kind: "partner_request_confirmed" | "partner_showcase_review" | "partner_project_update" | "partner_api_access" | "partner_platform_release";
 };
 
 async function deliverTelegram(event: PartnerNotification): Promise<"sent" | "skipped" | "failed"> {

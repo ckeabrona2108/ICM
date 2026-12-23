@@ -1,3 +1,4 @@
+import { deliverMail } from "@/lib/partner-platform-mail";
 import { getSmtpBzTransporter, getSmtpFromAddress } from "@/lib/smtp-bz";
 
 interface UserEmailPayload {
@@ -18,24 +19,12 @@ async function sendUserEventEmail(payload: UserEmailPayload): Promise<UserEmailR
     return { ok: false, providerMessageId: null };
   }
 
-  const transporter = getSmtpBzTransporter();
-  const from = getSmtpFromAddress();
-  if (!transporter || !from) {
+  if (!getSmtpBzTransporter() || !getSmtpFromAddress()) {
     return { ok: false, providerMessageId: null };
   }
-
-  const info = await transporter.sendMail({
-    from,
-    to,
-    subject: payload.subject,
-    text: payload.text,
-    html: payload.html
-  });
-
-  return {
-    ok: true,
-    providerMessageId: typeof info.messageId === "string" ? info.messageId : null
-  };
+  // Letters to a label's artist come from the label (partner-platform-mail).
+  const ok = await deliverMail({ to, subject: payload.subject, text: payload.text, html: payload.html });
+  return { ok, providerMessageId: null };
 }
 
 function greetUser(name?: string | null) {

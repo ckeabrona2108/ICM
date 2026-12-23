@@ -36,6 +36,25 @@ export function useImprintAccess() {
 export function ImprintField({ access }: { access: Access }) {
   const { data, patch } = useWizard();
   const approved = access?.approvedName;
+  const platformLabel = access?.platformLabel ?? null;
+  // An artist of a label's platform releases under the label's imprint: never ours, never a choice.
+  React.useEffect(() => {
+    if (platformLabel && approved && data.label !== approved) patch({ label: approved, customLabel: true });
+  }, [platformLabel, approved, data.label, patch]);
+  if (platformLabel) {
+    return (
+      <div className="min-w-0 space-y-2 text-[13px] leading-5 text-white/65">
+        <FieldLabel>Музыкальный лейбл / Imprint</FieldLabel>
+        {approved ? (
+          <div className="relative">
+            <TextInput disabled aria-label="Музыкальный лейбл" value={approved} />
+            <LockKeyhole className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden />
+          </div>
+        ) : null}
+        <p>Импринт ставит лейбл «{platformLabel.brandName}» — заполнять не нужно.</p>
+      </div>
+    );
+  }
   return (
     <div className="min-w-0 space-y-2 text-[13px] leading-5 text-white/65">
       <FieldLabel required>Музыкальный лейбл / Imprint</FieldLabel>

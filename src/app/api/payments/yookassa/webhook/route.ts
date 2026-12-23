@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { confirmEventTicketOrderPayment } from "@/lib/event-ticketing";
+import { PARTNER_API_PAYMENT_PURPOSE, confirmAndNotifyPartnerApiPayment } from "@/lib/partner-api-subscription";
 import { applyYooKassaWebhookOrder } from "@/lib/payment-order-service";
 import { prisma } from "@/lib/prisma";
 import {
@@ -60,6 +61,19 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ ok: true, result }, { status: 200 });
+  }
+
+  if (webhookMetadata.purpose === PARTNER_API_PAYMENT_PURPOSE) {
+    if (!providerPaymentId) return NextResponse.json({ error: "Payment id is required" }, { status: 400 });
+    if (status !== "succeeded") return NextResponse.json({ ok: true, result: { status } }, { status: 200 });
+    try {
+      // Checked against YooKassa itself inside, the webhook body is not trusted.
+      const outcome = await confirmAndNotifyPartnerApiPayment(prisma, { providerPaymentId });
+      return NextResponse.json({ ok: true, result: { outcome } }, { status: outcome === "not_found" ? 404 : 200 });
+    } catch (error) {
+      console.error("[yookassa:webhook] partner api payment failed", { providerPaymentId, error });
+      return NextResponse.json({ error: "Failed to apply payment" }, { status: 500 });
+    }
   }
 
   console.info("[yookassa:webhook] received", { orderId, providerPaymentId, status });

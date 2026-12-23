@@ -10,6 +10,7 @@ import {
 } from "@/lib/analytics-platform";
 import { AUDIENCE_DIMENSIONS, normalizeAudienceValue, type AudienceDimension } from "@/lib/analytics-audience";
 import { normalizeIsrc, readValidIsrc } from "@/lib/track-isrc";
+import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
 
 interface ParsedAnalyticsCsvRow {
   track: string;
@@ -1528,7 +1529,8 @@ export async function importAnalyticsCsvReport(params: {
         select: {
           id: true,
           userId: true,
-          upc: true
+          upc: true,
+          roles: true
         },
         orderBy: {
           date: "desc"
@@ -1536,14 +1538,17 @@ export async function importAnalyticsCsvReport(params: {
       })
     : [];
 
-  const releasesByNormalizedUpc = new Map<string, { id: string; userId: string; upc: string | null }>();
-  for (const release of releases) {
+  const releasesByNormalizedUpc = new Map<string, { id: string; userId: string; upc: string | null; roles?: unknown }>();
+  // The newest live release of a UPC; a hidden or merged copy only when it is the only one.
+  const keepRelease = (release: { id: string; userId: string; upc: string | null; roles?: unknown }) => {
     const normalized = normalizeUpc(release.upc ?? "");
-    if (!normalized) continue;
-    if (!releasesByNormalizedUpc.has(normalized)) {
+    if (!normalized) return;
+    const current = releasesByNormalizedUpc.get(normalized);
+    if (!current || (isReleaseCopyClosed(current.roles) && !isReleaseCopyClosed(release.roles))) {
       releasesByNormalizedUpc.set(normalized, release);
     }
-  }
+  };
+  for (const release of releases) keepRelease(release);
 
   const missingExactUpcs = uniqueUpcs.filter((upc) => !releasesByNormalizedUpc.has(upc));
   if (missingExactUpcs.length > 0) {
@@ -1553,7 +1558,8 @@ export async function importAnalyticsCsvReport(params: {
       select: {
         id: true,
         userId: true,
-        upc: true
+        upc: true,
+        roles: true
       },
       orderBy: {
         date: "desc"
@@ -1561,11 +1567,8 @@ export async function importAnalyticsCsvReport(params: {
     });
 
     for (const release of fallbackReleases) {
-      const normalized = normalizeUpc(release.upc ?? "");
-      if (!normalized) continue;
-      if (!releasesByNormalizedUpc.has(normalized)) {
-        releasesByNormalizedUpc.set(normalized, release);
-      }
+      if (!missingExactUpcs.includes(normalizeUpc(release.upc ?? ""))) continue;
+      keepRelease(release);
     }
   }
 

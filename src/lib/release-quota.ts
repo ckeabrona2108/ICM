@@ -16,7 +16,8 @@ export type ReleaseUsageType =
   | "partner_account";
 
 /** Partner tier a release was sent under: STANDARD keeps the 10% commission, LABEL 0%. */
-export type PartnerAccountTier = "standard" | "label";
+/** "api_lifetime": a partner platform release on the lifetime API plan (the partner keeps 95%). */
+export type PartnerAccountTier = "standard" | "label" | "api_lifetime";
 
 export interface UserReleaseQuota {
   plan: ReleaseQuotaPlan;
@@ -141,7 +142,10 @@ export function getReleasePaymentUsageFromRoles(roles: unknown): ReleasePaymentU
       partnerCode: asString(usage?.partnerCode) ?? undefined,
       partnerCodeId: asString(usage?.partnerCodeId) ?? undefined,
       partnerAccountId: asString(usage?.partnerAccountId) ?? undefined,
-      partnerTier: usage?.partnerTier === "label" ? "label" : usage?.partnerTier === "standard" ? "standard" : undefined
+      partnerTier:
+        usage?.partnerTier === "label" || usage?.partnerTier === "standard" || usage?.partnerTier === "api_lifetime"
+          ? usage.partnerTier
+          : undefined
     };
   }
 

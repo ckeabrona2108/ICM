@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { BarChart3, Barcode, Check, Disc3, Inbox, Library, Webhook } from "lucide-react";
 
@@ -14,39 +15,46 @@ const GROUPS = [
   {
     icon: Disc3,
     title: "Релизы",
-    text: "Создание, обложка, WAV, авторы, текст и TTML, отправка на модерацию — из вашей системы.",
-    calls: ["POST /releases", "POST /releases/:id/tracks", "POST /releases/:id/send"]
+    text: "Обложка, WAV или FLAC, авторы и текст — из вашей формы сразу на модерацию, с вашим импринтом.",
+    calls: ["POST /uploads", "POST /releases", "POST /releases/:id/send"]
   },
   {
     icon: Webhook,
     title: "Статусы и уведомления",
-    text: "Принят, вернули на правки, вышел на площадках — ваш сервер узнаёт сразу.",
-    calls: ["GET /releases/:id/status", "webhook release.status_changed"]
+    text: "Принят, вернули на правки, отклонён — ваш сервер узнаёт сразу.",
+    calls: ["GET /releases/:id", "webhook release.approved"]
   },
   {
     icon: Barcode,
     title: "Коды",
-    text: "UPC и ISRC выдаём сами, проверяем ваши — без дублей.",
-    calls: ["GET /releases/:id/codes", "GET /codes/check"]
+    text: "UPC и ISRC выдаём сами, ваши проверяем до отправки — без дублей.",
+    calls: ["GET /codes/check"]
   },
   {
     icon: Library,
     title: "Каталог и ссылки",
-    text: "Релизы лейбла, ссылки на 150+ площадок и смарт-ссылки — для витрины на вашем сайте.",
-    calls: ["GET /catalog", "GET /releases/:id/links"]
+    text: "Релизы лейбла со смарт-ссылками на 150+ площадок — для витрины на вашем сайте или в Tilda.",
+    calls: ["GET /releases", "виджет Tilda"]
   },
   {
     icon: BarChart3,
     title: "Статистика и отчёты",
-    text: "Прослушивания по площадкам, странам и трекам, начисления по артистам — в вашу учётную систему.",
+    text: "Прослушивания по дням, площадкам, странам и релизам, квартальные отчёты — в вашу учётную систему.",
     calls: ["GET /stats", "GET /reports"]
   },
   {
     icon: Inbox,
     title: "Заявки с вашего сайта",
-    text: "Запись, сведение, мастеринг, биты — форма на вашем сайте отправляет заявку прямо в кабинет.",
-    calls: ["POST /requests", "webhook request.created"]
+    text: "Форма «Хочу выпуститься» на вашем сайте отправляет заявку прямо в кабинет.",
+    calls: ["POST /applications", "webhook application.created"]
   }
+];
+
+/** The White Label cabinet itself, shown muted: an example, not the focus of the section. */
+const CABINET_SHOTS = [
+  { src: "/landing/partner-cabinet/01-label-home.webp", title: "Главная", text: "релизы на проверке, новые артисты, к выплате" },
+  { src: "/landing/partner-cabinet/02-label-review.webp", title: "Проверка релизов", text: "в том числе пришедшие через API" },
+  { src: "/landing/partner-cabinet/05-label-look.webp", title: "Оформление", text: "логотип, цвет и тема под ваш бренд" }
 ];
 
 type Example = { id: string; label: string; lines: Array<[string, string]>; card: { title: string; meta: string; done: string } };
@@ -59,51 +67,53 @@ const EXAMPLES: Example[] = [
       ["POST", " /api/v1/releases"],
       ["", "{"],
       ['  "title"', ': "Луна",'],
-      ['  "artist"', ': "Кира Нуар",'],
-      ['  "release_date"', ': "2027-01-16",'],
-      ['  "tracks"', ': [{ "file": "luna.wav", "explicit": false }]'],
+      ['  "artists"', ': [{ "name": "Кира Нуар" }],'],
+      ['  "releaseDate"', ': "2027-01-16",'],
+      ['  "tracks"', ': [{ "audio": "uploads/…/luna.wav" }]'],
       ["", "}"]
     ],
-    card: { title: "Релиз «Луна» на модерации", meta: "UPC и ISRC выданы · выйдет 16 января на 150+ площадках", done: "Вебхук: релиз принят" }
+    card: { title: "Релиз «Луна» на модерации", meta: "Выйдет 16 января на 150+ площадках · UPC и ISRC выдадим сами", done: "Вебхук: релиз принят" }
   },
   {
     id: "request",
     label: "Заявка",
     lines: [
-      ["POST", " /api/v1/requests"],
+      ["POST", " /api/v1/applications"],
       ["", "{"],
-      ['  "service"', ': "Сведение трека",'],
-      ['  "client"', ': "Кира Нуар",'],
+      ['  "name"', ': "Кира Нуар",'],
       ['  "contact"', ': "@kira_noir",'],
-      ['  "files"', ': ["stems.zip"]'],
+      ['  "message"', ': "Хочу выпустить EP",'],
+      ['  "source"', ': "tilda"'],
       ["", "}"]
     ],
-    card: { title: "Новая заявка с сайта", meta: "Сведение трека · Кира Нуар · stems.zip", done: "Клиенту ушёл ответ в Telegram" }
+    card: { title: "Новая заявка с сайта", meta: "Кира Нуар · @kira_noir · хочет выпустить EP", done: "Заявка во вкладке «Артисты»" }
   },
   {
     id: "stats",
     label: "Статистика",
     lines: [
-      ["GET", " /api/v1/stats?period=30d"],
+      ["GET", " /api/v1/stats?from=2026-11-01"],
       ["", "{"],
       ['  "streams"', ": 184320,"],
-      ['  "top_platform"', ': "Яндекс Музыка",'],
-      ['  "top_country"', ': "RU",'],
-      ['  "royalty_rub"', ": 21450"],
+      ['  "platforms"', ': [{ "platform": "yandex", … }],'],
+      ['  "countries"', ': [{ "country": "RU", … }],'],
+      ['  "releases"', ": [ … ]"],
       ["", "}"]
     ],
-    card: { title: "Отчёт за 30 дней", meta: "184 320 прослушиваний · начисления по артистам", done: "Выгружено в вашу учётную систему" }
+    card: { title: "Прослушивания за месяц", meta: "184 320 прослушиваний · по площадкам, странам и релизам", done: "Выгружено в вашу учётную систему" }
   }
 ];
 
 /**
- * «API на всё» on /partners: unlike an API that only sends releases, ours covers what the cabinet
- * does — releases, statuses, codes, catalog, statistics, reports and requests from the partner's site.
- * Access is given by request, so the copy promises a conversation, not a self-serve key.
+ * «API на всё» on /partners: releases from the partner's own form, statuses, code checks, catalog,
+ * statistics, reports and applications from the partner's site — every call listed here exists
+ * (see /developers). Access is for partners only, so the copy promises a conversation, not a key.
  */
 export function PartnerApiSection() {
   const ref = React.useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
+  const shotsRef = React.useRef<HTMLDivElement>(null);
+  const shotsInView = useInView(shotsRef, { once: true, amount: 0.25 });
   const reduce = useReducedMotion();
   const [tab, setTab] = React.useState(0);
   const [done, setDone] = React.useState(false);
@@ -130,7 +140,7 @@ export function PartnerApiSection() {
       <div id="partner-api-heading" className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <SectionTitle first="API на всё" second="не только отправка релизов" />
         <p className="max-w-md text-[16px] font-normal leading-relaxed text-white/55">
-          Всё, что умеет кабинет, доступно и через API: релизы, статусы, коды, каталог, статистика, отчёты и заявки с вашего сайта. Встройте дистрибуцию в свой сервис под своим брендом.
+          Два способа в одной подписке: готовый кабинет под вашим брендом или API — ваша форма отправляет релизы нам, а сайт получает статусы, коды, каталог, статистику и отчёты.
         </p>
       </div>
 
@@ -229,9 +239,41 @@ export function PartnerApiSection() {
         </div>
       </div>
 
+      <div ref={shotsRef} className="mt-10">
+        <p className="text-[13px] text-white/40">Так выглядит кабинет лейбла — если не хотите писать код</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+          {CABINET_SHOTS.map((shot, index) => (
+            <motion.li
+              key={shot.src}
+              initial={{ opacity: 0, y: 12 }}
+              animate={shotsInView ? { opacity: 1, y: 0 } : undefined}
+              transition={{ duration: 0.5, delay: [0, 0.07, 0.12][index], ease: EASE }}
+              className="group"
+            >
+              <div className="relative overflow-hidden rounded-[20px] border border-white/[0.07] bg-[#0d0e16]">
+                <Image
+                  src={shot.src}
+                  alt={`Кабинет лейбла: ${shot.title}`}
+                  width={1400}
+                  height={867}
+                  sizes="(min-width: 640px) 33vw, 100vw"
+                  className="h-auto w-full opacity-55 saturate-[0.8] transition-[opacity,filter] duration-200 ease-out [@media(hover:hover)]:group-hover:opacity-90 [@media(hover:hover)]:group-hover:saturate-100"
+                />
+                <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#0b0c12] to-transparent" />
+              </div>
+              <p className="mt-2.5 px-1 text-[13.5px] font-medium text-white/70">
+                {shot.title} <span className="font-normal text-white/40">· {shot.text}</span>
+              </p>
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+
       <p className="mt-6 text-[14px] text-white/45">
-        API подключаем лейблам, студиям и сервисам по заявке —{" "}
-        <a href="#application" className="text-[#c4b5fd] underline-offset-4 hover:underline">оставьте её внизу страницы</a>.
+        API и White Label — для партнёров, от 1 499 ₽ в месяц, первые 7 дней бесплатно. Подключаем по заявке —{" "}
+        <a href="#application" className="text-[#c4b5fd] underline-offset-4 hover:underline">оставьте её внизу страницы</a>
+        {" · "}
+        <a href="/developers" className="text-[#c4b5fd] underline-offset-4 hover:underline">документация API</a>.
       </p>
     </section>
   );

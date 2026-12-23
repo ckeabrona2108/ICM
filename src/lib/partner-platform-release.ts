@@ -30,6 +30,8 @@ export interface PartnerPlatformReleaseMark {
   sentAt: string | null;
   /** Without a cashier: when the artist said he paid by the label's requisites. */
   manualClaimAt?: string | null;
+  /** Sent by the label's own server through the API, not by an artist from the cabinet. */
+  source?: "api" | null;
 }
 
 export class PartnerPlatformReleaseError extends Error {}
@@ -63,7 +65,8 @@ export function readPartnerPlatformMark(roles: unknown): PartnerPlatformReleaseM
     returnedReason: str(mark.returnedReason),
     returnedAt: str(mark.returnedAt),
     sentAt: str(mark.sentAt),
-    manualClaimAt: str(mark.manualClaimAt)
+    manualClaimAt: str(mark.manualClaimAt),
+    source: mark.source === "api" ? "api" : null
   };
 }
 

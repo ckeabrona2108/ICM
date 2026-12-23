@@ -10,7 +10,7 @@ export const inputClass =
 export const textareaClass =
   "min-h-[110px] w-full rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14px] leading-relaxed text-white outline-none placeholder:text-white/30 focus:ring-2 focus:ring-white/25";
 export const primaryButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]";
 export const ghostButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/10 px-4 text-[13.5px] text-white/80 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
 export const labelClass = "grid gap-1.5 text-[12px] font-medium uppercase tracking-[0.14em] text-white/45";
@@ -51,7 +51,7 @@ export function Notice({ tone, children }: { tone: "ok" | "error" | "warn" | "in
     tone === "ok"
       ? "border-emerald-300/25 bg-emerald-300/[0.08] text-emerald-100"
       : tone === "warn"
-        ? "border-amber-300/25 bg-amber-300/[0.08] text-amber-100"
+        ? "border-[color-mix(in_srgb,var(--ux-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_12%,transparent)] text-white/85"
         : tone === "info"
           ? "border-white/10 bg-white/[0.04] text-white/75"
           : "border-rose-400/25 bg-rose-500/10 text-rose-100";
@@ -89,7 +89,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           key={option.id}
           type="button"
           onClick={() => onChange(option.id)}
-          className={`h-9 rounded-xl px-3.5 text-[13px] font-medium transition-colors ${value === option.id ? "bg-white text-black" : "text-white/65 hover:bg-white/[0.06]"}`}
+          className={`h-9 rounded-xl px-3.5 text-[13px] font-medium transition-colors ${value === option.id ? "bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "text-white/65 hover:bg-white/[0.06]"}`}
         >
           {option.label}
         </button>

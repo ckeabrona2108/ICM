@@ -1,11 +1,10 @@
 import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import type { ReleaseDraftSaveRequest, ReleaseDraftSaveResponse } from "@/lib/api/contracts";
-import { authOptions } from "@/lib/auth";
+import { getReleaseSession } from "@/lib/release-actor";
 import { withDraftLastChangedAt } from "@/lib/draft-retention";
 import { prisma } from "@/lib/prisma";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
@@ -130,7 +129,7 @@ async function draftsCount(userId: string) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let payload: ReleaseDraftSaveRequest;
@@ -243,7 +242,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let payload: ReleaseDraftSaveRequest;

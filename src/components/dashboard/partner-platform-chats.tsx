@@ -79,7 +79,7 @@ export function PlatformChats({ artists, threads: initial, initialArtist }: { ar
                     </span>
                     <span className="grid justify-items-end gap-1">
                       {thread ? <span className="text-[11px] text-white/35 tabular-nums">{when(thread.lastAt)}</span> : null}
-                      {thread?.unreadForLabel ? <span className="min-w-[20px] rounded-full bg-amber-300 px-1.5 text-center text-[11px] font-semibold text-black">{thread.unreadForLabel}</span> : null}
+                      {thread?.unreadForLabel ? <span className="min-w-[20px] rounded-full bg-[var(--ux-accent)] px-1.5 text-center text-[11px] font-semibold text-white">{thread.unreadForLabel}</span> : null}
                     </span>
                   </button>
                 </li>

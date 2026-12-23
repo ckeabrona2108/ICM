@@ -104,7 +104,7 @@ export function LabelContractDocument(props: {
                 type="button"
                 onClick={sign}
                 disabled={busy || !agree || signedName.trim().split(/\s+/u).length < 2}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-[14px] font-semibold text-black disabled:opacity-50"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-6 text-[14px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Подписать договор
               </button>

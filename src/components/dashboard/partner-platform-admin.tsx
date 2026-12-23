@@ -34,6 +34,7 @@ export interface ReleaseRow {
   artistUserId: string;
   artistName: string;
   artistEmail: string;
+  viaApi?: boolean;
 }
 
 export interface ArtistRow {
@@ -206,12 +207,12 @@ export function PartnerPlatformAdmin(props: {
             type="button"
             onClick={() => pick(item.id)}
             aria-current={tab === item.id ? "page" : undefined}
-            className={`h-10 shrink-0 rounded-xl px-4 text-[13.5px] font-medium transition-colors ${tab === item.id ? "bg-white text-black" : "text-white/70 hover:bg-white/[0.06]"}`}
+            className={`h-10 shrink-0 rounded-xl px-4 text-[13.5px] font-medium transition-colors ${tab === item.id ? "bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "text-white/70 hover:bg-white/[0.06]"}`}
           >
             {item.label}
-            {item.id === "chats" && unreadChats ? <span className="ml-1.5 rounded-full bg-amber-300 px-1.5 text-[11px] font-semibold text-black">{unreadChats}</span> : null}
-            {item.id === "review" && toReview ? <span className="ml-1.5 rounded-full bg-amber-300 px-1.5 text-[11px] font-semibold text-black">{toReview}</span> : null}
-            {item.id === "payouts" && askedPayouts ? <span className="ml-1.5 rounded-full bg-amber-300 px-1.5 text-[11px] font-semibold text-black">{askedPayouts}</span> : item.id === "payouts" && unpaidPayouts ? <span className="ml-1.5 text-[11px] text-white/45">{unpaidPayouts}</span> : null}
+            {item.id === "chats" && unreadChats ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{unreadChats}</span> : null}
+            {item.id === "review" && toReview ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{toReview}</span> : null}
+            {item.id === "payouts" && askedPayouts ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{askedPayouts}</span> : item.id === "payouts" && unpaidPayouts ? <span className="ml-1.5 text-[11px] text-white/45">{unpaidPayouts}</span> : null}
           </button>
         ))}
       </nav>
@@ -271,7 +272,7 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
           { label: "Оплачено артистами", value: rub(paidByArtists), tab: "review" as Tab, accent: false },
           { label: "К выплате артистам", value: rub(owed), tab: "payouts" as Tab, accent: owed > 0 }
         ].map((tile) => (
-          <button key={tile.label} type="button" onClick={() => props.onPick(tile.tab)} className={`rounded-2xl border p-4 text-left transition hover:bg-white/[0.05] ${tile.accent ? "border-amber-300/30 bg-amber-300/[0.06]" : "border-white/[0.07] bg-white/[0.03]"}`}>
+          <button key={tile.label} type="button" onClick={() => props.onPick(tile.tab)} className={`rounded-2xl border p-4 text-left transition hover:bg-white/[0.05] ${tile.accent ? "border-[color-mix(in_srgb,var(--ux-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_10%,transparent)]" : "border-white/[0.07] bg-white/[0.03]"}`}>
             <div className="text-[12px] uppercase tracking-[0.12em] text-white/45">{tile.label}</div>
             <div className="mt-1 text-[24px] font-semibold text-white">{tile.value}</div>
           </button>
@@ -408,14 +409,14 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                     <div className="truncate text-[15px] font-semibold text-white">{row.title}</div>
                     <div className="truncate text-[12.5px] text-white/50">{row.performer ?? "—"} · {TYPE[row.type] ?? row.type} · выход {formatDate(row.date)}</div>
                     <div className="truncate text-[12px] text-white/40">
-                      {row.artistName || row.artistEmail} · {row.paid ? `оплачено ${rub(row.priceRub)}` : row.priceRub ? `${rub(row.priceRub)}, не оплачен` : "бесплатно"}
+                      {row.viaApi ? "Отправлен через API" : `${row.artistName || row.artistEmail} · ${row.paid ? `оплачено ${rub(row.priceRub)}` : row.priceRub ? `${rub(row.priceRub)}, не оплачен` : "бесплатно"}`}
                       {row.upc ? ` · UPC ${row.upc}` : ""}
                     </div>
                   </div>
                   <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[12px] text-white/70">{statusLabel(row)}</span>
                 </div>
                 {fit !== "ok" ? (
-                  <p className="mt-3 flex items-start gap-2 text-[12.5px] text-amber-100/90">
+                  <p className="mt-3 flex items-start gap-2 text-[12.5px] text-white/85/90">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> До выхода меньше двух рабочих дней — может не успеть на площадки. Верните с причиной «Дата».
                   </p>
                 ) : null}
@@ -450,7 +451,7 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                             key={reason}
                             type="button"
                             onClick={() => setReasons(on ? reasons.filter((item) => item !== reason) : [...reasons, reason])}
-                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? "border-white bg-white text-black" : "border-white/12 text-white/75 hover:bg-white/[0.06]"}`}
+                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "border-white/12 text-white/75 hover:bg-white/[0.06]"}`}
                           >
                             {reason.split(":")[0]}
                           </button>
@@ -546,7 +547,7 @@ function ArtistsTab({
                     <span className="block truncate text-[12px] text-white/45">{row.email}</span>
                   </span>
                   <span className="text-[12.5px] text-white/55">{row.releases} рел.</span>
-                  {row.signed ? <span className="text-[12.5px] text-emerald-200">договор ✓</span> : <span className="text-[12.5px] text-amber-100/80">без подписи</span>}
+                  {row.signed ? <span className="text-[12.5px] text-emerald-200">договор ✓</span> : <span className="text-[12.5px] text-white/85/80">без подписи</span>}
                   <ArrowRight className="h-4 w-4 text-white/35" />
                 </button>
               </li>
@@ -585,7 +586,7 @@ function ArtistsTab({
               {artist.share === null ? " — по договору" : ` — особые условия (по договору ${contractShare ?? "—"}%)`}. Другую долю артист должен принять в кабинете: до этого всё считается по-старому, а принятая действует для следующих отчётов.
             </p>
             {artist.shareOffer ? (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-[13px] text-amber-100">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--ux-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_10%,transparent)] px-3 py-2 text-[13px] text-white/85">
                 <span>
                   Предложили {artist.shareOffer.share === null ? `вернуть договорные ${contractShare ?? "—"}%` : `${artist.shareOffer.share}%`} · {formatDate(artist.shareOffer.offeredAt)} · ждёт ответа артиста
                 </span>
@@ -596,7 +597,7 @@ function ArtistsTab({
                     setMessage(result.ok ? { tone: "ok", text: "Предложение отменено." } : { tone: "error", text: errorText(result.data, "Не получилось.") });
                     router.refresh();
                   }}
-                  className="text-[12.5px] text-amber-50/80 underline-offset-2 hover:underline"
+                  className="text-[12.5px] text-white/70 underline-offset-2 hover:underline"
                 >
                   Отменить
                 </button>
@@ -747,7 +748,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
                           <span className="block break-words text-[12px] text-white/45">
                             {line.releases.map((release) => `${release.title} ${rub(release.amount)}${release.percent < 100 ? ` (${release.percent}%)` : ""}`).join(" · ")}
                           </span>
-                          {line.recouped > 0 ? <span className="block text-[12px] text-amber-100/75">начислено {rub(line.gross)}, удержано в счёт расходов {rub(line.recouped)}</span> : null}
+                          {line.recouped > 0 ? <span className="block text-[12px] text-white/85/75">начислено {rub(line.gross)}, удержано в счёт расходов {rub(line.recouped)}</span> : null}
                         </span>
                         <span className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
                         <span className="min-w-[96px] text-[15px] font-semibold text-white tabular-nums sm:text-right">{rub(line.amount)}</span>
@@ -774,7 +775,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
                             type="button"
                             disabled={busy !== null}
                             onClick={() => act(`pay:${key}`, { action: "paid", reportId: quarter.reportId, artistUserId: line.partyKey }, (data) => (data.mailed ? `Выплата отмечена, отчёт ушёл на ${line.artistEmail}.` : "Выплата отмечена."))}
-                            className="inline-flex h-9 w-[132px] items-center justify-center gap-1.5 rounded-xl bg-white text-[12.5px] font-semibold text-black disabled:opacity-50"
+                            className="inline-flex h-9 w-[132px] items-center justify-center gap-1.5 rounded-xl bg-[var(--ux-accent)] text-[12.5px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]"
                           >
                             {busy === `pay:${key}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Выплачено
                           </button>
@@ -866,7 +867,7 @@ function QuarterSummary({ quarter }: { quarter: PayoutQuarter }) {
           Выплачено <span className="font-semibold text-white tabular-nums">{money(paid)}</span>
         </span>
         {toPay > 0 ? (
-          <span className="text-amber-100/90">
+          <span className="text-white/85/90">
             Ещё выплатить <span className="font-semibold tabular-nums">{money(toPay)}</span> — {unpaidLines.map((line) => line.artistName).join(", ")}
           </span>
         ) : (
@@ -919,7 +920,7 @@ function ExpensesBlock({ artistUserId, payouts }: { artistUserId: string; payout
     ) : expense.status === "declined" ? (
       <span className="rounded-full bg-rose-400/15 px-2 py-0.5 text-[11.5px] text-rose-200">отклонён</span>
     ) : (
-      <span className="rounded-full bg-amber-300/15 px-2 py-0.5 text-[11.5px] text-amber-100">ждёт артиста</span>
+      <span className="rounded-full bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] px-2 py-0.5 text-[11.5px] text-white/85">ждёт артиста</span>
     );
 
   return (
@@ -1033,7 +1034,7 @@ function WebhookLog({ refreshKey }: { refreshKey: string | null }) {
                 <div className="flex shrink-0 items-center gap-2">
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11.5px] ${
-                      item.state === "delivered" ? "bg-emerald-400/15 text-emerald-200" : item.state === "failed" ? "bg-rose-400/15 text-rose-200" : "bg-amber-400/15 text-amber-100"
+                      item.state === "delivered" ? "bg-emerald-400/15 text-emerald-200" : item.state === "failed" ? "bg-rose-400/15 text-rose-200" : "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85"
                     }`}
                   >
                     {item.state === "delivered" ? "доставлено" : item.state === "failed" ? "не доставлено" : "повторим"}

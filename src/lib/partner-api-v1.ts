@@ -160,7 +160,8 @@ function releaseSummary(item: PartnerPlatformReleaseItem, smartLink: string | nu
     paid: Boolean(item.mark.paid),
     returnedReason: item.mark.returnedReason,
     submittedAt: item.mark.submittedAt,
-    sentAt: item.mark.sentAt
+    sentAt: item.mark.sentAt,
+    source: item.mark.source === "api" ? "api" : "cabinet"
   };
 }
 

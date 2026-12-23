@@ -31,7 +31,7 @@ export interface PayoutRequestRow {
 }
 
 const STATUS: Record<PayoutRequestRow["status"], { label: string; className: string }> = {
-  pending: { label: "ждёт выплаты", className: "bg-amber-300/15 text-amber-100" },
+  pending: { label: "ждёт выплаты", className: "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85" },
   paid: { label: "выплачено", className: "bg-emerald-400/15 text-emerald-200" },
   declined: { label: "отклонена", className: "bg-rose-400/15 text-rose-200" },
   cancelled: { label: "отозвана", className: "bg-white/[0.06] text-white/50" }
@@ -70,7 +70,7 @@ export function LabelPayoutRequests({ requests }: { requests: PayoutRequestRow[]
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[16px] font-semibold text-white">
           <Wallet className="h-4 w-4 text-white/60" /> Заявки на выплату
-          {pending.length ? <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-semibold text-black">{pending.length}</span> : null}
+          {pending.length ? <span className="rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{pending.length}</span> : null}
         </h3>
         {pending.length ? <span className="text-[12.5px] text-white/55">к выплате {rub(pending.reduce((sum, request) => sum + request.amount, 0))}</span> : null}
       </div>
@@ -107,7 +107,7 @@ export function LabelPayoutRequests({ requests }: { requests: PayoutRequestRow[]
               </div>
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" disabled={busy !== null} onClick={() => void decide(request, "paid")} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-[12.5px] font-semibold text-black disabled:opacity-50">
+                <button type="button" disabled={busy !== null} onClick={() => void decide(request, "paid")} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-3 text-[12.5px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
                   {busy === `${request.id}:paid` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Выплачено {rub(request.amount)}
                 </button>
                 <button type="button" disabled={busy !== null} onClick={() => { setDeclining(request.id); setReason(""); }} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-[12.5px] text-white/75 hover:bg-white/[0.06]">
@@ -188,7 +188,7 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
       </div>
       {message ? <div className="mt-3"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
       {available > 0 && !open ? (
-        <button type="button" onClick={() => setOpen(true)} className="mt-4 inline-flex h-11 items-center gap-2 rounded-2xl bg-white px-4 text-[14px] font-semibold text-black">
+        <button type="button" onClick={() => setOpen(true)} className="mt-4 inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-4 text-[14px] font-semibold text-white transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
           <Wallet className="h-4 w-4" /> Запросить выплату {rub(available)}
         </button>
       ) : null}
@@ -197,7 +197,7 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
         <div className="mt-4 grid gap-3 rounded-2xl bg-black/20 p-4">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(Object.keys(PAYOUT_METHOD_LABELS) as PayoutMethodId[]).map((id) => (
-              <button key={id} type="button" onClick={() => setMethod(id)} aria-pressed={method === id} className={`min-h-10 rounded-xl px-3 py-2 text-[12.5px] ${method === id ? "bg-white font-semibold text-black" : "bg-white/[0.05] text-white/75 hover:bg-white/[0.08]"}`}>
+              <button key={id} type="button" onClick={() => setMethod(id)} aria-pressed={method === id} className={`min-h-10 rounded-xl px-3 py-2 text-[12.5px] ${method === id ? "font-semibold bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "bg-white/[0.05] text-white/75 hover:bg-white/[0.08]"}`}>
                 {PAYOUT_METHOD_LABELS[id]}
               </button>
             ))}
@@ -206,7 +206,7 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
           <input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Комментарий для лейбла (необязательно)" aria-label="Комментарий" className={`${inputClass} h-11`} />
           <p className="text-[12px] text-white/45">Реквизиты увидит только {brandName}. В заявку попадут все невыплаченные кварталы — {rub(available)}.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy !== null || details.trim().length < 6} onClick={() => void send({ action: "create", method, details, comment }, "create", "Заявка отправлена. Лейбл получил письмо — ответ придёт вам на почту.")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-semibold text-black disabled:opacity-50">
+            <button type="button" disabled={busy !== null || details.trim().length < 6} onClick={() => void send({ action: "create", method, details, comment }, "create", "Заявка отправлена. Лейбл получил письмо — ответ придёт вам на почту.")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
               {busy === "create" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Отправить заявку
             </button>
             <button type="button" onClick={() => setOpen(false)} className="inline-flex h-10 items-center rounded-xl border border-white/10 px-4 text-[13px] text-white/75 hover:bg-white/[0.06]">Отмена</button>

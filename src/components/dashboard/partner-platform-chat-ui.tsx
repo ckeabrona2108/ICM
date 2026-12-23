@@ -112,7 +112,7 @@ export function ChatThread({
               const mine = message.from === side;
               return (
                 <li key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${mine ? "rounded-br-md bg-white text-black" : "rounded-bl-md bg-white/[0.07] text-white/90"}`}>
+                  <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${mine ? "rounded-br-md bg-[color-mix(in_srgb,var(--ux-accent)_32%,#16161e)] text-white shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ux-accent)_40%,transparent)]" : "rounded-bl-md bg-white/[0.07] text-white/90"}`}>
                     {!mine ? <div className="mb-0.5 text-[11.5px] font-semibold text-white/50">{otherName}</div> : null}
                     <div className="whitespace-pre-wrap break-words"><Linkified text={message.text} /></div>
                     <div className={`mt-0.5 text-right text-[11px] tabular-nums ${mine ? "text-black/45" : "text-white/35"}`}>{timeText(message.at)}</div>
@@ -146,7 +146,7 @@ export function ChatThread({
           onClick={() => void send()}
           disabled={sending || !text.trim()}
           aria-label="Отправить"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-black transition-transform active:scale-95 disabled:opacity-40"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ux-accent)] text-white transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97] disabled:opacity-40"
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>

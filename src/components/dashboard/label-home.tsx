@@ -46,7 +46,7 @@ export interface LabelExpensesView {
 
 const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7";
 const buttonClass =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]";
 const ghostClass =
   "inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/10 px-4 text-[13.5px] text-white/85 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -89,7 +89,7 @@ function Timeline({ row }: { row: LabelReleaseRow }) {
         <li key={step.label} className="flex items-center gap-1.5">
           <span
             className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
-              step.done ? "bg-emerald-400 text-black" : step.current ? "bg-white text-black" : "bg-white/[0.08] text-white/40"
+              step.done ? "bg-emerald-400 text-black" : step.current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/40"
             }`}
           >
             {step.done ? <Check className="h-3 w-3" strokeWidth={3} /> : index + 1}
@@ -105,7 +105,7 @@ function Timeline({ row }: { row: LabelReleaseRow }) {
 function Step({ index, done, current, title, children }: { index: number; done: boolean; current: boolean; title: string; children?: React.ReactNode }) {
   return (
     <li className={`flex gap-3 rounded-2xl p-3 ${current ? "bg-white/[0.05]" : ""}`}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-emerald-400 text-black" : current ? "bg-white text-black" : "bg-white/[0.08] text-white/45"}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-emerald-400 text-black" : current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/45"}`}>
         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : index}
       </span>
       <div className="min-w-0 flex-1 pt-1">
@@ -234,7 +234,7 @@ export function LabelHome(props: {
             {props.brandName.slice(0, 1).toUpperCase()}
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[200px] flex-1">
           <h1 className="text-[26px] font-semibold tracking-tight text-white sm:text-[30px]">{firstName ? `Привет, ${firstName}` : `Добро пожаловать в ${props.brandName}`}</h1>
           <p className="mt-0.5 text-[14px] text-white/55">{props.welcomeText ?? `Ваш кабинет артиста ${props.brandName}: релизы, статусы и начисления в одном месте.`}</p>
         </div>
@@ -246,7 +246,7 @@ export function LabelHome(props: {
       </header>
 
       {!props.open ? (
-        <p className="rounded-2xl border border-amber-300/25 bg-amber-300/[0.08] px-4 py-3 text-[13.5px] text-amber-100">Лейбл временно не принимает новые релизы. Ваш каталог и статусы на месте.</p>
+        <p className="rounded-2xl border border-[color-mix(in_srgb,var(--ux-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_12%,transparent)] px-4 py-3 text-[13.5px] text-white/85">Лейбл временно не принимает новые релизы. Ваш каталог и статусы на месте.</p>
       ) : null}
       {error ? <p role="alert" className="rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[13.5px] text-rose-100">{error}</p> : null}
       {justSent ? (
@@ -279,15 +279,15 @@ export function LabelHome(props: {
       ) : null}
 
       {hasReleases ? (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
             ["На площадках", String(live)],
             ["В работе", String(inWork)],
             ["Начислено лейблом", rub(accrued)]
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-              <div className="text-[12px] uppercase tracking-[0.12em] text-white/45">{label}</div>
-              <div className="mt-1 text-[24px] font-semibold text-white">{value}</div>
+          ].map(([label, value], index) => (
+            <div key={label} className={`rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 ${index === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-white/45 sm:text-[12px]">{label}</div>
+              <div className="mt-1 text-[21px] font-semibold text-white sm:text-[24px]">{value}</div>
             </div>
           ))}
         </div>
@@ -328,7 +328,7 @@ export function LabelHome(props: {
                   </div>
                   <Timeline row={row} />
                   {info.note ? (
-                    <p className={`mt-2 text-[12.5px] ${info.tone === "action" ? "text-amber-100" : info.tone === "bad" ? "text-rose-200" : "text-white/50"}`}>{info.note}</p>
+                    <p className={`mt-2 text-[12.5px] ${info.tone === "action" ? "text-white/85" : info.tone === "bad" ? "text-rose-200" : "text-white/50"}`}>{info.note}</p>
                   ) : null}
                   {row.state === "awaiting_payment" && !row.manualClaimAt && props.cashier === "manual" ? (
                     <div className="mt-3 grid gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
@@ -372,7 +372,7 @@ export function LabelHome(props: {
                       {row.role === "participant" ? "Участие: " : ""}
                       {row.releases.map((release) => (release.percent < 100 ? `${release.title} (${release.percent}%)` : release.title)).join(", ")}
                     </span>
-                    {row.recouped > 0 ? <span className="block text-[12px] text-amber-100/75">удержано {rub(row.recouped)} в счёт расходов лейбла</span> : null}
+                    {row.recouped > 0 ? <span className="block text-[12px] text-white/85/75">удержано {rub(row.recouped)} в счёт расходов лейбла</span> : null}
                   </span>
                   <span className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
                     <span className="min-w-[90px] text-[15px] font-semibold text-white tabular-nums sm:text-right">{rub(row.amount)}</span>
@@ -423,7 +423,7 @@ export function LabelHome(props: {
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2 text-[14px] font-semibold text-white">
               Чат с лейблом
-              {props.chatUnread ? <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-semibold text-black">{props.chatUnread}</span> : null}
+              {props.chatUnread ? <span className="rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{props.chatUnread}</span> : null}
             </span>
             <span className="block truncate text-[12.5px] text-white/50">{props.chatUnread ? "Новое сообщение от лейбла" : "Вопросы по релизам, договору и выплатам"}</span>
           </span>
@@ -468,12 +468,12 @@ function ShareOfferCard({ brandName, offer }: { brandName: string; offer: { shar
     router.refresh();
   }
   return (
-    <section className={`${cardClass} border-amber-300/20`}>
+    <section className={`${cardClass} border-[color-mix(in_srgb,var(--ux-accent)_35%,transparent)]`}>
       <h2 className="text-[18px] font-semibold text-white">{brandName} предлагает изменить вашу долю</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[15px] tabular-nums">
         <span className="rounded-xl bg-white/[0.05] px-3 py-2 text-white/70">Сейчас {offer.current}%</span>
         <span className="text-white/40">→</span>
-        <span className={`rounded-xl px-3 py-2 font-semibold ${next >= offer.current ? "bg-emerald-400/15 text-emerald-200" : "bg-amber-400/15 text-amber-100"}`}>
+        <span className={`rounded-xl px-3 py-2 font-semibold ${next >= offer.current ? "bg-emerald-400/15 text-emerald-200" : "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85"}`}>
           {next}%{offer.share === null ? " — как в договоре" : ""}
         </span>
       </div>
@@ -482,7 +482,7 @@ function ShareOfferCard({ brandName, offer }: { brandName: string; offer: { shar
       </p>
       {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" disabled={busy !== null} onClick={() => void decide("accept")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-semibold text-black disabled:opacity-50">
+        <button type="button" disabled={busy !== null} onClick={() => void decide("accept")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
           {busy === "accept" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Принять {next}%
         </button>
         <button type="button" disabled={busy !== null} onClick={() => void decide("decline")} className="inline-flex h-10 items-center rounded-xl border border-white/10 px-4 text-[13px] text-white/80 hover:bg-white/[0.06] disabled:opacity-50">
@@ -518,7 +518,7 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
     <section className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[18px] font-semibold text-white">Расходы лейбла на вас</h2>
-        {pending.length ? <span className="rounded-full bg-amber-300/15 px-2.5 py-0.5 text-[12px] text-amber-100">ждут вашего ответа: {pending.length}</span> : null}
+        {pending.length ? <span className="rounded-full bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] px-2.5 py-0.5 text-[12px] text-white/85">ждут вашего ответа: {pending.length}</span> : null}
       </div>
       <p className="mt-1 text-[13px] text-white/50">
         Лейбл удерживает расход из ваших начислений, только если вы его подтвердили. Проверьте сумму и чек. Не согласны — отклоните и напишите почему, тогда ничего не удержат.
@@ -534,14 +534,14 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
                   {item.receiptUrl ? (
                     <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="text-white/70 underline underline-offset-4 hover:text-white">открыть чек</a>
                   ) : (
-                    <span className="text-amber-100/80">чек не приложен</span>
+                    <span className="text-white/85/80">чек не приложен</span>
                   )}
                 </span>
               </span>
               <span className="text-right font-semibold text-white tabular-nums">{rub(item.amount)}</span>
               {item.status === "pending" ? (
                 <span className="col-span-2 flex gap-2">
-                  <button type="button" disabled={busy !== null} onClick={() => void decide(item.id, "confirm")} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-[12.5px] font-semibold text-black disabled:opacity-50">
+                  <button type="button" disabled={busy !== null} onClick={() => void decide(item.id, "confirm")} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-3 text-[12.5px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
                     {busy === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Подтвердить
                   </button>
                   <button type="button" disabled={busy !== null} onClick={() => setDeclining(declining === item.id ? null : item.id)} className="inline-flex h-9 items-center rounded-xl border border-white/10 px-3 text-[12.5px] text-white/80 hover:bg-white/[0.06]">
@@ -607,7 +607,7 @@ function LabelBotCard({ brandName, bot }: { brandName: string; bot: { username: 
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Отключить
         </button>
       ) : (
-        <button type="button" disabled={busy} onClick={() => void act("link")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-semibold text-black">
+        <button type="button" disabled={busy} onClick={() => void act("link")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-4 text-[13px] font-semibold text-white transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Подключить Telegram
         </button>
       )}

@@ -291,7 +291,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <ModerationCalendarProvider calendar={moderationCalendar}>
     <div
       data-partner-theme={partnerAccount?.theme ?? (platformTheme?.light ? "light" : undefined)}
-      style={platformTheme ? { background: platformTheme.background } : undefined}
+      style={platformTheme ? { background: platformTheme.background, ...(platformPartner?.accentColor ? { ["--ux-accent" as string]: platformPartner.accentColor } : {}) } : undefined}
       className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#0e0f16_0%,#0b0c12_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
     >
       {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}

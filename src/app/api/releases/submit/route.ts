@@ -1,7 +1,6 @@
 import { IMPRINT_DENIED, readPublishedReleaseLabel, resolveReleaseImprint } from "@/lib/release-imprint";
 import { deliverPartnerWebhookSafe } from "@/lib/partner-platform-webhooks";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import type {
@@ -9,7 +8,7 @@ import type {
   ReleaseSubmitRequest,
   ReleaseSubmitSuccessResponse
 } from "@/lib/api/contracts";
-import { authOptions } from "@/lib/auth";
+import { getReleaseSession } from "@/lib/release-actor";
 import { getUserContractStatus } from "@/lib/contract-verification";
 import { normalizeReleaseCoverUrl, resolveReleasePreviewForPersistence } from "@/lib/release-cover";
 import { resolveTrackAudioAsset } from "@/lib/release-media-asset";
@@ -212,7 +211,7 @@ async function settleOpenInvoicesBeforeSubmit(userId: string, releaseId: string)
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const key = request.headers.get("Idempotency-Key");
   if (!validSubmissionKey(key)) return NextResponse.json({ error: "Требуется корректный Idempotency-Key." }, { status: 400 });
@@ -242,7 +241,7 @@ export async function POST(request: Request) {
 }
 
 async function executeSubmission(request: Request, db: Prisma.TransactionClient, notifications: Array<Parameters<typeof notifyReleaseSubmittedSafe>[0]>) {
-  const session = await getServerSession(authOptions);
+  const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let payload: ReleaseSubmitRequest;

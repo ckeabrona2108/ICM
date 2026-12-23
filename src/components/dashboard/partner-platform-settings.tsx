@@ -165,7 +165,7 @@ function ContractSection({ brandName, contract, liveVersion }: { brandName: stri
         {contract ? (
           <span
             className={`rounded-full px-3 py-1 text-[12.5px] ${
-              contract.review.status === "approved" ? "bg-emerald-400/15 text-emerald-200" : contract.review.status === "rejected" ? "bg-rose-400/15 text-rose-200" : "bg-amber-300/15 text-amber-100"
+              contract.review.status === "approved" ? "bg-emerald-400/15 text-emerald-200" : contract.review.status === "rejected" ? "bg-rose-400/15 text-rose-200" : "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85"
             }`}
           >
             {REVIEW_LABEL[contract.review.status]}

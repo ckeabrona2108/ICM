@@ -109,7 +109,8 @@ export default async function PartnerPlatformPage({ searchParams }: { searchPara
           submittedAt: item.mark.submittedAt,
           artistUserId: item.mark.artistUserId,
           artistName: item.artistName,
-          artistEmail: item.artistEmail
+          artistEmail: item.artistEmail,
+          viaApi: item.mark.source === "api"
         }))}
         payouts={payouts}
         payoutRequests={payoutRequests.map((request) => viewRequest(partner.id, request))}

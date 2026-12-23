@@ -9,6 +9,7 @@ import type {
   ModerationRemark
 } from "@/lib/cabinet-types";
 import { getReleasePriorityFromRoles } from "@/lib/release-priority";
+import { listOpenVideoShotRejections } from "@/lib/video-shot-shared";
 import { getReleasePaymentDisplayFromRoles } from "@/lib/release-quota";
 import {
   getReleaseLifecycleStatus,
@@ -58,6 +59,7 @@ export interface CabinetReleaseSource {
     explicit: boolean | null;
     author_rights: string | null;
     durationSec?: number | null;
+    video_shot?: string | null;
     roles: unknown;
   }>;
 }
@@ -453,6 +455,10 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
     deletionRequestedAt: deletionState?.requestedAt,
     earlyRussiaStart: Boolean(release.earlyStartInRussia),
     submissionData,
+    videoShotRejections: (() => {
+      const rejections = listOpenVideoShotRejections(release.roles, release.track);
+      return rejections.length > 0 ? rejections : undefined;
+    })(),
     sceneShowcase: getSceneShowcaseState(release.roles)
   };
 }

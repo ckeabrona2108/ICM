@@ -310,6 +310,10 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [upc, setUpc] = React.useState(details.release.upc && details.release.upc !== "-" ? details.release.upc : "");
   const [zvonkoUrl, setZvonkoUrl] = React.useState(details.zvonko_link?.url ?? "");
+  // An edit of an approved release keeps the original's UPC, ISRC and Zvonko link: one click approves it.
+  const editOfApproved = Boolean(details.resubmission?.source_release_id);
+  const [showCodes, setShowCodes] = React.useState(false);
+  const keepOriginalCodes = editOfApproved && !showCodes;
   const isrcTracks = React.useMemo(
     () =>
       details.tracks.map((track) => ({
@@ -439,11 +443,11 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
 
   const approve = async () => {
     const normalized = upc.trim();
-    if (!/^\d{12,14}$/u.test(normalized)) {
+    if (!keepOriginalCodes && !/^\d{12,14}$/u.test(normalized)) {
       setError("UPC обязателен и должен содержать 12-14 цифр.");
       return;
     }
-    const isrcError = findInvalidTrackIsrc(isrcTracks, trackIsrcs);
+    const isrcError = keepOriginalCodes ? null : findInvalidTrackIsrc(isrcTracks, trackIsrcs);
     if (isrcError) {
       setError(isrcError);
       return;
@@ -454,10 +458,19 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       const response = await fetch(`/api/admin/releases/${details.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc: normalized, zvonkoUrl: zvonkoUrl.trim(), isrcs: trackIsrcs })
+        // Empty codes: the server takes the original's UPC and keeps its ISRC and Zvonko link.
+        body: JSON.stringify(
+          keepOriginalCodes
+            ? { upc: "", zvonkoUrl: "", isrcs: {} }
+            : { upc: normalized, zvonkoUrl: zvonkoUrl.trim(), isrcs: trackIsrcs }
+        )
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? "Не удалось принять релиз.");
+      if (!response.ok) {
+        // The original has no usable UPC: the codes are asked for as for a new release.
+        if (keepOriginalCodes) setShowCodes(true);
+        throw new Error(payload?.error ?? "Не удалось принять релиз.");
+      }
       setApproveOpen(false);
       router.push("/admin/releases");
       router.refresh();
@@ -1512,18 +1525,36 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
 
       {approveOpen ? (
         <ModalCard
-          title="Принять релиз"
-          subtitle="Укажите UPC-код перед подтверждением."
+          title={keepOriginalCodes ? "Принять правку" : "Принять релиз"}
+          subtitle={
+            keepOriginalCodes
+              ? "Это правка уже принятого релиза. Изменения перенесутся в оригинал, а UPC, ISRC и ссылка на Звонко останутся прежними."
+              : "Укажите UPC-код перед подтверждением."
+          }
           onCancel={() => {
             setApproveOpen(false);
+            setShowCodes(false);
             setError(null);
           }}
-          confirmLabel="Подтвердить принятие"
+          confirmLabel={keepOriginalCodes ? "Принять" : "Подтвердить принятие"}
           confirmBusy={busy === "approve"}
           onConfirm={() => {
             void approve();
           }}
         >
+          {keepOriginalCodes ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowCodes(true)}
+                className="text-[13px] text-white/55 underline decoration-white/25 underline-offset-4 transition hover:text-white/80"
+              >
+                Указать другие коды
+              </button>
+              {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
+            </>
+          ) : (
+          <>
           <input
             value={upc}
             onChange={(event) => setUpc(event.target.value)}
@@ -1549,6 +1580,8 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             <TrackIsrcFields tracks={isrcTracks} values={trackIsrcs} onChange={setTrackIsrcs} />
           </div>
           {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
+          </>
+          )}
         </ModalCard>
       ) : null}
 

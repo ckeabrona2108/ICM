@@ -77,15 +77,20 @@ export function AdminReleasesClient({
     release: AdminReleaseDetails | null;
     upc: string;
     zvonkoUrl: string;
+    /** An edit of an approved release: approved in one click, the original keeps its UPC, ISRC and Zvonko link. */
+    keepCodes: boolean;
     error: string | null;
   }>({
     open: false,
     release: null,
     upc: "",
     zvonkoUrl: "",
+    keepCodes: false,
     error: null
   });
-  const approveIsrcs = useReleaseTrackIsrcs(approveModal.open ? approveModal.release?.id ?? null : null);
+  const approveIsrcs = useReleaseTrackIsrcs(
+    approveModal.open && !approveModal.keepCodes ? approveModal.release?.id ?? null : null
+  );
 
   const loadReleases = React.useCallback(async (nextTab: AdminReleaseTab) => {
     setLoading(true);
@@ -119,12 +124,13 @@ export function AdminReleasesClient({
 
   async function submitApprove() {
     if (!approveModal.release) return;
+    const keepCodes = approveModal.keepCodes;
     const upc = approveModal.upc.trim();
-    if (!/^\d{12,14}$/u.test(upc)) {
+    if (!keepCodes && !/^\d{12,14}$/u.test(upc)) {
       setApproveModal((prev) => ({ ...prev, error: "UPC должен содержать 12-14 цифр." }));
       return;
     }
-    const isrcError = findInvalidTrackIsrc(approveIsrcs.tracks ?? [], approveIsrcs.values);
+    const isrcError = keepCodes ? null : findInvalidTrackIsrc(approveIsrcs.tracks ?? [], approveIsrcs.values);
     if (isrcError) {
       setApproveModal((prev) => ({ ...prev, error: isrcError }));
       return;
@@ -137,16 +143,23 @@ export function AdminReleasesClient({
       const response = await fetch(`/api/admin/releases/${approveModal.release.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ upc, zvonkoUrl: approveModal.zvonkoUrl.trim(), isrcs: approveIsrcs.values })
+        // Empty codes: the server takes the original's UPC and keeps its ISRC and Zvonko link.
+        body: JSON.stringify(
+          keepCodes
+            ? { upc: "", zvonkoUrl: "", isrcs: {} }
+            : { upc, zvonkoUrl: approveModal.zvonkoUrl.trim(), isrcs: approveIsrcs.values }
+        )
       });
       const payload = (await response.json().catch(() => null)) as
         | { error?: string; message?: string }
         | null;
       if (!response.ok) {
+        // The original has no usable UPC: the codes are asked for as for a new release.
+        if (keepCodes) setApproveModal((prev) => ({ ...prev, keepCodes: false }));
         throw new Error(payload?.error ?? "Не удалось принять релиз.");
       }
 
-      setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", error: null });
+      setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", keepCodes: false, error: null });
       setToast(payload?.message ?? "Релиз принят.");
       await loadReleases(tab);
     } catch (approveError) {
@@ -303,7 +316,15 @@ export function AdminReleasesClient({
 
   return (
     <div className="pb-10">
-      <h1 className="text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Релизы</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Релизы</h1>
+        <Link
+          href="/admin/releases/copies"
+          className="inline-flex h-9 items-center rounded-lg border border-white/[0.12] px-3 text-[13px] text-white/80 transition hover:bg-white/[0.06]"
+        >
+          Проверка копий
+        </Link>
+      </div>
       <p className="mt-2 max-w-3xl text-[14px] text-white/65">
         Управление релизами: модерация, заявки на удаление и служебные действия.
       </p>
@@ -533,6 +554,7 @@ export function AdminReleasesClient({
                           release,
                           upc: release.upc || "",
                           zvonkoUrl: "",
+                          keepCodes: Boolean(release.resubmission?.sourceReleaseId),
                           error: null
                         });
                       }}
@@ -649,7 +671,25 @@ export function AdminReleasesClient({
       {approveModal.open && approveModal.release ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#14151d] p-5">
-            <h2 className="text-[19px] font-semibold text-white">Принять релиз</h2>
+            <h2 className="text-[19px] font-semibold text-white">
+              {approveModal.keepCodes ? "Принять правку" : "Принять релиз"}
+            </h2>
+            {approveModal.keepCodes ? (
+              <>
+                <p className="mt-1 text-[13px] text-white/60">
+                  Это правка уже принятого релиза. Изменения перенесутся в оригинал, а UPC, ISRC и ссылка на Звонко
+                  останутся прежними.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setApproveModal((prev) => ({ ...prev, keepCodes: false, error: null }))}
+                  className="mt-3 text-[13px] text-white/55 underline decoration-white/25 underline-offset-4 transition hover:text-white/80"
+                >
+                  Указать другие коды
+                </button>
+              </>
+            ) : (
+            <>
             <p className="mt-1 text-[13px] text-white/60">
               Для принятия обязательно укажите UPC (12-14 цифр).
             </p>
@@ -693,13 +733,15 @@ export function AdminReleasesClient({
                 </p>
               )}
             </div>
+            </>
+            )}
             {approveModal.error ? (
               <p className="mt-2 text-[12.5px] text-rose-300">{approveModal.error}</p>
             ) : null}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", error: null })}
+                onClick={() => setApproveModal({ open: false, release: null, upc: "", zvonkoUrl: "", keepCodes: false, error: null })}
                 className="rounded-lg border border-white/[0.12] px-3 py-2 text-[13px] text-white/80"
               >
                 Отмена
@@ -712,7 +754,7 @@ export function AdminReleasesClient({
                 disabled={busyId === approveModal.release.id}
                 className="rounded-lg bg-emerald-500 px-3 py-2 text-[13px] font-semibold text-black disabled:opacity-40"
               >
-                Подтвердить принятие
+                {approveModal.keepCodes ? "Принять" : "Подтвердить принятие"}
               </button>
             </div>
           </div>

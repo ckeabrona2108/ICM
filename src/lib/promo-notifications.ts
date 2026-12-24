@@ -10,7 +10,7 @@ import { sendTelegramMessage } from "@/lib/telegram-notifier";
 export const PROMO_NOTIFICATION_KIND = "release_promo_status";
 
 /** How an artist notification is delivered; tests pass a recorder instead of the real channels. */
-export type PromoNotificationDeliver = (prisma: PrismaClient, event: UserNotificationEvent) => Promise<void>;
+export type PromoNotificationDeliver = (prisma: PrismaClient, event: UserNotificationEvent) => Promise<unknown>;
 /** How the admin Telegram message is sent; tests pass a recorder. */
 export type PromoTelegramSend = (text: string) => Promise<unknown>;
 

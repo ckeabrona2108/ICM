@@ -124,10 +124,14 @@ async function sendLabelBotNotification(prisma: PrismaClient, partnerId: string,
   });
 }
 
+/** What happened to the email copy: sent, failed to send, or not wanted / no address. */
+export type NotificationEmailOutcome = "sent" | "failed" | "off";
+
 export async function deliverUserNotification(
   prisma: PrismaClient,
   event: UserNotificationEvent
-): Promise<void> {
+): Promise<{ email: NotificationEmailOutcome }> {
+  let email: NotificationEmailOutcome = "off";
   // An artist of a label platform: the label's name in place of ours, and no messages from our bots.
   const label = await labelBrandFor(prisma, event.userId);
   const viaLabelBot = Boolean(label) && (event.sendTelegram ?? isTelegramNotificationKind(event.kind));
@@ -199,7 +203,7 @@ export async function deliverUserNotification(
             return null;
           })
         : null;
-      return sendDashboardEventEmail({
+      const ok = await sendDashboardEventEmail({
         to: user.email,
         userName: user.name,
         title: event.title,
@@ -209,6 +213,7 @@ export async function deliverUserNotification(
         attachments: attachment ? [attachment] : undefined,
         attachmentNote: event.emailAttachmentNote
       });
+      email = ok ? "sent" : "failed";
     })());
   }
   if (event.sendPush !== false) {
@@ -225,15 +230,17 @@ export async function deliverUserNotification(
   }
   if (label && viaLabelBot) deliveries.push(sendLabelBotNotification(prisma, label.partnerId, event));
   await Promise.all(deliveries);
+  return { email };
 }
 
 export async function deliverUserNotificationSafely(
   prisma: PrismaClient,
   event: UserNotificationEvent
-): Promise<void> {
+): Promise<{ email: NotificationEmailOutcome }> {
   try {
-    await deliverUserNotification(prisma, event);
+    return await deliverUserNotification(prisma, event);
   } catch (error) {
     console.error("[notification-delivery] failed", { eventId: event.id, userId: event.userId, error });
+    return { email: "failed" };
   }
 }

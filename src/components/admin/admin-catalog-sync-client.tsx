@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { FinanceImportMailingPanel } from "@/components/admin/finance-import-mailing-panel";
 import { FinanceImportOverviewPanel } from "@/components/admin/finance-import-overview-panel";
 import { FinanceOrphanAccrualsPanel } from "@/components/admin/finance-orphan-accruals-panel";
 import { FinanceUnallocatedPanel } from "@/components/admin/finance-unallocated-panel";
@@ -871,6 +872,10 @@ export function AdminCatalogSyncClient() {
                   commissionAlreadyDeducted={selectedImport.summary?.commissionAlreadyDeducted === true}
                   status={selectedImport.status}
                 />
+              ) : null}
+
+              {selectedKind === "finance" && selectedImport.status === "CONFIRMED" ? (
+                <FinanceImportMailingPanel key={`mailing-${selectedImport.id}`} importId={selectedImport.id} />
               ) : null}
 
               {selectedKind === "finance" ? (

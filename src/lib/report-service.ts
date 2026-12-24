@@ -18,7 +18,8 @@ function reportPeriodLabel(quarter?: number | null, year?: number | null): strin
   return "Новый период";
 }
 
-async function notifyUserReportReady(params: {
+/** The "new report" notice with the act attached; the bulk mailing of an import sends it too. */
+export async function notifyUserReportReady(params: {
   prisma: PrismaClient;
   userId: string;
   reportId: string;
@@ -27,7 +28,7 @@ async function notifyUserReportReady(params: {
   year?: number | null;
   resetReadState?: boolean;
 }) {
-  await deliverUserNotificationSafely(params.prisma, {
+  return deliverUserNotificationSafely(params.prisma, {
     id: `report-ready-${params.reportId}`,
     userId: params.userId,
     kind: "report_ready",

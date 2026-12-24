@@ -76,3 +76,11 @@ test("agreed act carries the artist's signature and the time he agreed", async (
   const pdf = await renderPdfDocument(definition);
   if (process.env.REPORT_PDF_SIGNED_OUT) await writeFile(process.env.REPORT_PDF_SIGNED_OUT, pdf);
 });
+
+test("act period is the quarter picked at upload, end of day UTC included", async () => {
+  const { periodDate } = await import("@/lib/report-statement-pdf");
+  // An import stores the quarter as 01.01 00:00 to 31.03 23:59:59.999 UTC; Moscow time would read 01.04.
+  assert.equal(periodDate("2027-01-01T00:00:00.000Z"), "01.01.2027");
+  assert.equal(periodDate("2027-03-31T23:59:59.999Z"), "31.03.2027");
+  assert.equal(periodDate("2026-09-30"), "30.09.2026");
+});

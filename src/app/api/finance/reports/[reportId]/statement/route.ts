@@ -6,6 +6,7 @@ import { listUserReports } from "@/lib/report-service";
 import { prisma } from "@/lib/prisma";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { withNetReportRights } from "@/lib/finance-client";
+import { periodDate } from "@/lib/report-statement-pdf";
 
 function escapeHtml(value: string): string {
   return value.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
@@ -53,7 +54,7 @@ export async function GET(_request: Request, { params }: { params: { reportId: s
     return `<td>${escapeHtml(value === null || value === undefined || value === "" ? "—" : String(value))}</td>`;
   }).join("")}</tr>`).join("");
   const headers = visibleColumns.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("");
-  const html = `<!doctype html><html lang="ru"><meta charset="utf-8"><title>Отчетная ведомость</title><style>body{font:14px Arial;margin:32px;color:#172033}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d6dbe5;padding:8px;text-align:left;vertical-align:top}th{background:#f1f4f8;white-space:nowrap}h1{margin-bottom:4px}.muted{color:#667085}</style><h1>Отчетная ведомость</h1><p class="muted">${escapeHtml(report.quarterLabel)} · ${formatRubCurrency(report.amount)}</p><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></html>`;
+  const html = `<!doctype html><html lang="ru"><meta charset="utf-8"><title>Отчетная ведомость</title><style>body{font:14px Arial;margin:32px;color:#172033}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d6dbe5;padding:8px;text-align:left;vertical-align:top}th{background:#f1f4f8;white-space:nowrap}h1{margin-bottom:4px}.muted{color:#667085}</style><h1>Отчетная ведомость</h1><p class="muted">${escapeHtml(report.quarterLabel)} · отчётный период с ${periodDate(report.periodStart)} по ${periodDate(report.periodEnd)} · ${formatRubCurrency(report.amount)}</p><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></html>`;
   return new NextResponse(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": "inline", "Cache-Control": "private, no-store" }
   });

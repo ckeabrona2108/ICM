@@ -36,6 +36,11 @@ const PLATFORM_ROWS = 10;
 const money = (value: number) => `${new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} р.`;
 const count = (value: number) => new Intl.NumberFormat("ru-RU").format(Math.round(value));
 const short = (value: Date | string) => new Date(value).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Moscow" });
+/**
+ * A report's period is stored as calendar dates in UTC (the quarter picked at upload: 01.01 00:00 to
+ * 31.03 23:59:59.999), so it is printed in UTC; in Moscow time the end would read as the next day.
+ */
+export const periodDate = (value: Date | string) => new Date(value).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 export interface ReportRollup {
   releases: Array<{ title: string; upc: string; streams: number; amount: number }>;
@@ -170,7 +175,7 @@ export function artistReportDocument(input: ArtistReportPdfInput): TDocumentDefi
             stack: [
               { text: LICENSEE_NAME, bold: true, alignment: "right" },
               { text: initialsOf(input.licensorName), bold: true, alignment: "right" },
-              { text: `с ${short(report.periodStart)} по ${short(report.periodEnd)}`, bold: true, alignment: "right" }
+              { text: `с ${periodDate(report.periodStart)} по ${periodDate(report.periodEnd)}`, bold: true, alignment: "right" }
             ]
           }
         ]

@@ -415,3 +415,22 @@ export function buildExpenseRequestedTelegramText(payload: TelegramExpenseReques
 export async function notifyAdminExpenseRequested(payload: TelegramExpenseRequestPayload): Promise<boolean> {
   return sendTelegramMessage(buildExpenseRequestedTelegramText(payload));
 }
+
+/** The artist says the money we sent for his request did not arrive. */
+export async function notifyAdminExpenseNotReceived(payload: { artistName: string; amount: number; phone: string; bankName: string; operationId: string; note: string }): Promise<boolean> {
+  const rub = `${payload.amount.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+  return sendTelegramMessage(
+    [
+      "Артист пишет: деньги по заявке не пришли",
+      "",
+      `Артист: ${payload.artistName}`,
+      `Сумма: ${rub}`,
+      `Куда: ${payload.phone} (${payload.bankName})`,
+      `Операция: ${payload.operationId}`,
+      `Что пишет: ${payload.note}`,
+      "",
+      "Чек и номер операции — в заявке:",
+      `${resolveAppUrl().replace(/\/$/, "")}/admin/expense-requests`
+    ].join("\n")
+  );
+}

@@ -8,13 +8,14 @@ import {
   createExpenseRequest,
   expenseAllowanceFor,
   expenseRequestTitle,
+  answerExpenseReceipt,
   listUserExpenseRequests,
   withdrawExpenseRequest
 } from "@/lib/expense-requests";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { requireSecurityCode } from "@/lib/security-code-route";
-import { notifyAdminExpenseRequested } from "@/lib/telegram-notifier";
+import { notifyAdminExpenseNotReceived, notifyAdminExpenseRequested } from "@/lib/telegram-notifier";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       category: body?.category,
       amount: body?.amount,
       purpose: body?.purpose,
-      recipientName: body?.recipientName,
+      contractName: contract.signerData?.fullName ?? "",
       phone: body?.phone,
       bankName: body?.bankName,
       consent: body?.consent
@@ -88,6 +89,39 @@ export async function DELETE(request: Request) {
   const requestId = new URL(request.url).searchParams.get("id")?.trim() ?? "";
   try {
     await withdrawExpenseRequest(prisma, { userId: session.user.id, requestId });
+    return NextResponse.json(await view(session.user.id));
+  } catch (error) {
+    if (error instanceof ArtistExpenseError) return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
+}
+
+/** { requestId, received: boolean, note? } — the artist answers «деньги пришли?». */
+export async function PATCH(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = (await request.json().catch(() => null)) as { requestId?: unknown; received?: unknown; note?: unknown } | null;
+  try {
+    const done = await answerExpenseReceipt(prisma, {
+      userId: session.user.id,
+      requestId: typeof body?.requestId === "string" ? body.requestId : "",
+      received: body?.received === true,
+      note: body?.note
+    });
+    if (done.receipt?.state === "disputed") {
+      const [user, contract] = await Promise.all([
+        prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true } }),
+        getUserContractStatus({ prisma, userId: session.user.id }).catch(() => null)
+      ]);
+      void notifyAdminExpenseNotReceived({
+        artistName: contract?.signerData?.fullName || user?.name || user?.email || session.user.id,
+        amount: done.amount,
+        phone: done.phone,
+        bankName: done.bankName,
+        operationId: done.payment?.operationId ?? "—",
+        note: done.receipt.note ?? ""
+      }).catch((error) => console.error("[expense-requests] dispute ping failed", error));
+    }
     return NextResponse.json(await view(session.user.id));
   } catch (error) {
     if (error instanceof ArtistExpenseError) return NextResponse.json({ error: error.message }, { status: 400 });

@@ -9,8 +9,10 @@ import { useSecurityCode } from "@/components/security/security-code-dialog";
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ExpenseCategory } from "@/lib/artist-expenses-shared";
 import { formatRubCurrency } from "@/lib/currency-format";
 import {
+  EXPENSE_RECEIPT_LABEL,
   EXPENSE_REQUEST_HINT,
   EXPENSE_REQUEST_STATUS_LABEL,
+  effectiveReceiptState,
   type ExpenseAllowance,
   type ExpenseRequest
 } from "@/lib/expense-requests-shared";
@@ -46,7 +48,7 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
   const [category, setCategory] = React.useState<ExpenseCategory>("licenses");
   const [amount, setAmount] = React.useState("");
   const [purpose, setPurpose] = React.useState("");
-  const [recipientName, setRecipientName] = React.useState(defaultRecipientName);
+  const recipientName = defaultRecipientName;
   const [phone, setPhone] = React.useState("");
   const [bank, setBank] = React.useState(BANKS[0]);
   const [otherBank, setOtherBank] = React.useState("");
@@ -71,7 +73,7 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
     setBusy(true);
     setError(null);
     try {
-      const body = JSON.stringify({ category, amount, purpose, recipientName, phone, bankName: bank === "Другой" ? otherBank : bank, consent });
+      const body = JSON.stringify({ category, amount, purpose, phone, bankName: bank === "Другой" ? otherBank : bank, consent });
       const response = await securityCode.guard(() => fetch("/api/finance/expense-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body }));
       const payload = (await response.json().catch(() => null)) as (View & { error?: string }) | null;
       if (!response.ok || !payload?.requests) throw new Error(payload?.error ?? "Не удалось отправить заявку.");
@@ -94,6 +96,23 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
       const response = await fetch(`/api/finance/expense-requests?id=${encodeURIComponent(id)}`, { method: "DELETE" });
       const payload = (await response.json().catch(() => null)) as View | null;
       if (response.ok && payload) setView(payload);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const answer = async (id: string, received: boolean, note: string): Promise<string | null> => {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/finance/expense-requests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: id, received, note })
+      });
+      const payload = (await response.json().catch(() => null)) as (View & { error?: string }) | null;
+      if (!response.ok || !payload?.requests) return payload?.error ?? "Не удалось сохранить ответ.";
+      setView(payload);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -172,8 +191,13 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
           </div>
 
           <p className="mt-5 text-[13px] font-medium text-white/60">Куда перевести (СБП)</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-white/45">
+            Переводим только вам — на номер и банк, где счёт открыт на ваше имя по договору. Перед отправкой мы сверяем имя получателя, которое показывает банк; на чужое имя перевод не делаем.
+          </p>
           <div className="mt-1.5 grid gap-3 sm:grid-cols-3">
-            <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} placeholder="ФИО получателя" className={field} />
+            <div className={cn(field, "flex items-center text-white/75")} title="Имя из лицензионного договора">
+              {recipientName || "ФИО из договора"}
+            </div>
             <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" placeholder="+7 900 000-00-00" className={field} />
             <select value={bank} onChange={(event) => setBank(event.target.value)} className={field}>
               {[...BANKS, "Другой"].map((item) => (
@@ -218,7 +242,7 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
       ) : null}
 
       {requestsOpen && view ? (
-        <RequestsDialog requests={view.requests} owed={view.owed} busy={busy} onWithdraw={(id) => void withdraw(id)} onClose={() => setRequestsOpen(false)} />
+        <RequestsDialog requests={view.requests} owed={view.owed} busy={busy} onWithdraw={(id) => void withdraw(id)} onAnswer={answer} onClose={() => setRequestsOpen(false)} />
       ) : null}
     </PageSection>
   );
@@ -265,6 +289,7 @@ function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowa
 
 function MyRequestsButton({ requests, onOpen }: { requests: ExpenseRequest[] | null; onOpen: () => void }) {
   const pending = requests?.filter((item) => item.status === "pending").length ?? 0;
+  const toConfirm = requests?.filter((item) => effectiveReceiptState(item.receipt) === "waiting").length ?? 0;
   return (
     <button
       type="button"
@@ -275,6 +300,7 @@ function MyRequestsButton({ requests, onOpen }: { requests: ExpenseRequest[] | n
       <ListChecks className="h-4 w-4" /> Мои заявки
       {requests?.length ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[12px] tabular-nums text-white/70">{requests.length}</span> : null}
       {pending ? <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[12px] text-amber-200">{pending} на рассмотрении</span> : null}
+      {toConfirm ? <span className="rounded-full bg-violet-400/20 px-2 py-0.5 text-[12px] text-violet-100">подтвердите получение</span> : null}
     </button>
   );
 }
@@ -289,7 +315,21 @@ const REQUEST_TABS: Array<{ id: RequestTab; label: string }> = [
 ];
 
 /** The artist's requests in a window, by status, instead of a list that grows down the page. */
-function RequestsDialog({ requests, owed, busy, onWithdraw, onClose }: { requests: ExpenseRequest[]; owed: number; busy: boolean; onWithdraw: (id: string) => void; onClose: () => void }) {
+function RequestsDialog({
+  requests,
+  owed,
+  busy,
+  onWithdraw,
+  onAnswer,
+  onClose
+}: {
+  requests: ExpenseRequest[];
+  owed: number;
+  busy: boolean;
+  onWithdraw: (id: string) => void;
+  onAnswer: (id: string, received: boolean, note: string) => Promise<string | null>;
+  onClose: () => void;
+}) {
   const [tab, setTab] = React.useState<RequestTab>("all");
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -357,10 +397,18 @@ function RequestsDialog({ requests, owed, busy, onWithdraw, onClose }: { request
                 </div>
                 {request.status === "rejected" && request.rejectionReason ? <p className="mt-2 text-[13px] text-rose-200/90">Причина: {request.rejectionReason}</p> : null}
                 {request.status === "approved" ? (
-                  <p className="mt-2 text-[13px] text-white/55">
-                    Переведено по СБП на {request.phone} ({request.bankName}).{" "}
-                    {owed > 0 ? `Удерживается из начислений по отчётам — сейчас к удержанию ${formatRubCurrency(owed)}.` : "Удержано из начислений полностью."}
-                  </p>
+                  <>
+                    <p className="mt-2 text-[13px] text-white/55">
+                      Переведено по СБП на {request.phone} ({request.bankName}){request.payment ? `, получатель в банке — ${request.payment.bankShownName}, операция № ${request.payment.operationId}` : ""}.{" "}
+                      {owed > 0 ? `Удерживается из начислений по отчётам — сейчас к удержанию ${formatRubCurrency(owed)}.` : "Удержано из начислений полностью."}
+                    </p>
+                    {request.payment ? (
+                      <a href={`/api/finance/expense-requests/receipt?requestId=${encodeURIComponent(request.id)}`} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[13px] font-semibold text-violet-200 underline-offset-2 hover:underline">
+                        Чек об оплате
+                      </a>
+                    ) : null}
+                    <ReceiptAnswer request={request} busy={busy} onAnswer={onAnswer} />
+                  </>
                 ) : null}
               </div>
             ))
@@ -369,5 +417,65 @@ function RequestsDialog({ requests, owed, busy, onWithdraw, onClose }: { request
       </div>
     </div>,
     document.body
+  );
+}
+
+const dayFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" });
+
+/** «Деньги пришли?» under a paid request; after the deadline silence counts as received. */
+function ReceiptAnswer({ request, busy, onAnswer }: { request: ExpenseRequest; busy: boolean; onAnswer: (id: string, received: boolean, note: string) => Promise<string | null> }) {
+  const [disputing, setDisputing] = React.useState(false);
+  const [note, setNote] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const state = effectiveReceiptState(request.receipt);
+  if (!state || !request.receipt) return null;
+  const send = async (received: boolean) => {
+    const failed = await onAnswer(request.id, received, note);
+    setError(failed);
+    if (!failed) setDisputing(false);
+  };
+  if (state !== "waiting") {
+    return (
+      <p className={cn("mt-2 text-[12.5px]", state === "disputed" ? "text-amber-200" : "text-white/45")}>
+        {state === "disputed" ? "Вы написали, что деньги не пришли — мы проверяем перевод по чеку и номеру операции." : EXPENSE_RECEIPT_LABEL[state]}
+        {state === "resolved" && request.receipt.note ? ` ${request.receipt.note.split("Ответ: ").pop()}` : ""}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-violet-300/20 bg-violet-400/[0.06] px-3.5 py-3">
+      <p className="text-[13.5px] font-semibold text-white">Деньги пришли?</p>
+      <p className="mt-0.5 text-[12.5px] text-white/55">Ответьте до {dayFormat.format(new Date(request.receipt.confirmBy))}. Если не ответить, перевод считается полученным.</p>
+      {disputing ? (
+        <div className="mt-2.5 space-y-2">
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={400}
+            rows={2}
+            placeholder="Что видно в банке: перевода нет в истории, пришла другая сумма…"
+            className="w-full rounded-xl border border-white/[0.1] bg-black/30 px-3 py-2 text-[13.5px] text-white outline-none placeholder:text-white/35"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => void send(false)} className="h-9 rounded-xl bg-amber-400/90 px-3.5 text-[13px] font-semibold text-[#11131b] disabled:opacity-50">
+              Отправить
+            </button>
+            <button type="button" onClick={() => setDisputing(false)} className="h-9 rounded-xl border border-white/[0.12] px-3.5 text-[13px] font-semibold text-white/70">
+              Отмена
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void send(true)} className="h-9 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#11131b] disabled:opacity-50">
+            Получил
+          </button>
+          <button type="button" disabled={busy} onClick={() => setDisputing(true)} className="h-9 rounded-xl border border-white/[0.14] px-3.5 text-[13px] font-semibold text-white/80 hover:bg-white/[0.06]">
+            Не пришло
+          </button>
+        </div>
+      )}
+      {error ? <p className="mt-2 text-[12.5px] text-rose-300">{error}</p> : null}
+    </div>
   );
 }

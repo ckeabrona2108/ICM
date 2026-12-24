@@ -18,6 +18,76 @@ export const EXPENSE_REQUEST_HINT: Record<ExpenseCategory, string> = {
   other: "Всё, что не подходит под остальное"
 };
 
+/** What the admin records when he marks a request paid: proof that the money went out. */
+export interface ExpensePayment {
+  /** The recipient's name as the bank showed it before sending, e.g. «Алексей В.». */
+  bankShownName: string;
+  /** SBP operation number (or the bank's payment id): the bank confirms the transfer by it. */
+  operationId: string;
+  receiptKey: string;
+  receiptName: string;
+  receiptType: string;
+  paidAt: string;
+}
+
+/** The artist's answer to «деньги пришли?»; silence until confirmBy counts as received. */
+export interface ExpenseReceipt {
+  state: "waiting" | "confirmed" | "disputed" | "resolved";
+  confirmBy: string;
+  at: string | null;
+  note: string | null;
+}
+
+export type ExpenseReceiptState = ExpenseReceipt["state"] | "auto_confirmed";
+
+export const EXPENSE_RECEIPT_WORKING_DAYS = 3;
+
+export const EXPENSE_RECEIPT_LABEL: Record<ExpenseReceiptState, string> = {
+  waiting: "Ждём подтверждения получения",
+  confirmed: "Артист подтвердил получение",
+  auto_confirmed: "Получено (не оспорено в срок)",
+  disputed: "Артист пишет, что деньги не пришли",
+  resolved: "Разобрались: деньги получены"
+};
+
+/** The answer as it stands now: no answer after the deadline counts as received. */
+export function effectiveReceiptState(receipt: ExpenseReceipt | null | undefined, now = new Date()): ExpenseReceiptState | null {
+  if (!receipt) return null;
+  if (receipt.state === "waiting" && new Date(receipt.confirmBy).getTime() <= now.getTime()) return "auto_confirmed";
+  return receipt.state;
+}
+
+function nameTokens(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/ё/gu, "е")
+    .replace(/[.,]/gu, " ")
+    .split(/\s+/u)
+    .filter(Boolean);
+}
+
+/**
+ * Whether the name the bank showed for the recipient is the artist's own name from the contract.
+ * Banks show «Алексей В.», «Алексей Петрович В.» or the full name: every word must be one of the
+ * contract's words, every single letter the first letter of one, each used once, with at least
+ * one whole word — so «Иван С.» is not «Вейв Алексей Петрович».
+ */
+export function bankNameMatchesContract(bankShownName: string, contractName: string): boolean {
+  const bank = nameTokens(bankShownName);
+  const contract = nameTokens(contractName);
+  if (bank.length < 2 || contract.length < 2) return false;
+  const used = new Set<number>();
+  let whole = 0;
+  for (const token of bank) {
+    const initial = token.length === 1;
+    const index = contract.findIndex((word, i) => !used.has(i) && (initial ? word.startsWith(token) : word === token));
+    if (index < 0) return false;
+    used.add(index);
+    if (!initial) whole += 1;
+  }
+  return whole >= 1;
+}
+
 export interface ExpenseRequest {
   id: string;
   userId: string;
@@ -33,6 +103,8 @@ export interface ExpenseRequest {
   decidedAt: string | null;
   decidedBy: string | null;
   rejectionReason: string | null;
+  payment: ExpensePayment | null;
+  receipt: ExpenseReceipt | null;
 }
 
 export type ExpenseAllowanceLevel = "ok" | "low" | "none";

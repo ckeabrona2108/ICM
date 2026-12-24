@@ -125,7 +125,7 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
         <div className="max-w-[620px]">
           <h2 className="text-[20px] font-semibold text-white">Оплата расходов</h2>
           <p className="mt-1.5 text-[14px] leading-relaxed text-white/60">
-            Нужны деньги на бит, сведение, клип или рекламу? Оставьте заявку. Если мы её одобрим, переведём сумму по СБП, а потом удержим её из ваших следующих начислений по отчётам. В акте к отчёту это будет видно отдельной строкой.
+            Нужны деньги на бит, сведение, клип или рекламу? Оставьте заявку. Если мы её одобрим, переведём деньги на вашу карту, а потом удержим эту сумму из ваших следующих начислений по отчётам. В акте к отчёту это будет видно отдельной строкой.
           </p>
         </div>
         <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-right">

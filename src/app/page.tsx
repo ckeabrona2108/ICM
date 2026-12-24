@@ -220,7 +220,7 @@ export default async function HomePage() {
         <div className="mb-12">
           <SectionTitle
             first="Всё для дистрибуции и управления"
-            second="твоей музыкой"
+            second="вашей музыкой"
             text="Релизы, промо, смарт-ссылки и аналитика в одном кабинете. Никаких таблиц и писем в поддержку."
           />
         </div>

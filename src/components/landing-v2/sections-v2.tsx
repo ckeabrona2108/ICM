@@ -192,7 +192,7 @@ const FEATURES: Feature[] = [
   {
     icon: Disc3,
     title: "Плейлисты",
-    text: "Видно, в какие редакторские подборки попали твои треки и на каком месте.",
+    text: "Видно, в какие редакторские подборки попали ваши треки и на каком месте.",
     shot: "/landing/cabinet-crops/playlists.webp",
     className: "lg:col-span-5",
     shotClass: "right-[-12%] top-[8%] w-[82%]"
@@ -208,7 +208,7 @@ const FEATURES: Feature[] = [
   {
     icon: Palette,
     title: "Оформление под себя",
-    text: "Тема, фон из обложки, живые градиенты, цвет и форма кнопок — страница релиза выглядит так, как хочешь ты.",
+    text: "Тема, фон из обложки, живые градиенты, цвет и форма кнопок — страница релиза выглядит так, как хотите вы.",
     shot: "/landing/cabinet-crops/design.webp",
     className: "lg:col-span-7",
     shotClass: "right-[-8%] top-[11%] w-[80%]"
@@ -468,7 +468,7 @@ function VideoVisual() {
 
 const TOOLS = [
   { title: "Караоке-тексты (TTML)", text: "Текст с таймкодами, чтобы слушатели подпевали в такт прямо в плеере площадки.", Visual: KaraokeVisual },
-  { title: "«Найти мои релизы»", text: "Сами найдём твои треки на площадках и соберём ссылки.", Visual: FindVisual },
+  { title: "«Найти мои релизы»", text: "Сами найдём ваши треки на площадках и соберём ссылки.", Visual: FindVisual },
   { title: "Видео-сниппеты", text: "Обложка оживает в вертикальное видео для TikTok, Shorts и VK Клипов.", Visual: VideoVisual }
 ];
 

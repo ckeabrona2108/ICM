@@ -733,10 +733,11 @@ function BankIcon() {
 function AdvanceVisual() {
   const ref = React.useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const looped = usePhase(ref, 5, 1500);
+  const looped = usePhase(ref, 6, 1400);
   const phase = reduce ? 3 : looped;
-  const enter = { initial: { opacity: 0, y: -24, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -12, scale: 0.98 } };
-  const spring = { type: "spring" as const, stiffness: 420, damping: 32 };
+  // iOS-like: soft ease-out, no bounce; a new push drops in from above the old one, which glides down.
+  const ease = [0.22, 1, 0.36, 1] as const;
+  const glide = { duration: 0.7, ease };
 
   return (
     <div ref={ref} className="relative flex h-full items-center justify-center">
@@ -751,28 +752,45 @@ function AdvanceVisual() {
           <div className="relative h-[110px] pt-10 text-center sm:h-[118px] sm:pt-11">
             <AnimatePresence initial={false} mode="popLayout">
               {phase >= 3 ? (
-                <motion.div key="sum" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={spring}>
+                <motion.div key="sum" initial={{ opacity: 0, y: 6, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(4px)" }} transition={{ duration: 0.8, ease }}>
                   <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/80">Пришло на карту</p>
                   <p className="mt-1 text-[26px] font-bold leading-none tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">+{ADVANCE_RUB}</p>
                 </motion.div>
               ) : (
-                <motion.div key="clock" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <motion.div key="clock" initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, y: -6, filter: "blur(6px)" }} transition={{ duration: 0.6, ease }}>
                   <p className="text-[10px] font-semibold text-white/85">четверг, 24 декабря</p>
                   <p className="text-[42px] font-semibold leading-none tracking-[-0.03em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">15:08</p>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-          <div className="absolute inset-x-1.5 top-[122px] space-y-1.5 sm:top-[132px]">
+          <div className="absolute inset-x-1.5 top-[122px] sm:top-[132px]">
+            {/* Each push has its own fixed place: ICECREAMMUSIC on top, the bank below it.
+                A new push never moves the one already shown. */}
             <AnimatePresence initial={false}>
               {phase >= 1 ? (
-                <motion.div key="icm" {...enter} transition={spring}>
-                  <PhonePush title="ICECREAMMUSIC" text={`Аванс одобрен: переводим ${ADVANCE_RUB} по СБП на вашу карту.`} />
+                <motion.div
+                  key="icm"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.45, ease } }}
+                  transition={glide}
+                >
+                  <PhonePush title="ICECREAMMUSIC" text={`Аванс одобрен: переводим ${ADVANCE_RUB} на вашу карту.`} />
                 </motion.div>
               ) : null}
+            </AnimatePresence>
+            <AnimatePresence initial={false}>
               {phase >= 2 ? (
-                <motion.div key="bank" {...enter} transition={spring}>
-                  <PhonePush title="Твой банк" icon={<BankIcon />} text={`Пополнение на ${ADVANCE_RUB}, счёт RUB. ICECREAMMUSIC.`} />
+                <motion.div
+                  key="bank"
+                  className="absolute inset-x-0 top-full mt-1.5"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.45, ease } }}
+                  transition={glide}
+                >
+                  <PhonePush title="Ваш банк" icon={<BankIcon />} text={`Пополнение на ${ADVANCE_RUB}, счёт RUB. ICECREAMMUSIC.`} />
                 </motion.div>
               ) : null}
             </AnimatePresence>
@@ -786,7 +804,7 @@ function AdvanceVisual() {
 
 const STEPS = [
   {
-    title: "Загрузи трек",
+    title: "Загрузите трек",
     text: "Мастер релиза проведёт по шагам: WAV, обложка, авторы, текст и дата выхода. Обложку и метаданные проверим ещё до отправки.",
     Visual: UploadVisual,
   },
@@ -802,12 +820,12 @@ const STEPS = [
   },
   {
     title: "Смарт-ссылка и плейлисты",
-    text: "Смарт-ссылка со всеми площадками создаётся сама. Подай заявку на промо за 13 дней до выхода — попадания в плейлисты появятся в кабинете.",
+    text: "Смарт-ссылка со всеми площадками создаётся сама. Подайте заявку на промо за 13 дней до выхода — попадания в плейлисты появятся в кабинете.",
     Visual: LinkVisual,
   },
   {
     title: "Аванс на релиз",
-    text: "Нужны деньги на бит, клип или продвижение, а отчёт ещё не пришёл? Оставь заявку в кабинете — переведём аванс по СБП на твою карту и удержим его из следующих отчётов. Сумму подберём по твоим прослушиваниям.",
+    text: "Нужны деньги на бит, клип или продвижение, а отчёт ещё не пришёл? Оставьте заявку в кабинете — переведём аванс на вашу карту и удержим его из следующих отчётов. Сумму подберём по вашим прослушиваниям.",
     Visual: AdvanceVisual,
   },
 ];

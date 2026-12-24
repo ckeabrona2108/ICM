@@ -692,6 +692,98 @@ function LinkVisual() {
   return <LiquidLink />;
 }
 
+/* ---------- Step 5: advance ---------- */
+
+/* No-break spaces: the sum never splits across lines. */
+const ADVANCE_RUB = "70\u00a0000\u00a0₽";
+
+/** One push on the phone's lock screen, iOS style: a light frosted card with a round app icon. */
+function PhonePush({ title, text, icon }: { title: string; text: string; icon?: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-1.5 rounded-[15px] bg-white/[0.82] px-1.5 py-1.5 shadow-[0_8px_24px_-10px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+      {icon ?? (
+        <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06)]">
+          <img src="/brand/logo.png" alt="" className="h-[15px] w-[15px] object-contain" />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-1">
+          <span className="truncate text-[9px] font-semibold tracking-[-0.01em] text-[#111]">{title}</span>
+          <span className="ml-auto shrink-0 text-[7.5px] text-[#8a8a8e]">сейчас</span>
+        </div>
+        <p className="mt-px text-[9px] leading-snug text-[#1c1c1e]">{text}</p>
+      </div>
+    </div>
+  );
+}
+
+/** A made-up bank's icon: a gold coin with «₽» (no real bank's mark). */
+function BankIcon() {
+  return (
+    <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffe9a3,#f5c542_55%,#d99a1e)] shadow-[0_0_0_1px_rgba(0,0,0,0.06),inset_0_-1px_2px_rgba(120,70,0,0.35)]">
+      <span className="grid h-[15px] w-[15px] place-items-center rounded-full border border-[#a8710f]/40 text-[9px] font-bold leading-none text-[#7a4b00]">₽</span>
+    </span>
+  );
+}
+
+/**
+ * A phone lock screen: our push «Аванс одобрен», then «Пополнение на 70 000 ₽» like a bank's push,
+ * and the sum takes the clock's place. Loops while on screen; a still frame when motion is reduced.
+ */
+function AdvanceVisual() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const looped = usePhase(ref, 5, 1500);
+  const phase = reduce ? 3 : looped;
+  const enter = { initial: { opacity: 0, y: -24, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -12, scale: 0.98 } };
+  const spring = { type: "spring" as const, stiffness: 420, damping: 32 };
+
+  return (
+    <div ref={ref} className="relative flex h-full items-center justify-center">
+      <div className="absolute h-[320px] w-[320px] rounded-full bg-[radial-gradient(closest-side,rgba(123,97,255,0.3),transparent)]" />
+      <div className="relative h-[364px] w-[178px] rounded-[34px] border border-white/15 bg-[#07080d] p-[6px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.04)_inset] sm:h-[388px] sm:w-[190px] sm:rounded-[36px]">
+        <div className="relative h-full w-full overflow-hidden rounded-[28px] bg-[#3b3f6b] sm:rounded-[30px]">
+          {/* A soft lock-screen wallpaper in the brand colours. */}
+          <div className="absolute inset-0 bg-[radial-gradient(90%_60%_at_15%_20%,#ff9a5a_0%,transparent_60%),radial-gradient(90%_70%_at_90%_45%,#5b8cff_0%,transparent_65%),radial-gradient(80%_60%_at_30%_95%,#7b61ff_0%,transparent_70%)] opacity-90" />
+          <div className="absolute inset-0 bg-black/10" />
+          <div className="absolute left-1/2 top-2 h-[16px] w-[58px] -translate-x-1/2 rounded-full bg-black" />
+          {/* The clock gives way to the sum once the money is in. */}
+          <div className="relative h-[110px] pt-10 text-center sm:h-[118px] sm:pt-11">
+            <AnimatePresence initial={false} mode="popLayout">
+              {phase >= 3 ? (
+                <motion.div key="sum" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={spring}>
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/80">Пришло на карту</p>
+                  <p className="mt-1 text-[26px] font-bold leading-none tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">+{ADVANCE_RUB}</p>
+                </motion.div>
+              ) : (
+                <motion.div key="clock" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                  <p className="text-[10px] font-semibold text-white/85">четверг, 24 декабря</p>
+                  <p className="text-[42px] font-semibold leading-none tracking-[-0.03em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">15:08</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          <div className="absolute inset-x-1.5 top-[122px] space-y-1.5 sm:top-[132px]">
+            <AnimatePresence initial={false}>
+              {phase >= 1 ? (
+                <motion.div key="icm" {...enter} transition={spring}>
+                  <PhonePush title="ICECREAMMUSIC" text={`Аванс одобрен: переводим ${ADVANCE_RUB} по СБП на вашу карту.`} />
+                </motion.div>
+              ) : null}
+              {phase >= 2 ? (
+                <motion.div key="bank" {...enter} transition={spring}>
+                  <PhonePush title="Твой банк" icon={<BankIcon />} text={`Пополнение на ${ADVANCE_RUB}, счёт RUB. ICECREAMMUSIC.`} />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
+          <div className="absolute bottom-1.5 left-1/2 h-1 w-[64px] -translate-x-1/2 rounded-full bg-white/70" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const STEPS = [
   {
     title: "Загрузи трек",
@@ -712,6 +804,11 @@ const STEPS = [
     title: "Смарт-ссылка и плейлисты",
     text: "Смарт-ссылка со всеми площадками создаётся сама. Подай заявку на промо за 13 дней до выхода — попадания в плейлисты появятся в кабинете.",
     Visual: LinkVisual,
+  },
+  {
+    title: "Аванс на релиз",
+    text: "Нужны деньги на бит, клип или продвижение, а отчёт ещё не пришёл? Оставь заявку в кабинете — переведём аванс по СБП на твою карту и удержим его из следующих отчётов. Сумму подберём по твоим прослушиваниям.",
+    Visual: AdvanceVisual,
   },
 ];
 

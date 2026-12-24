@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Check,
   Coins,
+  Download,
   FileCheck,
   FileText,
   Hourglass,
@@ -31,6 +32,7 @@ import type { FinanceTransactionView } from "@/lib/finance-dashboard-server";
 import type { PayoutWindowState } from "@/lib/payout-schedule";
 import { computeAvailableToWithdraw } from "@/lib/payouts";
 import type { PayoutRequestSummary } from "@/lib/payout-request";
+import { ExpenseRequestsPanel } from "@/components/finance/expense-requests-panel";
 import { PayoutRequestWizard } from "@/components/finance/payout-request-wizard";
 import type { ContractStatusPayload } from "@/lib/contract-verification-shared";
 
@@ -44,12 +46,13 @@ const AccrualsChart = dynamic(
   }
 );
 
-const financeTabs = ["Отчеты", "Запрос выплаты", "Начисления"] as const;
+const financeTabs = ["Отчеты", "Запрос выплаты", "Начисления", "Расходы"] as const;
 type FinanceTab = (typeof financeTabs)[number];
 const financeTabLabels: Record<FinanceTab, string> = {
   Отчеты: "Отчёты",
   "Запрос выплаты": "Выплаты",
-  Начисления: "Начисления"
+  Начисления: "Начисления",
+  Расходы: "Расходы"
 };
 const transactionFilters = ["Все", "Начисления", "Списания", "Выплаты"] as const;
 type TransactionFilter = (typeof transactionFilters)[number];
@@ -92,6 +95,8 @@ export function FinancePageClient({
   const [accruals, setAccruals] = React.useState(initialAccruals);
   const [reportError, setError] = React.useState<string | null>(null);
   const [reportNotice, setReportNotice] = React.useState<string | null>(null);
+  // Expense requests are for artists under our own approved contract (not label-platform artists).
+  const canRequestExpenses = Boolean(contractStatus?.isVerified && contractNumber);
   const [activeTab, setActiveTab] = React.useState<FinanceTab>(
     initialReports.some((report) => report.status === "ready_to_confirm") ? "Отчеты" : "Запрос выплаты"
   );
@@ -300,7 +305,7 @@ export function FinancePageClient({
 
       <div ref={tabsRef} className="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
         <div className="inline-flex gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-1">
-          {financeTabs.map((tab) => {
+          {financeTabs.filter((tab) => tab !== "Расходы" || canRequestExpenses).map((tab) => {
             const count =
               tab === "Отчеты" ? reports.length : tab === "Запрос выплаты" ? initialPayoutRequests.length : 0;
             const active = activeTab === tab;
@@ -443,6 +448,10 @@ export function FinancePageClient({
                 contractStatus={contractStatus}
               />
             </div>
+          ) : null}
+
+          {activeTab === "Расходы" && canRequestExpenses ? (
+            <ExpenseRequestsPanel defaultRecipientName={contractStatus?.signerData?.fullName ?? ""} />
           ) : null}
 
           {activeTab === "Начисления" ? (
@@ -739,9 +748,38 @@ function ReportDetailsModal({
           <p className="relative mt-1 text-[36px] font-bold leading-tight tracking-[-0.02em] text-white tabular-nums">
             {formatRubCurrency(report.amount)}
           </p>
+          {report.withheld ? (
+            <div className="relative mt-2 space-y-0.5 text-[13px] text-white/60">
+              <p>
+                Удержано в счёт расходов: <span className="font-semibold text-white/80 tabular-nums">−{formatRubCurrency(report.withheld.amount)}</span>
+              </p>
+              <p>
+                К выплате: <span className="font-semibold text-white tabular-nums">{formatRubCurrency(report.withheld.payable)}</span>
+                {report.status === "agreed" ? null : <span className="text-white/45"> · после согласования</span>}
+              </p>
+            </div>
+          ) : null}
           <div className="relative mt-3 flex flex-wrap gap-2 text-[12px] font-medium text-white/60">
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1">Площадок: {report.platformTotals.length}</span>
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1">Строк в отчёте: {report.items.length}</span>
+          </div>
+          <div className="relative mt-4 flex flex-wrap gap-2">
+            {report.items.length > 0 ? (
+              <a
+                href={`/api/finance/reports/${encodeURIComponent(report.id)}/pdf?download=1`}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#11131b] transition-[transform,filter] duration-150 ease-out hover:brightness-95 active:scale-[0.97]"
+              >
+                <Download className="h-4 w-4" /> Скачать акт PDF
+              </a>
+            ) : null}
+            <a
+              href={`/api/finance/reports/${encodeURIComponent(report.id)}/statement`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] px-3.5 text-[13px] font-semibold text-white/80 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.06] active:scale-[0.97]"
+            >
+              <FileText className="h-4 w-4" /> Отчётная ведомость
+            </a>
           </div>
           {visibleAdminComment ? (
             <p className="relative mt-4 border-t border-white/[0.07] pt-3 text-[14px] leading-6 text-white/70">

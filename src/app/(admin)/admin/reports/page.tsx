@@ -114,6 +114,14 @@ export default async function AdminFinanceReportsPage() {
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2">
                         <AdminReportPreviewButton report={report} />
+                        <a
+                          href={`/api/admin/users/${report.user.id}/reports/${report.id}/act`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-9 items-center rounded-xl border border-white/[0.12] px-3 text-[12px] font-semibold text-white/80 hover:bg-white/[0.06]"
+                        >
+                          Акт PDF
+                        </a>
                         <Link
                           href={`/admin/users/${report.user.id}`}
                           className="inline-flex items-center justify-center rounded-2xl border border-[#7b61ff]/45 bg-[#7b61ff]/16 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#7b61ff]/28"

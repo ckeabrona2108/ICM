@@ -55,6 +55,7 @@ const items = [
   { href: "/admin/verification/updates", label: "Обновления договоров", icon: FileWarning },
   { href: "/admin/commission", label: "Комиссия", icon: Percent },
   { href: "/admin/payments", label: "Заявки на выплаты", icon: CreditCard },
+  { href: "/admin/expense-requests", label: "Заявки на расходы", icon: CreditCard },
   { href: "/admin/reports", label: "Финансовые отчёты", icon: FileText, exact: true },
   { href: "/admin/reports/changes-requested", label: "Отчёты на доработке", icon: FileWarning },
   { href: "/admin/payout-schedule", label: "Периоды выплат", icon: CreditCard },

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { AlertTriangle, BarChart3, CalendarClock, Globe, Headphones, Info, Mic, ShieldCheck, Upload } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, Globe, Headphones, Info, ListMusic, Mic, ShieldCheck, TrendingDown, TrendingUp, Upload } from "lucide-react";
 
 import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banner";
 import { PartnerCabinetPanels } from "@/components/dashboard/partner-cabinet-panels";
@@ -21,13 +21,14 @@ import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { getActivePartnerAccount, moscowMonthBounds, shiftMonth } from "@/lib/partner-account";
 import { readPartnerOverviewMetrics } from "@/lib/partner-analytics";
-import { loadPartnerCabinet, type PartnerCabinetView } from "@/lib/partner-cabinet";
+import { loadPartnerCabinet, type PartnerCabinetView, type PartnerGrowthRow } from "@/lib/partner-cabinet";
 import { readPartnerOnboarding } from "@/lib/partner-onboarding";
 import { relativeDayLabel } from "@/lib/partner-release-plan";
 import { readShowcaseLegacyAwards } from "@/lib/legacy/service";
 import { readShowcaseCabinet, readShowcasePreview } from "@/lib/partner-showcase";
 import { partnerSiteUrl } from "@/lib/partner-site";
 import { prisma } from "@/lib/prisma";
+import { getPromoReleasesForUser, type PromoReleaseListItem } from "@/lib/promo-service";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,39 @@ const releasesWord = (count: number) => plural(count, "релиз", "релиз�
 const daysWord = (count: number) => plural(count, "день", "дня", "дней");
 
 /** Streams per report day as a soft area line, drawn on the server. */
+/** «Кто растёт»: the label's artists week against week, gains first, then the ones slipping. */
+function GrowthList({ title, rows, tone }: { title: string; rows: PartnerGrowthRow[]; tone: "up" | "down" }) {
+  const Icon = tone === "up" ? TrendingUp : TrendingDown;
+  return (
+    <div className="min-w-0">
+      <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">
+        <Icon className={cn("h-3.5 w-3.5", tone === "up" ? "text-emerald-300" : "text-rose-300")} /> {title}
+      </p>
+      <ul className="mt-2 grid gap-1">
+        {rows.map((row) => (
+          <li key={row.name} className="flex items-center gap-3 rounded-xl px-2 py-2">
+            <PartnerCoverImage url={row.coverUrl} className="h-10 w-10 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] font-semibold text-white">{row.name}</p>
+              <p className="text-[12.5px] tabular-nums text-white/50">
+                {numberFormat.format(row.week)} за неделю · было {numberFormat.format(row.prevWeek)}
+              </p>
+            </div>
+            <span
+              className={cn(
+                "shrink-0 rounded-full bg-white/[0.05] px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+                tone === "up" ? "text-emerald-200" : "text-rose-200"
+              )}
+            >
+              {row.changePercent === null ? "новый" : `${row.changePercent > 0 ? "+" : "−"}${Math.abs(row.changePercent)}%`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function StreamsChart({ daily }: { daily: PartnerCabinetView["daily"] }) {
   const width = 600;
   const height = 120;
@@ -81,14 +115,20 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
 
   const now = new Date();
   const showcaseEnabled = process.env.PARTNERS_V2_ENABLED === "true";
-  const [view, notice, partnerNotice, onboarding, metrics, showcase] = await Promise.all([
+  const [view, notice, partnerNotice, onboarding, metrics, showcase, promo] = await Promise.all([
     loadPartnerCabinet(prisma, partner, now),
     readCabinetNotice(prisma).then(visibleCabinetNotice),
     readCabinetNotice(prisma, "partners").then(visibleCabinetNotice),
     readPartnerOnboarding(prisma, partner.id),
     showcaseEnabled ? readPartnerOverviewMetrics(partner).catch(() => null) : null,
-    showcaseEnabled ? readShowcaseCabinet(partner.id).catch(() => null) : null
+    showcaseEnabled ? readShowcaseCabinet(partner.id).catch(() => null) : null,
+    getPromoReleasesForUser(prisma, partner.userId).catch(() => [] as PromoReleaseListItem[])
   ]);
+  // Editorial pitching in the label's name: releases still in time, the nearest deadline first.
+  const pitchable = promo
+    .filter((release) => release.isPromoAvailable && !release.pitchingLate && release.pitchingDeadline)
+    .sort((a, b) => (a.pitchingDeadline ?? "").localeCompare(b.pitchingDeadline ?? ""));
+  const pitched = promo.filter((release) => release.alreadySubmitted).length;
   const experience = showcaseEnabled ? await readExperience(partner.id) : null;
   const setup = showcaseEnabled && showcase && (searchParams?.setup === "1" || (!showcase.draft && !onboarding));
   const monthName = MONTHS[Number(view.month.slice(5, 7)) - 1] ?? "этом месяце";
@@ -371,6 +411,67 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
           )}
         </div>
       </section>
+
+      {view.growth.rising.length || view.growth.falling.length ? (
+        <section className={cardClass}>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[17px] font-semibold text-white">Кто растёт</h2>
+            <p className="text-[12.5px] text-white/45">последние 7 дней против 7 до них</p>
+          </div>
+          <div className={cn("mt-3 grid gap-5", view.growth.rising.length && view.growth.falling.length ? "md:grid-cols-2" : "")}>
+            {view.growth.rising.length ? <GrowthList title="Растут" rows={view.growth.rising} tone="up" /> : null}
+            {view.growth.falling.length ? <GrowthList title="Проседают" rows={view.growth.falling} tone="down" /> : null}
+          </div>
+        </section>
+      ) : null}
+
+      {pitchable.length || pitched ? (
+        <section className={cardClass}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-semibold text-white">В редакционные плейлисты</h2>
+              <p className="mt-1 max-w-[620px] text-[13px] leading-relaxed text-white/50">
+                Подайте релизы своих артистов от имени {partner.brandName}: редакции площадок получают заявку от лейбла, а не от каждого артиста по отдельности. Подавать нужно не позже чем за 13 дней до выхода.
+              </p>
+            </div>
+            <Link
+              href="/dashboard/promo"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.05] px-4 text-[13.5px] font-semibold text-white hover:border-white/25"
+            >
+              <ListMusic className="h-4 w-4 text-[var(--ux-accent)]" />
+              Все заявки{pitched ? ` · ${pitched}` : ""}
+            </Link>
+          </div>
+          {pitchable.length ? (
+            <ul className="mt-4 grid gap-1">
+              {pitchable.slice(0, 5).map((release) => {
+                const deadline = new Date(`${release.pitchingDeadline}T00:00:00Z`);
+                const daysLeftToPitch = Math.round((deadline.getTime() - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86_400_000);
+                return (
+                  <li key={release.id} className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-150 hover:bg-white/[0.04]">
+                    <PartnerCoverImage url={release.coverUrl} className="h-11 w-11 shrink-0 rounded-lg" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-semibold text-white">{release.title}</p>
+                      <p className="truncate text-[12.5px] text-white/50">
+                        {release.artist} · подать до {deadline.getUTCDate()} {MONTHS_GENITIVE[deadline.getUTCMonth()]}
+                        {daysLeftToPitch <= 3 ? <span className="text-amber-200"> · {daysLeftToPitch <= 0 ? "последний день" : `осталось ${daysLeftToPitch} ${daysWord(daysLeftToPitch)}`}</span> : null}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/dashboard/promo?release=${encodeURIComponent(release.id)}`}
+                      className="inline-flex h-9 shrink-0 items-center rounded-xl bg-[var(--ux-accent)] px-3.5 text-[13px] font-semibold text-white transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]"
+                    >
+                      Подать
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 text-[13px] text-white/45">Сейчас нечего подавать: у вышедших релизов срок прошёл, новые появятся здесь после модерации.</p>
+          )}
+        </section>
+      ) : null}
 
       <PartnerCabinetPanels
         artists={view.artists}

@@ -12,6 +12,7 @@ import {
   payoutRequestSchema,
   validatePayoutRequest
 } from "@/lib/finance-policy";
+import { readArtistExpenses } from "@/lib/artist-expenses";
 import { getUserBalanceTotals } from "@/lib/finance-service";
 import { readMinimumPayoutAmount } from "@/lib/finance-dashboard-server";
 import { prisma } from "@/lib/prisma";
@@ -139,6 +140,8 @@ export async function POST(request: Request) {
       // default timeout and close the transaction before a later query ran.
       const reports = await listUserReports(tx as typeof prisma, session.user.id);
       const totals = await getUserBalanceTotals(tx as typeof prisma, session.user.id);
+      // A quarter holds what it actually credited: its reward less our expenses withheld from it.
+      const withheld = new Map((await readArtistExpenses(tx as typeof prisma, session.user.id)).history.map((entry) => [entry.reportId, entry.writtenOff]));
       const payoutWindow = await getCurrentPayoutWindowState(tx as typeof prisma);
       const existingPayouts = await tx.payouts.findMany({
         where: { userId: session.user.id },
@@ -157,7 +160,7 @@ export async function POST(request: Request) {
         reports.map((report) => ({
           quarter: report.quarter,
           year: report.year,
-          amount: report.amount,
+          amount: Math.max(0, report.amount - (withheld.get(report.id) ?? 0)),
           agreed: report.lifecycleState === "agreed"
         })),
         existingPayouts.map((payout) => ({

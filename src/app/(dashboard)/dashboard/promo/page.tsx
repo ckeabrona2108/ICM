@@ -5,16 +5,31 @@ import { DashboardShell, DashboardEmptyState } from "@/components/layout/dashboa
 import { PageHeader } from "@/components/layout/page-header";
 import { PromoDashboardClient } from "@/components/promo/promo-dashboard-client";
 import { authOptions } from "@/lib/auth";
+import { getActivePartnerAccount } from "@/lib/partner-account";
 import { prisma } from "@/lib/prisma";
 import { getPromoReleasesForUser } from "@/lib/promo-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function PromoDashboardPage() {
+export default async function PromoDashboardPage({ searchParams }: { searchParams?: { release?: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const releases = await getPromoReleasesForUser(prisma, session.user.id);
+  const [found, partner] = await Promise.all([
+    getPromoReleasesForUser(prisma, session.user.id),
+    getActivePartnerAccount(prisma, session.user.id).catch(() => null)
+  ]);
+  // A label pitches its artists in its own name: the label and the sender default to the label's brand.
+  const releases = partner
+    ? found.map((release) => ({
+        ...release,
+        prefill: {
+          ...release.prefill,
+          label: !release.prefill.label || release.prefill.label === "ICECREAMMUSIC" ? partner.brandName : release.prefill.label,
+          partnerName: release.prefill.partnerName || partner.brandName
+        }
+      }))
+    : found;
 
   return (
     <DashboardShell>
@@ -29,7 +44,7 @@ export default async function PromoDashboardPage() {
           description="Заявку на промо можно подать, когда релиз пройдёт модерацию и получит UPC, и до дня его выхода. Для питчинга в плейлисты отправляйте заявку не позднее чем за 13 дней до выхода: выберите дату с пометкой «промо» в мастере релиза."
         />
       ) : (
-        <PromoDashboardClient initialReleases={releases} />
+        <PromoDashboardClient initialReleases={releases} initialReleaseId={searchParams?.release ?? null} />
       )}
     </DashboardShell>
   );

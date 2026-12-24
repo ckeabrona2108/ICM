@@ -6,6 +6,7 @@ interface UserEmailPayload {
   subject: string;
   text: string;
   html: string;
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
 }
 
 interface UserEmailResult {
@@ -23,7 +24,7 @@ async function sendUserEventEmail(payload: UserEmailPayload): Promise<UserEmailR
     return { ok: false, providerMessageId: null };
   }
   // Letters to a label's artist come from the label (partner-platform-mail).
-  const ok = await deliverMail({ to, subject: payload.subject, text: payload.text, html: payload.html });
+  const ok = await deliverMail({ to, subject: payload.subject, text: payload.text, html: payload.html, ...(payload.attachments?.length ? { attachments: payload.attachments } : {}) });
   return { ok, providerMessageId: null };
 }
 
@@ -161,19 +162,24 @@ export async function sendDashboardEventEmail(params: {
   message: string;
   href?: string | null;
   includeCta?: boolean;
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
+  attachmentNote?: string;
 }): Promise<boolean> {
   const greeting = greetUser(params.userName);
+  const attachmentNote = params.attachmentNote ?? "Акт к отчёту (PDF) — во вложении. Согласовать отчёт можно в личном кабинете, раздел «Кошелёк».";
   const baseUrl = (process.env.NEXTAUTH_URL ?? "https://www.icecreammusic.net").replace(/\/$/u, "");
   const href = params.href ? `${baseUrl}${params.href.startsWith("/") ? params.href : `/${params.href}`}` : baseUrl;
   const includeCta = params.includeCta ?? true;
   const result = await sendUserEventEmail({
     to: params.to,
     subject: params.title,
-    text: includeCta ? `${greeting}.\n\n${params.message}\n\nОткрыть: ${href}` : `${greeting}.\n\n${params.message}`,
+    text: (includeCta ? `${greeting}.\n\n${params.message}\n\nОткрыть: ${href}` : `${greeting}.\n\n${params.message}`) + (params.attachments?.length ? `\n\n${attachmentNote}` : ""),
     html:
       `<p>${escapeHtml(greeting)}.</p>` +
       `<p>${escapeHtml(params.message)}</p>` +
-      (includeCta ? `<p><a href="${escapeHtml(href)}">Открыть ICECREAMMUSIC</a></p>` : "")
+      (params.attachments?.length ? `<p>${escapeHtml(attachmentNote)}</p>` : "") +
+      (includeCta ? `<p><a href="${escapeHtml(href)}">Открыть ICECREAMMUSIC</a></p>` : ""),
+    attachments: params.attachments
   });
   return result.ok;
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, FileUp, Loader2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, FileUp, Loader2 } from "lucide-react";
 
 import {
   call,
@@ -545,7 +545,7 @@ function MailSection({ mail, partnerEmail, brandName }: { mail: MailView; partne
 function DomainSection({ domain, address, target }: { domain: DomainView | null; address: string; target: string }) {
   const { busy, message, save } = useSaver();
   const [host, setHost] = React.useState(domain?.host ?? "");
-  const sub = host.trim().split(".")[0] || "music";
+  const record = dnsRecordName(host);
   return (
     <section className={cardClass}>
       <h2 className="text-[18px] font-semibold text-white">Свой домен</h2>
@@ -564,11 +564,20 @@ function DomainSection({ domain, address, target }: { domain: DomainView | null;
           </li>
           <li className="rounded-2xl border border-white/[0.07] bg-black/15 p-4">
             <b className="text-white">2.</b> У регистратора домена (REG.RU, Timeweb, Beget, Cloudflare…) добавьте одну запись:
-            <div className="mt-3 grid max-w-[560px] grid-cols-[90px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
-              <span className="text-white/45">Тип</span><code>CNAME</code>
-              <span className="text-white/45">Имя</span><code>{sub}</code>
-              <span className="text-white/45">Значение</span><CopyField value={target} />
-            </div>
+            {record.apex ? (
+              <div className="mt-3"><Notice tone="info">Для основного домена такая запись не сработает — возьмите поддомен, например music.{record.zone}.</Notice></div>
+            ) : (
+              <>
+                <div className="mt-3 grid max-w-[640px] overflow-hidden rounded-xl border border-white/[0.08] sm:grid-cols-[96px_minmax(0,1fr)_minmax(0,1.6fr)]">
+                  <DnsCell label="Тип" value="CNAME" />
+                  <DnsCell label="Имя" value={record.name} copy />
+                  <DnsCell label="Значение" value={target} copy />
+                </div>
+                <p className="mt-2.5 max-w-[640px] text-[12.5px] leading-relaxed text-white/45">
+                  Значение одно и то же у всех лейблов — так и задумано: адрес кабинета мы узнаём по вашему домену. Если регистратор просит имя целиком, впишите {record.host}. В Cloudflare выключите проксирование (серое облако, «DNS only»).
+                </p>
+              </>
+            )}
           </li>
           <li className="rounded-2xl border border-white/[0.07] bg-black/15 p-4">
             <b className="text-white">3.</b> Нажмите «Проверить». Мы увидим запись, выпустим сертификат и включим домен — сами, без заявок. Если запись только добавили, DNS может обновляться до пары часов.
@@ -599,6 +608,44 @@ function DomainSection({ domain, address, target }: { domain: DomainView | null;
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** The record's name as registrars want it: music.label.ru → «music»; label.ru itself can't take a CNAME. */
+const SECOND_LEVEL_ZONES = new Set(["com.ru", "net.ru", "org.ru", "msk.ru", "spb.ru", "com.ua", "co.uk", "com.kz"]);
+function dnsRecordName(input: string): { name: string; host: string; zone: string; apex: boolean } {
+  const host = input.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[/?#].*$/u, "").replace(/\.$/u, "") || "music.vashlabel.ru";
+  const labels = host.split(".").filter(Boolean);
+  const zoneSize = labels.length > 2 && SECOND_LEVEL_ZONES.has(labels.slice(-2).join(".")) ? 3 : 2;
+  const zone = labels.slice(-zoneSize).join(".");
+  if (labels.length <= zoneSize) return { name: "@", host, zone, apex: true };
+  return { name: labels.slice(0, -zoneSize).join("."), host, zone, apex: false };
+}
+
+function DnsCell({ label, value, copy = false }: { label: string; value: string; copy?: boolean }) {
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <div className="flex min-w-0 flex-col gap-1 border-white/[0.08] bg-black/25 px-3.5 py-2.5 [&:not(:first-child)]:border-t sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-t-0">
+      <span className="text-[11px] uppercase tracking-[0.12em] text-white/40">{label}</span>
+      <div className="flex min-h-7 min-w-0 items-center gap-2">
+        <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] leading-snug sm:text-[13.5px] text-white">{value}</code>
+        {copy ? (
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(value).then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/55 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.07] hover:text-white active:scale-[0.94]"
+            aria-label={`Скопировать: ${label.toLowerCase()}`}
+          >
+            {copied ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

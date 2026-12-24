@@ -150,9 +150,12 @@ function firstFieldError(errors: PromoFieldErrors): string | null {
   return Object.values(errors).find(Boolean) ?? null;
 }
 
-export function PromoDashboardClient({ initialReleases }: { initialReleases: PromoReleaseListItem[] }) {
+export function PromoDashboardClient({ initialReleases, initialReleaseId = null }: { initialReleases: PromoReleaseListItem[]; initialReleaseId?: string | null }) {
   const [releases, setReleases] = React.useState(initialReleases);
-  const [selectedReleaseId, setSelectedReleaseId] = React.useState<string | null>(null);
+  // Opened from the label's page with ?release=…: that release's form is open straight away.
+  const [selectedReleaseId, setSelectedReleaseId] = React.useState<string | null>(() =>
+    initialReleases.some((item) => item.id === initialReleaseId && item.isPromoAvailable) ? initialReleaseId : null
+  );
   const [form, setForm] = React.useState<PromoFormPrefill | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [deletingSubmissionId, setDeletingSubmissionId] = React.useState<string | null>(null);
@@ -188,6 +191,11 @@ export function PromoDashboardClient({ initialReleases }: { initialReleases: Pro
     setFieldErrors({});
     setError(null);
   }, [selectedRelease]);
+
+  React.useEffect(() => {
+    if (!initialReleaseId) return;
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [initialReleaseId]);
 
   const handleSelectRelease = React.useCallback((release: PromoReleaseListItem) => {
     if (!release.isPromoAvailable) return;

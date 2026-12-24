@@ -7,6 +7,7 @@ import {
 import { randomUUID } from "node:crypto";
 
 import { createAdminLog } from "@/lib/admin-log-service";
+import { readArtistExpenses } from "@/lib/artist-expenses";
 import {
   isAnyPrismaTableMissingError,
   isPrismaColumnMissingError,
@@ -254,6 +255,8 @@ export function computeSettlementDelta(entries: SettlementTransactionEntry[]): n
 export interface UserBalanceTotals {
   agreedReportsBalance: number;
   settlementDelta: number;
+  /** Our expenses withheld from agreed reports: those reports count only what was paid out of them. */
+  withheldExpenses: number;
   agreedBalance: number;
   pendingBalance: number;
   pendingPayout: number;
@@ -335,12 +338,15 @@ export async function getUserBalanceTotals(
   pendingBalance = Number(pendingBalance.toFixed(2));
   const pendingPayout = toNumber(pendingPayoutRaw._sum.amount);
   const settlementDelta = computeSettlementDelta(settlementRows as SettlementTransactionEntry[]);
-  const agreedBalance = agreedReportsBalance + settlementDelta;
+  const expenses = await readArtistExpenses(prisma, userId).catch(() => null);
+  const withheldExpenses = Number((expenses?.history.reduce((sum, entry) => sum + entry.writtenOff, 0) ?? 0).toFixed(2));
+  const agreedBalance = Number((agreedReportsBalance + settlementDelta - withheldExpenses).toFixed(2));
   const availableToWithdraw = Math.max(0, agreedBalance - pendingPayout);
 
   return {
     agreedReportsBalance,
     settlementDelta,
+    withheldExpenses,
     agreedBalance,
     pendingBalance,
     pendingPayout,

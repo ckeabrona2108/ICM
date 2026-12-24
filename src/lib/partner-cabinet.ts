@@ -50,9 +50,49 @@ export interface PartnerCabinetArtist {
   /** Share of the label's income, 0–100. */
   incomeShare: number;
   streams30d: number;
+  /** Streams in the last 7 report days and the 7 before them («кто растёт»). */
+  week: number;
+  prevWeek: number;
+}
+
+export interface PartnerGrowthRow {
+  name: string;
+  coverUrl: string | null;
+  week: number;
+  prevWeek: number;
+  /** null: no streams the week before — a new name on the platforms. */
+  changePercent: number | null;
 }
 
 const TOP_RELEASES = 10;
+const GROWTH_MIN_STREAMS = 30;
+const GROWTH_MIN_PERCENT = 15;
+
+/**
+ * Who of the label is growing and who is slipping, week against week. Ordered by the streams won
+ * (or lost), not by the percent, so a jump from 3 to 30 streams does not top a real hit. Tiny
+ * numbers are left out: under 30 streams a week the change says nothing.
+ */
+export function computeArtistGrowth(artists: Array<Pick<PartnerCabinetArtist, "name" | "coverUrl" | "week" | "prevWeek">>, limit = { rising: 5, falling: 3 }) {
+  const rows: PartnerGrowthRow[] = artists
+    .filter((artist) => Math.max(artist.week, artist.prevWeek) >= GROWTH_MIN_STREAMS)
+    .map((artist) => ({
+      name: artist.name,
+      coverUrl: artist.coverUrl,
+      week: artist.week,
+      prevWeek: artist.prevWeek,
+      changePercent: artist.prevWeek > 0 ? Math.round(((artist.week - artist.prevWeek) / artist.prevWeek) * 100) : null
+    }));
+  const rising = rows
+    .filter((row) => (row.changePercent === null ? row.week >= GROWTH_MIN_STREAMS : row.changePercent >= GROWTH_MIN_PERCENT))
+    .sort((a, b) => b.week - b.prevWeek - (a.week - a.prevWeek))
+    .slice(0, limit.rising);
+  const falling = rows
+    .filter((row) => row.changePercent !== null && row.changePercent <= -GROWTH_MIN_PERCENT)
+    .sort((a, b) => a.week - a.prevWeek - (b.week - b.prevWeek))
+    .slice(0, limit.falling);
+  return { rising, falling };
+}
 
 export interface PartnerCabinetView {
   brandName: string;
@@ -86,6 +126,7 @@ export interface PartnerCabinetView {
   topReleases: PartnerCabinetRelease[];
   /** Streams per report day, as on the «Аналитика» chart. */
   daily: Array<{ date: string; streams: number }>;
+  growth: { rising: PartnerGrowthRow[]; falling: PartnerGrowthRow[] };
 }
 
 /** null for a draft: it was never sent and does not count anywhere on the partner page. */
@@ -104,12 +145,15 @@ export { primaryArtistName } from "@/lib/partner-artist-name";
  * release (the stored reports mix several period variants, so they are not summed by hand).
  */
 async function loadReleaseStreams(db: PrismaClient, userId: string, releaseIds: string[]) {
-  const current = new Map<string, number>();
+  const current = new Map<string, { total: number; week: number; prevWeek: number }>();
   const LIMIT = 80;
   await Promise.all(
     releaseIds.slice(0, LIMIT).map(async (releaseId) => {
       const overview = await getAnalyticsOverview(db, { user_id: userId, release_id: releaseId, days: 30 }).catch(() => null);
-      if (overview?.totalStreams) current.set(releaseId, overview.totalStreams);
+      if (!overview?.totalStreams) return;
+      const days = [...(overview.chart ?? [])].sort((a, b) => a.date.localeCompare(b.date)).map((point) => point.streams);
+      const sum = (values: number[]) => values.reduce((total, value) => total + (Number(value) || 0), 0);
+      current.set(releaseId, { total: overview.totalStreams, week: sum(days.slice(-7)), prevWeek: sum(days.slice(-14, -7)) });
     })
   );
   return current;
@@ -166,7 +210,7 @@ export async function loadPartnerCabinet(
       date: release.date.toISOString().slice(0, 10),
       status,
       income: round(incomeByRelease.get(release.id) ?? 0),
-      streams30d: streamsByRelease.get(release.id) ?? 0,
+      streams30d: streamsByRelease.get(release.id)?.total ?? 0,
       queueLine: status === "moderation" && queue.get(release.id) ? queueLine(queue.get(release.id)!, now) : null
     };
     items.push(item);
@@ -185,9 +229,13 @@ export async function loadPartnerCabinet(
       onModeration: 0,
       income: 0,
       incomeShare: 0,
-      streams30d: 0
+      streams30d: 0,
+      week: 0,
+      prevWeek: 0
     };
     artist.releases += 1;
+    artist.week += streamsByRelease.get(item.id)?.week ?? 0;
+    artist.prevWeek += streamsByRelease.get(item.id)?.prevWeek ?? 0;
     artist.live += 1;
     if (!artist.coverUrl && item.coverUrl) artist.coverUrl = item.coverUrl;
     artist.income += item.income;
@@ -238,6 +286,7 @@ export async function loadPartnerCabinet(
     artists: list,
     releases: items,
     topReleases,
-    daily: (overview?.chart ?? []).map((point) => ({ date: point.date, streams: point.streams }))
+    daily: (overview?.chart ?? []).map((point) => ({ date: point.date, streams: point.streams })),
+    growth: computeArtistGrowth(list)
   };
 }

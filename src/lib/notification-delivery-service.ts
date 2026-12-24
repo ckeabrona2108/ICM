@@ -33,6 +33,10 @@ export interface UserNotificationEvent {
   sourceType?: string;
   sourceId?: string;
   deliveryKey?: string;
+  /** A file for the email only (e.g. the quarter report PDF), built only when an email actually goes out. */
+  emailAttachment?: () => Promise<{ filename: string; content: Buffer; contentType: string } | null>;
+  /** The line about the attachment in the email; the default speaks of an act still to agree. */
+  emailAttachmentNote?: string;
 }
 
 function configureWebPush(): boolean {
@@ -133,7 +137,9 @@ export async function deliverUserNotification(
       title: label.rebrand(event.title),
       message: label.rebrand(event.message),
       sendVk: false,
-      sendTelegram: false
+      sendTelegram: false,
+      // Our files carry our name: a label's artist never gets them.
+      emailAttachment: undefined
     };
   }
   const storageId = toNotificationStorageId(event.id);
@@ -185,14 +191,25 @@ export async function deliverUserNotification(
   const deliveries: Promise<unknown>[] = [];
   // Never to the .invalid placeholder addresses of sign-ins without an email.
   if (user && canReceiveAccountEmail(user.email)) {
-    deliveries.push(sendDashboardEventEmail({
-      to: user.email,
-      userName: user.name,
-      title: event.title,
-      message: event.message,
-      href: event.href,
-      includeCta: event.emailCta
-    }));
+    const attach = event.emailAttachment;
+    deliveries.push((async () => {
+      const attachment = attach
+        ? await attach().catch((error) => {
+            console.error("[notification-delivery] attachment failed, sending without it", error);
+            return null;
+          })
+        : null;
+      return sendDashboardEventEmail({
+        to: user.email,
+        userName: user.name,
+        title: event.title,
+        message: event.message,
+        href: event.href,
+        includeCta: event.emailCta,
+        attachments: attachment ? [attachment] : undefined,
+        attachmentNote: event.emailAttachmentNote
+      });
+    })());
   }
   if (event.sendPush !== false) {
     deliveries.push(sendPushNotifications(prisma, event));

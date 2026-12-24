@@ -45,6 +45,8 @@ export interface FinanceReportClientItem {
     platformName: string;
     amount: number;
   }>;
+  /** Our expenses withheld from this report (frozen once agreed, expected before): null when none. */
+  withheld?: { amount: number; payable: number } | null;
 }
 
 type ReportRightsLine = Pick<FinanceReportClientItem["items"][number], "amount" | "authorAmount" | "relatedAmount">;

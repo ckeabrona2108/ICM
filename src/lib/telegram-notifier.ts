@@ -381,3 +381,37 @@ export function buildPartnerApiTelegramText(payload: { kind: "applied" | "paid";
 export async function notifyAdminPartnerApi(payload: Parameters<typeof buildPartnerApiTelegramText>[0]): Promise<boolean> {
   return sendTelegramMessage(buildPartnerApiTelegramText(payload));
 }
+
+export interface TelegramExpenseRequestPayload {
+  artistName: string;
+  kind: string;
+  amount: number;
+  purpose: string;
+  owed: number;
+  /** Recommended from his last two quarters, without this request; null when he has no reports. */
+  recommended?: number | null;
+}
+
+/** An artist asks us to pay an expense; the admin decides in /admin/expense-requests. */
+export function buildExpenseRequestedTelegramText(payload: TelegramExpenseRequestPayload): string {
+  const rub = (value: number) => `${value.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+  return [
+    "Новая заявка на оплату расходов",
+    "",
+    `Артист: ${payload.artistName}`,
+    `Вид: ${payload.kind}`,
+    `Сумма: ${rub(payload.amount)}`,
+    `На что: ${payload.purpose}`,
+    payload.owed > 0 ? `Уже должен по расходам: ${rub(payload.owed)}` : "Долгов по расходам нет",
+    payload.recommended === null || payload.recommended === undefined
+      ? "Отчётов пока нет — рекомендовать нечего"
+      : `Рекомендовано до ${rub(payload.recommended)}${payload.amount > payload.recommended ? " — просит больше" : ""}`,
+    "",
+    "Открыть:",
+    `${resolveAppUrl().replace(/\/$/, "")}/admin/expense-requests`
+  ].join("\n");
+}
+
+export async function notifyAdminExpenseRequested(payload: TelegramExpenseRequestPayload): Promise<boolean> {
+  return sendTelegramMessage(buildExpenseRequestedTelegramText(payload));
+}

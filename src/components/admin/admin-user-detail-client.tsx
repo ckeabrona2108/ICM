@@ -5,6 +5,7 @@ import Link from "next/link";
 import * as React from "react";
 import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
 
+import { AdminArtistExpenses } from "@/components/admin/admin-artist-expenses";
 import { ReportReplacementUpload } from "@/components/admin/report-replacement-upload";
 import { StatusBadge } from "@/components/releases/status-badge";
 import { UserAvatar } from "@/components/user/user-avatar";
@@ -723,6 +724,8 @@ export function AdminUserDetailClient({
         </div>
       </section>
 
+      <AdminArtistExpenses userId={profile.id} />
+
       <section className="rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -937,6 +940,17 @@ export function AdminUserDetailClient({
                     >
                       {reportLifecycleLabel(report)}
                     </span>
+                    {report.items.length > 0 ? (
+                      <a
+                        href={`/api/admin/users/${profile.id}/reports/${report.id}/act`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={report.lifecycleState === "agreed" ? "Акт с подписью артиста, если он согласовал отчёт сам" : "Акт, который ушёл артисту: без его подписи, пока он не согласует"}
+                        className="rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 py-1 text-[12px] text-white/85 hover:bg-white/[0.08]"
+                      >
+                        Акт PDF
+                      </a>
+                    ) : null}
                     {report.lifecycleState !== "agreed" ? (
                       <button
                         type="button"

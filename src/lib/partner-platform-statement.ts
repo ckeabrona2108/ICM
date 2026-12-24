@@ -181,6 +181,11 @@ export async function loadStatementLogo(logoUrl: string | null): Promise<Buffer 
 }
 
 export async function renderStatementPdf(input: StatementInput): Promise<Buffer> {
+  return renderPdfDocument(statementDocument(input));
+}
+
+/** Any pdfmake document with the bundled Roboto (Cyrillic included) as a PDF buffer. */
+export async function renderPdfDocument(definition: TDocumentDefinitions): Promise<Buffer> {
   const [{ default: PdfPrinter }, vfsModule] = await Promise.all([import("pdfmake"), import("pdfmake/build/vfs_fonts")]);
   const fonts = ((vfsModule as { default?: unknown }).default ?? vfsModule) as { pdfMake?: { vfs: Record<string, string> } } & Record<string, string>;
   const vfs: Record<string, string> = fonts.pdfMake?.vfs ?? fonts;
@@ -188,7 +193,7 @@ export async function renderStatementPdf(input: StatementInput): Promise<Buffer>
   const printer = new PdfPrinter({
     Roboto: { normal: font("Roboto-Regular.ttf"), bold: font("Roboto-Medium.ttf"), italics: font("Roboto-Italic.ttf"), bolditalics: font("Roboto-MediumItalic.ttf") }
   });
-  const document = printer.createPdfKitDocument(statementDocument(input));
+  const document = printer.createPdfKitDocument(definition);
   const chunks: Buffer[] = [];
   return new Promise<Buffer>((resolve, reject) => {
     document.on("data", (chunk: Buffer) => chunks.push(chunk));

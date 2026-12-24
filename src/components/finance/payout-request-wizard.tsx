@@ -161,7 +161,7 @@ export function PayoutRequestWizard({ reports, availableToWithdraw, minimumPayou
   const [payoutRequests, setPayoutRequests] = React.useState(initialPayoutRequests);
   // A quarter stays available while money is left in it and no request for it is open.
   const quarterStates = computeQuarterPayoutStates(
-    reports.map((report) => ({ quarter: report.quarter, year: report.year, amount: report.amount, agreed: report.status === "agreed" })),
+    reports.map((report) => ({ quarter: report.quarter, year: report.year, amount: report.withheld ? report.withheld.payable : report.amount, agreed: report.status === "agreed" })),
     payoutRequests.map((request) => ({ quarter: request.quarter, year: request.year, amount: request.amount, status: request.status, periods: request.periods }))
   );
   const quarterRemaining = (report: FinanceReportClientItem) =>

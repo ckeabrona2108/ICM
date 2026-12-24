@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { createAdminLog } from "@/lib/admin-log-service";
 import { isPrismaTableMissingError } from "@/lib/prisma-errors";
 import { deliverUserNotificationSafely } from "@/lib/notification-delivery-service";
+import { readArtistExpenses, recordArtistAgreement, settleExpensesOnAgree, undoExpensesOnDelete } from "@/lib/artist-expenses";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { describeReportPayoutConflicts, findReportPayoutConflicts } from "@/lib/payout-request";
 
@@ -36,7 +37,10 @@ async function notifyUserReportReady(params: {
     vkMessage: `${reportPeriodLabel(params.quarter, params.year)} · ${formatRubCurrency(params.amount)}. Посмотрите отчёт и статистику прослушиваний:`,
     vkHref: "/dashboard/statistics",
     sendEmail: true,
-    resetReadState: params.resetReadState
+    resetReadState: params.resetReadState,
+    // The act PDF goes with the report itself and stays in the artist's mail (loaded lazily:
+    // report-statement-pdf-server reads this module).
+    emailAttachment: async () => (await import("@/lib/report-statement-pdf-server")).artistReportPdfFor(params.prisma, params.userId, params.reportId)
   });
 }
 
@@ -49,15 +53,19 @@ async function notifyUserReportAgreed(params: {
   year?: number | null;
   resetReadState?: boolean;
 }) {
+  const withheld = (await readArtistExpenses(params.prisma, params.userId).catch(() => null))?.history.find((entry) => entry.reportId === params.reportId)?.writtenOff ?? 0;
   await deliverUserNotificationSafely(params.prisma, {
     id: `report-agreed-${params.reportId}`,
     userId: params.userId,
     kind: "report_agreed",
     title: "Финансовый отчёт согласован",
-    message: `${reportPeriodLabel(params.quarter, params.year)} · ${formatRubCurrency(params.amount)}`,
+    message: `${reportPeriodLabel(params.quarter, params.year)} · ${formatRubCurrency(params.amount)}${withheld > 0 ? ` · удержано в счёт расходов ${formatRubCurrency(withheld)} · зачислено ${formatRubCurrency(Math.max(0, params.amount - withheld))}` : ""}`,
     href: "/dashboard/finance",
     sendEmail: true,
-    resetReadState: params.resetReadState
+    resetReadState: params.resetReadState,
+    emailAttachmentNote: "Подписанный акт к отчёту (PDF) — во вложении. Он также хранится в личном кабинете, раздел «Кошелёк».",
+    // The act again, now signed: agreeing in the cabinet puts the artist's signature on it.
+    emailAttachment: async () => (await import("@/lib/report-statement-pdf-server")).artistReportPdfFor(params.prisma, params.userId, params.reportId)
   });
 }
 
@@ -1234,6 +1242,13 @@ export async function updateUserReportByAdmin(params: {
   const balanceDelta = roundAmount(nextCreditedAmount - previousCreditedAmount);
   const workflowState: UserReportLifecycleState =
     params.status === FinanceReportStatus.AGREED ? "agreed" : "ready_to_confirm";
+  // An agreed report that withheld our expenses has a signed act behind it: its sum stays as agreed.
+  if (previousLifecycleState === "agreed" && (balanceDelta !== 0 || workflowState !== "agreed")) {
+    const withheld = (await readArtistExpenses(params.prisma, params.userId)).history.find((entry) => entry.reportId === params.reportId);
+    if (withheld && withheld.writtenOff > 0) {
+      return { ok: false as const, error: "По этому отчёту уже удержаны расходы. Чтобы изменить сумму, удалите отчёт и загрузите его заново." };
+    }
+  }
   if (balanceDelta < 0) {
     const block = await describeReportPayoutBlock(params.prisma, {
       userId: params.userId,
@@ -1414,7 +1429,9 @@ export async function deleteUserReportByAdmin(params: {
       }
 
       await hideReportPayloadRecord(tx, existing.payloadRecord?.id ?? null);
-      await applyUserBalanceDelta(tx, params.userId, balanceDelta);
+      // What the report withheld for our expenses was never on the balance: give it back and owe it again.
+      const restored = lifecycleState === "agreed" ? await undoExpensesOnDelete(tx, { userId: params.userId, reportId: params.reportId, adminId: params.adminId }) : 0;
+      await applyUserBalanceDelta(tx, params.userId, balanceDelta + restored);
 
       await createAdminLog(tx, {
         adminId: params.adminId,
@@ -1440,7 +1457,9 @@ export async function deleteUserReportByAdmin(params: {
 
     await params.prisma.$transaction(async (tx) => {
       await hideReportPayloadRecord(tx, existing.payloadRecord?.id ?? null);
-      await applyUserBalanceDelta(tx, params.userId, balanceDelta);
+      // What the report withheld for our expenses was never on the balance: give it back and owe it again.
+      const restored = lifecycleState === "agreed" ? await undoExpensesOnDelete(tx, { userId: params.userId, reportId: params.reportId, adminId: params.adminId }) : 0;
+      await applyUserBalanceDelta(tx, params.userId, balanceDelta + restored);
 
       await createAdminLog(tx, {
         adminId: params.adminId,
@@ -1623,7 +1642,10 @@ export async function markUserReportAsAgreed(params: {
         payload
       });
 
-      await applyUserBalanceDelta(tx, params.userId, amount);
+      // Our expenses on the artist are withheld here: the balance gets the reward minus them.
+      const settlement = await settleExpensesOnAgree(tx, { userId: params.userId, reportId: params.reportId, reward: amount });
+      await recordArtistAgreement(tx, { userId: params.userId, reportId: params.reportId, at: now });
+      await applyUserBalanceDelta(tx, params.userId, settlement.payable);
     });
   } catch (error) {
     if (error instanceof ReportAlreadyAgreedError) {
@@ -1656,7 +1678,10 @@ export async function markUserReportAsAgreed(params: {
         payload
       });
 
-      await applyUserBalanceDelta(tx, params.userId, amount);
+      // Our expenses on the artist are withheld here: the balance gets the reward minus them.
+      const settlement = await settleExpensesOnAgree(tx, { userId: params.userId, reportId: params.reportId, reward: amount });
+      await recordArtistAgreement(tx, { userId: params.userId, reportId: params.reportId, at: now });
+      await applyUserBalanceDelta(tx, params.userId, settlement.payable);
     });
   }
 

@@ -5,6 +5,7 @@ import type { FinanceReportClientItem } from "@/lib/finance-client";
 import { withNetReportRights } from "@/lib/finance-client";
 import { withReportLineShares } from "@/lib/release-share";
 import { getUserBalanceTotals } from "@/lib/finance-service";
+import { expensesForReport, readArtistExpenses } from "@/lib/artist-expenses";
 import { listUserReports } from "@/lib/report-service";
 import { getCurrentPayoutWindowState, type PayoutWindowState } from "@/lib/payout-schedule";
 import { listUserPayoutRequests, type PayoutRequestSummary } from "@/lib/payout-request";
@@ -148,7 +149,7 @@ export async function getFinanceDashboardViewData(
   const monthBuckets = buildRecentMonthBuckets(6);
   const accrualWindowStart = monthBuckets[0]?.start ?? new Date();
 
-  const reportsRaw = await listUserReports(prisma, userId, { strict: true });
+  const [reportsRaw, expenseLedger] = await Promise.all([listUserReports(prisma, userId, { strict: true }), readArtistExpenses(prisma, userId)]);
   const [totals, payoutWindow, payoutRequests] = await Promise.all([
     getUserBalanceTotals(prisma, userId),
     getCurrentPayoutWindowState(prisma),
@@ -205,7 +206,11 @@ export async function getFinanceDashboardViewData(
     // Shares come from the source amounts, so they are worked out before those are replaced by
     // the net ones. Only reports with an exact 90 / 95 / 100% on every line get them.
     items: withReportLineShares(report).map(withNetReportRights),
-    platformTotals: report.platformTotals
+    platformTotals: report.platformTotals,
+    withheld: (() => {
+      const settlement = expensesForReport(expenseLedger, { id: report.id, amount: decimalToNumber(report.amount), agreed: report.lifecycleState === "agreed" });
+      return settlement.writtenOff > 0 ? { amount: settlement.writtenOff, payable: settlement.payable } : null;
+    })()
   }));
 
   const agreedBalance = totals.agreedBalance;

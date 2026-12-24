@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ArrowRightLeft } from "lucide-react";
 
-import { RELEASE_TRANSFER_DISTRIBUTORS } from "@/lib/release-policy";
+import { RELEASE_TRANSFER_DISTRIBUTORS, RELEASE_TRANSFER_ENABLED } from "@/lib/release-policy";
 import { cn } from "@/lib/utils";
 
 import { useWizard } from "./wizard-context";
@@ -14,6 +14,13 @@ import { TextInput } from "./wizard-ui";
  * and the streams, playlists and statistics carry on. Shown on the codes step.
  */
 export function TransferBlock() {
+  // Hidden while transfers are switched off; a draft that already has one sees it so it can be unticked.
+  const { data } = useWizard();
+  if (!RELEASE_TRANSFER_ENABLED && !data.transfer) return null;
+  return <TransferBlockBody />;
+}
+
+function TransferBlockBody() {
   const { data, set } = useWizard();
   const transfer = data.transfer;
   const known = (RELEASE_TRANSFER_DISTRIBUTORS as readonly string[]).includes(transfer?.fromDistributor ?? "");

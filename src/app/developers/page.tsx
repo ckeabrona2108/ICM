@@ -78,7 +78,7 @@ curl -X PUT "АДРЕС_ИЗ_upload.url" -H "Content-Type: audio/wav" --data-bin
         <Endpoint
           method="POST"
           path="/releases"
-          text="Черновик релиза. Обязательные: title, type (single, ep, album), genre, language, artists, releaseDate, cover, tracks (title, audio, authors.music; authors.lyrics — если в треке есть слова). Необязательные: subtitle, upc и isrc (при переносе — старые коды), label (ваш одобренный импринт подставится сам), artistId (артист вашей платформы), territory (all или cis), comment для модератора, transfer { fromDistributor, originalReleaseDate }, у трека — explicit, instrumental, live, cover, remix, focus, lyrics, previewStart (мм:сс), performers [{ name, role: feat | coperformer | producer | remixer }], ai (none, assisted, full, music, lyrics, processed)."
+          text="Черновик релиза. Обязательные: title, type (single, ep, album), genre, language, artists, releaseDate, cover, tracks (title, audio, authors.music; authors.lyrics — если в треке есть слова). Необязательные: subtitle, upc и isrc, label (ваш одобренный импринт подставится сам), artistId (артист вашей платформы), territory (all или cis), comment для модератора, у трека — explicit, instrumental, live, cover, remix, focus, lyrics, previewStart (мм:сс), performers [{ name, role: feat | coperformer | producer | remixer }], ai (none, assisted, full, music, lyrics, processed)."
           example={`{
   "title": "Северный ветер",
   "type": "single",

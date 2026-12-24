@@ -146,6 +146,13 @@ export const releaseTransferSchema = z.object({
 });
 export type ReleaseTransfer = z.infer<typeof releaseTransferSchema>;
 
+/**
+ * Moving a release from another distributor with its old UPC/ISRC. Hidden until Zvonko's procedure
+ * for incoming transfers is agreed: the wizard does not show it and a release carrying it is refused
+ * (wizard drafts and the partner API alike). Set to true to bring it all back.
+ */
+export const RELEASE_TRANSFER_ENABLED = false;
+
 export const RELEASE_TRANSFER_DISTRIBUTORS = [
   "Believe",
   "ONErpm",
@@ -1043,7 +1050,11 @@ export function validateReleaseSubmission(data: ReleaseSubmissionData): ReleaseV
     pushIssue(issues, "invalid", "tracks", message);
   }
 
-  issues.push(...validateReleaseTransfer(data));
+  if (data.transfer && !RELEASE_TRANSFER_ENABLED) {
+    pushIssue(issues, "invalid", "transfer", "Перенос релизов от другого дистрибьютора пока недоступен. Снимите отметку о переносе или напишите в поддержку.");
+  } else {
+    issues.push(...validateReleaseTransfer(data));
+  }
   return issues;
 }
 

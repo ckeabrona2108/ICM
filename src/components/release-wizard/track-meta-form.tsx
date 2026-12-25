@@ -9,6 +9,7 @@ import {
   getFocusTrackLimit,
   getTrackAuthorCoverage
 } from "@/lib/release-policy";
+import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
 
 import { LyricsCheckPanel } from "./lyrics-check-panel";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
@@ -485,8 +486,9 @@ export function TrackMetaForm({
                   <TrackAssetUploadCard
                     title="Видеошот"
                     description="Короткое зацикленное видео, которое крутится вместо обложки в Яндекс Музыке и Spotify."
-                    specs={["Формат: .mp4, .mov", "Вертикальное 9:16, от 720×1280", "Длина: 3–8 секунд, без звука"]}
+                    specs={["Формат: .mp4, .mov", "Вертикальное 9:16, от 720×1280", VIDEO_SHOT_LENGTH_HINT]}
                     kind="videoShot"
+                    checkFile={checkVideoShotFileLength}
                     fileName={meta.videoShotFile?.fileName ?? null}
                     uploading={uploadingAssetKind === "videoShot"}
                     onUploadAsset={onUploadAsset}
@@ -506,6 +508,7 @@ function TrackAssetUploadCard({
   kind,
   fileName,
   uploading,
+  checkFile,
   onUploadAsset,
   onRemoveAsset
 }: {
@@ -515,10 +518,20 @@ function TrackAssetUploadCard({
   kind: TrackAssetKind;
   fileName: string | null;
   uploading: boolean;
+  /** Returns why the file does not fit; it is then not uploaded and the reason shows in the card. */
+  checkFile?: (file: File) => Promise<string | null>;
   onUploadAsset: (kind: TrackAssetKind, file: File) => void;
   onRemoveAsset: (kind: TrackAssetKind) => void;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+
+  const pickFile = async (file: File) => {
+    setFileError(null);
+    const problem = checkFile ? await checkFile(file) : null;
+    if (problem) setFileError(problem);
+    else onUploadAsset(kind, file);
+  };
 
   const accept =
     kind === "syncedLyrics"
@@ -546,6 +559,12 @@ function TrackAssetUploadCard({
         </p>
       ) : null}
 
+      {fileError ? (
+        <p role="alert" className="mt-3 text-[12.5px] leading-[1.45] text-rose-300">
+          {fileError}
+        </p>
+      ) : null}
+
       <div className="mt-auto flex items-center gap-2 pt-3.5">
         <button
           type="button"
@@ -558,7 +577,10 @@ function TrackAssetUploadCard({
         {fileName ? (
           <button
             type="button"
-            onClick={() => onRemoveAsset(kind)}
+            onClick={() => {
+              setFileError(null);
+              onRemoveAsset(kind);
+            }}
             disabled={uploading}
             className="inline-flex h-9 items-center rounded-full px-3 text-[13px] font-semibold text-rose-300/90 transition-colors duration-150 hover:bg-rose-500/10 disabled:opacity-50"
           >
@@ -574,7 +596,7 @@ function TrackAssetUploadCard({
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onUploadAsset(kind, file);
+          if (file) void pickFile(file);
           event.target.value = "";
         }}
       />

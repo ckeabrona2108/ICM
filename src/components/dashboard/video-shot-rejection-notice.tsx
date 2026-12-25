@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Loader2, Upload } from "lucide-react";
 
 import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
+import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
 
 const MAX_BYTES = 200 * 1024 * 1024;
 
@@ -44,6 +45,11 @@ export function VideoShotRejectionNotice({
     }
     if (file.size > MAX_BYTES) {
       setError("Файл больше 200 МБ.");
+      return;
+    }
+    const lengthProblem = await checkVideoShotFileLength(file);
+    if (lengthProblem) {
+      setError(lengthProblem);
       return;
     }
     setError(null);
@@ -100,6 +106,7 @@ export function VideoShotRejectionNotice({
           </p>
           <p className="mt-0.5 text-[12.5px] text-amber-100/75">{rejection.message}</p>
           <p className="mt-0.5 text-[12px] text-white/45">Загрузите новый файл — платить ещё раз не нужно.</p>
+          <p className="mt-0.5 text-[12px] text-white/45">MP4 или MOV, вертикальное 9:16, от 720×1280. {VIDEO_SHOT_LENGTH_HINT}.</p>
           <input
             ref={inputRef}
             type="file"

@@ -72,6 +72,27 @@ export const videoPlatformCodes = releasePlatformDefinitions
   .filter((platform) => platform.kind === "video" || platform.kind === "utility")
   .map((platform) => platform.code);
 
+/** The distributor's groups, in its order. */
+export const RELEASE_PLATFORM_GROUPS: Array<{ id: string; label: string; hint?: string; codes: string[] }> = [
+  {
+    id: "content_id",
+    label: "Content ID",
+    hint: "Находит ваш трек в чужих видео. Снимите, если бит куплен без эксклюзивных прав.",
+    codes: ["acr_cloud", "audible_magic", "other_distribution", "jaxsta", "youtube_sound_recording", "youtube_copyright"]
+  },
+  { id: "rbt", label: "Гудки вместо звонка (RBT)", codes: ["beeline_t2_rbt", "megafon_rbt", "rbt_partner", "mts_rbt"] },
+  { id: "video", label: "Видео", codes: ["base_nda", "vk_video", "spotify_video", "yandex_video", "zvuk_video"] },
+  { id: "shorts", label: "Короткие видео", codes: ["likee", "tiktok"] },
+  { id: "lyrics", label: "Тексты треков", codes: ["lyric_find", "musixmatch"] },
+  { id: "purchase", label: "Покупка контента", codes: ["clicknclear"] },
+  { id: "karaoke", label: "Караоке", codes: ["smule"] }
+];
+RELEASE_PLATFORM_GROUPS.unshift({
+  id: "streaming",
+  label: "Стриминг",
+  codes: allReleasePlatformCodes.filter((code) => !RELEASE_PLATFORM_GROUPS.some((group) => group.codes.includes(code)))
+});
+
 export function getReleasePlatformLabel(code: string): string {
   return (
     releasePlatformDefinitions.find((platform) => platform.code === code)?.label ?? code

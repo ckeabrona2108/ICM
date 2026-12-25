@@ -13,8 +13,9 @@ import {
 } from "@/lib/release-presave";
 
 import { useWizard } from "./wizard-context";
-import { Checkbox, FieldLabel, Select, TextArea, WizardCard } from "./wizard-ui";
+import { Checkbox, FieldLabel, Select, WizardCard } from "./wizard-ui";
 import { ReleaseDatePicker } from "./release-date-picker";
+import { ItunesCard } from "./step-stores";
 
 function formatRuDate(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value);
@@ -385,17 +386,7 @@ export function StepExtras() {
         />
       </PlatformCard>
 
-      <div data-wizard-anchor="extras-comment">
-      <WizardCard title="Комментарий для модератора">
-        <FieldLabel>Комментарий</FieldLabel>
-        <TextArea
-          value={data.moderatorComment}
-          onChange={(e) => set("moderatorComment", e.target.value)}
-          placeholder="Оставьте свой комментарий для модератора"
-          className="min-h-[110px]"
-        />
-      </WizardCard>
-      </div>
+      <ItunesCard />
     </div>
   );
 }

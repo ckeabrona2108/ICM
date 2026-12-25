@@ -24,6 +24,7 @@ import {
   readReleaseChangeRequest,
   type ReleaseChangeArea
 } from "@/lib/release-copy-changes";
+import { readReleaseDelivery, shortList } from "@/lib/release-delivery";
 
 function readAreaList(value: unknown): ReleaseChangeArea[] {
   if (!Array.isArray(value)) return [];
@@ -334,6 +335,7 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
         moderationStartedAt: source.moderationStartedAt,
         decisions: decisionDates.get(source.id)
       });
+      const delivery = readReleaseDelivery((source.roles as { submissionData?: unknown } | null)?.submissionData);
       const onModeration = isActuallyOnModeration(source);
       const resubmissionMarker = getReleaseResubmission(source.roles);
       const predecessor = resolvedUpc ? paidReleaseByUserUpc.get(`${source.userId}:${resolvedUpc}`) : undefined;
@@ -366,9 +368,12 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
         preorderDate: formatDate(source.preorderDate),
         releaseDate: formatDate(source.date),
         startDate: formatDate(source.startDate),
-        territories: "Все страны",
-        territoriesCount: 244,
-        platformsCount: 0,
+        territories: delivery.territories.short,
+        territoriesCount: delivery.territories.countries.length,
+        platformsCount: delivery.platforms.count,
+        platformsLabel: delivery.platforms.label,
+        platformsExcluded: shortList(delivery.platforms.excluded),
+        coverAi: delivery.coverAi,
         genre: source.genre,
         status: accepted ? "approved" : toAdminStatus(source.status, source.roles),
         owner: { id: source.userId, name: source.user.name, email: source.user.email },

@@ -14,9 +14,9 @@ import {
   XCircle
 } from "lucide-react";
 
-import { COUNTRIES } from "@/lib/countries";
 import { buildCoverImageSrcCandidates } from "@/lib/image-src";
-import { getReleasePlatformLabel } from "@/lib/release-platforms";
+import { languageLabel } from "@/lib/languages";
+import { itunesSummary, readReleaseDelivery, shortList } from "@/lib/release-delivery";
 import { getTrackAuthorCoverage } from "@/lib/release-policy";
 import { findTracksWithoutLyrics } from "@/lib/release-lyrics-hint";
 import { cn } from "@/lib/utils";
@@ -52,8 +52,6 @@ const KIND_LABEL = {
 type ReviewNavSection = "release_info" | "tracks" | "stores" | "pricing";
 type ReviewStepIssueSection = "info" | "tracks" | "extras";
 type SubmitPhase = "idle" | "saving" | "uploading" | "submitting";
-
-const countryNameByCode = new Map(COUNTRIES.map((country) => [country.code, country.name]));
 
 function formatDuration(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds));
@@ -255,27 +253,9 @@ export function StepReview({
     [blockingErrors, errors]
   );
 
-  const selectedPlatformLabels = React.useMemo(
-    () => data.platforms.map((code) => getReleasePlatformLabel(code)),
-    [data.platforms]
-  );
-  const selectedCountryLabels = React.useMemo(
-    () =>
-      data.territoryCountries.map((code) => countryNameByCode.get(code) ?? code),
-    [data.territoryCountries]
-  );
-
-  const territoriesSummary =
-    data.territoryMode === "all"
-      ? "Все страны"
-      : data.territoryMode === "cis"
-        ? "В СНГ"
-        : data.territoryMode === "exclude"
-          ? `Все страны кроме ${selectedCountryLabels.length}`
-          : `${selectedCountryLabels.length} стран`;
-
-  const platformsSummary =
-    data.platformMode === "all" ? "Все площадки" : `${selectedPlatformLabels.length} площадок`;
+  const delivery = React.useMemo(() => readReleaseDelivery(data), [data]);
+  const territoriesSummary = delivery.territories.short;
+  const platformsSummary = delivery.platforms.all ? "Все площадки" : delivery.platforms.label;
 
   const peopleByRole = React.useMemo(() => groupPeopleByRole(data.persons), [data.persons]);
   const lyricsIncluded = useExtrasIncludedInPlan() === true;
@@ -361,8 +341,9 @@ export function StepReview({
                   <ReviewValue label="Тип релиза" value={data.type ? TYPE_LABEL[data.type] : ""} required onFix={() => setStep("intro")} />
                   <ReviewValue label="Вид релиза" value={data.releaseKind ? KIND_LABEL[data.releaseKind] : ""} required onFix={() => setStep("intro")} />
                   <ReviewValue label="Жанр" value={data.genre} required onFix={() => setStep("info")} />
-                  <ReviewValue label="Поджанр" value={data.subgenre} optional />
-                  <ReviewValue label="Язык метаданных" value={data.language} required onFix={() => setStep("info")} />
+                  <ReviewValue label="Поджанр" value={data.subgenre} optional onFix={() => setStep("info")} />
+                  <ReviewValue label="Обложка сделана с ИИ" value={data.coverAi ? "Да" : "Нет"} optional />
+                  <ReviewValue label="Язык метаданных" value={languageLabel(data.language)} required onFix={() => setStep("info")} />
                   <ReviewValue label="Лейбл" value={data.label} required onFix={() => setStep("info")} />
                   <ReviewValue label="UPC" value={data.upc} optional />
                   <ReviewValue label="Код партнёра" value={data.partnerCode} optional />
@@ -483,7 +464,7 @@ export function StepReview({
                               <ReviewValue label="Подзаголовок" value={track.meta.subtitle} optional />
                               <ReviewValue label="ISRC" value={track.meta.isrc} optional />
                               <ReviewValue label="Код партнёра" value={track.meta.partnerCode} optional />
-                              <ReviewValue label="Язык трека" value={track.meta.metadataLanguage} required onFix={() => setStep("tracks")} />
+                              <ReviewValue label="Язык трека" value={languageLabel(track.meta.metadataLanguage)} required onFix={() => setStep("tracks")} />
                             </ReviewGroup>
 
                             <ReviewGroup title="Персоны и роли">
@@ -561,18 +542,18 @@ export function StepReview({
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <ReviewGroup title="Территории">
                 <ReviewValue label="Режим" value={territoriesSummary} required onFix={() => setStep("stores")} />
-                {data.territoryMode !== "all" && data.territoryCountries.length > 0 ? (
+                {!delivery.territories.all && delivery.territories.countries.length > 5 ? (
                   <>
                     <button
                       type="button"
                       onClick={() => setShowCountries((current) => !current)}
                       className="mt-3 text-[12px] font-medium text-[#b8a8ff] transition hover:text-white"
                     >
-                      {showCountries ? "Скрыть страны" : "Показать страны"}
+                      {showCountries ? "Скрыть страны" : "Показать все страны из списка"}
                     </button>
                     {showCountries ? (
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {selectedCountryLabels.map((name) => (
+                        {delivery.territories.countries.map((name) => (
                           <Pill key={name}>{name}</Pill>
                         ))}
                       </div>
@@ -583,24 +564,23 @@ export function StepReview({
 
               <ReviewGroup title="Площадки">
                 <ReviewValue label="Режим" value={platformsSummary} required onFix={() => setStep("stores")} />
-                {data.platformMode === "selected" && selectedPlatformLabels.length > 0 ? (
+                {delivery.platforms.excluded.length > 0 ? (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setShowPlatforms((current) => !current)}
-                      className="mt-3 text-[12px] font-medium text-[#b8a8ff] transition hover:text-white"
-                    >
-                      {showPlatforms ? "Скрыть площадки" : "Показать площадки"}
-                    </button>
-                    {showPlatforms ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {selectedPlatformLabels.map((name) => (
-                          <Pill key={name}>{name}</Pill>
-                        ))}
-                      </div>
+                    <p className="mt-3 text-[13px] leading-5 text-white/60">
+                      Не отправляем: {showPlatforms ? delivery.platforms.excluded.join(", ") : shortList(delivery.platforms.excluded, 6)}
+                    </p>
+                    {delivery.platforms.excluded.length > 7 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowPlatforms((current) => !current)}
+                        className="mt-2 text-[12px] font-medium text-[#b8a8ff] transition hover:text-white"
+                      >
+                        {showPlatforms ? "Свернуть" : "Показать все"}
+                      </button>
                     ) : null}
                   </>
                 ) : null}
+                <ReviewValue label="iTunes" value={itunesSummary(delivery, data.tracks.length)} optional onFix={() => setStep("extras")} />
               </ReviewGroup>
             </div>
           </section>

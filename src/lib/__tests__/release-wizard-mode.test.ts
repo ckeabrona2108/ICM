@@ -41,7 +41,7 @@ test("shouldResubmitEditedRelease sends approved edits through moderation again"
 test("an edited copy opens only the screens for the marked changes", () => {
   assert.deepEqual(resolveCopyWizardSteps(["cover"]), ["changes", "cover", "review", "upload"]);
   assert.deepEqual(resolveCopyWizardSteps(["lyrics"]), ["changes", "lyrics", "review", "upload"]);
-  assert.deepEqual(resolveCopyWizardSteps(["dates", "distribution"]), ["changes", "codes", "stores", "review", "upload"]);
+  assert.deepEqual(resolveCopyWizardSteps(["dates", "distribution"]), ["changes", "codes", "stores", "extras", "review", "upload"]);
   // The release info screen already has the cover, track forms already have lyrics.
   assert.deepEqual(resolveCopyWizardSteps(["cover", "metadata"]), ["changes", "info", "persons", "review", "upload"]);
   assert.deepEqual(resolveCopyWizardSteps(["tracks", "lyrics"]), ["changes", "tracks", "review", "upload"]);

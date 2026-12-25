@@ -66,7 +66,11 @@ export function resolveCopyWizardSteps(areas: readonly ReleaseChangeArea[], curr
       steps.add("cover");
     }
     if (marked.has("dates")) steps.add("codes");
-    if (marked.has("distribution")) steps.add("stores");
+    if (marked.has("distribution")) {
+      steps.add("stores");
+      // iTunes prices live there.
+      steps.add("extras");
+    }
     if (marked.has("tracks")) {
       // Track forms include lyrics.
       steps.add("tracks");

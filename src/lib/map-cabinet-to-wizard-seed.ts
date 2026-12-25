@@ -1,3 +1,4 @@
+import { ITUNES_NOT_SOLD } from "@/lib/release-itunes";
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import type { WizardData } from "@/components/release-wizard/wizard-context";
 import {
@@ -105,6 +106,9 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
       territoryCountries: submission.territoryCountries,
       platformMode: submission.platformMode ?? "all",
       platforms: submission.platforms ?? [],
+      coverAi: Boolean(submission.coverAi),
+      // Never sent yet: the usual start, not sold. A release already sent keeps what it was sent with.
+      itunes: submission.itunes ?? (r.status === "draft" && !submission.changeRequest ? ITUNES_NOT_SOLD : null),
       language: submission.language,
       tracks: submission.tracks.map((track, index) => ({
         id: crypto.randomUUID(),
@@ -203,6 +207,8 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
     territoryCountries: [],
     platformMode: "all",
     platforms: [],
+    coverAi: false,
+    itunes: null,
     language: "Русский",
     tracks: r.tracks.map((track, index) => ({
       id: crypto.randomUUID(),

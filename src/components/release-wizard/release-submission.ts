@@ -53,6 +53,8 @@ export function buildReleaseSubmissionData(data: WizardData): ReleaseSubmissionD
     territoryCountries: data.territoryCountries,
     platformMode: data.platformMode,
     platforms: data.platforms,
+    coverAi: data.coverAi,
+    itunes: data.itunes,
     tracks: data.tracks.map((track) => ({
       fileName: track.name,
       hasAudio: track.hasAudio,

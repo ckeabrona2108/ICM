@@ -1,3 +1,5 @@
+import { languageLabel } from "@/lib/languages";
+import { deliveryRows, readReleaseDelivery, type DeliveryRow } from "@/lib/release-delivery";
 import { describePendingExtrasSupplement, readPendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import { getReleasePaymentUsageFromRoles } from "@/lib/release-quota";
 import { findPaidTwin, PAYMENT_TRANSFER_KEY } from "@/lib/release-payment-transfer";
@@ -107,15 +109,19 @@ interface AdminReleaseDetailsResponse {
     };
     territories: {
       mode: string;
+      /** The whole choice in words: «Все, кроме: США». */
       label: string;
-      count: number;
       countries: string[];
     };
     platforms: {
+      all: boolean;
       count: number;
-      selected_codes: string[];
+      label: string;
       names: string[];
+      excluded: string[];
     };
+    /** The distributor's fields in words, for moderation. */
+    delivery_rows: DeliveryRow[];
     roles: {
       performers: string[];
       feats: string[];
@@ -1123,7 +1129,7 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
         )
       },
       usage: {
-        metadata_language: asString(submissionTrack.metadataLanguage) ?? asString(dbTrack.language) ?? ""
+        metadata_language: languageLabel(asString(submissionTrack.metadataLanguage) ?? asString(dbTrack.language))
       },
       duration_sec:
         typeof submissionTrack.durationSec === "number"
@@ -1176,8 +1182,7 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
     roles: release.roles,
     coverImage: release.coverImage
   });
-  const platforms = asArray(submissionData?.platforms).map((item) => asString(item)).filter(Boolean) as string[];
-  const countries = asArray(submissionData?.territoryCountries).map((item) => asString(item)).filter(Boolean) as string[];
+  const delivery = readReleaseDelivery(submissionData);
 
   return {
     id: asString(release.id) ?? "",
@@ -1209,7 +1214,7 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
       candidate_urls: coverCandidateUrls
     },
     release: {
-      metadata_language: asString(submissionData?.language) ?? asString(release.language) ?? "",
+      metadata_language: languageLabel(asString(submissionData?.language) ?? asString(release.language)),
       title: asString(submissionData?.title) ?? asString(release.title) ?? "",
       subtitle: asString(submissionData?.subtitle) ?? asString(release.subtitle) ?? "",
       genre: asString(submissionData?.genre) ?? asString(release.genre) ?? "",
@@ -1222,16 +1227,18 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
         release_date: toDate(submissionData?.releaseDate as string | undefined ?? (release.date as Date | undefined))
       },
       territories: {
-        mode: asString(submissionData?.territoryMode) ?? "all",
-        label: countries.length ? "Выбранные страны" : "Все страны",
-        count: countries.length || 244,
-        countries
+        mode: delivery.territories.mode,
+        label: delivery.territories.label,
+        countries: delivery.territories.countries
       },
       platforms: {
-        count: platforms.length,
-        selected_codes: platforms,
-        names: platforms
+        all: delivery.platforms.all,
+        count: delivery.platforms.count,
+        label: delivery.platforms.label,
+        names: delivery.platforms.names,
+        excluded: delivery.platforms.excluded
       },
+      delivery_rows: deliveryRows(delivery, tracks.length),
       roles: {
         performers: sanitizedPerformers,
         feats: unique([...releasePersons.feats, ...splitNames(releaseFeat)]),

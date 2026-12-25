@@ -544,7 +544,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                   onChange={(value) => patchField("releaseDate", value)}
                   promo={false}
                   label="Дата релиза"
-                  className={cn("h-12 justify-start rounded-xl px-4 text-[15px]", getFieldErrorClass(fieldErrors.releaseDate))}
+                  className={cn("h-12 rounded-xl px-4 text-[15px]", getFieldErrorClass(fieldErrors.releaseDate))}
                 />
               </div>
               <div>

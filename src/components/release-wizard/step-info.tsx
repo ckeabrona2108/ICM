@@ -5,7 +5,6 @@ import Image from "next/image";
 import {
   AlertCircle,
   CheckCircle2,
-  ExternalLink,
   Loader2,
   Plus,
   Trash2,
@@ -14,23 +13,22 @@ import {
 
 import { buildCoverImageSrcCandidates } from "@/lib/image-src";
 import { cn } from "@/lib/utils";
-import { CIS_CODES, COUNTRIES, GENRES, LANGUAGES, flagEmoji } from "@/lib/countries";
+import { GENRES, subgenresOf, withSaved } from "@/lib/genres";
+import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
 import { releasePersonRoleOptions } from "@/lib/person-roles";
-import {
-  releasePlatformDefinitions
-} from "@/lib/release-platforms";
 
 import { ImprintField, type useImprintAccess } from "./imprint-field";
 import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
-import { ReleaseDatePicker } from "./release-date-picker";
+import { PromoDateHint, ReleaseDatePicker } from "./release-date-picker";
 import { useStepNumber } from "./step-number";
-import { SaveStoreTemplate, StoreTemplateList, useStoreTemplates } from "./store-templates";
+import { StoresStep } from "./step-stores";
 import { usePartnerUpload } from "./use-extras-included";
 import { TransferBlock } from "./step-transfer";
 import { useWizard, type PersonRole } from "./wizard-context";
 import {
+  Checkbox,
   FieldLabel,
   Select,
   TextInput,
@@ -64,23 +62,6 @@ const COVER_MAX_SIZE_BYTES = 20 * 1024 * 1024;
 const COVER_MIN_SIZE_PX = 1400;
 const COVER_MAX_SIZE_PX = 6000;
 const COVER_ALLOWED_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]);
-const PLATFORM_PREVIEW_LIMIT = 12;
-const COUNTRY_PREVIEW_LIMIT = 24;
-
-function CodesFieldLabel({
-  children,
-  required
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) {
-  return (
-    <label className="flex h-6 max-w-full items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold leading-none tracking-[0.06em] text-white/50">
-      <span className="min-w-0 truncate">{children}</span>
-      {required ? <span className="shrink-0 text-[var(--ux-accent)]">*</span> : null}
-    </label>
-  );
-}
 
 async function readImageSize(file: File): Promise<{ width: number; height: number }> {
   const objectUrl = URL.createObjectURL(file);
@@ -171,7 +152,7 @@ export function StepInfo({
   } | null>(null);
   const savePendingCover = React.useCallback(() => {
     if (!pendingCover) return;
-    patch({ cover: pendingCover.dataUrl, coverUpload: null, coverMeta: pendingCover.meta });
+    patch({ cover: pendingCover.dataUrl, coverUpload: null, coverMeta: pendingCover.meta, coverAi: false });
     setPendingCover(null);
   }, [patch, pendingCover]);
   const replacePendingCover = React.useCallback(() => {
@@ -366,6 +347,14 @@ export function StepInfo({
         JPG/PNG, до 20 МБ, 1400×1400 — 6000×6000, не менее 72 dpi.
       </p>
       {coverError ? <p className="mt-2 text-[12px] text-rose-300">{coverError}</p> : null}
+      <div className="mt-4 border-t border-white/[0.08] pt-4">
+        <Checkbox
+          checked={data.coverAi}
+          onChange={(value) => set("coverAi", value)}
+          label="Обложка сделана с помощью ИИ"
+          description="Отметьте, если изображение полностью или частично создала нейросеть. Площадки просят это указывать."
+        />
+      </div>
       {pendingCover ? (
         <CoverConfirmModal
           src={pendingCover.dataUrl}
@@ -399,6 +388,7 @@ export function StepInfo({
   }
 
   if (section === "basics") {
+    const subgenres = subgenresOf(data.genre) ?? [];
     return (
       <div className="space-y-5">
         <WizardCard className="overflow-hidden px-0 py-0">
@@ -453,18 +443,24 @@ export function StepInfo({
                       <FieldLabel required>Жанр</FieldLabel>
                       <Select
                         value={data.genre}
-                        onChange={(v) => set("genre", v)}
-                        options={GENRES}
+                        // Subgenres belong to a genre: another genre starts with none picked.
+                        onChange={(genre) => patch({ genre, subgenre: "" })}
+                        options={withSaved(GENRES, data.genre)}
                         placeholder="Выберите жанр"
                       />
                     </div>
                     <div className="min-w-0">
-                      <FieldLabel>Поджанр</FieldLabel>
-                      <TextInput
-                        value={data.subgenre}
-                        onChange={(e) => set("subgenre", e.target.value)}
-                        placeholder="Например: Synth Pop"
-                      />
+                      <FieldLabel required={subgenres.length > 0}>Поджанр</FieldLabel>
+                      {subgenres.length > 0 || data.subgenre ? (
+                        <Select
+                          value={data.subgenre}
+                          onChange={(v) => set("subgenre", v)}
+                          options={withSaved(subgenres, data.subgenre)}
+                          placeholder="Выберите поджанр"
+                        />
+                      ) : (
+                        <TextInput disabled aria-label="Поджанр" value={data.genre ? "У этого жанра нет поджанров" : "Сначала выберите жанр"} />
+                      )}
                     </div>
                   </div>
 
@@ -480,7 +476,7 @@ export function StepInfo({
                       <Select
                         value={data.language}
                         onChange={(v) => set("language", v)}
-                        options={LANGUAGES}
+                        options={RELEASE_LANGUAGE_OPTIONS}
                         placeholder="Выберите язык"
                       />
                     </div>
@@ -576,26 +572,42 @@ export function StepInfo({
                 <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
                 <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Коды и даты релиза</h3>
                 <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Служебные поля собраны в отдельный шаг перед загрузкой аудио.
+                  Когда релиз выйдет и под какими кодами.
                 </p>
               </div>
 
               {data.transfer ? <TransferBlock /> : null}
 
-              <div className="grid items-stretch gap-6 xl:grid-cols-2 xl:gap-8">
-                <div
-                  data-wizard-anchor="info-codes"
-                  className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] px-6 py-6 sm:px-7 sm:py-7"
-                >
-                  <div className="grid content-start gap-3">
-                    <div className="min-h-[24px]">
+              <div className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5 sm:p-7">
+                <h4 className="mb-5 text-[15px] font-semibold text-white">Даты</h4>
+                <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <FieldLabel required>Предзаказ</FieldLabel>
+                    <ReleaseDatePicker value={data.preorderDate} onChange={(value) => set("preorderDate", value)} promo={false} label="Дата предзаказа" />
+                  </div>
+                  <div className="min-w-0">
+                    <FieldLabel required>Старт</FieldLabel>
+                    <ReleaseDatePicker value={data.startDate} onChange={(value) => set("startDate", value)} promo={false} label="Дата старта" />
+                  </div>
+                  <div className="min-w-0">
+                    <FieldLabel required>Релиз</FieldLabel>
+                    <ReleaseDatePicker value={data.releaseDate} onChange={(value) => set("releaseDate", value)} />
+                  </div>
+                </div>
+                {data.transfer ? null : <PromoDateHint value={data.releaseDate} />}
+                <ModerationDateHint dates={[data.preorderDate, data.startDate, data.releaseDate]} className="mt-5" />
+              </div>
+
+              <div data-wizard-anchor="info-codes" className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5 sm:p-7">
+                <h4 className="mb-5 text-[15px] font-semibold text-white">Коды и права</h4>
+                <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                  <div className="min-w-0">
                       <FieldLabel
                         tooltip="Универсальный код продукта. Он нужен для идентификации релизов на разных площадках и для последующей отчетности. Если у вас его нет, оставьте поле пустым, мы присвоим код самостоятельно"
                         tooltipLabel="Подробнее о поле UPC"
                       >
                         UPC
                       </FieldLabel>
-                    </div>
                     <TextInput
                       value={data.upc}
                       onChange={(e) => set("upc", e.target.value)}
@@ -603,15 +615,24 @@ export function StepInfo({
                       className="w-full"
                     />
                   </div>
-                  <div className="grid content-start gap-3">
-                    <div className="min-h-[24px]">
+                  <div className="min-w-0">
+                    <FieldLabel required>Год прав</FieldLabel>
+                    <TextInput
+                      value={data.rightsYear}
+                      onChange={(e) => set("rightsYear", e.target.value)}
+                      placeholder="ГГГГ"
+                      inputMode="numeric"
+                      maxLength={4}
+                      className="w-full tabular-nums"
+                    />
+                  </div>
+                  <div className="min-w-0 sm:col-span-2">
                       <FieldLabel
                         tooltip="Ваш собственный код релиза. Укажите его для получения в финансовых отчетах"
                         tooltipLabel="Подробнее о поле Код партнёра"
                       >
                         Код партнёра
                       </FieldLabel>
-                    </div>
                     {partnerUpload?.label ? (
                       <p className="flex items-start gap-2 text-[12px] text-white/50">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
@@ -670,54 +691,6 @@ export function StepInfo({
                     ) : null}
                   </div>
                 </div>
-
-                <div className="grid content-start gap-10 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] px-6 py-6 sm:px-7 sm:py-7">
-                  <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[24px_52px] gap-3">
-                      <CodesFieldLabel required>Дата предзаказа</CodesFieldLabel>
-                      <ReleaseDatePicker
-                        value={data.preorderDate}
-                        onChange={(value) => set("preorderDate", value)}
-                        promo={false}
-                        label="Дата предзаказа"
-                        className="min-w-0 w-full"
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[24px_52px] gap-3">
-                      <CodesFieldLabel required>Дата старта</CodesFieldLabel>
-                      <ReleaseDatePicker
-                        value={data.startDate}
-                        onChange={(value) => set("startDate", value)}
-                        promo={false}
-                        label="Дата старта"
-                        className="min-w-0 w-full"
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[24px_52px] gap-3">
-                      <CodesFieldLabel required>Дата релиза</CodesFieldLabel>
-                      <ReleaseDatePicker
-                        value={data.releaseDate}
-                        onChange={(value) => set("releaseDate", value)}
-                        className="min-w-0 w-full"
-                      />
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[24px_52px] gap-3">
-                      <CodesFieldLabel required>Год прав</CodesFieldLabel>
-                      <TextInput
-                        value={data.rightsYear}
-                        onChange={(e) => set("rightsYear", e.target.value)}
-                        placeholder="YYYY"
-                        inputMode="numeric"
-                        maxLength={4}
-                        className="min-w-0 w-full text-center text-[14px] tabular-nums"
-                      />
-                    </div>
-                  </div>
-                  <ModerationDateHint
-                    dates={[data.preorderDate, data.startDate, data.releaseDate]}
-                    className="-mt-4"
-                  />
-                </div>
               </div>
             </section>
           </div>
@@ -726,250 +699,5 @@ export function StepInfo({
     );
   }
 
-  return <StoresSection />;
-}
-
-function StoresSection() {
-  const templates = useStoreTemplates();
-  return (
-    <div className="space-y-5">
-      <PlatformsSection templates={<StoreTemplateList state={templates} />} />
-      <TerritoriesSection />
-      <SaveStoreTemplate state={templates} />
-    </div>
-  );
-}
-
-function PlatformsSection({ templates }: { templates: React.ReactNode }) {
-  const stepLabel = useStepNumber("stores", "Шаг 5");
-  const { data, patch, set } = useWizard();
-  const [showAllPlatforms, setShowAllPlatforms] = React.useState(false);
-
-  const isSelected = (code: string) => data.platforms.includes(code);
-
-  const togglePlatform = (code: string) => {
-    set(
-      "platforms",
-      data.platforms.includes(code)
-        ? data.platforms.filter((item) => item !== code)
-        : [...data.platforms, code]
-    );
-  };
-
-  const selectedCount = data.platforms.length;
-  const interactive = data.platformMode === "selected";
-  const visiblePlatforms = showAllPlatforms
-    ? releasePlatformDefinitions
-    : releasePlatformDefinitions.slice(0, PLATFORM_PREVIEW_LIMIT);
-  const canTogglePlatforms = releasePlatformDefinitions.length > PLATFORM_PREVIEW_LIMIT;
-
-  return (
-    <section className="space-y-6" data-wizard-anchor="info-platforms">
-      <div className="space-y-2">
-        <p className="text-[13px] font-medium text-white/45">
-          {stepLabel}
-        </p>
-        <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Площадки распространения</h3>
-        <p className="text-[15px] text-[var(--ux-text-secondary)]">
-          Выберите сервисы и страны доставки релиза.
-        </p>
-      </div>
-      {templates}
-      <WizardCard className="!p-0">
-      <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:p-6">
-        <h3 className="text-[15px] font-semibold text-white">Площадки распространения</h3>
-        <span className="rounded-md border border-[#7b61ff]/18 bg-[#7b61ff]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
-          {interactive ? selectedCount : releasePlatformDefinitions.length} / {releasePlatformDefinitions.length}
-        </span>
-      </div>
-
-      <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[260px_1fr]">
-        <div className="space-y-2">
-          <SelectionModeButton
-            checked={data.platformMode === "all"}
-            onClick={() => patch({ platformMode: "all", platforms: [] })}
-            label="На всех площадках"
-          />
-          <SelectionModeButton
-            checked={data.platformMode === "selected"}
-            onClick={() => patch({ platformMode: "selected" })}
-            label="Только на некоторых"
-          />
-        </div>
-
-        <div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {visiblePlatforms.map((platform) => {
-              const selected = isSelected(platform.code);
-              return (
-                <button
-                  key={platform.code}
-                  type="button"
-                  disabled={!interactive}
-                  onClick={() => togglePlatform(platform.code)}
-                  className={cn(
-                    "rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
-                    interactive
-                      ? selected
-                        ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.12] text-white"
-                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[#7b61ff]/35 hover:bg-white/[0.05] hover:text-white"
-                      : "cursor-not-allowed border-[#7b61ff]/16 bg-[#7b61ff]/[0.06] text-white/48"
-                  )}
-                >
-                  {platform.label}
-                </button>
-              );
-            })}
-          </div>
-          {canTogglePlatforms ? (
-            <button
-              type="button"
-              onClick={() => setShowAllPlatforms((value) => !value)}
-              className="mt-3 text-[12.5px] font-medium text-[#b8a8ff] transition hover:text-white"
-            >
-              {showAllPlatforms ? "Скрыть площадки" : "Показать все площадки"}
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </WizardCard>
-    </section>
-  );
-}
-
-function TerritoriesSection() {
-  const { data, set, patch } = useWizard();
-  const [showAllCountries, setShowAllCountries] = React.useState(false);
-  const filtered = COUNTRIES;
-
-  const total = COUNTRIES.length;
-  const visibleCountries = showAllCountries ? filtered : filtered.slice(0, COUNTRY_PREVIEW_LIMIT);
-  const canToggleCountries = filtered.length > COUNTRY_PREVIEW_LIMIT;
-
-  const isSelected = (code: string) => data.territoryCountries.includes(code);
-  const toggleCountry = (code: string) => {
-    const list = data.territoryCountries;
-    set(
-      "territoryCountries",
-      list.includes(code) ? list.filter((c) => c !== code) : [...list, code]
-    );
-  };
-
-  const onModeChange = (mode: typeof data.territoryMode) => {
-    if (mode === "all") patch({ territoryMode: mode, territoryCountries: [] });
-    else if (mode === "cis") patch({ territoryMode: mode, territoryCountries: CIS_CODES });
-    else patch({ territoryMode: mode });
-  };
-
-  const interactive = data.territoryMode === "selected" || data.territoryMode === "exclude";
-
-  return (
-    <div data-wizard-anchor="info-territories">
-      <WizardCard className="!p-0">
-      <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:p-6">
-        <h3 className="text-[15px] font-semibold text-white">Страны распространения</h3>
-        <span className="rounded-md border border-[#7b61ff]/18 bg-[#7b61ff]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
-          {filtered.length}/{total}
-        </span>
-      </div>
-
-      <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[220px_1fr]">
-        <div className="space-y-2">
-          <SelectionModeButton
-            checked={data.territoryMode === "all"}
-            onClick={() => onModeChange("all")}
-            label="Во всех странах"
-          />
-          <SelectionModeButton
-            checked={data.territoryMode === "selected"}
-            onClick={() => onModeChange("selected")}
-            label="Только в определённых"
-          />
-          <SelectionModeButton
-            checked={data.territoryMode === "exclude"}
-            onClick={() => onModeChange("exclude")}
-            label="Во всех кроме"
-          />
-          <SelectionModeButton
-            checked={data.territoryMode === "cis"}
-            onClick={() => onModeChange("cis")}
-            label="В СНГ"
-          />
-        </div>
-
-        <div className={cn("pr-1", showAllCountries ? "max-h-[420px] overflow-y-auto" : "")}>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visibleCountries.map((c) => {
-              const sel = isSelected(c.code);
-              return (
-                <button
-                  key={c.code}
-                  type="button"
-                  disabled={!interactive}
-                  onClick={() => toggleCountry(c.code)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
-                    interactive
-                      ? sel
-                        ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.12] text-white"
-                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[#7b61ff]/35 hover:bg-white/[0.05] hover:text-white"
-                      : "cursor-not-allowed border-[#7b61ff]/16 bg-[#7b61ff]/[0.06] text-white/48"
-                  )}
-                >
-                  <span className="text-base leading-none">{flagEmoji(c.code)}</span>
-                  <span className="truncate">{c.name}</span>
-                  {data.territoryMode === "exclude" && sel ? (
-                    <ExternalLink className="ml-auto h-3 w-3 text-[#ff5d6d]" />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-          {canToggleCountries ? (
-            <button
-              type="button"
-              onClick={() => setShowAllCountries((value) => !value)}
-              className="mt-3 text-[12.5px] font-medium text-[#b8a8ff] transition hover:text-white"
-            >
-              {showAllCountries ? "Скрыть страны" : "Показать все страны"}
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </WizardCard>
-    </div>
-  );
-}
-
-function SelectionModeButton({
-  checked,
-  onClick,
-  label
-}: {
-  checked: boolean;
-  onClick: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
-        checked
-          ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.10] text-white"
-          : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-white/[0.18] hover:text-white"
-      )}
-    >
-      <span
-        className={cn(
-          "grid h-4 w-4 place-items-center rounded-full border transition-colors",
-          checked ? "border-[var(--ux-accent)] bg-[var(--ux-accent)]" : "border-white/25"
-        )}
-      >
-        {checked ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
-      </span>
-      <span>{label}</span>
-    </button>
-  );
+  return <StoresStep />;
 }

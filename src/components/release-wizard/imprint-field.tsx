@@ -33,6 +33,9 @@ export function useImprintAccess() {
   return access;
 }
 
+/** Under the field, never between the label and the field: the row must stay level with its neighbour. */
+const NOTE = "mt-2 text-[13px] leading-5 text-white/65";
+
 export function ImprintField({ access }: { access: Access }) {
   const { data, patch } = useWizard();
   const approved = access?.approvedName;
@@ -43,7 +46,7 @@ export function ImprintField({ access }: { access: Access }) {
   }, [platformLabel, approved, data.label, patch]);
   if (platformLabel) {
     return (
-      <div className="min-w-0 space-y-2 text-[13px] leading-5 text-white/65">
+      <div className="min-w-0">
         <FieldLabel>Музыкальный лейбл / Imprint</FieldLabel>
         {approved ? (
           <div className="relative">
@@ -51,12 +54,12 @@ export function ImprintField({ access }: { access: Access }) {
             <LockKeyhole className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden />
           </div>
         ) : null}
-        <p>Импринт ставит лейбл «{platformLabel.brandName}» — заполнять не нужно.</p>
+        <p className={NOTE}>Импринт ставит лейбл «{platformLabel.brandName}» — заполнять не нужно.</p>
       </div>
     );
   }
   return (
-    <div className="min-w-0 space-y-2 text-[13px] leading-5 text-white/65">
+    <div className="min-w-0">
       <FieldLabel required>Музыкальный лейбл / Imprint</FieldLabel>
       {approved ? (
         <Select
@@ -71,16 +74,14 @@ export function ImprintField({ access }: { access: Access }) {
         </div>
       )}
       {!access ? (
-        access === null ? null : <p>Проверяем доступ…</p>
+        access === null ? null : <p className={NOTE}>Проверяем доступ…</p>
       ) : access.active ? (
         <>
-          {!approved && <p>Собственное название можно выбрать после одобрения.</p>}
-          <Link className="inline-block text-violet-300 underline" href="/dashboard/profile#imprint" target="_blank">Мой импринт</Link>
+          {!approved && <p className={NOTE}>Собственное название можно выбрать после одобрения.</p>}
+          <Link className="mt-2 inline-block text-[13px] leading-5 text-[#b8a8ff] transition-colors hover:text-white" href="/dashboard/profile#imprint" target="_blank">Настроить импринт</Link>
         </>
       ) : (
-        <>
-          <p>Собственный импринт пока недоступен. Мы сообщим, когда его можно будет подключить.</p>
-        </>
+        <p className={NOTE}>Собственный импринт пока недоступен. Мы сообщим, когда его можно будет подключить.</p>
       )}
     </div>
   );

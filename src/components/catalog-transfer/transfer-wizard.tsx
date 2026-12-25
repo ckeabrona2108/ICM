@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronRight, ClipboardPaste, Copy, Download, Loader2, Minus
 
 import { ctaClass } from "@/components/ui/cta";
 import { DateField } from "@/components/ui/date-field";
-import { subgenresOf } from "@/lib/catalog-transfer-genres";
+import { subgenresOf } from "@/lib/genres";
 import {
   PREVIOUS_DISTRIBUTORS,
   TRANSFER_IMPRINT,

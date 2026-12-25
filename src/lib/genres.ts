@@ -1,8 +1,8 @@
 /**
- * Genres of the Zvonko Digital release form, in its order, each with its subgenres (read from the form
+ * Genres for releases and catalogue transfers. Genres of the Zvonko Digital release form, in its order, each with its subgenres (read from the form
  * on 2026-12-25). An empty list: Zvonko has no subgenres there.
  */
-export const TRANSFER_GENRE_TREE: Record<string, readonly string[]> = {
+export const GENRE_TREE: Record<string, readonly string[]> = {
   Alternative: [
     "Adult Alternative", "Alternative Metal", "Alternative Rock", "Chinese Alt", "College Rock", "Egyptian Tarab", "EMO", "Emo rap", "Goth Rock",
     "Grunge", "Hardcore punk", "Indie Egyptian", "Indie Levant", "Indie Maghreb", "Indie Pop", "Indie Rock", "Iraqi Tarab", "Khaleeji Tarab",
@@ -134,9 +134,48 @@ export const TRANSFER_GENRE_TREE: Record<string, readonly string[]> = {
   ]
 };
 
-export const TRANSFER_GENRES = Object.keys(TRANSFER_GENRE_TREE);
+export const GENRES = Object.keys(GENRE_TREE);
 
 /** null — not one of the genres above (typed by hand or came from a sheet): its subgenre is free text. */
 export function subgenresOf(genre: string): readonly string[] | null {
-  return Object.entries(TRANSFER_GENRE_TREE).find(([name]) => name.toLowerCase() === genre.trim().toLowerCase())?.[1] ?? null;
+  return Object.entries(GENRE_TREE).find(([name]) => name.toLowerCase() === genre.trim().toLowerCase())?.[1] ?? null;
+}
+
+/** Genres of our earlier short list: what to set for them in the distributor's form. */
+const FORMER_GENRES: Record<string, readonly [genre: string, subgenre?: string]> = {
+  "Hip-Hop": ["Hip Hop/Rap", "Hip-Hop"],
+  "R&B": ["R&B/Soul", "Contemporary R&B"],
+  EDM: ["Dance", "EDM"],
+  House: ["Dance", "House"],
+  Techno: ["Dance", "Techno"],
+  Trance: ["Dance", "Trance"],
+  "K-Pop": ["Pop", "K-Pop"],
+  Indie: ["Alternative"],
+  Metal: ["Rock", "Metal"],
+  Punk: ["Alternative", "Punk"],
+  Soul: ["R&B/Soul", "Soul"],
+  Funk: ["R&B/Soul", "Funk"],
+  Ambient: ["Electronic", "Ambient"],
+  "Lo-Fi": ["Hip Hop/Rap", "Lofi Hip Hop"],
+  "Drum & Bass": ["Dance", "Jungle/Drum'n'bass"],
+  Dubstep: ["Electronic", "Dubstep"],
+  Trap: ["Hip Hop/Rap"],
+  Phonk: ["Dance", "Phonk/Fonk"],
+  Hyperpop: ["Pop", "Hyperpop"],
+  Synthwave: ["Electronic"]
+};
+
+export function formerGenre(genre: string): { genre: string; subgenre: string } | null {
+  const found = FORMER_GENRES[genre.trim()];
+  return found ? { genre: found[0], subgenre: found[1] ?? "" } : null;
+}
+
+/** The genre has subgenres to pick from and none is picked yet. */
+export function needsSubgenre(genre: string, subgenre: string): boolean {
+  return !subgenre.trim() && (subgenresOf(genre)?.length ?? 0) > 0;
+}
+
+/** The list for a select; a value saved before the list changed stays in it, so nothing looks lost. */
+export function withSaved(list: readonly string[], saved: string): string[] {
+  return saved.trim() && !list.includes(saved) ? [saved, ...list] : [...list];
 }

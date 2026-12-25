@@ -154,8 +154,8 @@ test("mapAdminReleaseDetails includes tracks, stores, territories and moderation
   assert.equal(details.release.title, "Submission Title");
   assert.equal(details.cover.url, "/api/uploads/object/covers/cover_1.jpg");
   assert.equal(details.cover.download_url, "/api/admin/releases/rel_1/files/cover/download");
-  assert.equal(details.release.platforms.selected_codes[0], "spotify");
-  assert.equal(details.release.territories.countries[0], "RU");
+  assert.equal(details.release.platforms.names[0], "Spotify");
+  assert.equal(details.release.territories.countries[0], "Россия");
   assert.equal(details.comment, "db-comment");
   assert.equal(details.tracks[0]?.files.audio.file_name, "track-01.wav");
   assert.equal(

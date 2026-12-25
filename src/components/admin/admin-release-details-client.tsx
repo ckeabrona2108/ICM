@@ -1,5 +1,6 @@
 "use client";
 
+import { ReleaseDeliveryCard } from "@/components/admin/release-delivery-card";
 import { AdminLyricsReport } from "@/components/admin/admin-lyrics-report";
 import * as React from "react";
 import Link from "next/link";
@@ -7,7 +8,6 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCircle2,
-  ChevronDown,
   Download,
   FileText,
   Loader2,
@@ -33,6 +33,7 @@ import {
 } from "@/components/admin/admin-release-copy-changes";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
+import type { DeliveryRow } from "@/lib/release-delivery";
 
 interface AdminZvonkoLink {
   url: string;
@@ -89,15 +90,19 @@ interface AdminReleaseDetailsResponse {
     };
     territories: {
       mode: string;
+      /** The whole choice in words: «Все, кроме: США». */
       label: string;
-      count: number;
       countries: string[];
     };
     platforms: {
+      all: boolean;
       count: number;
-      selected_codes: string[];
+      label: string;
       names: string[];
+      excluded: string[];
     };
+    /** The distributor's fields in words, for moderation. */
+    delivery_rows: DeliveryRow[];
     roles: {
       performers: string[];
       feats: string[];
@@ -355,7 +360,6 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
   const [trackDrafts, setTrackDrafts] = React.useState<Record<string, AdminTrackEditDraft>>(
     buildTrackDraftMap(details.tracks)
   );
-  const [platformsOpen, setPlatformsOpen] = React.useState(false);
   const [lyricsModal, setLyricsModal] = React.useState<{ title: string; lyrics: string } | null>(null);
   const [coverOverrideUrl, setCoverOverrideUrl] = React.useState<string | null>(null);
   const [repairBusyKey, setRepairBusyKey] = React.useState<string | null>(null);
@@ -1089,40 +1093,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                 ]}
               />
 
-              <InfoSection
-                title="Страны распространения"
-                rows={[
-                  ["Режим", details.release.territories.label || "Страны не выбраны"],
-                  [
-                    "Список",
-                    details.release.territories.countries.length > 0
-                      ? details.release.territories.countries.join(", ")
-                      : "Страны не выбраны"
-                  ]
-                ]}
-              />
-
-              <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                <h3 className="mb-3 text-[14px] font-semibold text-white">Платформы распространения</h3>
-                <p className="text-[13px] text-white/80">
-                  Количество платформ: <span className="text-white">{details.release.platforms.count}</span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPlatformsOpen((prev) => !prev)}
-                  className="mt-2 inline-flex items-center gap-1 text-[12px] text-[#b395ff] hover:text-[#cab6ff]"
-                >
-                  {platformsOpen ? "Скрыть список" : "Показать список"}
-                  <ChevronDown className={`h-3.5 w-3.5 transition ${platformsOpen ? "rotate-180" : ""}`} />
-                </button>
-                {platformsOpen ? (
-                  <p className="mt-2 text-[12px] text-white/70">
-                    {details.release.platforms.names.length > 0
-                      ? details.release.platforms.names.join(", ")
-                      : "Площадки не выбраны"}
-                  </p>
-                ) : null}
-              </div>
+              <ReleaseDeliveryCard rows={details.release.delivery_rows} />
 
               <InfoSection
                 title="Дополнительные настройки"

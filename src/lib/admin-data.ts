@@ -49,6 +49,11 @@ export interface AdminReleaseDetails {
   territories: string;
   territoriesCount: number;
   platformsCount: number;
+  /** «Все 53» or «51 из 53». */
+  platformsLabel?: string;
+  /** Stores the artist took off, shortened. */
+  platformsExcluded?: string;
+  coverAi?: boolean;
   genre: string;
   status: AdminReleaseStatus;
   /** Who sent the release (the cabinet owner). */

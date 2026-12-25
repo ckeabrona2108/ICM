@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { needsSubgenre } from "@/lib/genres";
 import { cn } from "@/lib/utils";
 
 import {
@@ -243,7 +244,7 @@ function ReleaseWizardTimeline({
 
 type WizardValidatedStep = "intro" | "info" | "persons" | "codes" | "stores" | "tracks" | "extras";
 type WizardErrorSection = "release_info" | "tracks" | "stores" | "pricing";
-type WizardAnchorId = "info-cover" | "info-basics" | "info-persons" | "info-codes" | "info-platforms" | "info-territories" | "tracks-upload" | "tracks-list" | "extras-general" | "extras-yandex" | "extras-vk" | "extras-comment";
+type WizardAnchorId = "info-cover" | "info-basics" | "info-persons" | "info-codes" | "info-platforms" | "info-territories" | "info-itunes" | "tracks-upload" | "tracks-list" | "extras-general" | "extras-yandex" | "extras-vk";
 
 const VALIDATED_STEPS: WizardValidatedStep[] = ["intro", "info", "persons", "codes", "stores", "tracks", "extras"];
 
@@ -313,6 +314,7 @@ function resolveValidationAnchor(issue: ReleaseValidationIssue): WizardAnchorId 
   if (field === "upc" || field === "releaseDate" || field === "originalReleaseDate") return "info-codes";
   if (field === "platformMode" || field === "platforms") return "info-platforms";
   if (field === "territoryMode" || field === "territoryCountries") return "info-territories";
+  if (field === "itunes") return "info-itunes";
   if (field === "audioFiles") return "tracks-upload";
   if (field === "tracks") return "tracks-list";
 
@@ -320,6 +322,7 @@ function resolveValidationAnchor(issue: ReleaseValidationIssue): WizardAnchorId 
 }
 
 function mapIssueToWizardStep(issue: ReleaseValidationIssue): WizardValidatedStep | null {
+  if (issue.field === "itunes") return "extras";
   if (issue.field === "yandexPreReleaseDate") return "extras";
   if (issue.field === "vkStartDate" || issue.field === "vkStartTime" || issue.field === "vkPreSaveDate") return "extras";
   if (issue.field === "releaseKind" && issue.code === "invalid") {
@@ -416,6 +419,7 @@ function hasDraftContent(data: WizardData): boolean {
       data.territoryCountries.length > 0 ||
       data.platformMode !== "all" ||
       data.platforms.length > 0 ||
+      data.itunes?.available ||
       data.tracks.length > 0 ||
       data.persons.length > 0 ||
       data.realTimeDelivery ||
@@ -835,7 +839,11 @@ function WizardInner({
       };
     }
 
-    const issues = issuesByStep[currentStep] ?? [];
+    const issues = [...(issuesByStep[currentStep] ?? [])];
+    // Asked while filling in a release; an edited copy of an old one must not stop here.
+    if (currentStep === "info" && !copyAreas && needsSubgenre(data.genre, data.subgenre)) {
+      issues.push({ code: "required", field: "subgenre", message: "выберите поджанр" });
+    }
     const fallbackMessages = stepIssues[currentStep] ?? [];
 
     if (issues.length === 0 && fallbackMessages.length === 0) return null;
@@ -869,7 +877,7 @@ function WizardInner({
       message,
       anchorId: issues[0] ? resolveValidationAnchor(issues[0]) : null
     };
-  }, [data.changeRequest, data.type, issuesByStep, step, stepIssues]);
+  }, [data.changeRequest, data.type, issuesByStep, step, stepIssues, copyAreas, data.genre, data.subgenre]);
 
   const scrollToAnchor = React.useCallback((anchorId: WizardAnchorId | null) => {
     if (!anchorId || typeof document === "undefined") return;

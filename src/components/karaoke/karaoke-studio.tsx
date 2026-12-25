@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 import { reachGoal } from "@/lib/analytics";
-import { LANGUAGES } from "@/lib/countries";
+import { RELEASE_LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { KaraokeLyricsGuidelines } from "@/components/release-wizard/lyrics-karaoke-guidelines";
 import {
@@ -826,7 +826,7 @@ export function KaraokeStudio() {
         artist: handoff.artist ?? "",
         title: handoff.title ?? "",
         lyrics: handoff.lyrics ?? "",
-        language: handoff.language && LANGUAGES.includes(handoff.language) ? handoff.language : EMPTY_PROJECT.language
+        language: handoff.language && RELEASE_LANGUAGES.some((item) => item.value === handoff.language) ? handoff.language : EMPTY_PROJECT.language
       };
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fromRelease));
@@ -983,9 +983,9 @@ export function KaraokeStudio() {
                   onChange={(e) => update({ language: e.target.value })}
                   className={cn(fieldClass, "h-12 cursor-pointer appearance-none pr-11")}
                 >
-                  {LANGUAGES.filter((l) => l !== "Инструментал").map((l) => (
-                    <option key={l} value={l} className="bg-[#14151a]">
-                      {l}
+                  {RELEASE_LANGUAGES.map((item) => (
+                    <option key={item.value} value={item.value} className="bg-[#14151a]">
+                      {item.label}
                     </option>
                   ))}
                 </select>

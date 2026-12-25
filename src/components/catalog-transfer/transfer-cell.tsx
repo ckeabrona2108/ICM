@@ -4,7 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
-import { TRANSFER_GENRES } from "@/lib/catalog-transfer-genres";
+import { GENRES } from "@/lib/genres";
 import { TRANSFER_HINTS, TRANSFER_LANGUAGES, TRANSFER_RELEASE_TYPES, type TransferHintField } from "@/lib/catalog-transfer-shared";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,7 @@ export interface CellProps {
 function optionsFor(field: TransferHintField, offers: readonly string[] | undefined): { list: readonly string[]; strict: boolean } | null {
   if (field === "type") return { list: TRANSFER_RELEASE_TYPES, strict: true };
   if (field === "language") return { list: TRANSFER_LANGUAGES, strict: true };
-  if (field === "genre") return { list: TRANSFER_GENRES, strict: false };
+  if (field === "genre") return { list: GENRES, strict: false };
   if (offers?.length) return { list: offers, strict: false };
   return null;
 }

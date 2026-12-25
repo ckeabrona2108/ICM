@@ -7,7 +7,7 @@ import { CalendarDays } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const CONTROL_BASE =
+export const CONTROL_BASE =
   "w-full rounded-[16px] border border-white/10 bg-white/[0.03] text-[15px] font-medium text-[var(--ux-text)] placeholder:text-white/35 outline-none transition-[border-color,background-color,box-shadow,color,transform] hover:border-white/20 focus:border-[#7b61ff]/60 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(123,97,255,0.14)]";
 
 export function WizardCard({
@@ -312,7 +312,27 @@ export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
 interface SelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
+  /** Neighbours with the same group stand under its heading. */
+  group?: string;
 }
+
+function groupOptions(options: (SelectOption | string)[]) {
+  const parts: Array<{ group?: string; options: SelectOption[] }> = [];
+  for (const item of options) {
+    const option = typeof item === "string" ? { value: item, label: item } : item;
+    const last = parts[parts.length - 1];
+    if (last && last.group === option.group) last.options.push(option);
+    else parts.push({ group: option.group, options: [option] });
+  }
+  return parts;
+}
+
+const renderOption = (option: SelectOption) => (
+  <option key={option.value} value={option.value} disabled={option.disabled} className="bg-[#13141a] text-white">
+    {option.label}
+  </option>
+);
 
 export function Select({
   value,
@@ -339,14 +359,15 @@ export function Select({
         <option value="" disabled>
           {placeholder ?? "Выберите"}
         </option>
-        {options.map((o) => {
-          const opt = typeof o === "string" ? { value: o, label: o } : o;
-          return (
-            <option key={opt.value} value={opt.value} className="bg-[#13141a] text-white">
-              {opt.label}
-            </option>
-          );
-        })}
+        {groupOptions(options).map((part) =>
+          part.group ? (
+            <optgroup key={part.group} label={part.group} className="bg-[#13141a] text-white">
+              {part.options.map(renderOption)}
+            </optgroup>
+          ) : (
+            part.options.map(renderOption)
+          )
+        )}
       </select>
       <svg
         className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e8377]"
@@ -373,10 +394,17 @@ export function Checkbox({
   size?: "sm" | "md";
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3">
+    <label className="relative flex cursor-pointer items-start gap-3">
+      {/* First inside the label: a press goes to the first control there, and a label may hold a hint button. */}
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
       <span
         className={cn(
-          "mt-0.5 grid shrink-0 place-items-center rounded-[6px] border transition-all",
+          "mt-0.5 grid shrink-0 place-items-center rounded-[6px] border transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#b8a8ff]",
           size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]",
           checked
             ? "border-[var(--ux-accent)] bg-[var(--ux-accent)]"
@@ -395,12 +423,6 @@ export function Checkbox({
           <span className="mt-1 block text-[12px] leading-5 text-white/52">{description}</span>
         ) : null}
       </span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="sr-only"
-      />
     </label>
   );
 }

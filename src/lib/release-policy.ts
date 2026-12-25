@@ -1,9 +1,11 @@
+import { subgenresOf } from "@/lib/genres";
 import { z } from "zod";
 
 import {
   allReleasePlatformCodes,
   streamingPlatformCodes
 } from "@/lib/release-platforms";
+import { checkItunesSettings, itunesSettingsSchema } from "@/lib/release-itunes";
 import {
   isAllowedReleasePersonRole,
   isAllowedTrackPersonRole
@@ -190,6 +192,10 @@ export const releaseSubmissionDataSchema = z.object({
   territoryCountries: z.array(z.string().trim()),
   platformMode: platformModeSchema.optional(),
   platforms: z.array(z.string().trim()).optional(),
+  /** The cover was made, in whole or in part, by a neural network. */
+  coverAi: z.boolean().optional(),
+  /** Null: sent before the artist was asked, sold in iTunes as usual. */
+  itunes: itunesSettingsSchema.nullable().optional(),
   tracks: z.array(trackSchema),
   paymentSnapshot: paymentSnapshotSchema.optional(),
   moderatorComment: z.string().trim().optional(),
@@ -261,7 +267,8 @@ export function mapReleaseValidationStep(field: string): ReleaseValidationStepKe
   if (
     field === "selected_stores" ||
     field === "streaming_requires_audio" ||
-    field === "platforms"
+    field === "platforms" ||
+    field === "itunes"
   ) {
     return "stores";
   }
@@ -532,7 +539,8 @@ export function validateReleaseSubmission(data: ReleaseSubmissionData): ReleaseV
     pushIssue(issues, "required", "type", "Выберите тип релиза.");
   }
 
-  if (data.subgenre && data.subgenre.toLowerCase() === data.genre.toLowerCase()) {
+  // Some genres have a subgenre of the same name in the list («Soundtrack»): that one is a real choice.
+  if (data.subgenre && data.subgenre.toLowerCase() === data.genre.toLowerCase() && !subgenresOf(data.genre)?.includes(data.subgenre)) {
     pushIssue(
       issues,
       "invalid",
@@ -740,6 +748,12 @@ export function validateReleaseSubmission(data: ReleaseSubmissionData): ReleaseV
       "selected_stores",
       "В списке площадок найдены неподдерживаемые значения."
     );
+  }
+
+  if (data.itunes && selectedPlatforms.includes("apple_music")) {
+    for (const message of checkItunesSettings(data.itunes, { type: data.type, trackCount: data.tracks.length })) {
+      pushIssue(issues, "invalid", "itunes", message);
+    }
   }
 
   if (data.tracks.length === 0) {

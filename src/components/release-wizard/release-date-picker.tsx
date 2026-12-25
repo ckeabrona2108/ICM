@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Info } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { buildMonthWeeks, daysBetween, isPromoReleaseDate, parseIsoDay, toIsoDay } from "@/lib/release-promo-dates";
+
+import { CONTROL_BASE } from "./wizard-ui";
+import { buildMonthWeeks, daysBetween, firstPromoReleaseDate, isPromoReleaseDate, parseIsoDay, toIsoDay } from "@/lib/release-promo-dates";
 import { getRussianHoliday } from "@/lib/russian-holidays";
 
 function monthHasHolidays(year: number, month: number): boolean {
@@ -158,32 +160,23 @@ export function ReleaseDatePicker({
     monthHasHolidays(anchor.getFullYear(), anchor.getMonth()) || monthHasHolidays(next.getFullYear(), next.getMonth());
 
   return (
-    <div className="w-full min-w-0">
+    <div className="w-full min-w-0 [container-type:inline-size]">
       <button
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "relative flex h-[52px] w-full min-w-0 items-center justify-center rounded-[18px] border border-white/[0.12] bg-black/25 px-4 text-[14px] font-medium tabular-nums text-[var(--ux-text)] outline-none transition-colors hover:border-white/25 focus-visible:border-[var(--ux-accent)]/60",
+          CONTROL_BASE,
+          "relative flex h-[52px] items-center justify-between gap-2 px-4 text-left tabular-nums active:scale-[0.985]",
           className
         )}
       >
         {display ? (
-          <>
-            <span className="truncate whitespace-nowrap">{display}</span>
-            {/* Promo date: a small tag sitting on the field's top edge, so the date keeps its full width */}
-            {promo && parseIsoDay(value) && isPromoReleaseDate(parseIsoDay(value)!) ? (
-              <span className="pointer-events-none absolute -top-[9px] right-3 inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-[#10241c] px-2 py-[2px] text-[11px] font-semibold leading-[13px] text-emerald-300">
-                <span className="h-1 w-1 rounded-full bg-emerald-300" />
-                промо
-              </span>
-            ) : null}
-          </>
+          <span className="truncate whitespace-nowrap">{display}</span>
         ) : (
-          <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/40">
-            <span className="text-white/38">Выбрать дату</span>
-            <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/40" />
-          </span>
+          <span className="truncate whitespace-nowrap text-white/45">Выбрать дату</span>
         )}
+        {/* In a narrow column the date needs the whole field. */}
+        <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/45 [@container(max-width:160px)]:hidden" aria-hidden />
       </button>
 
       {mounted && open
@@ -259,5 +252,22 @@ export function ReleaseDatePicker({
           )
         : null}
     </div>
+  );
+}
+
+/** Under the dates: whether the chosen release date still leaves time to pitch the release to playlists. */
+export function PromoDateHint({ value }: { value: string }) {
+  const day = parseIsoDay(normalizeDay(value));
+  const inTime = day !== null && isPromoReleaseDate(day);
+  const Icon = inTime ? CheckCircle2 : Info;
+  return (
+    <p role="status" className="mt-4 flex items-start gap-2 text-[13px] leading-5 text-white/60">
+      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", inTime ? "text-emerald-300" : "text-white/45")} aria-hidden />
+      <span>
+        {inTime
+          ? "С этой датой релиза можно подать заявку на промо в плейлисты."
+          : `Чтобы успеть подать на промо в плейлисты, выберите дату релиза с ${formatRu(toIsoDay(firstPromoReleaseDate()))}.`}
+      </span>
+    </p>
   );
 }

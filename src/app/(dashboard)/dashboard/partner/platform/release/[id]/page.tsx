@@ -62,7 +62,7 @@ export default async function PartnerPlatformReleasePage({ params }: { params: {
               <Row label="Дата релиза" value={release.dates.release_date} />
               <Row label="Старт продаж" value={release.dates.start_date} />
               <Row label="Предзаказ" value={release.dates.preorder_date} />
-              <Row label="Площадки" value={release.platforms.count ? `${release.platforms.count}: ${release.platforms.names.slice(0, 12).join(", ")}${release.platforms.count > 12 ? "…" : ""}` : null} />
+              <Row label="Площадки" value={`${release.platforms.label}${release.platforms.excluded.length ? `, без: ${release.platforms.excluded.join(", ")}` : ""}`} />
               <Row label="Территории" value={release.territories.label} />
               <Row label="Авторы музыки" value={join(release.roles.musicAuthors)} />
               <Row label="Авторы слов" value={join(release.roles.lyricsAuthors)} />

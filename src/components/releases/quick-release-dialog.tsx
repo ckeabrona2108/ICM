@@ -8,7 +8,8 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
-import { GENRES, LANGUAGES } from "@/lib/countries";
+import { GENRES, subgenresOf, withSaved } from "@/lib/genres";
+import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
 import type { ReleaseSubmissionData } from "@/lib/release-policy";
 
 const fieldClass = "ux-control min-w-0 font-normal";
@@ -51,11 +52,14 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
   );
 }
 
-function Select({ name, options, defaultValue }: { name: string; options: readonly string[]; defaultValue: string }) {
+function Select({ name, options, defaultValue, onChange }: { onChange?: (value: string) => void; name: string; options: ReadonlyArray<string | { value: string; label: string }>; defaultValue: string }) {
   return (
-    <select name={name} defaultValue={defaultValue} required className={`${fieldClass} h-11 w-full rounded-xl bg-[#1b1d2c] px-3 text-sm text-white`}>
+    <select name={name} defaultValue={defaultValue} onChange={(event) => onChange?.(event.target.value)} required className={`${fieldClass} h-11 w-full rounded-xl bg-[#1b1d2c] px-3 text-sm text-white`}>
       <option value="" disabled>Выберите</option>
-      {options.map((option) => <option key={option} value={option}>{option}</option>)}
+      {options.map((option) => {
+        const { value, label } = typeof option === "string" ? { value: option, label: option } : option;
+        return <option key={value} value={value}>{label}</option>;
+      })}
     </select>
   );
 }
@@ -71,6 +75,7 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [instrumental, setInstrumental] = useState<boolean | null>(null);
+  const [genre, setGenre] = useState<string | null>(null);
   const coverInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -101,6 +106,8 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
   useEffect(() => () => { if (cover) URL.revokeObjectURL(cover.preview); }, [cover]);
 
   const track = data?.tracks[0];
+  const chosenGenre = genre ?? data?.genre ?? "";
+  const subgenres = subgenresOf(chosenGenre) ?? [];
   const hasMaster = Boolean(track?.audioFile?.storageKey);
   const existingCover = data?.coverUpload?.url || (data?.cover && !data.cover.startsWith("data:") ? data.cover : "");
   const artist = data?.persons.find((person) => person.role === "Исполнитель")?.name ?? "";
@@ -137,12 +144,13 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
       const next: ReleaseSubmissionData = {
         ...data,
         ...coverFields,
-        title, language, genre: get("genre"), type: data.type ?? "single",
+        title, language, genre: get("genre"), subgenre: get("subgenre"), type: data.type ?? "single",
         persons: [{ name, role: "Исполнитель" }],
         rightsYear: data.rightsYear || String(new Date().getFullYear()),
         releaseDate, startDate: releaseDate, preorderDate: releaseDate,
         territoryMode: data.territoryMode || "all",
         platformMode: data.platformMode ?? "all",
+        coverAi: form.has("coverAi"),
         tracks: data.tracks.map((item, index) => index ? item : {
           ...item,
           title, metadataLanguage: language,
@@ -217,6 +225,10 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
                       if (file) void readCover(file).then((next) => { setError(""); setCover(next); }, (reason: Error) => setError(reason.message));
                     }} />
                   <span className="block text-xs text-white/50">Квадрат JPG или PNG, от 1400×1400 px.</span>
+                  <label className="flex cursor-pointer items-start gap-2 pt-1 text-[13px] leading-5 text-white/75">
+                    <input type="checkbox" name="coverAi" defaultChecked={Boolean(data.coverAi)} className="mt-0.5 size-4 shrink-0 accent-[#7b61ff]" />
+                    Обложка сделана с помощью ИИ
+                  </label>
                 </div>
                 <div className="grid min-w-0 content-start gap-4 sm:grid-cols-2">
                   <Field label="Исполнитель" wide hint="Имя артиста так, как оно будет на площадках.">
@@ -225,8 +237,11 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
                   <Field label="Название трека" wide>
                     <Input name="title" required maxLength={200} defaultValue={data.title || track?.title} className={fieldClass} />
                   </Field>
-                  <Field label="Жанр"><Select name="genre" options={GENRES} defaultValue={data.genre} /></Field>
-                  <Field label="Язык"><Select name="language" options={LANGUAGES} defaultValue={data.language || "Русский"} /></Field>
+                  <Field label="Жанр"><Select name="genre" options={withSaved(GENRES, data.genre)} defaultValue={data.genre} onChange={setGenre} /></Field>
+                  {subgenres.length > 0 ? (
+                    <Field label="Поджанр"><Select key={chosenGenre} name="subgenre" options={subgenres} defaultValue={subgenres.includes(data.subgenre ?? "") ? data.subgenre ?? "" : ""} /></Field>
+                  ) : null}
+                  <Field label="Язык"><Select name="language" options={RELEASE_LANGUAGE_OPTIONS} defaultValue={data.language || "Русский"} /></Field>
                   <Field label="Дата релиза" wide hint="Модерации нужно минимум 2 рабочих дня — дату можно поменять на следующем шаге.">
                     <Input name="releaseDate" type="date" required min={dateInput(2)} defaultValue={data.releaseDate || dateInput(7)} className={fieldClass} />
                   </Field>

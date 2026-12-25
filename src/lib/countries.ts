@@ -258,6 +258,22 @@ export const COUNTRIES: Country[] = [
 
 export const CIS_CODES = ["RU", "BY", "KZ", "KG", "AM", "UZ", "TJ", "MD", "AZ", "TM", "UA"];
 
+/** Ours only: the distributor has no such territories and keeps «Нидерландские Антилы» (AN) in their place. */
+const NOT_DELIVERED = new Set(["BL", "CW", "MF", "SX"]);
+
+/** The countries a release can be sent to or kept from: the same 247 as in the distributor's form. */
+export const RELEASE_COUNTRIES: Country[] = [
+  ...COUNTRIES.filter((item) => !NOT_DELIVERED.has(item.code)),
+  { code: "AN", name: "Нидерландские Антилы" }
+].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+
+const LABEL_BY_CODE = new Map([...RELEASE_COUNTRIES, ...COUNTRIES].map((item) => [item.code, item.name]));
+
+/** Name by code; codes outside the list stay as written. */
+export function countryLabel(code: string): string {
+  return LABEL_BY_CODE.get(code) ?? code;
+}
+
 export function flagEmoji(code: string): string {
   if (!code || code.length !== 2) return "🏳️";
   const A = 0x1f1e6;
@@ -266,58 +282,3 @@ export function flagEmoji(code: string): string {
   return String.fromCodePoint(A + (cc.charCodeAt(0) - a)) + String.fromCodePoint(A + (cc.charCodeAt(1) - a));
 }
 
-export const GENRES = [
-  "Pop",
-  "Rock",
-  "Hip-Hop",
-  "R&B",
-  "Electronic",
-  "EDM",
-  "Dance",
-  "House",
-  "Techno",
-  "Trance",
-  "Jazz",
-  "Blues",
-  "Classical",
-  "Country",
-  "Folk",
-  "Reggae",
-  "Latin",
-  "K-Pop",
-  "Indie",
-  "Alternative",
-  "Metal",
-  "Punk",
-  "Soul",
-  "Funk",
-  "Ambient",
-  "Lo-Fi",
-  "Drum & Bass",
-  "Dubstep",
-  "Trap",
-  "Phonk",
-  "Hyperpop",
-  "Synthwave",
-  "Other"
-];
-
-export const LANGUAGES = [
-  "Русский",
-  "English",
-  "Українська",
-  "Қазақша",
-  "Español",
-  "Deutsch",
-  "Français",
-  "Italiano",
-  "Português",
-  "中文",
-  "日本語",
-  "한국어",
-  "العربية",
-  "Türkçe",
-  "Беларуская",
-  "Hindi",
-  "Инструментал"
-];

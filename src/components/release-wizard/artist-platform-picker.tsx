@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 
 import type { PersonPlatformProfile, PersonRole } from "./wizard-context";
 
@@ -112,10 +112,7 @@ export function ArtistPlatformPicker({
   if (person.isNewArtist) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[13px] text-white/70">
-        <span className="inline-flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[var(--ux-accent)]" />
-          {name} — новый артист. Профили на площадках привяжутся сами после выхода релиза.
-        </span>
+        <span>{name} — новый артист. Профили на площадках привяжутся сами после выхода релиза.</span>
         <button type="button" onClick={() => onChange({ platformProfiles: [], isNewArtist: false })} className="text-white/50 hover:text-white">
           Отменить
         </button>

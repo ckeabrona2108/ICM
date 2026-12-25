@@ -22,6 +22,7 @@ import { getReleaseDeletionState } from "@/lib/release-deletion-state";
 import { readReleaseTimeline } from "@/lib/release-timeline";
 import { isReleaseClaimedByModerator, readReleaseModerationWithdrawnAt } from "@/lib/release-moderation-claim";
 import { getReleaseResubmission, readReleaseCopySourceId } from "@/lib/release-resubmission";
+import { readReleaseDelivery } from "@/lib/release-delivery";
 
 export interface CabinetReleaseSource {
   id: string;
@@ -408,6 +409,7 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
   const moderationRemarks = releaseRemarks.length > 0 ? releaseRemarks : extractModerationRemarks(release.roles);
   const rejectionReason = resolveRejectionReason(release);
   const deletionState = getReleaseDeletionState(release.roles);
+  const delivery = readReleaseDelivery(submissionData);
   return {
     id: release.id,
     number,
@@ -422,10 +424,12 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
     preorderDate: formatDate(release.preorderDate),
     releaseDate: formatDate(release.date),
     startDate: formatDate(release.startDate),
-    territories: "Все страны",
-    territoriesCount: 244,
-    platforms: "Все площадки",
-    platformsCount: 0,
+    territories: delivery.territories.short,
+    platforms: delivery.platforms.all
+      ? "Все площадки"
+      : delivery.platforms.count === 0
+        ? delivery.platforms.label
+        : `${delivery.platforms.label} площадок`,
     genre: release.genre || "Не указан",
     status: cabinetStatus,
     paid: Boolean(release.confirmed),

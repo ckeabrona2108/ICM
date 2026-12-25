@@ -1,0 +1,188 @@
+/**
+ * Where a release goes, as the artist set it: stores, countries, iTunes, AI cover. One reader for the artist's
+ * cabinet, the review step and moderation, so «кроме» never turns into «только» on the way.
+ */
+import { formerGenre, needsSubgenre } from "@/lib/genres";
+import { CIS_CODES, countryLabel } from "@/lib/countries";
+import {
+  findLowPrice,
+  findReleasePrice,
+  findTrackPrice,
+  ITUNES_LOW_PRICE_COUNTRIES,
+  readItunesSettings,
+  type ItunesSettings
+} from "@/lib/release-itunes";
+import { allReleasePlatformCodes, getReleasePlatformLabel } from "@/lib/release-platforms";
+
+export type TerritoryModeValue = "all" | "selected" | "exclude" | "cis";
+
+export interface ReleaseDelivery {
+  genre: string;
+  subgenre: string;
+  platforms: {
+    all: boolean;
+    total: number;
+    count: number;
+    names: string[];
+    /** Stores the release must not go to. */
+    excluded: string[];
+    label: string;
+  };
+  territories: {
+    mode: TerritoryModeValue;
+    all: boolean;
+    countries: string[];
+    /** «Все страны», «СНГ», «Только: …», «Все, кроме: …». */
+    label: string;
+    /** The same without a long list. */
+    short: string;
+  };
+  coverAi: boolean;
+  /** Null: sent before the artist was asked about iTunes, so it is sold as usual. */
+  itunes: ItunesSettings | null;
+  /** False when Apple Music is taken off: then the release isn't in iTunes either. */
+  appleSelected: boolean;
+}
+
+const strings = (value: unknown) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : [];
+
+export function plural(count: number, one: string, few: string, many: string): string {
+  const tens = count % 100;
+  const units = count % 10;
+  if (units === 1 && tens !== 11) return one;
+  return units > 1 && units < 5 && (tens < 10 || tens > 20) ? few : many;
+}
+
+export function shortList(names: string[], limit = 4): string {
+  return names.length > limit + 1 ? `${names.slice(0, limit).join(", ")} и ещё ${names.length - limit}` : names.join(", ");
+}
+
+export function readReleaseDelivery(value: unknown): ReleaseDelivery {
+  const data = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const total = allReleasePlatformCodes.length;
+  const chosen = strings(data.platforms);
+  // «Only some» saved with nothing chosen can only be an unfinished draft; old releases have no mode at all.
+  const some = data.platformMode === "selected" || (data.platformMode === undefined && chosen.length > 0);
+  const codes = some ? allReleasePlatformCodes.filter((code) => chosen.includes(code)) : allReleasePlatformCodes;
+  const excluded = allReleasePlatformCodes.filter((code) => !codes.includes(code)).map(getReleasePlatformLabel);
+  const all = excluded.length === 0;
+
+  const mode = (["selected", "exclude", "cis"] as const).find((item) => item === data.territoryMode) ?? "all";
+  const countries = (mode === "all" ? [] : mode === "cis" ? CIS_CODES : strings(data.territoryCountries)).map(countryLabel);
+  const territory = (names: string) =>
+    mode === "all"
+      ? "Все страны"
+      : mode === "cis"
+        ? "Только СНГ"
+        : countries.length === 0
+          ? "Страны не выбраны"
+          : `${mode === "exclude" ? "Все, кроме" : "Только"}: ${names}`;
+
+  return {
+    genre: typeof data.genre === "string" ? data.genre.trim() : "",
+    subgenre: typeof data.subgenre === "string" ? data.subgenre.trim() : "",
+    platforms: {
+      all,
+      total,
+      count: codes.length,
+      names: codes.map(getReleasePlatformLabel),
+      excluded,
+      label: all ? `Все ${total}` : codes.length === 0 ? "Площадки не выбраны" : `${codes.length} из ${total}`
+    },
+    territories: { mode, all: mode === "all", countries, label: territory(countries.join(", ")), short: territory(shortList(countries)) },
+    coverAi: data.coverAi === true,
+    itunes: readItunesSettings(data.itunes),
+    appleSelected: codes.includes("apple_music")
+  };
+}
+
+export type DeliveryRow = { label: string; value: string; /** The moderator has to change something in the form. */ attention?: boolean };
+
+const date = (value: string) => (/^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10).split("-").reverse().join(".") : value);
+
+/** For moderation: the distributor's fields, in the order and wording of its form. */
+export function deliveryRows(delivery: ReleaseDelivery, trackCount: number): DeliveryRow[] {
+  const { platforms, territories, itunes } = delivery;
+  const former = formerGenre(delivery.genre);
+  const subgenre = delivery.subgenre || former?.subgenre || "";
+  const rows: DeliveryRow[] = [
+    ...(delivery.genre
+      ? [
+          { label: "Жанр", value: former ? `${former.genre} (у артиста: ${delivery.genre})` : delivery.genre },
+          { label: "Поджанр", value: subgenre || (needsSubgenre(delivery.genre, "") || former ? "Артист не указал" : "Нет"), attention: !subgenre && Boolean(former || needsSubgenre(delivery.genre, "")) }
+        ]
+      : []),
+    { label: "Использование ИИ (обложка)", value: delivery.coverAi ? "Да, поставить галочку" : "Нет", attention: delivery.coverAi },
+    platforms.all
+      ? { label: "Площадки", value: "На всех площадках" }
+      : {
+          label: "Площадки",
+          value: platforms.count === 0 ? "Артист не выбрал ни одной" : `Только на некоторых: ${platforms.count} из ${platforms.total}`,
+          attention: true
+        }
+  ];
+  if (!platforms.all && platforms.count > 0) {
+    // Whichever list is shorter is the one worth ticking by hand.
+    if (platforms.excluded.length <= platforms.count) rows.push({ label: "Снять площадки", value: platforms.excluded.join(", "), attention: true });
+    else rows.push({ label: "Оставить только", value: platforms.names.join(", "), attention: true });
+  }
+  rows.push({
+    label: "Территории",
+    value:
+      territories.mode === "all"
+        ? "Во всех странах"
+        : territories.mode === "cis"
+          ? "В СНГ"
+          : `${territories.mode === "exclude" ? "Во всех, кроме" : "Только в определённых странах"}: ${territories.countries.join(", ") || "страны не выбраны"}`,
+    attention: !territories.all
+  });
+
+  if (!delivery.appleSelected) return [...rows, { label: "Доступен в iTunes", value: "Нет: Apple Music снят артистом", attention: true }];
+  if (!itunes) return [...rows, { label: "iTunes", value: "Как обычно, артиста об этом не спрашивали" }];
+  if (!itunes.available) return [...rows, { label: "Доступен в iTunes", value: "Нет, снять галочку", attention: true }];
+
+  const releasePrice = trackCount === 1 ? null : findReleasePrice(itunes.releasePrice);
+  const trackPrice = findTrackPrice(itunes.trackPrice);
+  const lowPrice = findLowPrice(itunes.lowPrice);
+  rows.push(
+    { label: "Доступен в iTunes", value: "Да" },
+    { label: "Запрет предпрослушивания", value: itunes.blockPreview ? "Да" : "Нет, снять галочку", attention: !itunes.blockPreview },
+    { label: "Дата старта iTunes", value: itunes.startDate ? date(itunes.startDate) : "Как общая дата старта", attention: Boolean(itunes.startDate) },
+    { label: "Ценовая категория релиза", value: releasePrice ? `${releasePrice.name}, ${releasePrice.rub} ₽` : "Не указана", attention: Boolean(releasePrice) },
+    { label: "Ценовая категория трека", value: trackPrice ? `${trackPrice.name}, ${trackPrice.rub} ₽` : "Не указана", attention: Boolean(trackPrice) },
+    {
+      label: "Минимальная ценовая категория трека",
+      value: lowPrice ? `${lowPrice.name}, ${lowPrice.price}. Страны: ${ITUNES_LOW_PRICE_COUNTRIES}` : "Нет",
+      attention: Boolean(lowPrice)
+    },
+    {
+      label: "Apple Digital Masters (ADM)",
+      value: itunes.adm ? `Да. Студия: ${itunes.adm.studio}, ${itunes.adm.email}, ${itunes.adm.country}, ${itunes.adm.city}` : "Нет",
+      attention: Boolean(itunes.adm)
+    }
+  );
+  return rows;
+}
+
+/** iTunes in one line, for the review step and the list of changes. */
+export function itunesSummary(delivery: ReleaseDelivery, trackCount: number): string {
+  const { itunes } = delivery;
+  if (!delivery.appleSelected) return "Нет: Apple Music снят";
+  if (!itunes) return "Как обычно";
+  if (!itunes.available) return "Недоступен";
+  const releasePrice = trackCount === 1 ? null : findReleasePrice(itunes.releasePrice);
+  const trackPrice = findTrackPrice(itunes.trackPrice);
+  const lowPrice = findLowPrice(itunes.lowPrice);
+  return [
+    "Доступен",
+    itunes.startDate ? `с ${date(itunes.startDate)}` : "",
+    trackPrice ? `трек ${trackPrice.rub} ₽` : "",
+    releasePrice ? `релиз ${releasePrice.rub} ₽ (${releasePrice.name})` : "",
+    lowPrice ? `в СНГ ${lowPrice.price}` : "",
+    itunes.blockPreview ? "" : "отрывки до выхода открыты",
+    itunes.adm ? `ADM: ${itunes.adm.studio}` : ""
+  ]
+    .filter(Boolean)
+    .join(", ");
+}

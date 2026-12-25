@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { ReleaseChangeRequest } from "@/lib/release-copy-changes";
+import { ITUNES_NOT_SOLD, type ItunesSettings } from "@/lib/release-itunes";
 
 export type ReleaseType = "single" | "ep" | "album";
 export type ReleaseKind = "standard" | "single_maxi" | "mixtape" | "audiobook";
@@ -176,6 +177,10 @@ export interface WizardData {
   territoryCountries: string[];
   platformMode: PlatformMode;
   platforms: string[];
+  /** The cover was made, in whole or in part, by a neural network. */
+  coverAi: boolean;
+  /** Null: an older release the artist wasn't asked about, sold in iTunes as usual. */
+  itunes: ItunesSettings | null;
   // step 2
   tracks: TrackFile[];
   // step 3
@@ -219,6 +224,8 @@ const initial: WizardData = {
   territoryCountries: [],
   platformMode: "all",
   platforms: [],
+  coverAi: false,
+  itunes: ITUNES_NOT_SOLD,
   tracks: [],
   earlyRussiaStart: false,
   realTimeDelivery: false,

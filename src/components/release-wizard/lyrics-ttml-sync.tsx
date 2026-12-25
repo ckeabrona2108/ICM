@@ -4,6 +4,7 @@ import * as React from "react";
 import { Download, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { INSTRUMENTAL_LANGUAGE, languageIso } from "@/lib/languages";
 
 import { KaraokeLyricsGuidelines } from "./lyrics-karaoke-guidelines";
 import type { SyncedLine } from "./wizard-context";
@@ -75,27 +76,8 @@ export function formatKaraokeClock(sec: number): string {
 }
 
 export function metadataToXmlLang(lang: string): string {
-  const map: Record<string, string> = {
-    Русский: "ru",
-    English: "en",
-    Українська: "uk",
-    Қазақша: "kk",
-    Español: "es",
-    Deutsch: "de",
-    Français: "fr",
-    Italiano: "it",
-    Português: "pt",
-    中文: "zh",
-    日本語: "ja",
-    한국어: "ko",
-    العربية: "ar",
-    Türkçe: "tr",
-    Беларуская: "be",
-    Hindi: "hi",
-    Инструментал: "zxx",
-    "Без слов": "zxx"
-  };
-  return map[lang] || "ru";
+  if (lang === INSTRUMENTAL_LANGUAGE || lang === "Без слов") return "zxx";
+  return languageIso(lang) ?? "ru";
 }
 
 export function buildTtmlDocument(lines: SyncedLine[], xmlLang: string): string {

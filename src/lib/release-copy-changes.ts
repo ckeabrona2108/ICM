@@ -1,3 +1,5 @@
+import { languageLabel } from "@/lib/languages";
+import { itunesSummary, readReleaseDelivery } from "@/lib/release-delivery";
 /**
  * What an artist changes in an edited copy of an approved release: the areas they say they
  * change (`changeRequest` in the submission data) and the actual difference against the
@@ -70,10 +72,6 @@ function flag(value: unknown): string {
   return value === true ? "Да" : "Нет";
 }
 
-function list(value: unknown): string[] {
-  return Array.isArray(value) ? value.map(text).filter(Boolean) : [];
-}
-
 function isChangeArea(value: unknown): value is ReleaseChangeArea {
   return typeof value === "string" && (RELEASE_CHANGE_AREAS as readonly string[]).includes(value);
 }
@@ -143,25 +141,14 @@ function persons(value: unknown): string {
     .join(", ");
 }
 
-function territory(data: AnyRecord): string {
-  const mode = text(data.territoryMode) || "all";
-  const countries = list(data.territoryCountries);
-  const modeLabel: Record<string, string> = {
-    all: "Весь мир",
-    selected: "Только выбранные страны",
-    exclude: "Весь мир, кроме",
-    cis: "СНГ"
-  };
-  const label = modeLabel[mode] ?? mode;
-  return countries.length > 0 && mode !== "all" ? `${label}: ${countries.join(", ")}` : label;
-}
+const territory = (data: AnyRecord) => readReleaseDelivery(data).territories.label;
 
 function platforms(data: AnyRecord): string {
-  const mode = text(data.platformMode) || "all";
-  const selected = list(data.platforms);
-  if (mode === "all" || selected.length === 0) return "Все площадки";
-  return selected.join(", ");
+  const { all, excluded, label } = readReleaseDelivery(data).platforms;
+  return all ? "Все площадки" : excluded.length === 0 ? label : `${label}, без: ${excluded.join(", ")}`;
 }
+
+const itunes = (data: AnyRecord) => itunesSummary(readReleaseDelivery(data), Array.isArray(data.tracks) ? data.tracks.length : 0);
 
 const TRACK_VERSION_FLAGS: Array<[string, string]> = [
   ["versionExplicit", "Explicit"],
@@ -221,6 +208,7 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
     });
   }
 
+  push("cover", "coverAi", "Обложка сделана с ИИ", flag(original.coverAi), flag(copy.coverAi));
   push("metadata", "title", "Название", text(original.title), text(copy.title));
   push("metadata", "subtitle", "Подзаголовок", text(original.subtitle), text(copy.subtitle));
   push("metadata", "persons", "Исполнители и роли", persons(original.persons), persons(copy.persons));
@@ -228,7 +216,7 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
   push("metadata", "subgenre", "Поджанр", text(original.subgenre), text(copy.subgenre));
   push("metadata", "type", "Формат", releaseFormat(original), releaseFormat(copy));
   push("metadata", "label", "Лейбл", text(original.label), text(copy.label));
-  push("metadata", "language", "Язык", text(original.language), text(copy.language));
+  push("metadata", "language", "Язык", languageLabel(text(original.language)), languageLabel(text(copy.language)));
   push("metadata", "rightsYear", "Год прав", text(original.rightsYear), text(copy.rightsYear));
 
   push("dates", "releaseDate", "Дата релиза", text(original.releaseDate), text(copy.releaseDate));
@@ -254,6 +242,7 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
 
   push("distribution", "territory", "Территории", territory(original), territory(copy));
   push("distribution", "platforms", "Площадки", platforms(original), platforms(copy));
+  push("distribution", "itunes", "iTunes", itunes(original), itunes(copy));
   push("distribution", "realTimeDelivery", "Доставка в реальном времени", flag(original.realTimeDelivery), flag(copy.realTimeDelivery));
 
   const originalTracks = Array.isArray(original.tracks) ? original.tracks : [];
@@ -297,7 +286,7 @@ export function diffReleaseSubmissions(originalInput: unknown, copyInput: unknow
       text(before.relatedRightsPct),
       text(after.relatedRightsPct)
     );
-    push("tracks", key("metadataLanguage"), `${prefix}: язык`, text(before.metadataLanguage), text(after.metadataLanguage));
+    push("tracks", key("metadataLanguage"), `${prefix}: язык`, languageLabel(text(before.metadataLanguage)), languageLabel(text(after.metadataLanguage)));
     push("tracks", key("previewStart"), `${prefix}: начало превью`, text(before.previewStart), text(after.previewStart));
     push("tracks", key("versions"), `${prefix}: версии и метки`, enabledFlags(before, TRACK_VERSION_FLAGS), enabledFlags(after, TRACK_VERSION_FLAGS));
     push("tracks", key("ai"), `${prefix}: использование ИИ`, enabledFlags(before, TRACK_AI_FLAGS), enabledFlags(after, TRACK_AI_FLAGS));

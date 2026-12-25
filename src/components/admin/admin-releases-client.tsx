@@ -477,7 +477,14 @@ export function AdminReleasesClient({
                       <p>UPC: <span className="text-white/85">{release.upc || "—"}</span></p>
                       <p>Жанр: <span className="text-white/85">{release.genre}</span></p>
                       <p>Дата выхода: <span className="text-white/85">{release.releaseDate}</span></p>
-                      <p>Площадки: <span className="text-white/85">{release.platformsCount}</span></p>
+                      <p className="sm:col-span-2">
+                        Площадки: <span className="text-white/85">{release.platformsLabel ?? release.platformsCount}</span>
+                        {release.platformsExcluded ? <span className="text-amber-200">, без: {release.platformsExcluded}</span> : null}
+                      </p>
+                      <p className="sm:col-span-2">
+                        Страны: <span className={release.territories === "Все страны" ? "text-white/85" : "text-amber-200"}>{release.territories}</span>
+                      </p>
+                      {release.coverAi ? <p>Обложка: <span className="text-amber-200">сделана с ИИ</span></p> : null}
                     </div>
                     {release.status === "rejected" ? (
                       <div className="mt-3 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-[13px] text-rose-100">

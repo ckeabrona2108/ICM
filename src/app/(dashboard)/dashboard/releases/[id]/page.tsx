@@ -15,6 +15,7 @@ import { ReleaseModerationStepper } from "@/components/dashboard/release-moderat
 import { confirmYooKassaOrderAfterReturn } from "@/lib/payment-order-service";
 import { settleOpenReleaseOrders } from "@/lib/release-payment-guard";
 import { prisma } from "@/lib/prisma";
+import { readReleaseDelivery } from "@/lib/release-delivery";
 import { resolveReleaseAmountDue } from "@/lib/release-extras-supplement";
 import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
 import { getReleaseTimelineState } from "@/lib/release-timeline-state";
@@ -67,6 +68,7 @@ export default async function ReleaseDetailsPage({
       release = (await getCabinetReleaseByIdForUser(session.user.id, params.id)) ?? release;
     }
   }
+  const { platforms, territories } = readReleaseDelivery(release.submissionData);
   const timeline = getReleaseTimelineState(release.status, release.paid);
   const awaitingPayment = !release.paid && release.status === "moderation";
   // A re-sent paid release only owes the extras added since its payment.
@@ -173,8 +175,8 @@ export default async function ReleaseDetailsPage({
             <CardTitle>Дистрибуция</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Row label="Площадки" value={release.platforms || "—"} />
-            <Row label="Территории" value={release.territories || "—"} />
+            <Row label="Площадки" value={platforms.excluded.length > 0 && platforms.count > 0 ? `${release.platforms}, без: ${platforms.excluded.join(", ")}` : release.platforms || "—"} />
+            <Row label="Территории" value={territories.label} />
             <Row label="Старт продаж" value={release.startDate || "—"} />
             <Row label="Pre-order" value={release.preorderDate || "—"} />
           </CardContent>

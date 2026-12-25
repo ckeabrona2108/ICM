@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
 
-import { LANGUAGES } from "@/lib/countries";
+import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
 import { trackPersonRoleOptions } from "@/lib/person-roles";
 import {
   getFocusTrackLimit,
@@ -18,7 +18,7 @@ import { TrackCopyButton } from "./track-copy-button";
 import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
-const TRACK_LANGUAGE_OPTIONS = [...LANGUAGES, "Без слов"];
+const TRACK_LANGUAGE_OPTIONS = [...RELEASE_LANGUAGE_OPTIONS, { value: "Без слов", label: "Без слов", group: "Без вокала" }];
 type TrackAssetKind = "syncedLyrics" | "ringtone" | "video" | "videoShot";
 type AiTrackField =
   | "aiGeneratedFullTrack"

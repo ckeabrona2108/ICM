@@ -305,9 +305,11 @@ export function StepInfo({
   const coverField = (
     <div data-wizard-anchor="info-cover" className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
       <FieldLabel required>Обложка</FieldLabel>
+      {/* One column (phone, narrow window): a small cover with the rule beside it instead of a half-screen square. */}
+      <div className="mt-3 flex items-center gap-4 xl:block">
       <label
         htmlFor="cover-upload"
-        className="group relative mt-3 grid aspect-square w-full cursor-pointer place-items-center overflow-hidden rounded-[22px] border border-white/[0.08] bg-white/[0.02] transition-colors hover:border-[var(--ux-accent)]/55 hover:bg-white/[0.04]"
+        className="group relative grid aspect-square w-32 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[22px] border border-white/[0.08] bg-white/[0.02] transition-colors sm:w-40 xl:w-full hover:border-[var(--ux-accent)]/55 hover:bg-white/[0.04]"
       >
         {safeCoverSrc ? (
           <Image
@@ -343,9 +345,10 @@ export function StepInfo({
           }}
         />
       </label>
-      <p className="mt-2 text-[11px] leading-5 text-white/40">
+      <p className="min-w-0 text-[11px] leading-5 text-white/40 xl:mt-2">
         JPG/PNG, до 20 МБ, 1400×1400 — 6000×6000, не менее 72 dpi.
       </p>
+      </div>
       {coverError ? <p className="mt-2 text-[12px] text-rose-300">{coverError}</p> : null}
       <div className="mt-4 border-t border-white/[0.08] pt-4">
         <Checkbox

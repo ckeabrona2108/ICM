@@ -42,7 +42,9 @@ export function DateField({
   placeholder,
   min,
   max,
-  className
+  className,
+  pickYear = false,
+  invalid = false
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -51,12 +53,16 @@ export function DateField({
   min?: string;
   max?: string;
   className?: string;
+  /** The calendar's title opens a list of years, then months: for dates far in the past. */
+  pickYear?: boolean;
+  invalid?: boolean;
 }) {
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const popoverRef = React.useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const [position, setPosition] = React.useState<{ top: number; left: number; above: boolean } | null>(null);
+  const [view, setView] = React.useState<"days" | "months" | "years">("days");
   const selected = parseIso(value);
   const [anchor, setAnchor] = React.useState(() => {
     const base = selected ?? new Date();
@@ -77,6 +83,7 @@ export function DateField({
   const openPicker = () => {
     const base = selected ?? new Date();
     setAnchor(new Date(base.getFullYear(), base.getMonth(), 1));
+    setView("days");
     place();
     setOpen(true);
   };
@@ -116,6 +123,8 @@ export function DateField({
   const cells = monthCells(anchor.getFullYear(), anchor.getMonth());
   const outOfRange = (iso: string) => Boolean((min && iso < min) || (max && iso > max));
   const display = formatRu(value);
+  const lastYear = (parseIso(max ?? "") ?? new Date()).getFullYear();
+  const years = pickYear ? Array.from({ length: lastYear - (parseIso(min ?? "")?.getFullYear() ?? 1950) + 1 }, (_, index) => lastYear - index) : [];
 
   return (
     <div className={cn("relative", className)}>
@@ -125,9 +134,11 @@ export function DateField({
         onClick={() => (open ? setOpen(false) : openPicker())}
         aria-haspopup="dialog"
         aria-expanded={open}
+        data-invalid={invalid || undefined}
         aria-label={display ? `${placeholder}: ${display}` : placeholder}
         className={cn(
           "ux-control flex h-11 w-full items-center gap-2 rounded-[14px] px-3.5 text-left text-[14px] font-medium outline-none transition-[border-color,transform] duration-150 active:scale-[0.99]",
+          invalid && "!border-rose-400/60",
           open && "border-[#7b61ff]/60"
         )}
       >
@@ -176,9 +187,22 @@ export function DateField({
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <p className="text-[14px] font-semibold text-white">
-                  {MONTHS[anchor.getMonth()]} <span className="text-white/40">{anchor.getFullYear()}</span>
-                </p>
+                {pickYear ? (
+                  <button
+                    type="button"
+                    onClick={() => setView(view === "days" ? "years" : "days")}
+                    aria-label="Выбрать год и месяц"
+                    aria-expanded={view !== "days"}
+                    className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/[0.07] active:scale-[0.97]"
+                  >
+                    {MONTHS[anchor.getMonth()]} <span className="text-white/40">{anchor.getFullYear()}</span>
+                    <ChevronRight className={cn("h-3.5 w-3.5 text-white/40", view === "days" ? "rotate-90" : "-rotate-90")} />
+                  </button>
+                ) : (
+                  <p className="text-[14px] font-semibold text-white">
+                    {MONTHS[anchor.getMonth()]} <span className="text-white/40">{anchor.getFullYear()}</span>
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => setAnchor(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1))}
@@ -189,6 +213,40 @@ export function DateField({
                 </button>
               </div>
 
+              {view === "years" ? (
+                <div className="grid h-[242px] grid-cols-4 content-start gap-1 overflow-y-auto">
+                  {years.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      onClick={() => {
+                        setAnchor(new Date(year, anchor.getMonth(), 1));
+                        setView("months");
+                      }}
+                      className={cn("h-10 rounded-[11px] text-[13.5px] font-medium tabular-nums transition-colors duration-150", year === anchor.getFullYear() ? "bg-white/[0.1] text-white" : "text-white/75 hover:bg-white/[0.07] hover:text-white")}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </div>
+              ) : view === "months" ? (
+                <div className="grid h-[242px] grid-cols-3 content-start gap-1">
+                  {MONTHS.map((month, index) => (
+                    <button
+                      key={month}
+                      type="button"
+                      disabled={outOfRange(toIso(new Date(anchor.getFullYear(), index, 1))) && outOfRange(toIso(new Date(anchor.getFullYear(), index + 1, 0)))}
+                      onClick={() => {
+                        setAnchor(new Date(anchor.getFullYear(), index, 1));
+                        setView("days");
+                      }}
+                      className="h-14 rounded-[11px] text-[13.5px] font-medium text-white/75 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white disabled:pointer-events-none disabled:text-white/20"
+                    >
+                      {month}
+                    </button>
+                  ))}
+                </div>
+              ) : (
               <div className="grid grid-cols-7 text-center">
                 {WEEKDAYS.map((day, index) => (
                   <span key={day} className={cn("pb-1.5 text-[11px] font-medium uppercase tracking-[0.04em]", index > 4 ? "text-white/30" : "text-white/40")}>
@@ -226,6 +284,7 @@ export function DateField({
                   );
                 })}
               </div>
+              )}
 
               <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] px-1 pt-2.5">
                 <button

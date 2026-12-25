@@ -214,6 +214,113 @@ html {
   }
 }
 
+/* List under a transfer field: grows from its field, quickly, since it opens often. */
+.icm-cell-popover {
+  animation: icm-cell-popover-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes icm-cell-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* Screens of the transfer form: the old one fades out, the next one comes from the side it lies on, line by line. */
+.icm-step {
+  --step-x: 20px;
+  --step-y: 0px;
+  transition:
+    opacity 130ms ease,
+    transform 130ms ease;
+}
+
+.icm-step[data-back] {
+  --step-x: -20px;
+}
+
+.icm-step[data-leaving] {
+  opacity: 0;
+  transform: translateX(calc(var(--step-x) * -0.4));
+  pointer-events: none;
+}
+
+.icm-step > *,
+.icm-step-list > * {
+  animation: icm-step-in 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+.icm-step > .icm-step-list {
+  animation: none;
+}
+
+.icm-step > :nth-child(2),
+.icm-step-list > :nth-child(1) {
+  animation-delay: 40ms;
+}
+
+.icm-step-list > :nth-child(2) {
+  animation-delay: 75ms;
+}
+
+.icm-step-list > :nth-child(3) {
+  animation-delay: 105ms;
+}
+
+.icm-step > :nth-child(n + 3),
+.icm-step-list > :nth-child(n + 4) {
+  animation-delay: 130ms;
+}
+
+@keyframes icm-step-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--step-x, 0), var(--step-y, 0));
+  }
+}
+
+/* Outside the form nothing lies to the side: the blocks rise a little. */
+.icm-step-list {
+  --step-y: 10px;
+}
+
+.icm-step .icm-step-list {
+  --step-y: 0px;
+}
+
+/* One more line or a table: opens downwards, pushing the rest gently. Not clipped: a change of overflow resets the caret of a field inside. */
+.icm-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: icm-reveal 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes icm-reveal {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icm-step,
+  .icm-step-list {
+    --step-x: 0px !important;
+    --step-y: 0px !important;
+  }
+
+  .icm-cell-popover,
+  .icm-reveal {
+    animation-name: icm-fade-only;
+  }
+}
+
+@keyframes icm-fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
 .icm-date-input::-webkit-calendar-picker-indicator {
   opacity: 0;
   pointer-events: none;

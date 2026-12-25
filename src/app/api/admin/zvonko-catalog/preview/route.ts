@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
+import { openTransfersByUpc } from "@/lib/catalog-transfer";
 import { prisma } from "@/lib/prisma";
 import { previewZvonkoCatalog } from "@/lib/zvonko-catalog";
 
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Прикрепите файл выгрузки каталога." }, { status: 400 });
     }
     const report = await previewZvonkoCatalog({ prisma, buffer: await file.arrayBuffer() });
+    const transfers = await openTransfersByUpc(prisma).catch(() => new Map());
+    for (const row of report.notInOurs) row.transfer = transfers.get(row.upc.replace(/^0+/u, "")) ?? null;
     return NextResponse.json({ ok: true, fileName: file.name, report }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Не удалось прочитать файл.";

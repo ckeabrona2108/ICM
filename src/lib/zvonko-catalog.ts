@@ -88,6 +88,8 @@ export interface CatalogForeignRelease {
   releaseDate: string | null;
   /** Our release with the same title under another UPC, worth a look. */
   similar: Array<{ releaseId: string; upc: string | null; title: string }>;
+  /** An artist asked to transfer this UPC to us (catalog transfer request). */
+  transfer?: { requestId: string; userId: string; userName: string } | null;
 }
 
 export interface ZvonkoCatalogReport {

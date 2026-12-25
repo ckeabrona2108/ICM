@@ -466,7 +466,9 @@ export function DashboardSidebar({
     () => buildNav(liveCounts, Boolean(partner) && !platformArtist, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled, platformArtist),
     [liveCounts, partner, partnerShowcaseEnabled, partnerRequestsEnabled, partnerAnalyticsEnabled, partnerWorkspaceEnabled, partnerStudioAvailable, legacyEnabled, platformArtist]
   );
-  const activePath = optimisticPath ?? pathname;
+  const openPath = optimisticPath ?? pathname;
+  // The transfer has no item of its own: it is opened from «Все релизы», so that one stays lit.
+  const activePath = openPath.startsWith("/dashboard/catalog-transfer") ? "/dashboard/releases" : openPath;
   const handleLogout = React.useCallback(async () => {
     try {
       await signOut({ redirect: false });

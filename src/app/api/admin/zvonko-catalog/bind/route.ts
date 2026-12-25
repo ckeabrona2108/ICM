@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
+import { markTransferredReleases } from "@/lib/catalog-transfer";
 import { prisma } from "@/lib/prisma";
 import { bindZvonkoCatalogReleases } from "@/lib/zvonko-catalog-binding";
 
@@ -37,7 +38,15 @@ export async function POST(request: Request) {
       upcs: upcs.map(String),
       sourceFileName: file.name
     });
-    return NextResponse.json({ ok: true, ...result }, { status: 200 });
+    const finished = await markTransferredReleases(prisma, {
+      userId,
+      adminId: session.user.id,
+      bound: result.created.map((item) => ({ upc: item.upc, releaseId: item.releaseId }))
+    }).catch((error) => {
+      console.error("[zvonko-catalog] transfer marking failed", error);
+      return [];
+    });
+    return NextResponse.json({ ok: true, ...result, transfersDone: finished.length }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Не удалось привязать релизы.";
     return NextResponse.json({ error: message }, { status: 400 });

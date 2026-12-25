@@ -52,6 +52,8 @@ interface ReleasesListShellProps {
   showPay?: boolean;
   variant?: "default" | "compact";
   allowDraftDelete?: boolean;
+  /** Buttons at the right of the page's title. */
+  actions?: React.ReactNode;
 }
 
 export function ReleasesListShell({
@@ -63,7 +65,8 @@ export function ReleasesListShell({
   showNumber = false,
   showPay = true,
   variant = "compact",
-  allowDraftDelete = false
+  allowDraftDelete = false,
+  actions
 }: ReleasesListShellProps) {
   const [visibleReleases, setVisibleReleases] = React.useState(releases);
   const [query, setQuery] = React.useState("");
@@ -188,7 +191,11 @@ export function ReleasesListShell({
     setPage(1);
   }, [query, platform, startDate, createdDate, perPage]);
 
+  const shownTitle = React.useRef(title);
   React.useEffect(() => {
+    // Only when another section opens: on the first render this would wipe the "?q=" filter.
+    if (shownTitle.current === title) return;
+    shownTitle.current = title;
     setQuery("");
     setPlatform("");
     setStartDate("");
@@ -228,7 +235,7 @@ export function ReleasesListShell({
 
   return (
     <DashboardShell>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} description={description} actions={actions} />
 
       {/* filters bar */}
       <FilterPanel>

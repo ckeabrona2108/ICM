@@ -63,6 +63,9 @@ function Stat({ label, value, tone, active, onClick }: {
   );
 }
 
+/** Releases bound by one request. */
+const BIND_PART = 20;
+
 type BindUser = { id: string; name: string; email: string; releaseCount: number };
 
 function BindPanel({ file, report, onBound }: {
@@ -77,6 +80,7 @@ function BindPanel({ file, report, onBound }: {
   const [searching, setSearching] = React.useState(false);
   const [user, setUser] = React.useState<BindUser | null>(null);
   const [binding, setBinding] = React.useState(false);
+  const [progress, setProgress] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<CatalogBindingResult | null>(null);
 
@@ -89,6 +93,18 @@ function BindPanel({ file, report, onBound }: {
     [report, filterKey]
   );
   const allVisibleSelected = visible.length > 0 && visible.every((row) => selected.has(row.upc));
+  const [transfersDone, setTransfersDone] = React.useState(0);
+  // Releases an artist asked to transfer to us, grouped by his request.
+  const transferGroups = React.useMemo(() => {
+    const groups = new Map<string, { requestId: string; userId: string; userName: string; upcs: string[] }>();
+    for (const row of report.notInOurs) {
+      if (!row.transfer) continue;
+      const group = groups.get(row.transfer.requestId) ?? { ...row.transfer, upcs: [] };
+      group.upcs.push(row.upc);
+      groups.set(row.transfer.requestId, group);
+    }
+    return [...groups.values()];
+  }, [report]);
 
   React.useEffect(() => {
     const query = userQuery.trim();
@@ -123,25 +139,64 @@ function BindPanel({ file, report, onBound }: {
     setError(null);
     setResult(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      body.append("userId", user.id);
-      body.append("upcs", JSON.stringify([...selected]));
-      const response = await fetch("/api/admin/zvonko-catalog/bind", { method: "POST", body });
-      const payload = (await response.json().catch(() => null)) as ({ error?: string } & Partial<CatalogBindingResult>) | null;
-      if (!response.ok || !payload?.created) throw new Error(payload?.error ?? "Не удалось привязать релизы.");
-      setResult({ created: payload.created, skipped: payload.skipped ?? [], isrcSkipped: payload.isrcSkipped ?? [] });
-      setSelected(new Set());
+      // In parts: covers are looked up one by one, and a big catalogue would outlast one request.
+      const upcs = [...selected];
+      const total: CatalogBindingResult = { created: [], skipped: [], isrcSkipped: [] };
+      let closed = 0;
+      for (let from = 0; from < upcs.length; from += BIND_PART) {
+        setProgress(upcs.length > BIND_PART ? `${from} из ${upcs.length}` : "");
+        const part = upcs.slice(from, from + BIND_PART);
+        const body = new FormData();
+        body.append("file", file);
+        body.append("userId", user.id);
+        body.append("upcs", JSON.stringify(part));
+        const response = await fetch("/api/admin/zvonko-catalog/bind", { method: "POST", body });
+        const payload = (await response.json().catch(() => null)) as ({ error?: string; transfersDone?: number } & Partial<CatalogBindingResult>) | null;
+        if (!response.ok || !payload?.created) throw new Error(`${payload?.error ?? "Не удалось привязать релизы."}${from > 0 ? ` Первые ${from} обработаны, остальные выбраны: нажмите ещё раз.` : ""}`);
+        total.created.push(...payload.created);
+        total.skipped.push(...(payload.skipped ?? []));
+        total.isrcSkipped.push(...(payload.isrcSkipped ?? []));
+        closed += Number(payload.transfersDone ?? 0);
+        setResult({ ...total });
+        setTransfersDone(closed);
+        setSelected(new Set(upcs.slice(from + BIND_PART)));
+      }
       await onBound();
     } catch (bindError) {
       setError(bindError instanceof Error ? bindError.message : "Не удалось привязать релизы.");
     } finally {
+      setProgress("");
       setBinding(false);
     }
   };
 
   return (
     <div className="mt-4 space-y-4">
+      {transferGroups.length > 0 ? (
+        <div className="rounded-xl border border-emerald-300/30 bg-emerald-400/[0.07] p-4">
+          <p className="text-[14px] font-semibold text-white">Пришли релизы по заявкам на перенос</p>
+          <div className="mt-2 space-y-2">
+            {transferGroups.map((group) => (
+              <div key={group.requestId} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                <span className="text-white/80">
+                  {group.userName} · релизов из заявки в файле: {group.upcs.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUser({ id: group.userId, name: group.userName, email: "", releaseCount: 0 });
+                    setSelected(new Set(group.upcs));
+                  }}
+                  className="h-8 rounded-lg bg-emerald-400/20 px-3 text-[12.5px] font-medium text-emerald-100 hover:bg-emerald-400/30"
+                >
+                  Выбрать артиста и релизы
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-white/50">После привязки заявка закроется сама, артисту придёт уведомление.</p>
+        </div>
+      ) : null}
       <div className="rounded-xl border border-[#7b61ff]/30 bg-[#7b61ff]/[0.07] p-4">
         <p className="text-[14px] font-semibold text-white">Привязать к кабинету артиста</p>
         <p className="mt-1 text-[12px] text-white/55">
@@ -152,7 +207,7 @@ function BindPanel({ file, report, onBound }: {
           {user ? (
             <div className="flex h-11 items-center gap-2 rounded-xl border border-white/[0.12] bg-black/25 px-4 text-[14px] text-white">
               <span className="max-w-[320px] truncate">
-                {user.name || "Без имени"} <span className="text-white/45">· {user.email}</span>
+                {user.name || "Без имени"} {user.email ? <span className="text-white/45">· {user.email}</span> : null}
               </span>
               <button type="button" onClick={() => setUser(null)} className="text-white/50 hover:text-white" aria-label="Сменить артиста">
                 <X className="h-4 w-4" />
@@ -198,7 +253,7 @@ function BindPanel({ file, report, onBound }: {
             className="flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white hover:bg-[#8a52ff] disabled:opacity-50"
           >
             {binding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
-            Привязать {selected.size}
+            {binding && progress ? `Привязываем: ${progress}` : `Привязать ${selected.size}`}
           </button>
         </div>
         {error ? <p className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
@@ -209,7 +264,7 @@ function BindPanel({ file, report, onBound }: {
               {result.created.some((item) => !item.cover)
                 ? `, без обложки: ${result.created.filter((item) => !item.cover).length}`
                 : ""}
-              .
+              .{transfersDone > 0 ? ` Заявок на перенос закрыто: ${transfersDone}.` : ""}
             </p>
             {result.created.map((item) => (
               <p key={item.releaseId}>
@@ -290,6 +345,7 @@ function BindPanel({ file, report, onBound }: {
                 </td>
                 <td className={tdClass}>
                   {row.artist} — {row.title}
+                  {row.transfer ? <p className="text-[11px] text-emerald-300">Заявка на перенос — {row.transfer.userName}</p> : null}
                 </td>
                 <td className={cn(tdClass, "font-mono")}>{row.upc}</td>
                 <td className={tdClass}>{row.tracks}</td>

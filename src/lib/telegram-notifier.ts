@@ -434,3 +434,19 @@ export async function notifyAdminExpenseNotReceived(payload: { artistName: strin
     ].join("\n")
   );
 }
+
+/** A new catalog transfer request in the admin queue, or one the artist corrected and sent again. */
+export async function notifyAdminCatalogTransferRequested(payload: { corrected?: boolean; artistName: string; previousDistributor: string; releases: number; tracks: number }): Promise<boolean> {
+  return sendTelegramMessage(
+    [
+      payload.corrected ? "Заявка на перенос каталога исправлена" : "Новая заявка на перенос каталога",
+      "",
+      `Артист: ${payload.artistName}`,
+      `Откуда: ${payload.previousDistributor}`,
+      `Релизов: ${payload.releases}, треков: ${payload.tracks}`,
+      "",
+      "Проверить и скачать таблицу для Звонка:",
+      `${resolveAppUrl().replace(/\/$/, "")}/admin/catalog-transfers`
+    ].join("\n")
+  );
+}

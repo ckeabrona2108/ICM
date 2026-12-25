@@ -58,6 +58,20 @@ export const TRANSFER_STATUS_HINT: Record<CatalogTransferStatus, string> = {
   withdrawn: "Вы отозвали заявку."
 };
 
+/** The path every request goes, as the artist sees it. */
+export const TRANSFER_STEPS: Array<{ status: CatalogTransferStatus; label: string }> = [
+  { status: "review", label: "Проверка" },
+  { status: "sent", label: "Отправлено" },
+  { status: "transferring", label: "Перенос" },
+  { status: "done", label: "Готово" }
+];
+
+/** Index of the current step; null when the request is off the path (rejected, withdrawn). */
+export function transferStep(status: CatalogTransferStatus): number | null {
+  const index = TRANSFER_STEPS.findIndex((step) => step.status === (status === "changes" ? "review" : status));
+  return index === -1 ? null : index;
+}
+
 /** Requests the artist can still edit or withdraw. */
 export const TRANSFER_EDITABLE: CatalogTransferStatus[] = ["review", "changes"];
 /** Requests that still wait for something from us or from the transfer. */

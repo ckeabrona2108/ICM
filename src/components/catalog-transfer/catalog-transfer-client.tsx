@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Disc3, ListChecks, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 
-import { PageSection } from "@/components/layout/dashboard-shell";
 import { ctaClass } from "@/components/ui/cta";
 import {
   TRANSFER_EDITABLE,
@@ -19,18 +18,20 @@ import {
 import { cn } from "@/lib/utils";
 
 import { plural } from "./transfer-draft";
+import { TransferProgress, TransferQuestions, arrivedText } from "./transfer-progress";
 import { TransferSheetView } from "./transfer-sheet-view";
-import { Heading, LINK, Reveal } from "./transfer-ui";
+import { Card, HeroCard, LINK, Reveal } from "./transfer-ui";
 import { TransferWizard, hasTransferDraft } from "./transfer-wizard";
 
-const STATUS_TONE: Record<CatalogTransferStatus, string> = {
-  review: "text-sky-300",
-  changes: "text-amber-300",
-  sent: "text-[#b9abff]",
-  transferring: "text-[#b9abff]",
-  done: "text-emerald-300",
-  rejected: "text-rose-300",
-  withdrawn: "text-white/40"
+/** The dot of the status pill, as on the release cards. */
+const STATUS_DOT: Record<CatalogTransferStatus, string> = {
+  review: "bg-sky-400",
+  changes: "bg-amber-400",
+  sent: "bg-[#a78bfa]",
+  transferring: "bg-[#a78bfa]",
+  done: "bg-emerald-400",
+  rejected: "bg-rose-400",
+  withdrawn: "bg-white/30"
 };
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" });
@@ -62,27 +63,31 @@ export function CatalogTransferClient() {
     void load();
   }, [load]);
 
+  const unfinished = allowed && !editing && hasTransferDraft(producer);
   const open = Boolean(requests?.some((item) => TRANSFER_OPEN.includes(item.status)));
   const editingRequest = editing?.requestId ? requests?.find((item) => item.id === editing.requestId) ?? null : null;
 
-  if (loadError) return <PageSection className="text-[14px] text-rose-200">{loadError}</PageSection>;
+  if (loadError) return <Card className="text-[14px] text-rose-200">{loadError}</Card>;
   if (!requests) {
     return (
-      <PageSection className="flex items-center gap-2 text-[14px] text-white/55">
+      <Card className="flex items-center gap-2 text-[14px] text-white/55">
         <Loader2 className="h-4 w-4 animate-spin" /> Загружаем заявки…
-      </PageSection>
+      </Card>
     );
   }
 
   return (
     <div key={editing ? "form" : "list"} className="icm-step-list space-y-4">
       {!allowed ? (
-        <PageSection className="flex flex-wrap items-center justify-between gap-5">
-          <Heading first="Сначала подпишите договор" second="Без него мы не можем принять ваш каталог" />
-          <Link href="/dashboard/profile" className={ctaClass("white")}>
-            Подписать договор
-          </Link>
-        </PageSection>
+        <HeroCard
+          title="Сначала подпишите договор"
+          text="Без него мы не можем принять ваш каталог. Договор подписывается онлайн в профиле."
+          action={
+            <Link href="/dashboard/profile" className={ctaClass("white")}>
+              Подписать договор
+            </Link>
+          }
+        />
       ) : editing ? (
         <TransferWizard
           key={editing.requestId ?? "new"}
@@ -96,56 +101,85 @@ export function CatalogTransferClient() {
           }}
         />
       ) : (
-        <PageSection className="flex flex-wrap items-center justify-between gap-5">
-          {hasTransferDraft(producer) ? (
-            <Heading first="У вас есть незаконченный перенос" second="Ответы сохранились в этом браузере" />
-          ) : (
-            <Heading
-              first={open ? "Переносите ещё откуда-то?" : "Перенесите каталог к нам"}
-              second={open ? "На каждого дистрибьютора своя заявка" : `До ${TRANSFER_MAX_RELEASES} релизов в одной заявке`}
-            />
-          )}
-          <button type="button" onClick={() => setEditing({ requestId: null })} className={ctaClass("white")}>
-            {hasTransferDraft(producer) ? "Продолжить" : open ? "Новая заявка" : "Начать перенос"}
-          </button>
-        </PageSection>
+        <HeroCard
+          title={unfinished ? "У вас есть незаконченный перенос" : open ? "Переносите ещё откуда-то?" : "Перенесите каталог к нам"}
+          text={
+            unfinished
+              ? "Ответы сохранились в этом браузере. Продолжите с того же места."
+              : open
+                ? "Создайте отдельную заявку на каждого дистрибьютора."
+                : `Ответьте на несколько вопросов или загрузите таблицу. До ${TRANSFER_MAX_RELEASES} релизов в одной заявке.`
+          }
+          action={
+            <button type="button" onClick={() => setEditing({ requestId: null })} className={ctaClass("white")}>
+              {unfinished ? "Продолжить" : open ? "Новая заявка" : "Начать перенос"}
+            </button>
+          }
+        />
       )}
 
       {editing ? null : (
-        <PageSection>
-          <Heading first="Как это проходит" second="Обычно от 1 до 3 месяцев" />
-          <div className="mt-6 grid gap-6 sm:grid-cols-3">
+        <section className="pt-4">
+          <SectionTitle title="Как это проходит" note="обычно от 1 до 3 месяцев" />
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
             {STEPS.map((step) => (
-              <div key={step.title} className="border-t border-white/[0.12] pt-4">
-                <p className="text-[15px] font-semibold text-white">{step.title}</p>
-                <p className="mt-1.5 text-[14px] leading-[1.55] text-white/50">{step.text}</p>
-              </div>
+              <Card key={step.title}>
+                <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-[#7b61ff]/30 bg-[#7b61ff]/[0.16] text-[#c4b5fd]">
+                  <step.icon className="h-5 w-5" />
+                </span>
+                <p className="mt-5 text-[17px] font-semibold tracking-[-0.01em] text-white">{step.title}</p>
+                <p className="mt-1.5 text-[14px] leading-[1.55] text-white/60">{step.text}</p>
+              </Card>
             ))}
           </div>
-          <p className="mt-6 text-[14px] leading-[1.55] text-white/50">
-            <span className="text-white/85">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Договор с ним вы решаете сами.
-          </p>
-        </PageSection>
+          <div className="mt-4 flex gap-3 rounded-[20px] border border-amber-400/25 bg-amber-400/[0.07] px-5 py-4 text-[14px] leading-[1.55] text-white/65">
+            <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-300" />
+            <p>
+              <span className="font-semibold text-amber-100">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Порядок расторжения договора и взаиморасчёты с прежним дистрибьютором определяются вашим соглашением с ним, ICECREAMMUSIC не является его стороной.
+            </p>
+          </div>
+        </section>
       )}
 
       {requests.length > 0 && !editing ? (
-        <PageSection>
-          <Heading first="Мои заявки" />
-          <div className="mt-2 divide-y divide-white/[0.07]">
+        <section className="pt-4">
+          <SectionTitle title="Мои заявки" note={String(requests.length)} />
+          <div className="mt-4 space-y-4">
             {requests.map((item) => (
               <RequestCard key={item.id} request={item} canEdit={allowed} onEdit={() => setEditing({ requestId: item.id })} onChanged={load} />
             ))}
           </div>
-        </PageSection>
+        </section>
       ) : null}
+
+      {editing ? null : (
+        <section className="pt-4">
+          <SectionTitle title="Частые вопросы" />
+          <TransferQuestions />
+          <p className="mt-4 text-[14px] text-white/55">
+            Не нашли ответ?{" "}
+            <Link href="/dashboard/support" className={LINK}>
+              Напишите в поддержку
+            </Link>
+          </p>
+        </section>
+      )}
     </div>
   );
 }
 
+function SectionTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-white">
+      {title} {note ? <span className="font-normal text-white/40">{note}</span> : null}
+    </h2>
+  );
+}
+
 const STEPS = [
-  { title: "Вы рассказываете о релизах", text: "Ответьте на вопросы здесь или заполните шаблон Excel. Файлы и обложки заново загружать не нужно." },
-  { title: "Мы проверяем и переносим", text: "Если что-то не так, вернём заявку с комментарием." },
-  { title: "Релизы в вашем кабинете", text: "С теми же кодами, прослушиваниями и местами в плейлистах." }
+  { icon: ListChecks, title: "Вы рассказываете о релизах", text: "Ответьте на вопросы здесь или заполните шаблон Excel. Файлы и обложки заново загружать не нужно." },
+  { icon: RefreshCw, title: "Мы проверяем и переносим", text: "Если что-то не так, вернём заявку с комментарием." },
+  { icon: Disc3, title: "Релизы в вашем кабинете", text: "С теми же кодами UPC и ISRC, что и раньше." }
 ];
 
 function RequestCard({ request, canEdit, onEdit, onChanged }: { request: CatalogTransferRequest; canEdit: boolean; onEdit: () => void; onChanged: () => Promise<void> }) {
@@ -173,14 +207,18 @@ function RequestCard({ request, canEdit, onEdit, onChanged }: { request: Catalog
   };
 
   return (
-    <div className="py-5 last:pb-0">
+    <Card className={request.status === "withdrawn" ? "opacity-70" : undefined}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[16px] font-semibold text-white">
+          <span className="inline-flex h-7 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 text-[12.5px] font-medium text-white/85">
+            <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[request.status])} />
+            {TRANSFER_STATUS_LABEL[request.status]}
+          </span>
+          <p className="mt-3 text-[18px] font-semibold tracking-[-0.01em] text-white">
             {request.previousDistributor}, {request.releases.length} {plural(request.releases.length, "релиз", "релиза", "релизов")}
           </p>
-          <p className="mt-1 text-[13.5px] text-white/45">
-            <span className={cn("font-medium", STATUS_TONE[request.status])}>{TRANSFER_STATUS_LABEL[request.status]}</span> · {dateFormat.format(new Date(request.createdAt))} · {tracks} {plural(tracks, "трек", "трека", "треков")}
+          <p className="mt-1 text-[13.5px] text-white/50">
+            {dateFormat.format(new Date(request.createdAt))} · {tracks} {plural(tracks, "трек", "трека", "треков")}
           </p>
         </div>
         {editable && canEdit ? (
@@ -207,10 +245,11 @@ function RequestCard({ request, canEdit, onEdit, onChanged }: { request: Catalog
           </div>
         ) : null}
       </div>
-      {request.status !== "withdrawn" ? <p className="mt-3 max-w-2xl text-[14px] leading-[1.55] text-white/55">{TRANSFER_STATUS_HINT[request.status]}</p> : null}
+      <TransferProgress request={request} />
+      {request.status !== "withdrawn" ? <p className="mt-4 max-w-2xl text-[14px] leading-[1.55] text-white/55">{TRANSFER_STATUS_HINT[request.status]}</p> : null}
       {arrived > 0 && request.status !== "done" ? (
         <p className="mt-1 text-[14px] text-emerald-300">
-          Уже в кабинете: {arrived} из {request.releases.length}
+          {arrivedText(arrived, request.releases.length)}
         </p>
       ) : null}
       {request.comment && (request.status === "changes" || request.status === "rejected") ? (
@@ -226,6 +265,6 @@ function RequestCard({ request, canEdit, onEdit, onChanged }: { request: Catalog
           <TransferSheetView releases={request.releases} releaseHref={(release) => (release.boundReleaseId ? `/dashboard/releases/${release.boundReleaseId}` : null)} />
         </Reveal>
       ) : null}
-    </div>
+    </Card>
   );
 }

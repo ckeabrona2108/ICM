@@ -295,6 +295,36 @@ html {
   animation: icm-reveal 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* A release comes over from the old distributor, then gets its mark. */
+.icm-arrive {
+  animation: icm-arrive 700ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+.icm-accepted {
+  animation: icm-accepted 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+@keyframes icm-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-90px);
+  }
+}
+
+@keyframes icm-accepted {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icm-arrive,
+  .icm-accepted {
+    animation: none;
+  }
+}
+
 @keyframes icm-reveal {
   from {
     grid-template-rows: 0fr;

@@ -1,4 +1,6 @@
 import * as React from "react";
+import Image from "next/image";
+import { ArrowRight, Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -66,5 +68,78 @@ export function SheetStack({ lifted }: { lifted: boolean }) {
         </span>
       </span>
     </div>
+  );
+}
+
+/** The cabinet's plain card, as on «Обзор». */
+export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <section className={cn("rounded-[24px] border border-white/[0.09] bg-[#13151d] p-5 shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)] sm:p-6", className)}>{children}</section>;
+}
+
+const MOVING = [
+  { cover: "/catalog-transfer/parking.webp", title: "Паркинг" },
+  { cover: "/catalog-transfer/rooftop.webp", title: "Крыша" },
+  { cover: "/catalog-transfer/rose.webp", title: "Роза" }
+];
+
+/** What the transfer is: the same releases on the left with the old distributor, on the right accepted into our cabinet. */
+function TransferScene() {
+  return (
+    <div aria-hidden className="relative flex w-full shrink-0 items-stretch xl:w-[560px]">
+      <div className="w-[88px] shrink-0 rounded-[22px] border border-dashed border-white/[0.18] bg-black/20 p-3 sm:w-[190px] sm:p-4">
+        <p className="flex h-9 items-center text-[12px] font-medium leading-[1.25] text-white/55 sm:text-[13px]"><span className="sm:hidden">Раньше</span><span className="hidden sm:inline">Прежний дистрибьютор</span></p>
+        <div className="mt-3 space-y-2.5">
+          {MOVING.map((item) => (
+            <div key={item.title} className="flex h-[60px] items-center justify-center gap-3 sm:justify-start">
+              <Image src={item.cover} alt="" width={96} height={96} className="h-12 w-12 shrink-0 rounded-[12px] object-cover opacity-45 grayscale" />
+              <span className="hidden truncate text-[14px] font-medium text-white/40 sm:block">{item.title}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="relative z-10 -mx-2.5 flex shrink-0 items-center sm:mx-0 sm:flex-1 sm:justify-center xl:flex-none xl:px-2">
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#7b61ff] text-white shadow-[0_10px_28px_-6px_rgba(123,97,255,0.9)] sm:h-11 sm:w-11">
+          <ArrowRight className="h-5 w-5" />
+        </span>
+      </div>
+
+      <div className="min-w-0 flex-1 rounded-[22px] border border-[#8b72ff]/45 bg-[#1b1733] p-3 shadow-[0_30px_70px_-30px_rgba(123,97,255,0.75)] sm:flex-[2] sm:p-4 xl:flex-1">
+        <div className="flex h-9 items-center gap-2.5">
+          <Image src="/brand/logo.png" alt="" width={317} height={400} className="h-8 w-auto object-contain" />
+          <span className="truncate text-[13px] font-semibold text-white sm:text-[14px]">ICECREAMMUSIC</span>
+        </div>
+        <div className="mt-3 space-y-2.5">
+          {MOVING.map((item, index) => (
+            <div key={item.title} className="icm-arrive flex h-[60px] items-center gap-3 rounded-[16px] border border-white/[0.08] bg-white/[0.06] px-1.5 pr-2.5" style={{ animationDelay: `${350 + index * 380}ms` }}>
+              <Image src={item.cover} alt="" width={96} height={96} className="h-12 w-12 shrink-0 rounded-[12px] object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold text-white">{item.title}</span>
+                <span className="hidden truncate text-[12px] text-white/50 sm:block">Те же коды</span>
+              </span>
+              <span className="icm-accepted inline-flex h-6 w-6 shrink-0 items-center justify-center gap-1 rounded-full bg-emerald-400/15 text-[12px] font-medium text-emerald-300 sm:h-7 sm:w-auto sm:px-2.5" style={{ animationDelay: `${800 + index * 380}ms` }}>
+                <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                <span className="hidden sm:inline">Принят</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The main action of the page on the violet card, as the PRO plan has it. */
+export function HeroCard({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
+  return (
+    <section className="relative flex flex-col justify-between gap-8 overflow-hidden rounded-[28px] border border-[#7b61ff]/45 bg-[radial-gradient(90%_140%_at_85%_0%,rgba(123,97,255,0.30),transparent_65%),linear-gradient(180deg,#1a1830,#12121d)] p-6 sm:p-8 xl:flex-row xl:items-center xl:gap-12 xl:p-10">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(168,140,255,0.8),transparent)]" />
+      <div className="relative min-w-0">
+        <h2 className="text-balance text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-[34px] 2xl:text-[42px]">{title}</h2>
+        <p className="mt-3 max-w-[400px] text-[15px] leading-[1.55] text-white/70 xl:mt-4 xl:text-[16px]">{text}</p>
+        <div className="mt-6">{action}</div>
+      </div>
+      <TransferScene />
+    </section>
   );
 }

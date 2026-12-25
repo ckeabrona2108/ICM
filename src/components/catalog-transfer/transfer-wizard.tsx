@@ -3,7 +3,6 @@
 import * as React from "react";
 import { ArrowLeft, ChevronRight, ClipboardPaste, Copy, Download, Loader2, Minus, Plus, X } from "lucide-react";
 
-import { PageSection } from "@/components/layout/dashboard-shell";
 import { ctaClass } from "@/components/ui/cta";
 import { DateField } from "@/components/ui/date-field";
 import { subgenresOf } from "@/lib/catalog-transfer-genres";
@@ -30,7 +29,7 @@ import { CountriesQuestion } from "./transfer-countries";
 import { emptyRelease, emptyTrack, likeRelease, plural, restoreDraft, toDraft, withArtist, withDate, withTracks, type ReleaseDraft, type TrackDraft } from "./transfer-draft";
 import { NamesQuestion, splitNames, NO_LYRICS } from "./transfer-names";
 import { TransferSheetView } from "./transfer-sheet-view";
-import { Choice, FieldError, Heading, INPUT, LINK, Reveal, SheetStack } from "./transfer-ui";
+import { Card, Choice, FieldError, Heading, INPUT, LINK, Reveal, SheetStack } from "./transfer-ui";
 
 type Screen = { kind: "from" } | { kind: "count" } | { kind: "release"; r: number } | { kind: "track"; r: number; t: number } | { kind: "review" };
 
@@ -338,7 +337,7 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
   const lastOfAll = screen.kind === "track" && release && screen.t + 1 >= release.tracks.length && (fromReview || screen.r + 1 >= releases.length);
 
   return (
-    <PageSection>
+    <Card>
       <div ref={top} className="scroll-mt-28">
         <div className="flex items-center gap-3">
           <button type="button" onClick={back} disabled={(screen.kind === "from" && !fromReview) || (screen.kind === "review" && Boolean(initial))} aria-label="Назад" className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/60 transition-[background-color,color,transform,opacity] duration-150 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:hover:bg-white/[0.07] [@media(hover:hover)]:hover:text-white">
@@ -467,7 +466,7 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
         </form>
         </div>
       </div>
-    </PageSection>
+    </Card>
   );
 }
 

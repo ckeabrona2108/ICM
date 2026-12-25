@@ -12,6 +12,7 @@ import {
   rowsToTransferReleases,
   TRANSFER_HINTS,
   TRANSFER_SHEET_COLUMNS,
+  transferStep,
   upcForms,
   upcLooksValid,
   validateTransferDraft,
@@ -195,4 +196,8 @@ test("a UPC that lost its leading zero in Excel is restored; one UPC is found in
 
 test("releases are counted in Russian", () => {
   assert.deepEqual([1, 3, 5, 11, 12, 21, 22, 146].map(releasesCount), ["1 релиз", "3 релиза", "5 релизов", "11 релизов", "12 релизов", "21 релиз", "22 релиза", "146 релизов"]);
+});
+
+test("the progress bar: «Нужны правки» stays on the first step, a withdrawn or rejected request has none", () => {
+  assert.deepEqual((["review", "changes", "sent", "transferring", "done", "rejected", "withdrawn"] as const).map(transferStep), [0, 0, 1, 2, 3, null, null]);
 });

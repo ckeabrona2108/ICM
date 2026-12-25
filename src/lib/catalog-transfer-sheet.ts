@@ -163,7 +163,7 @@ const HOW_TO = [
 
 function exampleRows(): Cell[][] {
   const track = (over: Partial<CatalogTransferTrack>): CatalogTransferTrack => ({
-    isrc: "", title: "", artist: "Alex Wave", producer: "Петров Пётр Петрович", language: TRANSFER_LANGUAGES[0], clip: TRANSFER_NO_CLIP, hasLyrics: true, code: "",
+    isrc: "", title: "", artist: "Alex Wave", producer: "Петров Пётр Петрович", language: TRANSFER_LANGUAGES[0], clip: TRANSFER_NO_CLIP, hasLyrics: true,
     musicAuthors: "Иванов Иван Иванович", lyricsAuthors: "Петров Пётр Петрович", explicit: false, copyrightShare: 100, relatedShare: 100, ...over
   });
   const release = (over: Partial<CatalogTransferRelease>): CatalogTransferRelease => ({

@@ -30,7 +30,6 @@ export function emptyTrack(producer: string, release?: ReleaseDraft): TrackDraft
     language: last?.language || TRANSFER_LANGUAGES[0],
     clip: TRANSFER_NO_CLIP,
     hasLyrics: last?.hasLyrics ?? false,
-    code: "",
     musicAuthors: "",
     lyricsAuthors: "",
     explicit: false,

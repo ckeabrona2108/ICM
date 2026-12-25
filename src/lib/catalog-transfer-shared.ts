@@ -92,8 +92,6 @@ export interface CatalogTransferTrack {
   clip: string;
   /** «Текст / Караоке». */
   hasLyrics: boolean;
-  /** «ПО КОД», the distributor's own code: kept when the file has it, never asked for. */
-  code: string;
   musicAuthors: string;
   lyricsAuthors: string;
   explicit: boolean;
@@ -328,7 +326,6 @@ export function validateTransferDraft(input: TransferDraftInput, options: { requ
         language: cleanLanguage(tr.language),
         clip: cleanClip(tr.clip),
         hasLyrics: explicitFlag(tr.hasLyrics),
-        code: text(tr.code, 40),
         musicAuthors: text(tr.musicAuthors, 300),
         lyricsAuthors: text(tr.lyricsAuthors, 300),
         explicit: explicitFlag(tr.explicit),
@@ -465,6 +462,9 @@ export const TRANSFER_SHEET_COLUMNS = [
   "Начало действия прав"
 ] as const;
 
+/** «ПО КОД»: we write it in ourselves after the download, so it is always blank and never shown on the site. */
+export const TRANSFER_CODE_COLUMN = 15;
+
 /** One track as a row of the sheet, dates as YYYY-MM-DD: both the Excel file and the table on the screen are made of these. */
 export function transferSheetRow(release: CatalogTransferRelease, track: CatalogTransferTrack, r: number, t: number): Array<string | number> {
   const yes = (value: boolean) => (value ? "Да" : "Нет");
@@ -484,7 +484,7 @@ export function transferSheetRow(release: CatalogTransferRelease, track: Catalog
     track.language,
     track.isrc,
     release.upc,
-    track.code,
+    "",
     track.title,
     track.musicAuthors,
     track.lyricsAuthors,
@@ -654,7 +654,6 @@ export function rowsToTransferReleases(rows: unknown[][]): SheetImport {
       language: get("language") ? cleanLanguage(get("language")) : TRANSFER_LANGUAGES[0],
       clip: cleanClip(get("clip")),
       hasLyrics: explicitFlag(get("hasLyrics")),
-      code: get("code"),
       musicAuthors: get("musicAuthors"),
       lyricsAuthors: get("lyricsAuthors"),
       explicit: explicitFlag(get("explicit")),

@@ -11,6 +11,7 @@ import {
   releasesCount,
   rowsToTransferReleases,
   TRANSFER_HINTS,
+  TRANSFER_CODE_COLUMN,
   TRANSFER_SHEET_COLUMNS,
   transferStep,
   upcForms,
@@ -49,7 +50,7 @@ test("sheet rows group into releases, release and track columns kept apart", () 
     ["5063673430036", "loseaway", "Single", "ICECREAMMUSIC", "2025-07-18", 1]
   ]);
   const [first, second] = releases[0].tracks;
-  assert.deepEqual([first.title, first.explicit, first.hasLyrics, first.code, first.language], ["HOPE", true, true, "GUT1", RU]);
+  assert.deepEqual([first.title, first.explicit, first.hasLyrics, first.language], ["HOPE", true, true, RU]);
   assert.deepEqual([second.artist, second.producer, second.explicit], ["Testy, Гость", "Сидоров Олег", false]);
   assert.equal(releases[1].tracks[0].copyrightShare, 50);
   assert.deepEqual(artistLinks, [{ artist: "Testy", vk: "https://vk.com/artist/testy", apple: "", spotify: "" }]);
@@ -138,11 +139,11 @@ test("UPC check digit, dates and languages", () => {
   assert.equal(cleanLanguage("Русский"), RU);
 });
 
-test("the filled-in file repeats the sheet cell for cell and reads back the same", () => {
+test("the filled-in file repeats the sheet cell for cell, «ПО КОД» always blank, and reads back the same", () => {
   const { releases, artistLinks } = rowsToTransferReleases(SHEET);
   const picked = request({ releases, artistLinks });
   const text = (row: unknown[]) => row.map((cell) => String(cell ?? ""));
-  assert.deepEqual(buildTransferSheetRows([picked]).map(text), SHEET.slice(9).map(text));
+  assert.deepEqual(buildTransferSheetRows([picked]).map(text), SHEET.slice(9).map((row) => text(row.map((cell, col) => (col === TRANSFER_CODE_COLUMN ? "" : cell)))));
 
   const back = readSheetRows(buildTransferSheet([picked]));
   assert.match(String(back[1][2]), /^Zvonko/u);

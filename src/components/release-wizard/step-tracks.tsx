@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getTrackAuthorCoverage } from "@/lib/release-policy";
 import { inheritReleasePersonsForTrack } from "@/lib/release-performer-check";
+import { copyToOtherTracks } from "@/lib/track-copy";
 import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
 
 import {
@@ -322,7 +323,7 @@ async function readDuration(file: File): Promise<number | undefined> {
 }
 
 export function StepTracks() {
-  const { data, set } = useWizard();
+  const { data, set, updateTracks } = useWizard();
   const { statuses: uploadStatuses, retry: retryUpload } = useTrackUploadStatus();
   const [drag, setDrag] = React.useState(false);
   // Read after mount: the server cannot see the device, and the step may be the first one rendered.
@@ -901,6 +902,11 @@ export function StepTracks() {
                           void uploadTrackAsset({ trackId: t.id, kind, file });
                         }}
                         onRemoveAsset={(kind) => removeTrackAsset({ trackId: t.id, kind })}
+                        onCopy={
+                          data.tracks.length > 1
+                            ? (item) => updateTracks((tracks) => copyToOtherTracks(tracks, t.id, item))
+                            : undefined
+                        }
                       />
                     </div>
                   ) : null}

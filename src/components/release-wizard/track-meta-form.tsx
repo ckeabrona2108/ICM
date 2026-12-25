@@ -9,10 +9,12 @@ import {
   getFocusTrackLimit,
   getTrackAuthorCoverage
 } from "@/lib/release-policy";
+import { hasTrackRole, TRACK_COPY_ROLES, type TrackCopyItem } from "@/lib/track-copy";
 import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
 
 import { LyricsCheckPanel } from "./lyrics-check-panel";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
+import { TrackCopyButton } from "./track-copy-button";
 import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
@@ -43,7 +45,8 @@ export function TrackMetaForm({
   onPatch,
   uploadingAssetKind,
   onUploadAsset,
-  onRemoveAsset
+  onRemoveAsset,
+  onCopy
 }: {
   meta: TrackMeta;
   hasAudio: boolean;
@@ -52,6 +55,8 @@ export function TrackMetaForm({
   uploadingAssetKind: TrackAssetKind | null;
   onUploadAsset: (kind: TrackAssetKind, file: File) => void;
   onRemoveAsset: (kind: TrackAssetKind) => void;
+  /** Set when the release has other tracks to copy to. */
+  onCopy?: (item: TrackCopyItem) => void;
 }) {
   const [rightsError, setRightsError] = React.useState<string | null>(null);
 
@@ -192,8 +197,9 @@ export function TrackMetaForm({
                 </p>
                 <div className="space-y-2">
                   {meta.trackPersons.map((p) => (
-                    <div key={p.id} className="grid gap-2 sm:grid-cols-[1fr_170px_auto]">
+                    <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_190px_auto]">
                       <TextInput
+                        className="col-span-2 sm:col-span-1"
                         placeholder="Псевдоним / имя"
                         value={p.name}
                         onChange={(e) => updatePerson(p.id, "name", e.target.value)}
@@ -232,6 +238,16 @@ export function TrackMetaForm({
                     Добавьте автора музыки и автора слов для этого трека.
                   </p>
                 ) : null}
+                {onCopy ? (
+                  <div>
+                    <p className="text-[13px] font-semibold text-white">Скопировать в другие треки</p>
+                    <div className="mt-1 flex flex-wrap gap-x-5">
+                      {TRACK_COPY_ROLES.map(({ role, label }) => (
+                        <TrackCopyButton key={role} label={label} disabled={!hasTrackRole(meta, role)} onCopy={() => onCopy({ role })} />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
@@ -254,6 +270,9 @@ export function TrackMetaForm({
                       onChange={(e) => setCopyrightPct(e.target.value)}
                       placeholder="0"
                     />
+                    {onCopy ? (
+                      <TrackCopyButton label="Скопировать" description="Авторские права: скопировать в другие треки" onCopy={() => onCopy("copyright")} />
+                    ) : null}
                   </div>
                   <div>
                     <FieldLabel
@@ -277,7 +296,12 @@ export function TrackMetaForm({
               </div>
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
-                <h4 className="text-[14px] font-semibold text-white">Дополнительные параметры</h4>
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  <h4 className="text-[14px] font-semibold text-white">Дополнительные параметры</h4>
+                  {onCopy ? (
+                    <TrackCopyButton label="Скопировать" description="Дополнительные параметры: скопировать в другие треки" onCopy={() => onCopy("params")} />
+                  ) : null}
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel hint="Секунда начала превью на витрине">Начало предпрослушивания</FieldLabel>
@@ -370,7 +394,12 @@ export function TrackMetaForm({
               </div>
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
-                <h4 className="text-[14px] font-semibold text-white">Версия трека</h4>
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  <h4 className="text-[14px] font-semibold text-white">Версия трека</h4>
+                  {onCopy ? (
+                    <TrackCopyButton label="Скопировать" description="Версия трека: скопировать в другие треки" onCopy={() => onCopy("version")} />
+                  ) : null}
+                </div>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <Checkbox
                     checked={meta.versionExplicit}
@@ -429,6 +458,14 @@ export function TrackMetaForm({
                     options={TRACK_LANGUAGE_OPTIONS}
                     placeholder="Выберите язык"
                   />
+                  {onCopy ? (
+                    <TrackCopyButton
+                      label="Скопировать"
+                      description="Язык трека: скопировать в другие треки"
+                      disabled={!meta.metadataLanguage}
+                      onCopy={() => onCopy("language")}
+                    />
+                  ) : null}
                 </div>
                 {hasAudio ? (
                   <div>

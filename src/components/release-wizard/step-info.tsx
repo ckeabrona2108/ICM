@@ -26,6 +26,7 @@ import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
 import { ReleaseDatePicker } from "./release-date-picker";
 import { useStepNumber } from "./step-number";
+import { SaveStoreTemplate, StoreTemplateList, useStoreTemplates } from "./store-templates";
 import { usePartnerUpload } from "./use-extras-included";
 import { TransferBlock } from "./step-transfer";
 import { useWizard, type PersonRole } from "./wizard-context";
@@ -725,15 +726,21 @@ export function StepInfo({
     );
   }
 
+  return <StoresSection />;
+}
+
+function StoresSection() {
+  const templates = useStoreTemplates();
   return (
     <div className="space-y-5">
-      <PlatformsSection />
+      <PlatformsSection templates={<StoreTemplateList state={templates} />} />
       <TerritoriesSection />
+      <SaveStoreTemplate state={templates} />
     </div>
   );
 }
 
-function PlatformsSection() {
+function PlatformsSection({ templates }: { templates: React.ReactNode }) {
   const stepLabel = useStepNumber("stores", "Шаг 5");
   const { data, patch, set } = useWizard();
   const [showAllPlatforms, setShowAllPlatforms] = React.useState(false);
@@ -764,13 +771,14 @@ function PlatformsSection() {
         </p>
         <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Площадки распространения</h3>
         <p className="text-[15px] text-[var(--ux-text-secondary)]">
-          Выберите сервисы и страны доставки релиза. Логика выбора и ограничений не менялась.
+          Выберите сервисы и страны доставки релиза.
         </p>
       </div>
+      {templates}
       <WizardCard className="!p-0">
       <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:p-6">
         <h3 className="text-[15px] font-semibold text-white">Площадки распространения</h3>
-        <span className="rounded-md border border-[var(--ux-accent)]/18 bg-[var(--ux-accent)]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
+        <span className="rounded-md border border-[#7b61ff]/18 bg-[#7b61ff]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
           {interactive ? selectedCount : releasePlatformDefinitions.length} / {releasePlatformDefinitions.length}
         </span>
       </div>
@@ -803,9 +811,9 @@ function PlatformsSection() {
                     "rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
                     interactive
                       ? selected
-                        ? "border-[var(--ux-accent)]/50 bg-[var(--ux-accent)]/[0.12] text-white"
-                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05] hover:text-white"
-                      : "cursor-not-allowed border-[var(--ux-accent)]/16 bg-[var(--ux-accent)]/[0.06] text-white/48"
+                        ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.12] text-white"
+                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[#7b61ff]/35 hover:bg-white/[0.05] hover:text-white"
+                      : "cursor-not-allowed border-[#7b61ff]/16 bg-[#7b61ff]/[0.06] text-white/48"
                   )}
                 >
                   {platform.label}
@@ -860,7 +868,7 @@ function TerritoriesSection() {
       <WizardCard className="!p-0">
       <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:p-6">
         <h3 className="text-[15px] font-semibold text-white">Страны распространения</h3>
-        <span className="rounded-md border border-[var(--ux-accent)]/18 bg-[var(--ux-accent)]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
+        <span className="rounded-md border border-[#7b61ff]/18 bg-[#7b61ff]/[0.10] px-2 py-1 text-[11px] tabular-nums text-white/72">
           {filtered.length}/{total}
         </span>
       </div>
@@ -903,9 +911,9 @@ function TerritoriesSection() {
                     "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
                     interactive
                       ? sel
-                        ? "border-[var(--ux-accent)]/50 bg-[var(--ux-accent)]/[0.12] text-white"
-                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05] hover:text-white"
-                      : "cursor-not-allowed border-[var(--ux-accent)]/16 bg-[var(--ux-accent)]/[0.06] text-white/48"
+                        ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.12] text-white"
+                        : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-[#7b61ff]/35 hover:bg-white/[0.05] hover:text-white"
+                      : "cursor-not-allowed border-[#7b61ff]/16 bg-[#7b61ff]/[0.06] text-white/48"
                   )}
                 >
                   <span className="text-base leading-none">{flagEmoji(c.code)}</span>
@@ -949,7 +957,7 @@ function SelectionModeButton({
       className={cn(
         "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors",
         checked
-          ? "border-[var(--ux-accent)]/50 bg-[var(--ux-accent)]/[0.10] text-white"
+          ? "border-[#7b61ff]/50 bg-[#7b61ff]/[0.10] text-white"
           : "border-white/[0.08] bg-white/[0.03] text-white/62 hover:border-white/[0.18] hover:text-white"
       )}
     >

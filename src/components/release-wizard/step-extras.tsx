@@ -13,7 +13,7 @@ import {
 } from "@/lib/release-presave";
 
 import { useWizard } from "./wizard-context";
-import { Checkbox, FieldLabel, Select, WizardCard } from "./wizard-ui";
+import { Checkbox, FieldLabel, WizardCard } from "./wizard-ui";
 import { ReleaseDatePicker } from "./release-date-picker";
 import { ItunesCard } from "./step-stores";
 
@@ -170,10 +170,8 @@ function PreSaveDateField({
 const PRE_SAVE_HINT =
   "Pre-save: слушатели сохраняют релиз в коллекцию до выхода. Дата ставится за 7 дней до старта, её можно сдвинуть, но не позднее чем за 2 дня до старта. Если дата старта изменится, дата pre-save пересчитается.";
 
-const VK_START_HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
-
 export function StepExtras() {
-  const { data, set } = useWizard();
+  const { data, set, patch } = useWizard();
   const vkStart = resolveVkStartDate(data);
   const [plan, setPlan] = React.useState<string>("STANDARD");
 
@@ -321,62 +319,12 @@ export function StepExtras() {
         anchor="extras-vk"
         mark={<PlatformLogo src="/landing/platforms/vk-music.png" alt="VK Музыка" />}
         name="VK Музыка, Одноклассники"
-        note="Своя дата и час старта на площадках VK"
+        note="Старт вместе с релизом"
         preSave={data.vkPreSave}
-        onPreSaveChange={(enabled) => {
-          set("vkPreSave", enabled);
-          if (enabled && !data.vkPreSaveDate) set("vkPreSaveDate", defaultPreSaveDate(vkStart));
-        }}
+        onPreSaveChange={(enabled) =>
+          patch({ vkPreSave: enabled, vkPreSaveDate: enabled ? data.vkPreSaveDate || defaultPreSaveDate(vkStart) : "" })
+        }
       >
-        <div className="mb-5 grid gap-4 sm:grid-cols-2">
-          <div className="min-w-0">
-            <FieldLabel>Дата старта</FieldLabel>
-            <div className="grid h-[52px] grid-cols-2 gap-1 rounded-[18px] border border-white/[0.08] bg-black/25 p-1">
-              {[
-                { custom: false, label: data.startDate ? `Как у релиза · ${formatRuDate(data.startDate)}` : "Как у релиза" },
-                { custom: true, label: "Своя дата" }
-              ].map((option) => {
-                const active = Boolean(data.vkStartDate) === option.custom;
-                return (
-                  <button
-                    key={option.label}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      set("vkStartDate", option.custom ? data.vkStartDate || data.startDate || " " : "")
-                    }
-                    className={cn(
-                      "truncate rounded-[14px] px-2 text-[12.5px] font-medium transition-colors",
-                      active
-                        ? "bg-[var(--ux-accent)] text-white shadow-sm"
-                        : "text-white/55 hover:bg-white/[0.04] hover:text-white/85"
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            {data.vkStartDate ? (
-              <div className="mt-2">
-                <ReleaseDatePicker
-                  value={data.vkStartDate.trim()}
-                  onChange={(value) => set("vkStartDate", value)}
-                  promo={false}
-                  label="Дата старта в VK Музыке"
-                />
-              </div>
-            ) : null}
-          </div>
-          <div className="min-w-0">
-            <FieldLabel>Час старта</FieldLabel>
-            <Select
-              value={data.vkStartTime || "00:00"}
-              onChange={(value) => set("vkStartTime", value)}
-              options={VK_START_HOURS}
-            />
-          </div>
-        </div>
         <PreSaveSection
           enabled={data.vkPreSave}
           date={data.vkPreSaveDate}

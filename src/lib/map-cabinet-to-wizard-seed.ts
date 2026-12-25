@@ -76,6 +76,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
     : null;
 
   if (submission) {
+    const neverSent = r.status === "draft" && !submission.changeRequest;
     return {
       cover: submission.cover,
       coverUpload: submission.coverUpload ?? null,
@@ -108,7 +109,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
       platforms: submission.platforms ?? [],
       coverAi: Boolean(submission.coverAi),
       // Never sent yet: the usual start, not sold. A release already sent keeps what it was sent with.
-      itunes: submission.itunes ?? (r.status === "draft" && !submission.changeRequest ? ITUNES_NOT_SOLD : null),
+      itunes: submission.itunes ?? (neverSent ? ITUNES_NOT_SOLD : null),
       language: submission.language,
       tracks: submission.tracks.map((track, index) => ({
         id: crypto.randomUUID(),
@@ -165,8 +166,9 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
       earlyRussiaStart: Boolean(submission.earlyRussiaStart ?? r.earlyRussiaStart),
       realTimeDelivery: Boolean(submission.realTimeDelivery),
       yandexPreReleaseDate: submission.yandexPreReleaseDate ?? "",
-      vkStartDate: submission.vkStartDate ?? "",
-      vkStartTime: submission.vkStartTime || "00:00",
+      // VK's own start date and hour are no longer asked for; a release already sent keeps what it was sent with.
+      vkStartDate: neverSent ? "" : submission.vkStartDate ?? "",
+      vkStartTime: neverSent ? "00:00" : submission.vkStartTime || "00:00",
       vkPreSave: Boolean(submission.vkPreSave),
       vkPreSaveDate: submission.vkPreSaveDate ?? "",
       moderatorComment: readArtistModeratorComment(submission.moderatorComment, r.rejectionReason),

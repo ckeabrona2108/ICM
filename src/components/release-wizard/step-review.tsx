@@ -592,11 +592,13 @@ export function StepReview({
               <ReviewValue label="Доставка в реальном времени" value={data.realTimeDelivery ? "Включено" : "Выключено"} optional />
               <ReviewValue label="Приоритетный релиз" value={data.priorityRelease ? "Включено" : "Выключено"} optional />
               <ReviewValue label="Яндекс pre-save" value={formatDate(data.yandexPreReleaseDate)} optional />
-              <ReviewValue
-                label="VK Музыка: старт"
-                value={`${data.vkStartDate ? formatDate(data.vkStartDate) : "Как общая дата"}, ${data.vkStartTime || "00:00"}`}
-                optional
-              />
+              {data.vkStartDate || (data.vkStartTime || "00:00") !== "00:00" ? (
+                <ReviewValue
+                  label="VK Музыка: старт"
+                  value={`${data.vkStartDate ? formatDate(data.vkStartDate) : "Как общая дата"}, ${data.vkStartTime || "00:00"}`}
+                  optional
+                />
+              ) : null}
               <ReviewValue
                 label="VK Музыка: pre-save"
                 value={data.vkPreSave ? formatDate(data.vkPreSaveDate) : "Выключено"}

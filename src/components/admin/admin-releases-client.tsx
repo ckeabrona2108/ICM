@@ -484,6 +484,9 @@ export function AdminReleasesClient({
                       <p className="sm:col-span-2">
                         Страны: <span className={release.territories === "Все страны" ? "text-white/85" : "text-amber-200"}>{release.territories}</span>
                       </p>
+                      {release.newArtists ? (
+                        <p className="col-span-2">Новый артист: <span className="font-medium text-amber-200">{release.newArtists}, создать карточку</span></p>
+                      ) : null}
                       {release.coverAi ? <p>Обложка: <span className="text-amber-200">сделана с ИИ</span></p> : null}
                     </div>
                     {release.status === "rejected" ? (

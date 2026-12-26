@@ -54,6 +54,8 @@ export interface AdminReleaseDetails {
   /** Stores the artist took off, shortened. */
   platformsExcluded?: string;
   coverAi?: boolean;
+  /** Performers marked as new: each needs a new card on the stores. */
+  newArtists?: string;
   genre: string;
   status: AdminReleaseStatus;
   /** Who sent the release (the cabinet owner). */

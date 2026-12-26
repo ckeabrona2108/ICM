@@ -38,8 +38,14 @@ const LABELS: Record<InfoColumn, string> = {
 };
 
 const WIDTHS: Record<ColumnKey, number> = {
-  title: 240, artist: 140, release: 150, upc: 145, isrc: 145, country: 140, platform: 180, date: 120,
-  device: 210, os: 200, age: 120, gender: 120, payStreams: 165, streams: 180
+  title: 240, artist: 140, release: 150, upc: 160, isrc: 160, country: 140, platform: 180, date: 120,
+  device: 210, os: 200, age: 120, gender: 120, payStreams: 176, streams: 190
+};
+
+/** Narrower on a phone, where the table is moved sideways with a finger. */
+const PHONE_WIDTHS: Record<ColumnKey, number> = {
+  title: 172, artist: 120, release: 130, upc: 158, isrc: 158, country: 120, platform: 164, date: 112,
+  device: 188, os: 190, age: 108, gender: 112, payStreams: 176, streams: 188
 };
 
 const isBreakdown = (key: ColumnKey): key is AnalyticsBreakdown => (ANALYTICS_BREAKDOWNS as readonly string[]).includes(key);
@@ -67,11 +73,6 @@ function cellText(row: AnalyticsTableRowResponse, key: ColumnKey): string {
     // Rows of the previous choice are still on screen while the new column is loading.
     default: return row.audience[key] === undefined ? "…" : row.audience[key] ?? "Нет данных";
   }
-}
-
-/** The columns in one line for a phone; "Нет данных" is said once, not for every listener column. */
-function joined(row: AnalyticsTableRowResponse, keys: ColumnKey[]): string {
-  return keys.map((key) => cellText(row, key)).filter((text, index, list) => text !== "Нет данных" || list.indexOf(text) === index).join(" · ");
 }
 
 function sortValue(row: AnalyticsTableRowResponse, key: ColumnKey): string | number {
@@ -149,7 +150,7 @@ function ColumnsMenu({
           className="absolute right-0 top-12 max-sm:-right-[72px] z-[60] scroll-mb-24 max-h-[min(560px,70vh)] w-[300px] max-w-[calc(100vw-48px)] origin-top-right overflow-y-auto rounded-xl border border-white/[0.12] bg-[#1f1f20] py-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] duration-150 animate-in fade-in-0 zoom-in-95"
         >
           <p className="px-4 pb-2 pt-1.5 text-[13px] font-semibold text-white">Колонки таблицы</p>
-          {INFO_COLUMNS.filter((key) => view === "track" || (key !== "release" && key !== "isrc")).map((key) => item(key, info.includes(key), () => onInfo(key)))}
+          {INFO_COLUMNS.filter((key) => view === "track" || key !== "release").map((key) => item(key, info.includes(key), () => onInfo(key)))}
           {ANALYTICS_BREAKDOWNS.map((key) => item(key, breakdowns.includes(key), () => onBreakdown(key)))}
           {NUMBER_COLUMNS.map((key) => item(key, info.includes(key), () => onInfo(key)))}
         </div>
@@ -160,7 +161,7 @@ function ColumnsMenu({
 
 /**
  * All plays in one table: releases or tracks, split by the columns the artist switches on.
- * On a phone the extra columns move under the name, so nothing scrolls sideways.
+ * Every ticked column stays a column at any width; the table moves sideways under a fixed first column.
  */
 export function AnalyticsTableCard({
   filters,
@@ -192,8 +193,11 @@ export function AnalyticsTableCard({
   }, []);
 
   const withTitle = info.includes("title");
+  // Any of these says whose plays the row holds; without all of them the table is plain totals.
+  const named = INFO_COLUMNS.some((key) => info.includes(key) && (view === "track" || key !== "release"));
   const breakdowns = picked;
-  const content = withTitle ? view : "total";
+  // An ISRC belongs to a track, so releases with this column are split by track instead of losing it.
+  const content = !named ? "total" : info.includes("isrc") ? "track" : view;
   const query = new URLSearchParams({ by: content, cols: breakdowns.join(","), days: String(filters.days) });
   if (filters.releaseId) query.set("release_id", filters.releaseId);
   if (filters.platform) query.set("platform", filters.platform);
@@ -240,18 +244,18 @@ export function AnalyticsTableCard({
     const next = info.includes(key) ? info.filter((item) => item !== key) : [...INFO_COLUMNS, ...NUMBER_COLUMNS].filter((item) => item === key || info.includes(item));
     // The table always keeps something to count and something to count it by.
     if (!next.includes("streams") && !next.includes("payStreams")) return;
-    if (!next.includes("title") && breakdowns.length === 0) setPicked(["country"]);
+    if (!INFO_COLUMNS.some((item) => next.includes(item) && (view === "track" || item !== "release")) && breakdowns.length === 0) setPicked(["country"]);
     setInfo(next);
   }
 
   function toggleSplit(key: AnalyticsBreakdown) {
     const next = toggleBreakdown(breakdowns, key);
-    if (!withTitle && next.length === 0) setInfo((value) => ["title", ...value]);
+    if (!named && next.length === 0) setInfo((value) => ["title", ...value]);
     setPicked(next);
   }
 
   const columns: ColumnKey[] = [
-    ...INFO_COLUMNS.filter((key) => info.includes(key) && (withTitle || key === "title") && (view === "track" || (key !== "release" && key !== "isrc"))),
+    ...INFO_COLUMNS.filter((key) => info.includes(key) && (view === "track" || key !== "release")),
     ...breakdowns,
     ...NUMBER_COLUMNS.filter((key) => info.includes(key))
   ];
@@ -268,9 +272,10 @@ export function AnalyticsTableCard({
   }, [data, desc, sortKey]);
 
   const lead = columns[0];
-  const middle = columns.slice(1).filter((key) => !isNumber(key));
-  const numbers = columns.filter(isNumber);
-  const minWidth = columns.reduce((sum, key) => sum + WIDTHS[key], 0);
+  const rest = columns.slice(1);
+  const width = (widths: Record<ColumnKey, number>) => `${columns.reduce((sum, key) => sum + widths[key], 0)}px`;
+  // The first column stays in place while the others move under it.
+  const pinned = "sticky left-0 z-10 bg-[#151516]";
 
   const heading = (key: ColumnKey) => {
     const on = sortKey === key;
@@ -280,12 +285,12 @@ export function AnalyticsTableCard({
         key={key}
         scope="col"
         aria-sort={on ? (desc ? "descending" : "ascending") : "none"}
-        style={{ "--w": `${WIDTHS[key]}px` } as React.CSSProperties}
+        style={{ "--w": `${WIDTHS[key]}px`, "--phone": `${PHONE_WIDTHS[key]}px` } as React.CSSProperties}
         className={cn(
-          "p-0 font-medium md:w-[var(--w)]",
-          key === lead ? "pl-4 sm:pl-5" : "pr-4",
-          isNumber(key) && "w-[86px] text-right max-md:pr-2 last:pr-4 sm:last:pr-5",
-          !isNumber(key) && key !== lead && "max-md:hidden"
+          "w-[var(--phone)] p-0 pr-4 font-medium md:w-[var(--w)]",
+          key !== lead && "pl-3",
+          key === lead && cn("pl-4 shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] sm:pl-5", pinned),
+          isNumber(key) && key !== lead && "text-right sm:last:pr-5"
         )}
       >
         <button
@@ -296,7 +301,7 @@ export function AnalyticsTableCard({
             on ? "text-white" : "text-white/65"
           )}
         >
-          {isNumber(key) ? <><span className="md:hidden">{key === "streams" ? "Все" : "30+ сек"}</span><span className="max-md:hidden">{label(key)}</span></> : label(key)}
+          {label(key)}
           <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-70" />
         </button>
       </th>
@@ -312,7 +317,7 @@ export function AnalyticsTableCard({
 
   return (
     <AnalyticsCard
-      title={withTitle ? (view === "track" ? "Треки" : "Релизы") : "Все прослушивания"}
+      title={named ? (view === "track" ? "Треки" : "Релизы") : "Все прослушивания"}
       hint={
         <span className="flex flex-wrap items-center gap-2">
           <span className="inline-flex rounded-xl bg-white/[0.05] p-1" role="group" aria-label="Что показать в таблице">
@@ -320,14 +325,14 @@ export function AnalyticsTableCard({
               <button
                 key={key}
                 type="button"
-                aria-pressed={withTitle && view === key}
+                aria-pressed={named && view === key}
                 onClick={() => {
                   setView(key);
-                  if (!withTitle) setInfo((value) => ["title", ...value]);
+                  if (!named) setInfo((value) => ["title", ...value]);
                 }}
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
-                  withTitle && view === key ? "bg-white/[0.12] text-white" : "text-white/65 hover:text-white"
+                  named && view === key ? "bg-white/[0.12] text-white" : "text-white/65 hover:text-white"
                 )}
               >
                 {text}
@@ -350,8 +355,8 @@ export function AnalyticsTableCard({
         <p className="text-[14px] text-white/55">За этот период прослушиваний нет.</p>
       ) : (
         <div aria-busy={loading} className={cn("-mx-4 transition-opacity duration-150 sm:-mx-5", loading && "opacity-50")}>
-          <div className="md:overflow-x-auto">
-            <table className="w-full table-fixed border-collapse text-left md:min-w-[var(--table)]" style={{ "--table": `${minWidth}px` } as React.CSSProperties}>
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[var(--phone-table)] table-fixed border-collapse text-left md:min-w-[var(--table)]" style={{ "--table": width(WIDTHS), "--phone-table": width(PHONE_WIDTHS) } as React.CSSProperties}>
               <thead>
                 <tr>{columns.map(heading)}</tr>
               </thead>
@@ -362,9 +367,9 @@ export function AnalyticsTableCard({
                   const codeShown = columns.includes(view === "track" ? "isrc" : "upc");
                   return (
                     <tr key={row.key} className={cn("border-t border-white/[0.08] text-[14px] text-white transition-colors hover:bg-white/[0.03]", active && "bg-white/[0.05]")}>
-                      <td className="py-3 pl-4 pr-3 sm:pl-5 sm:pr-5">
-                        <div className="flex items-center gap-3 sm:gap-4">
-                          {withTitle ? <ReleaseCover id={row.release_id ?? undefined} upc={row.upc} title={row.release_title ?? ""} className="size-11 shrink-0 rounded-lg" /> : null}
+                      <td className={cn("py-3 pl-4 pr-3 shadow-[inset_-1px_1px_0_rgba(255,255,255,0.08)] sm:pl-5 sm:pr-5", pinned)}>
+                        <div className="flex items-center gap-2.5 sm:gap-4">
+                          {withTitle ? <ReleaseCover id={row.release_id ?? undefined} upc={row.upc} title={row.release_title ?? ""} className="size-9 shrink-0 rounded-lg sm:size-11" /> : null}
                           <div className="min-w-0">
                             {withTitle && row.release_id ? (
                               <button
@@ -374,37 +379,26 @@ export function AnalyticsTableCard({
                                 onClick={() => onSelectRelease(row.release_id as string)}
                                 className="block max-w-full truncate text-left font-medium hover:underline hover:underline-offset-4"
                               >
-                                {row.title}
+                                {view === "release" ? row.release_title ?? row.title : row.title}
                               </button>
                             ) : (
                               <div className="truncate font-medium">{cell(row, lead)}</div>
                             )}
-                            {breakdowns.length > 0 && withTitle ? (
-                              <p className="text-[12.5px] leading-[17px] text-white/80 md:hidden">{joined(row, breakdowns)}</p>
-                            ) : null}
-                            {middle.some((key) => !isBreakdown(key)) ? (
-                              <p className="truncate text-[12px] leading-[17px] text-white/55 md:hidden">
-                                {/* The code tells releases apart better than the artist's own name repeated on every row. */}
-                                {(columns.includes("isrc") && row.isrc) || (columns.includes("upc") && row.upc) || [row.artist, view === "track" && row.release_title !== row.title ? row.release_title : null].filter(Boolean).join(" · ")}
-                              </p>
-                            ) : null}
-                            {!withTitle && middle.length > 0 ? (
-                              <p className="text-[12.5px] leading-[17px] text-white/60 md:hidden">{joined(row, middle)}</p>
-                            ) : null}
                             {withTitle && code && !codeShown ? <p className="truncate text-[12px] text-white/50 max-md:hidden">{code}</p> : null}
                           </div>
                         </div>
                       </td>
-                      {middle.map((key) => (
-                        <td key={key} title={cellText(row, key)} className="truncate py-3 pr-4 tabular-nums text-white/85 max-md:hidden">
-                          {cell(row, key)}
-                        </td>
-                      ))}
-                      {numbers.map((key) => (
-                        <td key={key} className={cn("py-3 pr-2 text-right tabular-nums last:pr-4 md:pr-4 sm:last:pr-5", key === "streams" && "font-semibold")}>
-                          {cellText(row, key)}
-                        </td>
-                      ))}
+                      {rest.map((key) =>
+                        isNumber(key) ? (
+                          <td key={key} className={cn("py-3 pl-3 pr-4 text-right tabular-nums sm:last:pr-5", key === "streams" && "font-semibold")}>
+                            {cellText(row, key)}
+                          </td>
+                        ) : (
+                          <td key={key} title={cellText(row, key)} className="truncate py-3 pl-3 pr-4 tabular-nums text-white/85">
+                            {cell(row, key)}
+                          </td>
+                        )
+                      )}
                     </tr>
                   );
                 })}

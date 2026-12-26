@@ -43,4 +43,8 @@ test("the admin Telegram says when a release enters the queue after payment", ()
     "Релиз оплачен и ждёт модерации: Ночью — Олег"
   );
   assert.equal(buildReleaseModerationTelegramText({ releaseTitle: "Ночью", artistName: "Олег" }), "Релиз на модерацию: Ночью — Олег");
+  assert.equal(
+    buildReleaseModerationTelegramText({ releaseTitle: "Ночью", artistName: "Олег", newArtists: ["Олег"] }),
+    "Релиз на модерацию: Ночью — Олег\nНовый артист, нужна новая карточка: Олег"
+  );
 });

@@ -11,7 +11,7 @@ export function ReleaseDeliveryCard({ rows }: { rows: DeliveryRow[] }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(rows.map((row) => `${row.label}: ${row.value}`).join("\n"));
+      await navigator.clipboard.writeText(rows.map((row) => `${row.label}: ${row.value}${row.links ? ` (${row.links.map((link) => link.url).join(", ")})` : ""}`).join("\n"));
       setState("copied");
     } catch {
       setState("failed");
@@ -39,7 +39,17 @@ export function ReleaseDeliveryCard({ rows }: { rows: DeliveryRow[] }) {
         {rows.map((row) => (
           <div key={row.label} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[230px_minmax(0,1fr)]">
             <dt className="text-white/50">{row.label}</dt>
-            <dd className={row.attention ? "font-medium text-amber-200" : "text-white/88"}>{row.value}</dd>
+            <dd className={row.attention ? "font-medium text-amber-200" : "text-white/88"}>{row.value}
+              {row.links ? (
+                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                  {row.links.map((link) => (
+                    <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="text-[#b8a8ff] underline-offset-4 hover:underline">
+                      {link.label}
+                    </a>
+                  ))}
+                </span>
+              ) : null}
+            </dd>
           </div>
         ))}
       </dl>

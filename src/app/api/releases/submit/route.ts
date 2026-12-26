@@ -93,6 +93,7 @@ import {
   planTrackSync,
   readReleaseTypeFromSubmissionData
 } from "@/lib/release-submit-tracks";
+import { listNewArtists } from "@/lib/release-new-artists";
 import { notifyAdminReleaseSubmitted } from "@/lib/telegram-notifier";
 import {
   changedReleaseAreas,
@@ -177,7 +178,8 @@ async function notifyReleaseSubmittedSafe(params: {
   try {
     await notifyAdminReleaseSubmitted({
       releaseTitle: params.releaseTitle,
-      artistName: params.artistName
+      artistName: params.artistName,
+      newArtists: await listNewArtists(prisma, params.releaseId)
     });
   } catch (error) {
     console.error("[telegram] release notification failed", {

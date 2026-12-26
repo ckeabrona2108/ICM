@@ -34,6 +34,7 @@ import {
 import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
+import { readReleaseDelivery } from "@/lib/release-delivery";
 import { notifyAdminAiTokensWaiting, notifyAdminReleaseSubmitted, sendTelegramMessage } from "@/lib/telegram-notifier";
 import { normalizeSubscriptionBillingPeriod } from "@/lib/subscription-billing";
 import { grantSubscriptionFromConfirmedPayment } from "@/lib/subscription-payment-service";
@@ -520,7 +521,10 @@ async function applyConfirmedOrder(params: {
           void notifyAdminReleaseSubmitted({
             releaseTitle: release.title?.trim() || "Без названия",
             artistName: release.performer?.trim() || "Неизвестный исполнитель",
-            paid: true
+            paid: true,
+            newArtists: readReleaseDelivery((release.roles as { submissionData?: unknown } | null)?.submissionData)
+              .artistCards.filter((card) => card.state === "new")
+              .map((card) => card.name)
           }).catch((error) => {
             console.error("[telegram] paid release notification failed", { releaseId: release.id, error });
           });

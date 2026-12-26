@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getAdminReleaseDetailsById, mapAdminReleaseDetails } from "@/lib/admin-release-details";
 import { carryReleaseEditsToTrack, joinNames, normalizePersonGroups, toWizardPersons } from "@/lib/admin-release-edit";
+import { keepArtistChoice } from "@/lib/release-delivery";
 import { canManageReleasesSession, deleteReleaseByAdmin } from "@/lib/admin-release-service";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -202,7 +203,7 @@ export async function PATCH(
   nextSubmission.roles = releaseGroups;
   // The admin's list replaces the artist's one everywhere it is read: the wizard-format `persons`
   // (cabinet, resubmission), the `artist` string and the flat performer columns below.
-  nextSubmission.persons = toWizardPersons(releaseGroups);
+  nextSubmission.persons = keepArtistChoice(toWizardPersons(releaseGroups), nextSubmission.persons);
   if (typeof nextSubmission.artist === "string") {
     nextSubmission.artist = joinNames(releaseGroups.performers) ?? "";
   }

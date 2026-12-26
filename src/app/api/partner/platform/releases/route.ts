@@ -12,6 +12,7 @@ import {
 } from "@/lib/partner-platform-release";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { listNewArtists } from "@/lib/release-new-artists";
 import { notifyAdminReleaseSubmitted } from "@/lib/telegram-notifier";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: text }, { status: 403 });
       }
       const sent = await sendPartnerPlatformRelease(prisma, { partner, releaseId, lifetime });
-      await notifyAdminReleaseSubmitted({ releaseTitle: sent.title, artistName: partner.brandName }).catch((error) => {
+      await notifyAdminReleaseSubmitted({ releaseTitle: sent.title, artistName: partner.brandName, newArtists: await listNewArtists(prisma, releaseId) }).catch((error) => {
         console.error("[partner-platform] admin notice failed", { releaseId, error });
       });
       await notifyPlatformArtistSafe({ userId: sent.artistUserId, releaseId, title: sent.title, event: "sent" });

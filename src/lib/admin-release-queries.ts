@@ -374,6 +374,7 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
         platformsLabel: delivery.platforms.label,
         platformsExcluded: shortList(delivery.platforms.excluded),
         coverAi: delivery.coverAi,
+        newArtists: delivery.artistCards.filter((card) => card.state === "new").map((card) => card.name).join(", "),
         genre: source.genre,
         status: accepted ? "approved" : toAdminStatus(source.status, source.roles),
         owner: { id: source.userId, name: source.user.name, email: source.user.email },

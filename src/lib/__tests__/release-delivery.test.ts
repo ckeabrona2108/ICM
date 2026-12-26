@@ -6,7 +6,7 @@ import { TRANSFER_LANGUAGES } from "../catalog-transfer-shared";
 import { languageIso, languageLabel, RELEASE_LANGUAGES } from "../languages";
 import { formerGenre, GENRE_TREE, GENRES, needsSubgenre, subgenresOf, withSaved } from "../genres";
 import { diffReleaseSubmissions } from "../release-copy-changes";
-import { deliveryRows, itunesSummary, plural, readReleaseDelivery } from "../release-delivery";
+import { deliveryRows, itunesSummary, keepArtistChoice, plural, readReleaseDelivery } from "../release-delivery";
 import { checkItunesSettings, DEFAULT_ITUNES_SETTINGS, ITUNES_NOT_SOLD, NO_TRACK_PRICE, maxReleasePrice, releasePriceChoices } from "../release-itunes";
 import { allReleasePlatformCodes, RELEASE_PLATFORM_GROUPS } from "../release-platforms";
 
@@ -128,4 +128,22 @@ test("genres: subgenres follow the genre, former genres are translated for the m
   assert.equal(row({ genre: "Phonk" }, "Поджанр")!.value, "Phonk/Fonk");
   assert.equal(row({ genre: "Pop" }, "Поджанр")!.attention, true);
   assert.equal(row({ genre: "Karaoke" }, "Поджанр")!.value, "Нет");
+});
+
+test("the moderator sees who is a new artist and who already has a card", () => {
+  const profile = { platform: "spotify", externalId: "1", name: "B", url: "https://open.spotify.com/artist/1" };
+  const persons = [
+    { name: "A", role: "Исполнитель", isNewArtist: true },
+    { name: "a", role: "Remixer" },
+    { name: "B", role: "feat.", platformProfiles: [profile] },
+    { name: "C", role: "Соисполнитель" },
+    { name: "Иван Петров", role: "Автор слов" }
+  ];
+  const cards = readReleaseDelivery({ persons }).artistCards;
+  assert.deepEqual(cards.map((card) => [card.name, card.state]), [["A", "new"], ["B", "found"], ["C", "unknown"]]);
+  assert.deepEqual(row({ persons }, "Карточка артиста: A"), { label: "Карточка артиста: A", value: "Новый артист, создать новую карточку", attention: true });
+  assert.equal(row({ persons }, "Карточка артиста: B")!.links![0].url, profile.url);
+  assert.deepEqual(readReleaseDelivery({ persons: [{ name: "B", role: "feat.", platformProfiles: [{ ...profile, url: "javascript:1" }] }] }).artistCards[0].links, []);
+  // An admin's edit keeps the marks of those who stayed.
+  assert.deepEqual(keepArtistChoice([{ name: "A", role: "feat." }, { name: "D", role: "feat." }], persons), [{ name: "A", role: "feat.", isNewArtist: true }, { name: "D", role: "feat." }]);
 });

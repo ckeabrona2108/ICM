@@ -16,7 +16,15 @@ import { allReleasePlatformCodes, getReleasePlatformLabel } from "@/lib/release-
 
 export type TerritoryModeValue = "all" | "selected" | "exclude" | "cis";
 
+/** What the artist said about each performer: found on the stores, a new one, or nothing at all. */
+export interface ArtistCard {
+  name: string;
+  state: "new" | "found" | "unknown";
+  links: Array<{ label: string; url: string }>;
+}
+
 export interface ReleaseDelivery {
+  artistCards: ArtistCard[];
   genre: string;
   subgenre: string;
   platforms: {
@@ -58,6 +66,48 @@ export function shortList(names: string[], limit = 4): string {
   return names.length > limit + 1 ? `${names.slice(0, limit).join(", ")} и ещё ${names.length - limit}` : names.join(", ");
 }
 
+const PERFORMER_ROLES = new Set(["исполнитель", "feat.", "remixer", "соисполнитель"]);
+const PROFILE_LABELS: Record<string, string> = {
+  yandex: "Яндекс Музыка", yandex_music: "Яндекс Музыка", vk_music: "VK Музыка", spotify: "Spotify",
+  apple: "Apple Music", apple_music: "Apple Music", deezer: "Deezer", youtube: "YouTube Music", youtube_music: "YouTube Music"
+};
+
+function readArtistCards(persons: unknown): ArtistCard[] {
+  const cards = new Map<string, ArtistCard>();
+  for (const item of Array.isArray(persons) ? persons : []) {
+    const person = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const name = typeof person.name === "string" ? person.name.trim() : "";
+    if (!name || typeof person.role !== "string" || !PERFORMER_ROLES.has(person.role.trim().toLowerCase())) continue;
+    const links = (Array.isArray(person.platformProfiles) ? person.platformProfiles : []).flatMap((profile: Record<string, unknown> | null) =>
+      typeof profile?.url === "string" && profile.url.startsWith("https://")
+        ? [{ label: PROFILE_LABELS[String(profile.platform)] ?? String(profile.platform), url: profile.url }]
+        : []
+    );
+    const key = name.toLowerCase();
+    const state = links.length > 0 ? "found" : person.isNewArtist === true ? "new" : "unknown";
+    // One person in several roles is one card; the row that says something wins.
+    if (!cards.has(key) || cards.get(key)!.state === "unknown") cards.set(key, { name, state, links });
+  }
+  return [...cards.values()];
+}
+
+/** An admin's edit of the people keeps what the artist said about those who stayed. */
+export function keepArtistChoice<T extends { name: string }>(next: T[], previous: unknown): T[] {
+  const known = new Map<string, Record<string, unknown>>();
+  for (const item of Array.isArray(previous) ? previous : []) {
+    if (item && typeof item.name === "string" && (item.isNewArtist || item.platformProfiles?.length)) known.set(item.name.trim().toLowerCase(), item);
+  }
+  return next.map((person) => {
+    const before = known.get(person.name.trim().toLowerCase());
+    if (!before) return person;
+    return {
+      ...person,
+      ...(before.platformProfiles ? { platformProfiles: before.platformProfiles } : {}),
+      ...(before.isNewArtist ? { isNewArtist: true } : {})
+    };
+  });
+}
+
 export function readReleaseDelivery(value: unknown): ReleaseDelivery {
   const data = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const total = allReleasePlatformCodes.length;
@@ -80,6 +130,7 @@ export function readReleaseDelivery(value: unknown): ReleaseDelivery {
           : `${mode === "exclude" ? "Все, кроме" : "Только"}: ${names}`;
 
   return {
+    artistCards: readArtistCards(data.persons),
     genre: typeof data.genre === "string" ? data.genre.trim() : "",
     subgenre: typeof data.subgenre === "string" ? data.subgenre.trim() : "",
     platforms: {
@@ -97,7 +148,7 @@ export function readReleaseDelivery(value: unknown): ReleaseDelivery {
   };
 }
 
-export type DeliveryRow = { label: string; value: string; /** The moderator has to change something in the form. */ attention?: boolean };
+export type DeliveryRow = { label: string; value: string; /** The moderator has to change something in the form. */ attention?: boolean; links?: ArtistCard["links"] };
 
 const date = (value: string) => (/^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10).split("-").reverse().join(".") : value);
 
@@ -107,6 +158,17 @@ export function deliveryRows(delivery: ReleaseDelivery, trackCount: number): Del
   const former = formerGenre(delivery.genre);
   const subgenre = delivery.subgenre || former?.subgenre || "";
   const rows: DeliveryRow[] = [
+    ...delivery.artistCards.map((card) => ({
+      label: `Карточка артиста: ${card.name}`,
+      value:
+        card.state === "new"
+          ? "Новый артист, создать новую карточку"
+          : card.state === "found"
+            ? "Уже есть, привязать к ней"
+            : "Артист не отметил, проверьте вручную",
+      attention: card.state !== "found",
+      ...(card.links.length ? { links: card.links } : {})
+    })),
     ...(delivery.genre
       ? [
           { label: "Жанр", value: former ? `${former.genre} (у артиста: ${delivery.genre})` : delivery.genre },

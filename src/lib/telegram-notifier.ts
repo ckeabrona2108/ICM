@@ -34,6 +34,8 @@ export interface TelegramReleaseModerationNotificationPayload {
   artistName: string;
   /** Sent when a release that waited for payment was paid and only now enters the queue. */
   paid?: boolean;
+  /** Performers without a card on the stores yet. */
+  newArtists?: string[];
 }
 
 function resolveAppUrl(): string {
@@ -221,9 +223,10 @@ export async function notifyAdminContractSigned(
 export function buildReleaseModerationTelegramText(
   payload: TelegramReleaseModerationNotificationPayload
 ): string {
-  return payload.paid
+  const text = payload.paid
     ? `Релиз оплачен и ждёт модерации: ${payload.releaseTitle} — ${payload.artistName}`
     : `Релиз на модерацию: ${payload.releaseTitle} — ${payload.artistName}`;
+  return payload.newArtists?.length ? `${text}\nНовый артист, нужна новая карточка: ${payload.newArtists.join(", ")}` : text;
 }
 
 export async function notifyAdminReleaseSubmitted(

@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, Copy, Gift, Loader2, Lock, Snowflake } from "lucide-react";
 
 import {
   LUCKY_WHEEL_SECTORS,
+  luckyWheelEnded,
+  type LuckyWheelGift,
   type LuckyWheelOverview,
   type LuckyWheelSpinResult
 } from "@/lib/lucky-wheel-shared";
@@ -109,6 +112,7 @@ export function Wheel({ rotation, spinning }: { rotation: number; spinning: bool
 }
 
 export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
+  const router = useRouter();
   const [overview, setOverview] = React.useState(initial);
   const [rotation, setRotation] = React.useState(0);
   const [spinning, setSpinning] = React.useState(false);
@@ -152,6 +156,8 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
     try {
       await post(body);
       await refresh();
+      // The tokens and the plan in the cabinet header change too.
+      router.refresh();
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "Не получилось.");
     } finally {
@@ -164,6 +170,10 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
     setCopied(code);
     window.setTimeout(() => setCopied(null), 1500);
   };
+
+  if (luckyWheelEnded(overview)) {
+    return <WheelGifts overview={overview} busy={busy} error={error} copied={copied} onAct={act} onCopy={copy} />;
+  }
 
   const nextStep = overview.ladder.find((step) => step.state === "locked");
   const buttonText = spinning
@@ -180,7 +190,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
         <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-[14px] text-white/70">
           {overview.today < overview.startsOn
             ? `Рулетка откроется ${formatDay(overview.startsOn, true)}. Заходи!`
-            : `Акция завершилась. Полученные подарки можно использовать до ${formatDay(overview.prizesExpireOn, true)}.`}
+            : "Рулетка сейчас не работает."}
         </p>
       ) : null}
 
@@ -348,12 +358,135 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
   );
 }
 
-function CodeChip({ code, copied, onCopy }: { code: string; copied: boolean; onCopy: (code: string) => void }) {
+/** The page after the campaign: no wheel, only what is left to use and what was already used. */
+function WheelGifts({
+  overview,
+  busy,
+  error,
+  copied,
+  onAct,
+  onCopy
+}: {
+  overview: LuckyWheelOverview;
+  busy: string | null;
+  error: string | null;
+  copied: string | null;
+  onAct: (key: string, body: Record<string, unknown>) => Promise<void>;
+  onCopy: (code: string) => void;
+}) {
+  const expired = overview.today > overview.prizesExpireOn;
+  const isOpen = (gift: LuckyWheelGift) =>
+    !expired && ((gift.kind === "code" && gift.code !== null && !gift.codeUsed) || (gift.kind === "month" && !gift.doneAt));
+  const gifts = overview.gifts.filter((gift) => gift.kind !== "freeze");
+  const open = gifts.filter(isOpen);
+  const rest = gifts.filter((gift) => !isOpen(gift));
+  const ready = expired ? [] : overview.ladder.filter((step) => step.state === "ready");
+  const needsContract = !overview.verified && [...open, ...ready].some((item) => item.kind === "code" || item.kind === "month");
+
+  const button = (key: string, label: string, body: Record<string, unknown>) => (
+    <button
+      type="button"
+      disabled={busy !== null}
+      onClick={() => void onAct(key, body)}
+      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[14px] bg-white px-4 text-[14px] font-semibold text-[#14121f] transition-[transform,background-color] duration-150 hover:bg-white/90 active:scale-[0.97] disabled:opacity-60"
+    >
+      {busy === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="max-w-3xl space-y-5">
+      {error ? <p role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4 text-[14px] text-rose-200">{error}</p> : null}
+
+      <section className={TILE}>
+        <h2 className="text-[18px] font-semibold text-white">Можно использовать</h2>
+        {open.length + ready.length === 0 ? (
+          <p className="mt-2 text-[14px] text-white/55">
+            {expired ? `Срок подарков закончился ${formatDay(overview.prizesExpireOn, true)}.` : "Неиспользованных подарков нет."}
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-[14px] text-white/55">До {formatDay(overview.prizesExpireOn, true)} включительно, потом подарки пропадут.</p>
+            {needsContract ? (
+              <p className="mt-3 text-[13px] text-amber-200/80">
+                Бесплатный релиз и месяц подписки доступны после подписания договора.{" "}
+                <Link href="/dashboard/profile" className="underline">Пройти верификацию</Link>
+              </p>
+            ) : null}
+            <ul className="mt-3 divide-y divide-white/[0.06]">
+              {ready.map((step) => (
+                <GiftRow key={`step-${step.days}`} label={step.label} hint={`Награда за ${step.days} дн. подряд`}>
+                  {button(`claim-${step.days}`, "Забрать", { action: "claim", days: step.days })}
+                </GiftRow>
+              ))}
+              {open.map((gift) =>
+                gift.kind === "month" ? (
+                  <GiftRow key={gift.id} label={gift.label} hint="Месяц начнётся, когда вы его включите">
+                    {button(`activate-${gift.id}`, "Активировать", { action: "activate", giftId: gift.id })}
+                  </GiftRow>
+                ) : (
+                  <GiftRow
+                    key={gift.id}
+                    label={gift.label}
+                    hint="Вставьте код в поле «Код партнёра» на шаге «Коды и даты релиза» и нажмите «Применить»"
+                  >
+                    <CodeChip code={gift.code ?? ""} copied={copied === gift.code} onCopy={onCopy} className="mt-0" />
+                  </GiftRow>
+                )
+              )}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {rest.length > 0 ? (
+        <section className={TILE}>
+          <h2 className="text-[16px] font-semibold text-white">Уже получено</h2>
+          <ul className="mt-2 divide-y divide-white/[0.06]">
+            {rest.map((gift) => (
+              <li key={gift.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-[14px]">
+                <span className="text-white/75">{gift.label}</span>
+                {gift.kind === "tokens" ? (
+                  <Link href="/dashboard/ai-studio" className="text-[13px] text-pink-300 hover:underline">на балансе AI-студии</Link>
+                ) : gift.kind === "manual" ? (
+                  gift.doneAt ? (
+                    <span className="text-[13px] text-white/40">готово</span>
+                  ) : (
+                    <Link href="/dashboard/support" className="text-[13px] text-pink-300 hover:underline">открыть чат в поддержке</Link>
+                  )
+                ) : (
+                  <span className="text-[13px] text-white/40">
+                    {gift.kind === "month" ? (gift.doneAt ? "включён" : "срок истёк") : gift.codeUsed ? "код использован" : "срок истёк"}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function GiftRow({ label, hint, children }: { label: string; hint: string; children: React.ReactNode }) {
+  return (
+    <li className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="text-[15px] font-medium text-white">{label}</p>
+        <p className="mt-0.5 text-[13px] text-white/50">{hint}</p>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function CodeChip({ code, copied, onCopy, className }: { code: string; copied: boolean; onCopy: (code: string) => void; className?: string }) {
   return (
     <button
       type="button"
       onClick={() => onCopy(code)}
-      className="mt-2 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 font-mono text-[14px] text-white"
+      className={cn("mt-2 inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 font-mono text-[14px] text-white", className)}
     >
       {code}
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5 text-white/50" />}

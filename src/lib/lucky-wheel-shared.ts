@@ -46,7 +46,7 @@ export const LUCKY_WHEEL_SECTORS: LuckyWheelSector[] = [
   { prize: "standard_month", kind: "month", plan: "STANDARD", label: "STANDARD на месяц", short: "⭐", tokens: 0, weight: 15, color: "#22c55e", defaultLimit: 50, note: MONTH_NOTE },
   { prize: "tokens_70", kind: "tokens", label: "70 AI-токенов", short: "70 ✦", tokens: 70, weight: 20, color: "#8b5cf6", note: "Токены уже на балансе AI-студии." },
   { prize: "pro_month", kind: "month", plan: "PRO", label: "PRO на месяц", short: "💎", tokens: 0, weight: 2.5, color: "#14b8a6", defaultLimit: 10, note: MONTH_NOTE },
-  { prize: "release", kind: "code", label: "Бесплатный релиз", short: "🎁", tokens: 0, weight: 10, color: "#ef4444", defaultLimit: 30, note: "Введи код в поле «Партнёрский код» на шаге оплаты релиза." },
+  { prize: "release", kind: "code", label: "Бесплатный релиз", short: "🎁", tokens: 0, weight: 10, color: "#ef4444", defaultLimit: 30, note: "Вставь код в поле «Код партнёра» на шаге «Коды и даты релиза» и нажми «Применить»." },
   { prize: "enterprise_month", kind: "month", plan: "ENTERPRISE", label: "ENTERPRISE на месяц", short: "👑", tokens: 0, weight: 1, color: "#f59e0b", defaultLimit: 3, note: MONTH_NOTE },
   { prize: "freeze", kind: "freeze", label: "Заморозка ❄️", short: "❄️", tokens: 0, weight: 15.25, color: "#0ea5e9", note: "Пропустишь день — нажми на него в календаре, прокрутишь за него, и серия не сгорит." },
   { prize: "cartoon", kind: "manual", label: "Мультик с твоим треком и персонажем", short: "🎬", tokens: 0, weight: 1, color: "#a855f7", defaultLimit: 2, note: "Мы уже написали тебе в поддержку — ответь там, где удобно связаться, и сделаем мультик вместе. Его можно будет залить и к себе." }
@@ -163,6 +163,62 @@ export interface LuckyWheelOverview {
   days: LuckyWheelDay[];
   ladder: Array<LuckyWheelLadderStep & { state: "taken" | "ready" | "locked" }>;
   gifts: LuckyWheelGift[];
+}
+
+/** The campaign is over: no more spins, only the gifts already won. */
+export function luckyWheelEnded(overview: Pick<LuckyWheelOverview, "today" | "endsOn">): boolean {
+  return overview.today > overview.endsOn;
+}
+
+export interface LuckyWheelPending {
+  /** A gift id, or "claim:<days>" for a reward for days in a row not taken yet. */
+  id: string;
+  label: string;
+}
+
+/** What the artist still has to use: rewards not taken, free releases not spent, months not switched on. */
+export function luckyWheelPending(
+  overview: Pick<LuckyWheelOverview, "today" | "prizesExpireOn" | "gifts" | "ladder">
+): LuckyWheelPending[] {
+  if (overview.today > overview.prizesExpireOn) return [];
+  return [
+    ...overview.ladder.filter((step) => step.state === "ready").map((step) => ({ id: `claim:${step.days}`, label: step.label })),
+    ...overview.gifts
+      .filter((gift) => (gift.kind === "code" && gift.code !== null && !gift.codeUsed) || (gift.kind === "month" && !gift.doneAt))
+      .map((gift) => ({ id: gift.id, label: gift.label }))
+  ];
+}
+
+/** "Бесплатный релиз ×2, PRO на месяц" */
+export function luckyWheelPendingText(pending: LuckyWheelPending[]): string {
+  const counts = new Map<string, number>();
+  for (const item of pending) counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+  return [...counts].map(([label, count]) => (count > 1 ? `${label} ×${count}` : label)).join(", ");
+}
+
+/** "31 января" */
+export function formatWheelDay(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/** How long before the gifts expire the last reminder goes out. */
+export const LUCKY_WHEEL_LAST_CALL_DAYS = 7;
+
+/** Which of the two reminders about unused gifts is due, and the day its turn began. */
+export function luckyWheelGiftReminder(
+  settings: { endsOn: string; prizesExpireOn: string },
+  today: string
+): { stage: "ended" | "last_call"; since: string } | null {
+  if (today <= settings.endsOn || today > settings.prizesExpireOn) return null;
+  const lastCall = shiftDay(settings.prizesExpireOn, -LUCKY_WHEEL_LAST_CALL_DAYS);
+  if (today >= lastCall) return { stage: "last_call", since: lastCall };
+  return { stage: "ended", since: shiftDay(settings.endsOn, 1) };
+}
+
+function shiftDay(day: string, by: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + by);
+  return date.toISOString().slice(0, 10);
 }
 
 export interface LuckyWheelSpinResult {

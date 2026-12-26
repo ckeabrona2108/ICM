@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { LuckyWheelClient } from "@/components/lucky-wheel/lucky-wheel-client";
 import { authOptions } from "@/lib/auth";
 import { getLuckyWheelOverview } from "@/lib/lucky-wheel";
+import { luckyWheelEnded } from "@/lib/lucky-wheel-shared";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +19,17 @@ export default async function LuckyWheelPage() {
     return null;
   });
 
+  const ended = overview ? luckyWheelEnded(overview) : false;
+
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        title="Новогодняя рулетка"
-        description="Один бесплатный спин каждый день. Заходи без пропусков — за дни подряд гарантированные подарки."
+        title={ended ? "Подарки с рулетки" : "Новогодняя рулетка"}
+        description={
+          ended
+            ? "Акция закончилась, всё выигранное осталось здесь."
+            : "Один бесплатный спин каждый день. Заходи без пропусков — за дни подряд гарантированные подарки."
+        }
       />
       {overview ? (
         <LuckyWheelClient initial={overview} />

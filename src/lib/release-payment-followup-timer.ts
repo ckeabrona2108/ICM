@@ -1,4 +1,5 @@
 import { runAccountReminders } from "@/lib/account-lifecycle-notifications";
+import { runLuckyWheelReminders } from "@/lib/lucky-wheel";
 import { prisma } from "@/lib/prisma";
 import { runReleasePaymentFollowup } from "@/lib/release-payment-followup";
 
@@ -33,6 +34,12 @@ async function runOnce() {
     }
   } catch (error) {
     console.error("[account-reminders] run failed", error);
+  }
+  try {
+    const sent = await runLuckyWheelReminders(prisma);
+    if (sent) console.info("[lucky-wheel] reminders", { sent });
+  } catch (error) {
+    console.error("[lucky-wheel] reminders failed", error);
   } finally {
     running = false;
   }

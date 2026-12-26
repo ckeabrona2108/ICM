@@ -18,8 +18,12 @@ import {
   LUCKY_WHEEL_LADDER,
   LUCKY_WHEEL_LIMITED,
   LUCKY_WHEEL_SECTORS,
+  formatWheelDay,
   listDays,
+  luckyWheelGiftReminder,
   luckyWheelNeedsContract,
+  luckyWheelPending,
+  luckyWheelPendingText,
   luckyWheelSector,
   luckyWheelStreaks,
   moscowDay,
@@ -31,6 +35,7 @@ import {
 } from "@/lib/lucky-wheel-shared";
 import { deliverUserNotificationSafely } from "@/lib/notification-delivery-service";
 import { grantLadderMonth, readReferralContractState } from "@/lib/referrals";
+import { getPartnerPlatformMember } from "@/lib/partner-platform";
 import { openSupportTicketFromTeam } from "@/lib/support-service";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -369,7 +374,10 @@ export async function claimLuckyWheelStep(prisma: PrismaClient, userId: string, 
   const step = LUCKY_WHEEL_LADDER.find((item) => item.days === days);
   if (!step) throw new LuckyWheelError("Такой награды нет.");
   const settings = await getLuckyWheelSettings(prisma);
-  if (!settings.enabled) throw new LuckyWheelError("Акция завершена.");
+  const today = moscowDay();
+  // Earned rewards stay available after the campaign, even with the wheel switched off, until the gifts expire.
+  if (!settings.enabled && today <= settings.endsOn) throw new LuckyWheelError("Рулетка сейчас не работает.");
+  if (today > settings.prizesExpireOn) throw new LuckyWheelError("Срок подарков истёк.");
   if (luckyWheelNeedsContract(step.kind) && !(await isVerified(prisma, userId))) {
     throw new LuckyWheelError("Этот подарок выдаётся после подписания договора. Пройди верификацию — и забирай.");
   }
@@ -441,12 +449,16 @@ export async function setLuckyWheelReminders(db: Db, userId: string, off: boolea
     ON CONFLICT (user_id) DO UPDATE SET off = EXCLUDED.off`;
 }
 
-/** From noon in Moscow: one reminder a day to artists who already play and have not spun today. */
+/**
+ * Daytime in Moscow (12:00–21:00). During the campaign: one reminder a day to artists who already
+ * play and have not spun today. After it: two reminders about gifts not used yet.
+ */
 export async function runLuckyWheelReminders(prisma: PrismaClient, now = new Date()): Promise<number> {
   if (isLuckyWheelDemo()) return 0;
   const settings = await getLuckyWheelSettings(prisma).catch(() => null);
   const today = moscowDay(now);
-  if (!settings || !isActive(settings, today) || moscowHour(now) < 12 || moscowHour(now) >= 21) return 0;
+  if (!settings || moscowHour(now) < 12 || moscowHour(now) >= 21) return 0;
+  if (!isActive(settings, today)) return sendGiftReminders(prisma, settings, now);
 
   const users = await prisma.$queryRaw<Array<{ user_id: string }>>`
     SELECT s.user_id
@@ -475,6 +487,58 @@ export async function runLuckyWheelReminders(prisma: PrismaClient, now = new Dat
     });
   }
   return users.length;
+}
+
+/** Letters per run (every 10 minutes): the site's mail service takes 100 an hour for everything. */
+const GIFT_REMINDERS_PER_RUN = 8;
+
+async function sendGiftReminders(prisma: PrismaClient, settings: LuckyWheelSettings, now: Date): Promise<number> {
+  const due = luckyWheelGiftReminder(settings, moscowDay(now));
+  if (!due) return 0;
+
+  // last_sent_day tells who already had this reminder: the daily ones stop with the campaign.
+  const users = await prisma.$queryRaw<Array<{ user_id: string }>>`
+    SELECT s.user_id
+    FROM icecream.lucky_wheel_spins s
+    LEFT JOIN icecream.lucky_wheel_reminders r ON r.user_id = s.user_id
+    WHERE COALESCE(r.off, false) = false
+      AND (r.last_sent_day IS NULL OR r.last_sent_day < ${due.since}::date)
+    GROUP BY s.user_id
+    ORDER BY s.user_id`;
+
+  let sent = 0;
+  for (const { user_id: userId } of users) {
+    if (sent >= GIFT_REMINDERS_PER_RUN) break;
+    // An artist of a label platform does not see the wheel or its gifts.
+    if (await getPartnerPlatformMember(prisma, userId)) continue;
+    const pending = luckyWheelPending(await getLuckyWheelOverview(prisma, userId, now));
+    if (pending.length === 0) continue;
+
+    // Claimed in one statement, so two runs at once cannot send it twice.
+    const claimed = await prisma.$queryRaw<Array<{ user_id: string }>>`
+      INSERT INTO icecream.lucky_wheel_reminders AS r (user_id, last_sent_day) VALUES (${userId}::uuid, ${moscowDay(now)}::date)
+      ON CONFLICT (user_id) DO UPDATE SET last_sent_day = EXCLUDED.last_sent_day
+      WHERE r.last_sent_day IS NULL OR r.last_sent_day < ${due.since}::date
+      RETURNING r.user_id`;
+    if (claimed.length === 0) continue;
+
+    const gifts = luckyWheelPendingText(pending);
+    const until = formatWheelDay(settings.prizesExpireOn);
+    await deliverUserNotificationSafely(prisma, {
+      id: `lucky-wheel-gifts-${due.stage}-${settings.endsOn}-${userId}`,
+      userId,
+      kind: "account_lucky_wheel",
+      title: due.stage === "ended" ? "🎁 У вас остались подарки с рулетки" : "⏳ Подарки с рулетки скоро сгорят",
+      message:
+        due.stage === "ended"
+          ? `Рулетка закончилась, а подарки ждут: ${gifts}. Использовать их можно до ${until} включительно.`
+          : `Не использовано: ${gifts}. Подарки действуют до ${until} включительно, потом пропадут.`,
+      href: "/dashboard/lucky-wheel",
+      emailCta: true
+    });
+    sent += 1;
+  }
+  return sent;
 }
 
 export interface LuckyWheelAdminWin {

@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const payload = await getAnalyticsTable(prisma, {
       user_id: session.user.id,
       content,
-      breakdowns: sanitizeBreakdowns(content, (query.get("cols") ?? "").split(","), { platform: false, country: false }),
+      breakdowns: sanitizeBreakdowns((query.get("cols") ?? "").split(",")),
       release_id: releaseId || undefined,
       platform: query.get("platform") ?? undefined,
       upc: query.get("upc") ?? undefined,

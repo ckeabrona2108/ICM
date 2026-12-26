@@ -855,8 +855,8 @@ export interface AnalyticsTableRowResponse {
   country: string | null;
   platform: string | null;
   date: string | null;
-  /** The chosen listener column (device, OS, age or gender); null when the report has none. */
-  audience: string | null;
+  /** The chosen listener columns; null when the report has none for this row. */
+  audience: Partial<Record<"device" | "os" | "age" | "gender", string | null>>;
   streams: number;
   pay_streams: number;
 }
@@ -864,6 +864,8 @@ export interface AnalyticsTableRowResponse {
 export interface AnalyticsTableApiResponse {
   breakdowns: Array<"country" | "platform" | "date" | "device" | "os" | "age" | "gender">;
   rows: AnalyticsTableRowResponse[];
+  /** True when some plays came without the chosen listener columns. */
+  incomplete: boolean;
   /** More than rows.length when only the biggest rows were sent. */
   total_rows: number;
   from: string | null;

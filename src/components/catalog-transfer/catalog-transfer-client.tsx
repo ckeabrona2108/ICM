@@ -146,7 +146,7 @@ export function CatalogTransferClient() {
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {STEPS.map((step) => (
               <Card key={step.title}>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-white/75">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#7b61ff]/[0.18] text-[#a593ff]">
                   <step.icon className="h-5 w-5" />
                 </span>
                 <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-white">{step.title}</p>
@@ -154,10 +154,10 @@ export function CatalogTransferClient() {
               </Card>
             ))}
           </div>
-          <div className="mt-4 flex gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-5 py-4 text-[14px] leading-[1.55] text-white/65">
-            <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-white/70" />
+          <div className="mt-4 flex gap-3 rounded-2xl border border-amber-400/60 bg-[#40300a] px-5 py-4 text-[14px] leading-[1.55] text-white/85">
+            <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-300" />
             <p>
-              <span className="font-semibold text-white/85">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Порядок расторжения договора и взаиморасчёты с прежним дистрибьютором определяются вашим соглашением с ним, ICECREAMMUSIC не является его стороной.
+              <span className="font-semibold text-white">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Порядок расторжения договора и взаиморасчёты с прежним дистрибьютором определяются вашим соглашением с ним, ICECREAMMUSIC не является его стороной.
             </p>
           </div>
         </section>

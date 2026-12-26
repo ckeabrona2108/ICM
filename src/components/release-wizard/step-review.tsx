@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { groupPersonRows } from "@/lib/person-groups";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -361,8 +362,8 @@ export function StepReview({
                     <MissingInline onFix={() => setStep("persons")}>Персоны и роли не заполнены</MissingInline>
                   ) : (
                     <div className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
-                      {data.persons.map((person) => (
-                        <PersonChip key={person.id} person={person} others={data.persons} />
+                      {groupPersonRows(data.persons).map((person) => (
+                        <PersonChip key={person.key} person={{ ...person.lead, role: person.roles.join(", ") }} others={data.persons} />
                       ))}
                     </div>
                   )}
@@ -468,8 +469,8 @@ export function StepReview({
                                 <MissingInline onFix={() => setStep("tracks")}>Не заполнены участники трека</MissingInline>
                               ) : (
                                 <div className="space-y-3">
-                                  {track.meta.trackPersons.map((person) => (
-                                    <PersonChip key={person.id} person={person} others={data.persons} />
+                                  {groupPersonRows(track.meta.trackPersons).map((person) => (
+                                    <PersonChip key={person.key} person={{ ...person.lead, role: person.roles.join(", ") }} others={data.persons} />
                                   ))}
                                 </div>
                               )}

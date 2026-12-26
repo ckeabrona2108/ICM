@@ -1,10 +1,7 @@
 import { ITUNES_NOT_SOLD } from "@/lib/release-itunes";
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import type { WizardData } from "@/components/release-wizard/wizard-context";
-import {
-  releaseSubmissionDataSchema,
-  type ReleaseSubmissionData
-} from "@/lib/release-policy";
+import { readSavedSubmission } from "@/lib/saved-submission";
 import { readReleaseChangeRequest } from "@/lib/release-copy-changes";
 
 function resolveUploadedAudioUrl(input: {
@@ -64,16 +61,70 @@ function readArtistModeratorComment(comment: string | null | undefined, rejectio
   return rejectionReason && value === rejectionReason.trim() ? "" : value;
 }
 
+/** An older release without saved form data still knows its file: the form refers to it instead of sending it again. */
+function storedAudioRef(url: string | null | undefined): SeedFileRef | null {
+  const path = url?.trim().match(/^(?:https?:\/\/[^/]+)?(\/api\/uploads\/object\/([^?#]+))/u);
+  if (!path) return null;
+  try {
+    return { url: path[1], storageKey: path[2].split("/").map(decodeURIComponent).join("/") };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Drafts made while an approved release opened without its data (until 2026-12-27) were saved that way:
+ * no release type, no authors, no audio. They get the original's data back; what the artist did in the
+ * draft (the reason, dates, new files) stays.
+ */
+export function restoreStrippedCopySeed(copy: Partial<WizardData>, original: Partial<WizardData>): Partial<WizardData> {
+  // The form never leaves a sent release without a type, so a missing one marks such a draft.
+  if (copy.type || !original.type) return copy;
+  const authored = (track: WizardData["tracks"][number] | undefined) => {
+    const roles = (track?.meta.trackPersons ?? []).filter((person) => person.name.trim()).map((person) => person.role.toLowerCase());
+    return roles.some((role) => /музык/u.test(role)) && roles.some((role) => /слов|текст/u.test(role));
+  };
+  return {
+    ...original,
+    title: copy.title || original.title,
+    genre: copy.genre || original.genre,
+    label: copy.label || original.label,
+    customLabel: copy.customLabel,
+    preorderDate: copy.preorderDate || original.preorderDate,
+    startDate: copy.startDate || original.startDate,
+    releaseDate: copy.releaseDate || original.releaseDate,
+    upc: copy.upc,
+    transfer: copy.transfer,
+    moderatorComment: copy.moderatorComment || original.moderatorComment,
+    changeRequest: copy.changeRequest,
+    tracks: (original.tracks ?? []).map((track, index) => {
+      const own = copy.tracks?.[index];
+      if (!own) return track;
+      return {
+        ...track,
+        ...(own.audioUpload?.storageKey ? { audioUpload: own.audioUpload, audioUrl: own.audioUrl, name: own.name, size: own.size, durationSec: own.durationSec ?? track.durationSec, durationLabel: own.durationLabel ?? track.durationLabel } : {}),
+        meta: {
+          ...track.meta,
+          title: own.meta.title || track.meta.title,
+          trackPersons: authored(own) ? own.meta.trackPersons : track.meta.trackPersons,
+          lyrics: own.meta.lyrics || track.meta.lyrics,
+          syncedLyricsFile: own.meta.syncedLyricsFile ?? track.meta.syncedLyricsFile,
+          ringtoneFile: own.meta.ringtoneFile ?? track.meta.ringtoneFile,
+          videoFile: own.meta.videoFile ?? track.meta.videoFile,
+          videoShotFile: own.meta.videoShotFile ?? track.meta.videoShotFile
+        }
+      };
+    })
+  };
+}
+
 /** Данные релиза из кабинета → черновик в мастере «Новый релиз» */
 export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<WizardData> {
   // Accepted releases are edited as new moderation copies with a fresh product identity.
   const createsCopy = r.status === "approved" || r.status === "distributed";
   const dash = (s: string) => (s === "—" ? "" : s);
   const releaseYear = String(new Date().getUTCFullYear());
-  const parsedSubmission = releaseSubmissionDataSchema.safeParse(r.submissionData);
-  const submission: ReleaseSubmissionData | null = parsedSubmission.success
-    ? parsedSubmission.data
-    : null;
+  const submission = readSavedSubmission(r.submissionData);
 
   if (submission) {
     const neverSent = r.status === "draft" && !submission.changeRequest;
@@ -218,7 +269,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
       size: 0,
       hasAudio: Boolean(track.audioUrl),
       audioUrl: track.audioUrl ?? undefined,
-      audioUpload: null,
+      audioUpload: storedAudioRef(track.audioUrl),
       durationSec: track.durationSec ?? undefined,
       durationLabel: formatDuration(track.durationSec ?? undefined),
       meta: {

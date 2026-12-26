@@ -333,27 +333,29 @@ function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowa
 
   if (allowance.level === "none") {
     return (
-      <div className="mt-3 rounded-xl bg-white/[0.04] px-4 py-3">
-        <p className="text-[14px] font-medium text-white">Рекомендованную сумму посчитать не из чего</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/60">
+      <div className="mt-3 rounded-xl border border-amber-400/60 bg-[#40300a] px-4 py-3">
+        <p className="text-[14px] font-medium text-amber-200">Рекомендованную сумму посчитать не из чего</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-white/80">
           {basis} {allowance.quarters.length ? "Исходя из ваших начислений, рекомендованная сумма очень низкая" : "Мы смотрим на доход с релизов за последние кварталы"} — у такой заявки высокий шанс отказа. Подать её всё равно можно.
         </p>
       </div>
     );
   }
 
+  // Green: there is enough income to count from. Yellow: it is still too small, the request may be refused.
+  const enough = allowance.level === "ok";
   return (
-    <div className={"mt-3 rounded-xl bg-white/[0.04] px-4 py-3"}>
+    <div className={`mt-3 rounded-xl border px-4 py-3 ${enough ? "border-emerald-400/50 bg-[#0d3323]" : "border-amber-400/60 bg-[#40300a]"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[13px] text-white/60">Рекомендованная сумма</p>
-          <p className="text-[20px] font-semibold text-white tabular-nums">до {formatRubCurrency(allowance.recommended)}</p>
+          <p className="text-[13px] text-white/80">Рекомендованная сумма</p>
+          <p className={`text-[20px] font-semibold tabular-nums ${enough ? "text-emerald-300" : "text-amber-200"}`}>до {formatRubCurrency(allowance.recommended)}</p>
         </div>
         <button type="button" onClick={() => onPick(allowance.recommended)} className="h-9 rounded-lg border border-white/[0.14] px-3 text-[13px] font-semibold text-white/80 hover:bg-white/[0.06]">
           Подставить
         </button>
       </div>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-white/60">
+      <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">
         {basis} Это примерно столько, сколько удержится из одного квартала.
         {allowance.level === "low" ? " Доход пока небольшой, поэтому заявку могут не одобрить." : ""}
       </p>

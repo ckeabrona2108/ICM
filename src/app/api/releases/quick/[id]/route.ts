@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
-import { releaseSubmissionDataSchema } from "@/lib/release-policy";
+import { readSavedSubmission } from "@/lib/saved-submission";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: { id: string 
     return NextResponse.json({ error: "Релиз уже отправлен.", sent: true }, { status: 409, headers });
   }
   const roles = release.roles && typeof release.roles === "object" && !Array.isArray(release.roles) ? release.roles as Record<string, unknown> : {};
-  const parsed = releaseSubmissionDataSchema.safeParse(roles.submissionData);
-  if (!parsed.success) return NextResponse.json({ error: "Черновик повреждён — откройте полный мастер релиза." }, { status: 409, headers });
-  return NextResponse.json({ releaseId: release.id, data: parsed.data }, { headers });
+  const data = readSavedSubmission(roles.submissionData);
+  if (!data) return NextResponse.json({ error: "Черновик повреждён — откройте полный мастер релиза." }, { status: 409, headers });
+  return NextResponse.json({ releaseId: release.id, data }, { headers });
 }

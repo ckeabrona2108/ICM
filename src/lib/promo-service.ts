@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { PrismaClient, verification_status } from "@prisma/client";
 
 import { getReleaseCoverAsset } from "@/lib/release-cover";
-import { releaseSubmissionDataSchema } from "@/lib/release-policy";
+import { readSavedSubmission } from "@/lib/saved-submission";
 import { isPrismaTableMissingError } from "@/lib/prisma-errors";
 import { PROMO_MIN_LEAD_DAYS } from "@/lib/release-promo-dates";
 
@@ -299,8 +299,7 @@ export function computePromoAvailability(params: {
 function parseSubmissionData(roles: unknown) {
   const root = asRecord(roles);
   const submissionData = root?.submissionData;
-  const parsed = releaseSubmissionDataSchema.safeParse(submissionData);
-  return parsed.success ? parsed.data : null;
+  return readSavedSubmission(submissionData);
 }
 
 function mapReleaseFormat(value: unknown): PromoFormPrefill["releaseFormat"] {

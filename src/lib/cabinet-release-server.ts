@@ -260,7 +260,7 @@ async function mapTracks(
         subtitle: track.subtitle?.trim() || "",
         isrc: track.isrc ?? null,
         partnerCode: track.partner_code ?? null,
-        trackPersons: normalizeTrackPersons(track.roles),
+        trackPersons: normalizeTrackPersons(Array.isArray(track.roles) ? track.roles : asRecord(track.roles)?.trackPersons),
         copyrightPct: track.author_rights ?? null,
         relatedRightsPct: null,
         previewStart: track.preview_start ?? null,

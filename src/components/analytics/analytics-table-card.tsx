@@ -10,7 +10,6 @@ import type { AnalyticsTableApiResponse, AnalyticsTableRowResponse } from "@/lib
 import {
   ANALYTICS_BREAKDOWNS,
   BREAKDOWN_LABELS,
-  breakdownBlockedReason,
   isAudienceBreakdown,
   sanitizeBreakdowns,
   toggleBreakdown,
@@ -65,8 +64,14 @@ function cellText(row: AnalyticsTableRowResponse, key: ColumnKey): string {
     case "date": return formatDay(row.date);
     case "payStreams": return formatCount(row.pay_streams);
     case "streams": return formatCount(row.streams);
-    default: return row.audience ?? "Нет данных";
+    // Rows of the previous choice are still on screen while the new column is loading.
+    default: return row.audience[key] === undefined ? "…" : row.audience[key] ?? "Нет данных";
   }
+}
+
+/** The columns in one line for a phone; "Нет данных" is said once, not for every listener column. */
+function joined(row: AnalyticsTableRowResponse, keys: ColumnKey[]): string {
+  return keys.map((key) => cellText(row, key)).filter((text, index, list) => text !== "Нет данных" || list.indexOf(text) === index).join(" · ");
 }
 
 function sortValue(row: AnalyticsTableRowResponse, key: ColumnKey): string | number {
@@ -81,14 +86,12 @@ function ColumnsMenu({
   view,
   info,
   breakdowns,
-  filters,
   onInfo,
   onBreakdown
 }: {
   view: View;
   info: InfoColumn[];
   breakdowns: AnalyticsBreakdown[];
-  filters: { platform: boolean; country: boolean };
   onInfo: (key: InfoColumn) => void;
   onBreakdown: (key: AnalyticsBreakdown) => void;
 }) {
@@ -113,19 +116,17 @@ function ColumnsMenu({
     };
   }, [open]);
 
-  const item = (key: ColumnKey, on: boolean, onClick: () => void, blocked: string | null = null) => (
+  const item = (key: ColumnKey, on: boolean, onClick: () => void) => (
     <button
       key={key}
       type="button"
       role="menuitemcheckbox"
       aria-checked={on}
-      disabled={Boolean(blocked)}
       onClick={onClick}
-      className="flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-[14px] text-white transition-colors enabled:hover:bg-white/[0.07] disabled:text-white/40"
+      className="flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-[14px] text-white transition-colors hover:bg-white/[0.07]"
     >
-      <Check aria-hidden className={cn("h-4 w-4 shrink-0", on && !blocked ? "text-[#a593ff]" : "opacity-0")} />
+      <Check aria-hidden className={cn("h-4 w-4 shrink-0", on ? "text-[#a593ff]" : "opacity-0")} />
       <span className="flex-1">{label(key)}</span>
-      {blocked ? <span className="text-[12px]">{blocked}</span> : null}
     </button>
   );
 
@@ -145,11 +146,11 @@ function ColumnsMenu({
           ref={menuRef}
           role="menu"
           aria-label="Колонки таблицы"
-          className="absolute right-0 top-12 z-[60] scroll-mb-24 max-h-[min(560px,70vh)] w-[300px] max-w-[calc(100vw-48px)] origin-top-right overflow-y-auto rounded-xl border border-white/[0.12] bg-[#1f1f20] py-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] duration-150 animate-in fade-in-0 zoom-in-95"
+          className="absolute right-0 top-12 max-sm:-right-[72px] z-[60] scroll-mb-24 max-h-[min(560px,70vh)] w-[300px] max-w-[calc(100vw-48px)] origin-top-right overflow-y-auto rounded-xl border border-white/[0.12] bg-[#1f1f20] py-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] duration-150 animate-in fade-in-0 zoom-in-95"
         >
           <p className="px-4 pb-2 pt-1.5 text-[13px] font-semibold text-white">Колонки таблицы</p>
           {INFO_COLUMNS.filter((key) => view === "track" || (key !== "release" && key !== "isrc")).map((key) => item(key, info.includes(key), () => onInfo(key)))}
-          {ANALYTICS_BREAKDOWNS.map((key) => item(key, breakdowns.includes(key), () => onBreakdown(key), breakdownBlockedReason(view, key, filters)))}
+          {ANALYTICS_BREAKDOWNS.map((key) => item(key, breakdowns.includes(key), () => onBreakdown(key)))}
           {NUMBER_COLUMNS.map((key) => item(key, info.includes(key), () => onInfo(key)))}
         </div>
       ) : null}
@@ -183,7 +184,7 @@ export function AnalyticsTableCard({
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as { view?: View; info?: InfoColumn[]; picked?: string[] } | null;
       if (saved?.view === "track") setView("track");
       if (Array.isArray(saved?.info)) setInfo([...INFO_COLUMNS, ...NUMBER_COLUMNS].filter((key) => saved.info?.includes(key)));
-      if (Array.isArray(saved?.picked)) setPicked(sanitizeBreakdowns("release", saved.picked, { platform: false, country: false }));
+      if (Array.isArray(saved?.picked)) setPicked(sanitizeBreakdowns(saved.picked));
     } catch {
       // A blocked or broken storage only means the default columns.
     }
@@ -191,8 +192,7 @@ export function AnalyticsTableCard({
   }, []);
 
   const withTitle = info.includes("title");
-  const blockedBy = { platform: Boolean(filters.platform), country: Boolean(filters.country.trim()) };
-  const breakdowns = sanitizeBreakdowns(view, picked, blockedBy);
+  const breakdowns = picked;
   const content = withTitle ? view : "total";
   const query = new URLSearchParams({ by: content, cols: breakdowns.join(","), days: String(filters.days) });
   if (filters.releaseId) query.set("release_id", filters.releaseId);
@@ -334,7 +334,7 @@ export function AnalyticsTableCard({
               </button>
             ))}
           </span>
-          <ColumnsMenu view={view} info={info} breakdowns={breakdowns} filters={blockedBy} onInfo={toggleInfo} onBreakdown={toggleSplit} />
+          <ColumnsMenu view={view} info={info} breakdowns={breakdowns} onInfo={toggleInfo} onBreakdown={toggleSplit} />
         </span>
       }
     >
@@ -380,7 +380,7 @@ export function AnalyticsTableCard({
                               <div className="truncate font-medium">{cell(row, lead)}</div>
                             )}
                             {breakdowns.length > 0 && withTitle ? (
-                              <p className="text-[12.5px] leading-[17px] text-white/80 md:hidden">{breakdowns.map((key) => cellText(row, key)).join(" · ")}</p>
+                              <p className="text-[12.5px] leading-[17px] text-white/80 md:hidden">{joined(row, breakdowns)}</p>
                             ) : null}
                             {middle.some((key) => !isBreakdown(key)) ? (
                               <p className="truncate text-[12px] leading-[17px] text-white/55 md:hidden">
@@ -389,7 +389,7 @@ export function AnalyticsTableCard({
                               </p>
                             ) : null}
                             {!withTitle && middle.length > 0 ? (
-                              <p className="text-[12.5px] leading-[17px] text-white/60 md:hidden">{middle.map((key) => cellText(row, key)).join(" · ")}</p>
+                              <p className="text-[12.5px] leading-[17px] text-white/60 md:hidden">{joined(row, middle)}</p>
                             ) : null}
                             {withTitle && code && !codeShown ? <p className="truncate text-[12px] text-white/50 max-md:hidden">{code}</p> : null}
                           </div>
@@ -423,8 +423,8 @@ export function AnalyticsTableCard({
               <span>Дальше самые маленькие строки: сузьте период или выберите релиз</span>
             ) : null}
           </div>
-          {breakdowns.some(isAudienceBreakdown) && rows.some((row) => row.audience === null) ? (
-            <p className="px-4 pt-2 text-[13px] text-white/60 sm:px-5">«Нет данных» значит, что площадки не прислали эту разбивку по релизу.</p>
+          {data.incomplete && breakdowns.some(isAudienceBreakdown) ? (
+            <p className="px-4 pt-2 text-[13px] text-white/60 sm:px-5">«Нет данных» значит, что в отчёте за этот период пока нет такой разбивки по релизу.</p>
           ) : null}
         </div>
       )}

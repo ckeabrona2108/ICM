@@ -15,9 +15,11 @@ import { buildCoverImageSrcCandidates } from "@/lib/image-src";
 import { cn } from "@/lib/utils";
 import { GENRES, subgenresOf, withSaved } from "@/lib/genres";
 import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
+import { groupPersonRows, patchPersonGroup, removePersonGroup, setPersonGroupRoles } from "@/lib/person-groups";
 import { releasePersonRoleOptions } from "@/lib/person-roles";
 
 import { ImprintField, type useImprintAccess } from "./imprint-field";
+import { RoleMultiSelect } from "./role-multi-select";
 import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
@@ -214,26 +216,17 @@ export function StepInfo({
     });
   };
 
-  const updatePerson = (id: string, field: "name" | "role", value: string) => {
+  const people = groupPersonRows(data.persons);
+  // Another name is another artist: the profiles picked for the old one no longer apply.
+  const setPersonName = (key: string, before: string, name: string) =>
     patch({
-      persons: data.persons.map((p) => {
-        if (p.id !== id) return p;
-        // Another name is another artist: the profiles picked for the old one no longer apply.
-        if (field === "name" && value.trim() !== p.name.trim()) {
-          return { ...p, name: value, platformProfiles: [], isNewArtist: false };
-        }
-        return { ...p, [field]: value };
-      })
+      persons: patchPersonGroup(data.persons, key, name.trim() !== before.trim() ? { name, platformProfiles: [], isNewArtist: false } : { name })
     });
-  };
-
-  const updatePersonProfiles = (id: string, next: Pick<PersonRole, "platformProfiles" | "isNewArtist">) => {
-    patch({ persons: data.persons.map((p) => (p.id === id ? { ...p, ...next } : p)) });
-  };
-
-  const removePerson = (id: string) => {
-    patch({ persons: data.persons.filter((p) => p.id !== id) });
-  };
+  const setPersonRoles = (key: string, roles: string[]) =>
+    patch({ persons: setPersonGroupRoles(data.persons, key, roles, () => crypto.randomUUID()) });
+  const updatePersonProfiles = (key: string, next: Pick<PersonRole, "platformProfiles" | "isNewArtist">) =>
+    patch({ persons: patchPersonGroup(data.persons, key, next) });
+  const removePerson = (key: string) => patch({ persons: removePersonGroup(data.persons, key) });
 
   const canAddPerson = data.persons.every(
     (person) => person.name.trim().length > 0 && person.role.trim().length > 0
@@ -480,30 +473,28 @@ export function StepInfo({
                 ) : null}
 
                 <div className="space-y-2">
-                  {data.persons.map((p) => (
-                    <div key={p.id} className="space-y-2">
-                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 [&>:nth-child(2)]:col-span-2 [&>:nth-child(3)]:col-span-2 sm:[&>*]:!col-span-1 sm:grid-cols-[auto_1fr_200px_auto]">
-                      <PersonAvatar src={personPhoto(p, data.persons)} className="size-12" />
+                  {people.map((person) => (
+                    <div key={person.key} className="space-y-2">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <PersonAvatar src={personPhoto(person.lead, data.persons)} className="size-12" />
                       <TextInput
                         placeholder="Псевдоним / имя"
-                        value={p.name}
-                        onChange={(e) => updatePerson(p.id, "name", e.target.value)}
+                        value={person.name}
+                        onChange={(e) => setPersonName(person.key, person.name, e.target.value)}
                       />
-                      <Select
-                        value={p.role}
-                        onChange={(v) => updatePerson(p.id, "role", v)}
-                        options={releasePersonRoleOptions}
-                        placeholder="Роль"
-                      />
+                      <div className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto">
+                        <RoleMultiSelect roles={person.roles} onChange={(roles) => setPersonRoles(person.key, roles)} options={releasePersonRoleOptions} personName={person.name} />
+                      </div>
                       <button
                         type="button"
-                        onClick={() => removePerson(p.id)}
+                        onClick={() => removePerson(person.key)}
+                        aria-label={`Удалить: ${person.name.trim() || "персона без имени"}`}
                         className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.1] text-white/50 transition-colors hover:border-rose-400/40 hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <ArtistPlatformPicker person={p} onChange={(next) => updatePersonProfiles(p.id, next)} />
+                    <ArtistPlatformPicker person={person.lead} onChange={(next) => updatePersonProfiles(person.key, next)} />
                     </div>
                   ))}
                 </div>

@@ -1,4 +1,4 @@
-/** Which columns the analytics table can show together. Shared by the page and the API. */
+/** Which columns the analytics table can show. Shared by the page and the API. */
 
 export type AnalyticsTableContent = "release" | "track" | "total";
 
@@ -17,30 +17,33 @@ export const BREAKDOWN_LABELS: Record<AnalyticsBreakdown, string> = {
 
 const AUDIENCE = new Set<AnalyticsBreakdown>(["device", "os", "age", "gender"]);
 
-export function isAudienceBreakdown(value: AnalyticsBreakdown): boolean {
+export function isAudienceBreakdown(value: AnalyticsBreakdown): value is "device" | "os" | "age" | "gender" {
   return AUDIENCE.has(value);
 }
 
-type Filters = { platform: boolean; country: boolean };
-
-/** Why a column cannot be shown at all right now; null when it can. */
-export function breakdownBlockedReason(content: AnalyticsTableContent, value: AnalyticsBreakdown, filters: Filters): string | null {
-  if (content === "track" && (value === "country" || isAudienceBreakdown(value))) return "только по релизам";
-  if (isAudienceBreakdown(value) && (filters.platform || filters.country)) return "только по всем площадкам";
-  return null;
+/** Known columns in the order of the table; everything can be shown together. */
+export function sanitizeBreakdowns(values: readonly string[]): AnalyticsBreakdown[] {
+  return ANALYTICS_BREAKDOWNS.filter((item) => values.includes(item));
 }
 
-/** Turning a column on turns off the ones that are not counted together with it. */
-export function toggleBreakdown(current: AnalyticsBreakdown[], value: AnalyticsBreakdown): AnalyticsBreakdown[] {
-  if (current.includes(value)) return current.filter((item) => item !== value);
-  const kept = current.filter((item) => item === "date" || value === "date" || (!isAudienceBreakdown(item) && !isAudienceBreakdown(value)));
-  return ANALYTICS_BREAKDOWNS.filter((item) => item === value || kept.includes(item));
+/** Switches one column and leaves the others as they are. */
+export function toggleBreakdown(current: readonly AnalyticsBreakdown[], value: AnalyticsBreakdown): AnalyticsBreakdown[] {
+  return ANALYTICS_BREAKDOWNS.filter((item) => (item === value ? !current.includes(item) : current.includes(item)));
 }
 
-/** Drops unknown, blocked and conflicting columns: the first listener column wins over the later ones. */
-export function sanitizeBreakdowns(content: AnalyticsTableContent, values: readonly string[], filters: Filters): AnalyticsBreakdown[] {
-  const allowed = ANALYTICS_BREAKDOWNS.filter((item) => values.includes(item) && !breakdownBlockedReason(content, item, filters));
-  const audience = allowed.find(isAudienceBreakdown);
-  if (!audience) return allowed;
-  return allowed.filter((item) => item === audience || item === "date");
+/**
+ * Where the numbers come from. Countries and platforms are stored together, a listener column on its own,
+ * a track per platform; any other mix needs the whole rows of the report.
+ */
+export function tableSource(
+  content: AnalyticsTableContent,
+  breakdowns: readonly AnalyticsBreakdown[],
+  filters: { platform: boolean; country: boolean }
+): "report" | "track" | "audience" | "detail" {
+  const audience = breakdowns.filter(isAudienceBreakdown).length;
+  const country = breakdowns.includes("country") || filters.country;
+  const platform = breakdowns.includes("platform") || filters.platform;
+  if (content === "track") return audience > 0 || country ? "detail" : "track";
+  if (audience === 0) return "report";
+  return audience > 1 || country || platform ? "detail" : "audience";
 }

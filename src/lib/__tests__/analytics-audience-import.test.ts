@@ -89,3 +89,22 @@ test("an xlsx export becomes CSV with ISO dates", () => {
   assert.equal(lines[1], "2026-11-20,5064133936495,12");
   assert.match(lines[2], /^2026-11-2[01],5064133936495,3$/u);
 });
+
+test("whole rows of the report keep every column together and add up to the report", () => {
+  const release = { id: "r1", userId: "u1" };
+  const build = (detail: boolean) =>
+    buildExtendedAnalyticsRows({
+      rows: parseAnalyticsCsv(ZVONKO_CSV, new Date("2026-11-20T00:00:00Z")),
+      releaseFor: () => release,
+      tracksByRelease: new Map(),
+      periodDays: 30,
+      scope: { tracks: true, audience: ["age", "gender", "device", "os"], detail }
+    }).detail;
+  const rows = build(true);
+  assert.equal(rows.length, 3);
+  assert.equal(rows.reduce((sum, row) => sum + row.streams, 0), 180);
+  const { device, os, age, gender, isrc, upc } = rows[0];
+  assert.deepEqual({ device, os, age, gender, isrc, upc }, { device: "mobile", os: "iOS", age: "18-24", gender: "male", isrc: "RUAGT2407467", upc: "5063466403483" });
+  assert.equal(rows[2].age, "unknown");
+  assert.deepEqual(build(false), []);
+});

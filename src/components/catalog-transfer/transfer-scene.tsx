@@ -79,7 +79,6 @@ export function TransferScene() {
                   <Image src={item.cover} alt="" width={96} height={96} className="h-12 w-12 shrink-0 rounded-[10px] object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold text-white">{item.title}</span>
-                    <span className="hidden truncate text-[12px] text-white/60 sm:block">Те же коды</span>
                   </span>
                   <span
                     className={cn(

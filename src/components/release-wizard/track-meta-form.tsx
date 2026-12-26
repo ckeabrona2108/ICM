@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
+import { authorNeedsLegalName, groupPersonRows, patchPersonGroup, removePersonGroup, setPersonGroupRoles } from "@/lib/person-groups";
 import { trackPersonRoleOptions } from "@/lib/person-roles";
 import {
   getFocusTrackLimit,
@@ -13,10 +14,11 @@ import { hasTrackRole, TRACK_COPY_ROLES, type TrackCopyItem } from "@/lib/track-
 import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
 
 import { LyricsCheckPanel } from "./lyrics-check-panel";
+import { RoleMultiSelect } from "./role-multi-select";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
 import { TrackCopyButton } from "./track-copy-button";
 import { PersonAvatar, personPhoto } from "./release-art";
-import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
+import { useWizard, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
 const TRACK_LANGUAGE_OPTIONS = [...RELEASE_LANGUAGE_OPTIONS, { value: "Без слов", label: "Без слов" }];
@@ -110,15 +112,11 @@ export function TrackMetaForm({
       ]
     });
 
-  const updatePerson = (id: string, field: keyof Pick<PersonRole, "name" | "role">, value: string) =>
-    onPatch({
-      trackPersons: meta.trackPersons.map((p) =>
-        p.id === id ? { ...p, [field]: value } : p
-      )
-    });
-
-  const removePerson = (id: string) =>
-    onPatch({ trackPersons: meta.trackPersons.filter((p) => p.id !== id) });
+  const people = groupPersonRows(meta.trackPersons);
+  const setPersonName = (key: string, name: string) => onPatch({ trackPersons: patchPersonGroup(meta.trackPersons, key, { name }) });
+  const setPersonRoles = (key: string, roles: string[]) =>
+    onPatch({ trackPersons: setPersonGroupRoles(meta.trackPersons, key, roles, () => crypto.randomUUID()) });
+  const removePerson = (key: string) => onPatch({ trackPersons: removePersonGroup(meta.trackPersons, key) });
 
   const canAddPerson = meta.trackPersons.every(
     (person) => person.name.trim().length > 0 && person.role.trim().length > 0
@@ -194,31 +192,33 @@ export function TrackMetaForm({
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
                 <h4 className="text-[14px] font-semibold text-white">Персоны и роли</h4>
                 <p className="text-[11px] text-white/50">
-                  Для Исполнителей, Соисполнителей (feat.), Remixer указывайте псевдоним артиста. Для ролей «Автор музыки» и «Автор слов» — фактические имя и фамилию.
+                  Одному человеку можно отметить сразу несколько ролей. Для Исполнителей, Соисполнителей (feat.), Remixer указывайте псевдоним артиста. Для ролей «Автор музыки» и «Автор слов» — фактические имя и фамилию.
                 </p>
                 <div className="space-y-2">
-                  {meta.trackPersons.map((p) => (
-                    <div key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_200px_auto]">
-                      <PersonAvatar src={personPhoto(p, wizardData.persons)} className="size-12" />
-                      <TextInput
-                        className="col-span-2 sm:col-span-1"
-                        placeholder="Псевдоним / имя"
-                        value={p.name}
-                        onChange={(e) => updatePerson(p.id, "name", e.target.value)}
-                      />
-                      <div className="col-span-2 sm:col-span-1"><Select
-                        value={p.role}
-                        onChange={(v) => updatePerson(p.id, "role", v)}
-                        options={trackPersonRoleOptions}
-                        placeholder="Роль"
-                      /></div>
-                      <button
-                        type="button"
-                        onClick={() => removePerson(p.id)}
-                        className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.08] text-white/50 transition-colors hover:border-[#ff5d6d]/40 hover:text-[#ff5d6d]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                  {people.map((person) => (
+                    <div key={person.key}>
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.2fr)_auto]">
+                        <PersonAvatar src={personPhoto(person.lead, wizardData.persons)} className="size-12" />
+                        <TextInput
+                          placeholder="Псевдоним / имя"
+                          value={person.name}
+                          onChange={(e) => setPersonName(person.key, e.target.value)}
+                        />
+                        <div className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto">
+                          <RoleMultiSelect roles={person.roles} onChange={(roles) => setPersonRoles(person.key, roles)} options={trackPersonRoleOptions} personName={person.name} />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removePerson(person.key)}
+                          aria-label={`Удалить: ${person.name.trim() || "персона без имени"}`}
+                          className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.08] text-white/50 transition-colors hover:border-[#ff5d6d]/40 hover:text-[#ff5d6d]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {authorNeedsLegalName(person) ? (
+                        <p className="mt-1.5 text-[12px] text-[#f5ddbc]">Для автора нужны настоящие имя и фамилия. Псевдоним артиста добавьте отдельной строкой.</p>
+                      ) : null}
                     </div>
                   ))}
                 </div>

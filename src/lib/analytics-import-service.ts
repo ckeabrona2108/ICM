@@ -9,6 +9,7 @@ import {
   normalizeAnalyticsPlatform,
   normalizeAnalyticsPlatformHeader
 } from "@/lib/analytics-platform";
+import { clearAnalyticsDetail, replaceAnalyticsDetail, type AnalyticsDetailRow } from "@/lib/analytics-detail";
 import { AUDIENCE_DIMENSIONS, normalizeAudienceValue, type AudienceDimension } from "@/lib/analytics-audience";
 import { normalizeIsrc, readValidIsrc } from "@/lib/track-isrc";
 import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
@@ -886,15 +887,18 @@ export function buildExtendedAnalyticsRows(params: {
   releaseFor: (upc: string) => { id: string; userId: string } | undefined;
   tracksByRelease: Map<string, Array<{ id: string; title: string; isrc: string | null }>>;
   periodDays: number;
-  scope: { tracks: boolean; audience: AudienceDimension[] };
-}): { tracks: TrackSnapshotRow[]; audience: AudienceSnapshotRow[] } {
+  scope: { tracks: boolean; audience: AudienceDimension[]; detail?: boolean };
+}): { tracks: TrackSnapshotRow[]; audience: AudienceSnapshotRow[]; detail: AnalyticsDetailRow[] } {
   const tracks = new Map<string, TrackSnapshotRow>();
   const audience = new Map<string, AudienceSnapshotRow>();
+  const detail = new Map<string, AnalyticsDetailRow>();
   for (const row of params.rows) {
     if (!row.upc) continue;
     const release = params.releaseFor(normalizeUpc(row.upc));
     if (!release) continue;
     const date = row.report_date.toISOString();
+    let trackCode = "";
+    let trackName: string | null = row.track || null;
 
     if (params.scope.tracks) {
       const isrc = readValidIsrc(row.isrc) ?? "";
@@ -908,6 +912,8 @@ export function buildExtendedAnalyticsRows(params: {
           (releaseTracks.length === 1 ? releaseTracks[0] : undefined);
         // Rows without a code are kept under the title, so the track table still adds up.
         const code = isrc || readValidIsrc(track?.isrc) || `#${trackTitleKey(row.track).slice(0, 14)}`;
+        trackCode = code.slice(0, 16);
+        trackName = row.track || track?.title || null;
         const key = [release.id, date, code, row.platform].join("|");
         const current = tracks.get(key);
         if (current) {
@@ -927,6 +933,34 @@ export function buildExtendedAnalyticsRows(params: {
             pay_streams: row.pay_streams
           });
         }
+      }
+    }
+
+    if (params.scope.detail) {
+      const [age, gender, device, os] = [row.age, row.gender, row.device, row.os].map((value) => value || "unknown");
+      const key = [release.id, date, trackCode, row.country, row.platform, device, os, age, gender].join("|");
+      const current = detail.get(key);
+      if (current) {
+        current.streams += row.streams;
+        current.pay_streams += row.pay_streams;
+      } else {
+        detail.set(key, {
+          user_id: release.userId,
+          release_id: release.id,
+          upc: normalizeUpc(row.upc),
+          isrc: trackCode,
+          track_name: trackName,
+          report_date: row.report_date,
+          period_days: params.periodDays,
+          country: row.country,
+          platform: row.platform,
+          device,
+          os,
+          age,
+          gender,
+          streams: row.streams,
+          pay_streams: row.pay_streams
+        });
       }
     }
 
@@ -951,7 +985,7 @@ export function buildExtendedAnalyticsRows(params: {
       }
     }
   }
-  return { tracks: Array.from(tracks.values()), audience: Array.from(audience.values()) };
+  return { tracks: Array.from(tracks.values()), audience: Array.from(audience.values()), detail: Array.from(detail.values()) };
 }
 
 /** True when the new tables are not on this database yet (migration not applied). */
@@ -1506,7 +1540,11 @@ export async function importAnalyticsCsvReport(params: {
     ...row,
     report_date: applyAnalyticsPeriodVariant(row.report_date, periodDays)
   }));
-  const scope = describeAnalyticsCsvScope(readAnalyticsCsvColumns(params.csvText));
+  const csvColumns = readAnalyticsCsvColumns(params.csvText);
+  const scope = describeAnalyticsCsvScope(csvColumns);
+  // Whole rows are kept only when the file has every column of the table.
+  const hasDetail =
+    scope.tracks && scope.audience.length === AUDIENCE_DIMENSIONS.length && csvColumns.has("country") && csvColumns.has("platform");
   const groupedRows = groupAnalyticsRows(parsedRows);
   const reportTimestamps = Array.from(new Set(groupedRows.map((row) => row.report_date.toISOString())));
   const reportDates = reportTimestamps.map((value) => new Date(value));
@@ -1763,7 +1801,7 @@ export async function importAnalyticsCsvReport(params: {
       releaseFor,
       tracksByRelease,
       periodDays,
-      scope
+      scope: { ...scope, detail: hasDetail }
     });
     try {
       await params.prisma.$transaction(
@@ -1798,6 +1836,18 @@ export async function importAnalyticsCsvReport(params: {
       trackRowsWritten = 0;
       extendedWarning = "Таблицы треков и аудитории ещё не созданы на базе: загружены только основные цифры.";
     }
+    try {
+      await replaceAnalyticsDetail(params.prisma, {
+        rows: extended.detail,
+        reportDates,
+        periodDays,
+        timeoutMs: ANALYTICS_IMPORT_TRANSACTION_TIMEOUT_MS
+      });
+    } catch (error) {
+      // The report itself is already saved; only the columns side by side are missing.
+      console.error("[analytics-import] details not saved", error);
+      extendedWarning ??= "Подробные строки не сохранились: колонки аудитории в таблице не покажутся вместе. Загрузите файл ещё раз.";
+    }
     if (!scope.base) {
       // Only the breakdowns were in this file: count matched rows for the import summary.
       for (const row of groupedRows) {
@@ -1812,6 +1862,11 @@ export async function importAnalyticsCsvReport(params: {
         }
       }
     }
+  }
+
+  if (!scope.tracks && scope.audience.length === 0) {
+    // A plain report has no whole rows: the previous ones for these days would no longer match its numbers.
+    await clearAnalyticsDetail(params.prisma, reportDates).catch(() => undefined);
   }
 
   if (scope.base && touchedByDate.size > 0) {

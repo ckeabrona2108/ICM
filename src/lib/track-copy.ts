@@ -1,3 +1,4 @@
+import { withPersonGroups } from "@/lib/person-groups";
 import type { TrackFile, TrackMeta } from "@/components/release-wizard/wizard-context";
 
 /** One press in a track copies one thing to every other track of the release. */
@@ -54,7 +55,7 @@ export function copyToOtherTracks(tracks: TrackFile[], sourceId: string, item: T
   return tracks.map((track) => {
     if (track.id === sourceId) return track;
     const kept = track.meta.trackPersons.filter((person) => person.name.trim() && norm(person.role) !== role);
-    const copies = people.map((person) => ({ ...person, id: crypto.randomUUID() }));
-    return { ...track, meta: { ...track.meta, trackPersons: [...copies, ...kept] } };
+    const copies = people.map((person) => ({ ...person, id: crypto.randomUUID(), groupId: undefined }));
+    return { ...track, meta: { ...track.meta, trackPersons: withPersonGroups([...copies, ...kept]) } };
   });
 }

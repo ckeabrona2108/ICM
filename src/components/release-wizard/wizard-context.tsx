@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { withPersonGroups } from "@/lib/person-groups";
 import type { ReleaseChangeRequest } from "@/lib/release-copy-changes";
 import { ITUNES_NOT_SOLD, type ItunesSettings } from "@/lib/release-itunes";
 
@@ -40,6 +41,8 @@ export interface PersonRole {
   id: string;
   name: string;
   role: string;
+  /** Rows of one person with several roles share it; form only, never sent. */
+  groupId?: string;
   /** Profiles on platforms the artist marked "Это он" — links to this release are found by them. */
   platformProfiles?: PersonPlatformProfile[];
   /** First release: there are no profiles on platforms yet. */
@@ -128,7 +131,7 @@ export function normalizeTrackMeta(partial: Partial<TrackMeta>): TrackMeta {
   return {
     ...base,
     ...partial,
-    trackPersons: partial.trackPersons ?? base.trackPersons,
+    trackPersons: withPersonGroups(partial.trackPersons ?? base.trackPersons),
     syncedLyrics: partial.syncedLyrics ?? base.syncedLyrics
   };
 }
@@ -279,6 +282,7 @@ export function normalizeWizardSeed(seed?: Partial<WizardData>): WizardData {
   const merged = { ...initial, ...seed };
   return {
     ...merged,
+    persons: withPersonGroups(merged.persons),
     coverUpload: merged.coverUpload ?? null,
     tracks: merged.tracks.map((t) => ({
       ...t,
@@ -301,7 +305,6 @@ export function WizardProvider({
   submissionMode?: WizardSubmissionMode;
   initialStep?: StepId;
 }) {
-  const seedSignature = React.useMemo(() => JSON.stringify(seed ?? {}), [seed]);
   const [data, setData] = React.useState<WizardData>(() => normalizeWizardSeed(seed));
   // An edited copy of an approved release starts by asking what changes.
   // «＋ Видеошот» skips the «what changes» step: the reason is already filled in.
@@ -335,13 +338,14 @@ export function WizardProvider({
     setStep(firstStep);
   }, [firstStep, seed]);
 
+  // Another release remounts the form by its key. New data of the same release (the page asked the
+  // server again, say after the contract was signed here) must not throw away what is being typed.
+  const startedMode = React.useRef(submissionMode);
   React.useEffect(() => {
-    setData((prev) => {
-      for (const t of prev.tracks) revokeBlobUrl(t.audioUrl);
-      return normalizeWizardSeed(seed);
-    });
-    setStep(firstStep);
-  }, [seedSignature, submissionMode]);
+    if (startedMode.current === submissionMode) return;
+    startedMode.current = submissionMode;
+    reset();
+  }, [reset, submissionMode]);
 
   return (
     <WizardCtx.Provider

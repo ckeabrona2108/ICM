@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { getTrackAuthorCoverage } from "@/lib/release-policy";
+import { withPersonGroups } from "@/lib/person-groups";
 import { inheritReleasePersonsForTrack } from "@/lib/release-performer-check";
 import { copyToOtherTracks } from "@/lib/track-copy";
 import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
@@ -477,10 +478,9 @@ export function StepTracks() {
   const newTrackMeta = React.useCallback(
     () => ({
       ...emptyTrackMeta(),
-      trackPersons: inheritReleasePersonsForTrack(data.persons).map((person) => ({
-        id: crypto.randomUUID(),
-        ...person
-      }))
+      trackPersons: withPersonGroups(
+        inheritReleasePersonsForTrack(data.persons).map((person) => ({ id: crypto.randomUUID(), ...person }))
+      )
     }),
     [data.persons]
   );

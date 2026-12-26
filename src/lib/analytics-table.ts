@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import type { AnalyticsTableApiResponse, AnalyticsTableRowResponse } from "@/lib/api/contracts";
-import { audienceDisplayValue, audienceValueLabel, type AudienceDimension } from "@/lib/analytics-audience";
+import { audienceDisplayValue, audienceValueLabel } from "@/lib/analytics-audience";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
 import { analyticsCountryKey, analyticsCountryVariants } from "@/lib/analytics-country";
 import { latestAnalyticsReportDate, sqlTimestamp } from "@/lib/analytics-window";
@@ -11,6 +11,7 @@ import { listAnalyticsAccessibleReleaseIds } from "@/lib/analytics-query-service
 import {
   isAudienceBreakdown,
   sanitizeBreakdowns,
+  tableSource,
   type AnalyticsBreakdown,
   type AnalyticsTableContent
 } from "@/lib/analytics-table-columns";
@@ -18,12 +19,13 @@ import {
 /** Rows sent to the browser; the biggest ones come first, so the tail that is cut is the smallest. */
 export const ANALYTICS_TABLE_LIMIT = 1000;
 
-type Source = "report" | "track" | "audience";
+type Source = ReturnType<typeof tableSource>;
 
 const SOURCE_TABLES: Record<Source, Prisma.Sql> = {
   report: Prisma.sql`"icecream"."analytics_report_snapshots"`,
   track: Prisma.sql`"icecream"."analytics_track_snapshots"`,
-  audience: Prisma.sql`"icecream"."analytics_audience_snapshots"`
+  audience: Prisma.sql`"icecream"."analytics_audience_snapshots"`,
+  detail: Prisma.sql`"icecream"."analytics_detail_snapshots"`
 };
 
 type GroupRow = {
@@ -33,7 +35,10 @@ type GroupRow = {
   country: string | null;
   platform: string | null;
   day: string | null;
-  value: string | null;
+  device: string | null;
+  os: string | null;
+  age: string | null;
+  gender: string | null;
   streams: bigint | number | null;
   pay_streams: bigint | number | null;
   total_rows: bigint | number | null;
@@ -49,8 +54,7 @@ function uuidList(ids: string[]): Prisma.Sql {
 
 /**
  * The table under the analytics: releases, tracks or plain totals, split by the chosen columns
- * (country, platform, date, or one listener column). Countries and platforms are stored together for
- * a release; listener columns are stored one by one; a track is stored per platform and day.
+ * (country, platform, date and the listener columns, in any mix). See tableSource for where each mix is read.
  */
 export async function getAnalyticsTable(
   prisma: PrismaClient,
@@ -68,8 +72,8 @@ export async function getAnalyticsTable(
   const days = normalizeAnalyticsPeriodDays(params.days);
   const platform = params.platform?.trim() ? normalizeAnalyticsPlatform(params.platform) : null;
   const country = analyticsCountryVariants(params.country);
-  const breakdowns = sanitizeBreakdowns(params.content, params.breakdowns, { platform: Boolean(platform), country: Boolean(country) });
-  const empty: AnalyticsTableApiResponse = { breakdowns, rows: [], total_rows: 0, from: null, to: null };
+  const breakdowns = sanitizeBreakdowns(params.breakdowns);
+  const empty: AnalyticsTableApiResponse = { breakdowns, rows: [], incomplete: false, total_rows: 0, from: null, to: null };
 
   const accessibleIds = await listAnalyticsAccessibleReleaseIds(prisma, {
     user_id: params.user_id,
@@ -113,35 +117,39 @@ export async function getAnalyticsTable(
   start.setUTCDate(start.getUTCDate() - days + 1);
   end.setUTCDate(end.getUTCDate() + 1);
 
-  const audience = breakdowns.find(isAudienceBreakdown) as AudienceDimension | undefined;
-  const source: Source = audience ? "audience" : params.content === "track" ? "track" : "report";
+  const audience = breakdowns.filter(isAudienceBreakdown);
+  const source = tableSource(params.content, breakdowns, { platform: Boolean(platform), country: Boolean(country) });
   const byRelease = params.content !== "total";
 
-  const read = (from: Source, by: { release: boolean; track: boolean; country: boolean; platform: boolean; date: boolean; value: boolean }) => {
-    const column = (on: boolean, expression: Prisma.Sql) => (on ? expression : Prisma.sql`NULL::text`);
-    const releaseId = from === "report" ? reportReleaseId : Prisma.sql`"release_id"`;
-    const groups = [
-      ...(by.release ? [releaseId] : []),
-      ...(by.track ? [Prisma.sql`"isrc"`] : []),
-      ...(by.country ? [Prisma.sql`"country"`] : []),
-      ...(by.platform ? [Prisma.sql`"platform"`] : []),
-      ...(by.date ? [Prisma.sql`"report_date"::date`] : []),
-      ...(by.value ? [Prisma.sql`"value"`] : [])
-    ];
+  const read = (from: Source, by: AnalyticsBreakdown[], only: { release: boolean; track?: boolean; except?: string[] }) => {
+    const wide = from === "report" || from === "detail";
+    const releaseId = wide ? reportReleaseId : Prisma.sql`"release_id"`;
+    const groups: Prisma.Sql[] = [];
+    const column = (on: boolean, expression: Prisma.Sql) => {
+      if (!on) return Prisma.sql`NULL::text`;
+      groups.push(expression);
+      return Prisma.sql`${expression}::text`;
+    };
+    // The listener table keeps one column per row, under "value".
+    const listener = (key: AnalyticsBreakdown) =>
+      column(by.includes(key), from === "audience" ? Prisma.sql`"value"` : Prisma.raw(`"${key}"`));
+    const columns = Prisma.sql`
+      ${column(only.release, releaseId)} AS release_id,
+      ${column(Boolean(only.track), Prisma.sql`"isrc"`)} AS isrc,
+      ${only.track ? Prisma.sql`MAX("track_name")` : Prisma.sql`NULL::text`} AS track_name,
+      ${column(by.includes("country"), Prisma.sql`"country"`)} AS country,
+      ${column(by.includes("platform"), Prisma.sql`"platform"`)} AS platform,
+      ${column(by.includes("date"), Prisma.sql`"report_date"::date`)} AS day,
+      ${listener("device")} AS device, ${listener("os")} AS os, ${listener("age")} AS age, ${listener("gender")} AS gender`;
     return prisma.$queryRaw<GroupRow[]>(Prisma.sql`
-      SELECT ${column(by.release, Prisma.sql`${releaseId}::text`)} AS release_id,
-             ${column(by.track, Prisma.sql`"isrc"`)} AS isrc,
-             ${column(by.track, Prisma.sql`MAX("track_name")`)} AS track_name,
-             ${column(by.country, Prisma.sql`"country"`)} AS country,
-             ${column(by.platform, Prisma.sql`"platform"`)} AS platform,
-             ${column(by.date, Prisma.sql`"report_date"::date::text`)} AS day,
-             ${column(by.value, Prisma.sql`"value"`)} AS value,
+      SELECT ${columns},
              SUM("streams") AS streams, SUM("pay_streams") AS pay_streams, COUNT(*) OVER () AS total_rows
       FROM ${SOURCE_TABLES[from]}
-      WHERE ${from === "report" ? reportScope : owned} AND "report_date" >= ${sqlTimestamp(start)} AND "report_date" < ${sqlTimestamp(end)}
+      WHERE ${wide ? reportScope : owned} AND "report_date" >= ${sqlTimestamp(start)} AND "report_date" < ${sqlTimestamp(end)}
         ${platform && from !== "audience" ? Prisma.sql`AND "platform" = ${platform}` : Prisma.empty}
-        ${country && from === "report" ? Prisma.sql`AND "country" IN (${Prisma.join(country)})` : Prisma.empty}
-        ${from === "audience" ? Prisma.sql`AND "dimension" = ${audience ?? ""}` : Prisma.empty}
+        ${country && wide ? Prisma.sql`AND "country" IN (${Prisma.join(country)})` : Prisma.empty}
+        ${from === "audience" ? Prisma.sql`AND "dimension" = ${audience[0]}` : Prisma.empty}
+        ${only.except?.length ? Prisma.sql`AND ${releaseId}::text NOT IN (${Prisma.join(only.except)})` : Prisma.empty}
       ${groups.length > 0 ? Prisma.sql`GROUP BY ${Prisma.join(groups)}` : Prisma.empty}
       HAVING SUM("streams") > 0 OR SUM("pay_streams") > 0
       ORDER BY SUM("streams") DESC
@@ -149,7 +157,6 @@ export async function getAnalyticsTable(
     `);
   };
 
-  const none = { release: false, track: false, country: false, platform: false, date: false, value: false };
   const optional = <T,>(query: Promise<T[]>) =>
     query.catch((error: unknown) => {
       // The listener and track tables may be missing on an older database.
@@ -157,21 +164,21 @@ export async function getAnalyticsTable(
       throw error;
     });
 
-  const [groups, covered, totals, tracks] = await Promise.all([
-    optional(read(source, {
-      release: byRelease,
-      track: params.content === "track",
-      country: breakdowns.includes("country"),
-      platform: breakdowns.includes("platform"),
-      date: breakdowns.includes("date"),
-      value: Boolean(audience)
-    })),
-    source === "report" ? Promise.resolve([] as GroupRow[]) : optional(read(source, { ...none, release: true })),
-    source === "report" ? Promise.resolve([] as GroupRow[]) : read("report", { ...none, release: true }),
+  const [groups, covered, tracks] = await Promise.all([
+    optional(read(source, breakdowns, { release: byRelease, track: params.content === "track" })),
+    source === "report" ? Promise.resolve([] as GroupRow[]) : optional(read(source, [], { release: true })),
     params.content === "track"
       ? prisma.track.findMany({ where: { releaseId: { in: releaseIds } }, select: { title: true, isrc: true, releaseId: true } })
       : Promise.resolve([] as Array<{ title: string; isrc: string | null; releaseId: string }>)
   ]);
+  // A release whose report came without these columns keeps its plays, countries, platforms and dates
+  // in the table instead of vanishing; only the listener columns say there is no data.
+  const missing = source === "report"
+    ? []
+    : await read("report", breakdowns.filter((key) => !isAudienceBreakdown(key)), {
+        release: byRelease,
+        except: covered.flatMap((row) => (row.release_id ? [row.release_id] : []))
+      });
 
   const byId = new Map(releases.flatMap((release) => [
     [release.id, release] as const,
@@ -182,10 +189,10 @@ export async function getAnalyticsTable(
   const rows = new Map<string, AnalyticsTableRowResponse>();
   const add = (group: GroupRow, missing: boolean) => {
     const release = group.release_id ? byId.get(group.release_id) : undefined;
-    const value = audience ? (missing ? "none" : audienceDisplayValue(audience, group.value ?? "unknown")) : null;
+    const values = audience.map((key) => (missing ? null : audienceDisplayValue(key, group[key] ?? "unknown")));
     const isrc = group.isrc && !group.isrc.startsWith("#") ? group.isrc : null;
     const country = group.country ? analyticsCountryKey(group.country) : null;
-    const key = [group.release_id, group.isrc, country, group.platform, group.day, value, missing ? "missing" : ""].join("|");
+    const key = [group.release_id, group.isrc, country, group.platform, group.day, ...values, missing ? "missing" : ""].join("|");
     const known = rows.get(key);
     if (known) {
       known.streams += Number(group.streams ?? 0);
@@ -207,36 +214,24 @@ export async function getAnalyticsTable(
       country,
       platform: group.platform,
       date: group.day,
-      audience: audience ? (missing ? null : audienceValueLabel(audience, value ?? "unknown")) : null,
+      audience: Object.fromEntries(
+        audience.map((key, index) => [key, values[index] === null ? null : audienceValueLabel(key, values[index] as string)])
+      ),
       streams: Number(group.streams ?? 0),
       pay_streams: Number(group.pay_streams ?? 0)
     });
   };
 
   groups.forEach((group) => add(group, false));
-  // A release whose report came without this breakdown keeps its plays in the table instead of vanishing.
-  const known = new Set(covered.map((row) => row.release_id));
-  const missing = totals.filter((row) => !known.has(row.release_id));
-  if (byRelease) {
-    missing.forEach((row) => add(row, true));
-  } else if (missing.length > 0) {
-    add(
-      {
-        ...missing[0],
-        release_id: null,
-        streams: missing.reduce((sum, row) => sum + Number(row.streams ?? 0), 0),
-        pay_streams: missing.reduce((sum, row) => sum + Number(row.pay_streams ?? 0), 0)
-      },
-      true
-    );
-  }
+  missing.forEach((group) => add(group, true));
 
   const list = [...rows.values()].sort((a, b) => b.streams - a.streams);
-  const fromDatabase = Number(groups[0]?.total_rows ?? 0);
+  const fromDatabase = Number(groups[0]?.total_rows ?? 0) + Number(missing[0]?.total_rows ?? 0);
   end.setUTCDate(end.getUTCDate() - 1);
   return {
     breakdowns,
-    rows: list,
+    rows: list.slice(0, ANALYTICS_TABLE_LIMIT),
+    incomplete: audience.length > 0 && missing.length > 0,
     total_rows: fromDatabase > ANALYTICS_TABLE_LIMIT ? fromDatabase : list.length,
     from: toDay(start),
     to: toDay(end)

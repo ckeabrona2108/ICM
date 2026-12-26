@@ -144,7 +144,7 @@ export function PartnerWelcome({
   const stepIndex = step === "hello" ? 0 : step === "label" ? 1 : step === "survey" ? 2 : 3;
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-[#07080f]/90 p-4 backdrop-blur-xl">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-[#0c0c0d]/90 p-4 backdrop-blur-xl">
       <style>{`
         @keyframes pw-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @keyframes pw-slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
@@ -164,7 +164,7 @@ export function PartnerWelcome({
         role="dialog"
         aria-modal="true"
         aria-label="Добро пожаловать"
-        className="relative w-full max-w-[520px] overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#0d0f1a]/95 p-6 text-white shadow-2xl sm:p-8"
+        className="relative w-full max-w-[520px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#101011]/95 p-6 text-white shadow-2xl sm:p-8"
       >
         {step !== "loading" && step !== "ready" ? (
           <div className="mb-7 flex items-center justify-between">
@@ -177,7 +177,7 @@ export function PartnerWelcome({
                 />
               ))}
             </div>
-            <button type="button" onClick={skip} className="text-[12.5px] text-white/40 transition hover:text-white/70">
+            <button type="button" onClick={skip} className="text-[12.5px] text-white/50 transition hover:text-white/70">
               Пропустить
             </button>
           </div>
@@ -241,7 +241,7 @@ export function PartnerWelcome({
               onChange={(event) => setLabel(event.target.value)}
               maxLength={80}
               placeholder="Например, Night Shift Records"
-              className="mt-6 h-14 w-full rounded-2xl border border-white/[0.12] bg-black/30 px-4 text-[18px] font-semibold text-white outline-none transition placeholder:font-normal placeholder:text-white/30 focus:border-white/30"
+              className="mt-6 h-14 w-full rounded-2xl border border-white/[0.12] bg-black/30 px-4 text-[18px] font-semibold text-white outline-none transition placeholder:font-normal placeholder:text-white/50 focus:border-white/30"
             />
             {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
             <div className="mt-7 flex gap-2">
@@ -338,7 +338,7 @@ export function PartnerWelcome({
                 const done = index < ticked;
                 const active = index === ticked && step === "loading";
                 return (
-                  <li key={task} className={cn("flex items-center gap-3 text-[14px] transition", done ? "text-white" : active ? "text-white/80" : "text-white/35")}>
+                  <li key={task} className={cn("flex items-center gap-3 text-[14px] transition", done ? "text-white" : active ? "text-white/80" : "text-white/50")}>
                     <span
                       className="grid h-6 w-6 shrink-0 place-items-center rounded-full border transition"
                       style={done ? { background: accent, borderColor: "transparent" } : { borderColor: "rgba(255,255,255,0.15)" }}

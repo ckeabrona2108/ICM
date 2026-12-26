@@ -4,7 +4,11 @@ import { createHash } from "node:crypto";
 import https from "node:https";
 import { z } from "zod";
 
-import { getAnalyticsOverview, type AnalyticsTrend } from "@/lib/analytics-query-service";
+import { countReview, finishReview, recallReview, rememberReview, reviewsToday, startReview } from "@/lib/analytics-ai-memory";
+import { keepTrueFacts } from "@/lib/analytics-ai-facts";
+import { buildAnalyticsAiContext } from "@/lib/analytics-ai-context";
+import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
+import type { AnalyticsTrend } from "@/lib/analytics-query-service";
 import { checkAiAccess, incrementAiUsage } from "@/lib/subscription-limits";
 
 const AI_STORAGE_UNAVAILABLE_MESSAGE =
@@ -26,10 +30,25 @@ const ANALYTICS_AI_SYSTEM_PROMPT = `Ты AI-аналитик музыкальн�
 - Пиши конкретно и прикладно.
 - Не давай общие советы вроде “продвигайтесь в соцсетях” без привязки к данным.
 - Для каждого вывода указывай, на каком наблюдении он основан.
-- Если видишь рост — объясни возможные причины.
+- Причину роста или падения не выдумывай: в данных её нет. Скажи, что артисту проверить.
 - Если видишь падение — предложи, что проверить.
 - Если какой-то жанр, страна, площадка или трек выделяется — подсвети это.
-- Дай 3–7 практических рекомендаций.
+- Поля *_change_percent сравнивают вторую половину периода с первой; null в overview значит, что данных для сравнения мало.
+- В audience — прослушивания по возрасту, полу, устройствам и системам слушателей; пустой список значит, что площадки их не прислали.
+- Обращайся к артисту на «вы», не пиши о нём в третьем лице.
+- Не показывай названия полей и английские слова. streams — «прослушивания», pay_streams — «прослушивания больше 30 секунд», это не платные прослушивания.
+- Одинаковый рост у всех стран или площадок (разница в несколько процентов) — не находка. Говори о том, что действительно выделяется.
+- В leaders — кто на первом месте по прослушиваниям; не называй главным никого другого.
+- change_percent равен null — этот пункт движется так же, как всё остальное, про его темп не пиши.
+- Кавычки в тексте только такие: «».
+- Первое место — только среди релизов самого артиста. Это не место в чарте: не пиши, что трек лидирует на площадке.
+- Раздел «Промо» находится в кабинете ICECREAMMUSIC, а не на площадках.
+- Не говори о комиссии, доходах и ставках.
+- Дай 3–4 рекомендации, самую полезную первой. Каждую артист может сделать сам за неделю: видео с фрагментом трека в VK Клипах, YouTube Shorts и TikTok, пост, смарт-ссылка, оформление карточки артиста, заявка на промо в разделе «Промо», дата и подготовка следующего релиза.
+- Не советуй то, что артисту недоступно: баннеры и главные страницы площадок, места в редакционных плейлистах, рекламу внутри площадок. Не советуй Instagram и Facebook.
+- Не советуй платную рекламу на страну, где меньше 10% прослушиваний.
+- Если задан вопрос, первым предложением summary ответь на него.
+- В risks пиши только то, что видно в цифрах; если рисков нет, верни пустой список.
 - Ответ возвращай строго в JSON.
 
 Формат ответа:
@@ -166,9 +185,11 @@ export interface AnalyticsContext {
     release_id: string;
     title: string;
     release_date: string;
-    streams_30d: number;
-    pay_streams_30d: number;
+    streams: number;
+    pay_streams: number;
   }>;
+  /** Plays by listener group; empty when the platforms did not send it. */
+  audience: Record<"age" | "gender" | "device" | "os", Array<{ label: string; streams: number }>>;
   chart: Array<{
     date: string;
     streams: number;
@@ -238,46 +259,9 @@ function resolveAiProvider(): AiProvider {
   return "deepseek";
 }
 
+/** The review works on the same periods as the page: 7, 30, 180 or 365 days. */
 function clampPeriodDays(value: number | undefined): number {
-  if (!Number.isFinite(value)) return 30;
-  return Math.max(1, Math.min(90, Math.floor(value ?? 30)));
-}
-
-function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-const MAX_READABLE_CHANGE_PERCENT = 150;
-
-function clampReadableChangePercent(value: number): number {
-  return Math.max(-MAX_READABLE_CHANGE_PERCENT, Math.min(MAX_READABLE_CHANGE_PERCENT, value));
-}
-
-function calculateChangePercent(current: number, previous: number): number | null {
-  if (previous === 0) {
-    if (current > 0) return null;
-    return 0;
-  }
-
-  const percent = ((current - previous) / previous) * 100;
-  return Number(clampReadableChangePercent(percent).toFixed(2));
-}
-
-function isUnknownSnapshotPlatformFieldError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return (
-    error.message.includes("Unknown argument `platform`") ||
-    error.message.includes("Invalid value for argument `by`") ||
-    error.message.includes("Expected AnalyticsReportSnapshotScalarFieldEnum")
-  );
-}
-
-function toTrend(changePercent: number | null, current: number, previous: number): AnalyticsTrend {
-  if (previous === 0 && current > 0) return "new";
-  if (changePercent == null) return "flat";
-  if (changePercent > 0) return "up";
-  if (changePercent < 0) return "down";
-  return "flat";
+  return normalizeAnalyticsPeriodDays(value);
 }
 
 function normalizeId(value: string | undefined): string | undefined {
@@ -381,26 +365,6 @@ function isAnalyticsDataStorageError(error: unknown): boolean {
   );
 }
 
-function hasAnalyticsDataStorage(prisma: PrismaClient): boolean {
-  const client = prisma as unknown as {
-    analytics_report_snapshots?: {
-      groupBy?: unknown;
-      aggregate?: unknown;
-      findMany?: unknown;
-    };
-    analytics_daily_summaries?: {
-      findMany?: unknown;
-    };
-  };
-
-  return (
-    typeof client.analytics_report_snapshots?.groupBy === "function" &&
-    typeof client.analytics_report_snapshots?.aggregate === "function" &&
-    typeof client.analytics_report_snapshots?.findMany === "function" &&
-    typeof client.analytics_daily_summaries?.findMany === "function"
-  );
-}
-
 function buildEmptyContext(params: {
   user_id: string;
   artistId?: string;
@@ -473,8 +437,38 @@ function mapInsightRow(row: AnalyticsAiInsightRow): AnalyticsAiInsightView {
   };
 }
 
+/** The leaders are facts: they come from the totals, never from the model. */
+function leadersOf(context: AnalyticsContext): AnalyticsAiResponse["best_performing"] {
+  return {
+    release: context.top_releases[0]?.title ?? null,
+    track: context.top_tracks[0]?.track ?? null,
+    country: context.top_countries[0]?.country ?? null,
+    platform: context.top_platforms[0]?.platform ?? null,
+    genre: context.genre_performance.find((item) => item.genre !== "Не указан")?.genre ?? null
+  };
+}
+
 function buildUserPrompt(context: AnalyticsContext, question?: string): string {
-  const compactContext = compactContextForPrompt(context);
+  // Internal ids say nothing to the model and have no business leaving our server.
+  const { overview, audience, ...lists } = compactContextForPrompt(context);
+  // «+9% against +8%» is noise, and the model makes a finding of it: only a real difference is sent.
+  const total = overview.streams_change_percent;
+  const standsOut = <T extends { change_percent: number | null }>(item: T): T =>
+    item.change_percent !== null && total !== null && Math.abs(item.change_percent - total) < 10 ? { ...item, change_percent: null } : item;
+  // The chart is left out: its points are weeks in long periods and the last ones are incomplete.
+  const compactContext = {
+    period_days: lists.period_days,
+    latest_report_date: lists.latest_report_date,
+    overview,
+    leaders: leadersOf(context),
+    top_releases: lists.top_releases.map((item) => ({ ...standsOut(item), release_id: undefined, trend: undefined })),
+    top_tracks: lists.top_tracks.map(standsOut),
+    top_countries: lists.top_countries.map(standsOut),
+    top_platforms: lists.top_platforms.map(standsOut),
+    genre_performance: lists.genre_performance.map(({ genre, streams, pay_streams }) => ({ genre, streams, pay_streams })),
+    previous_releases_comparison: lists.previous_releases_comparison.map((item) => ({ ...item, release_id: undefined })),
+    audience
+  };
   const userQuestion = question
     ? `\n\nВопрос пользователя: ${question}\nОтветь на вопрос строго в рамках analytics_context.`
     : "";
@@ -1221,149 +1215,33 @@ async function callMistral(params: {
     : new Error("AI provider returned empty content");
 }
 
-function buildLocalFallbackAnalysis(context: AnalyticsContext, question?: string): AnalyticsAiResponse {
-  const streamsDelta = context.overview.streams_change_percent;
-  const payStreamsDelta = context.overview.pay_streams_change_percent;
-  const topRelease = context.top_releases[0] ?? null;
-  const topCountry = context.top_countries[0] ?? null;
-  const topPlatform = context.top_platforms[0] ?? null;
-
-  const trendLabel =
-    streamsDelta == null
-      ? "динамика не определена"
-      : streamsDelta > 0
-        ? `рост ${streamsDelta}%`
-        : streamsDelta < 0
-          ? `снижение ${Math.abs(streamsDelta)}%`
-          : "без изменений";
-
-  const payTrendLabel =
-    payStreamsDelta == null
-      ? "динамика pay streams не определена"
-      : payStreamsDelta > 0
-        ? `рост pay streams ${payStreamsDelta}%`
-        : payStreamsDelta < 0
-          ? `снижение pay streams ${Math.abs(payStreamsDelta)}%`
-          : "pay streams без изменений";
-
-  const summaryQuestion =
-    question && question.trim().length > 0
-      ? ` Учтён вопрос: «${clipText(question.trim(), 120)}».`
-      : "";
-
-  const keyFindings: AnalyticsAiResponse["key_findings"] = [
-    {
-      title: "Текущая динамика по стримам",
-      details: `За выбранный период зафиксирован ${trendLabel}, при этом ${payTrendLabel}.`,
-      based_on: `overview.total_streams=${context.overview.total_streams}, overview.total_pay_streams=${context.overview.total_pay_streams}, streams_change_percent=${streamsDelta ?? "null"}, pay_streams_change_percent=${payStreamsDelta ?? "null"}`
-    }
-  ];
-
-  if (topRelease) {
-    keyFindings.push({
-      title: "Лидирующий релиз",
-      details: `Сильнее всего трафик даёт релиз «${topRelease.title}» (${topRelease.streams} streams).`,
-      based_on: `top_releases[0]: release_id=${topRelease.release_id}, streams=${topRelease.streams}, trend=${topRelease.trend}`
-    });
-  }
-
-  if (topCountry || topPlatform) {
-    keyFindings.push({
-      title: "Ключевая география и площадка",
-      details: `Основной вклад сейчас дают ${topCountry ? `страна ${topCountry.country}` : "страны из топа"} и ${topPlatform ? `площадка ${topPlatform.platform}` : "ведущие площадки"}.`,
-      based_on: `top_countries[0]=${topCountry ? `${topCountry.country}/${topCountry.streams}` : "n/a"}, top_platforms[0]=${topPlatform ? `${topPlatform.platform}/${topPlatform.streams}` : "n/a"}`
-    });
-  }
-
-  const recommendations: AnalyticsAiResponse["recommendations"] = [
-    {
-      title: "Сфокусировать промо на лидирующем релизе",
-      details: topRelease
-        ? `Усильте продвижение «${topRelease.title}» и рядом протестируйте 1-2 похожих креатива, чтобы масштабировать текущий спрос.`
-        : "Выберите 1 релиз с максимальными streams за период и масштабируйте его промо первым.",
-      priority: "high"
-    },
-    {
-      title: "Закрепить сильные страны и площадки",
-      details:
-        "Повторите успешные сценарии в странах/площадках из топа, а эксперименты запускайте в отдельном бюджетном пуле, чтобы не просадить базовую воронку.",
-      priority: "medium"
-    },
-    {
-      title: "Контроль weekly-ритма релизов",
-      details:
-        "Держите стабильный ритм релизов и сравнивайте 7-дневные окна по streams/pay streams, чтобы быстро ловить просадки до накопления эффекта.",
-      priority: "medium"
-    }
-  ];
-
-  const risks: AnalyticsAiResponse["risks"] = [
-    {
-      title: "Зависимость от одного источника трафика",
-      details:
-        "Если доля топ-страны или топ-площадки слишком высокая, любое изменение алгоритмов может заметно просадить результат."
-    }
-  ];
-
-  if (streamsDelta != null && streamsDelta < 0) {
-    risks.push({
-      title: "Нисходящий тренд по охвату",
-      details:
-        "Текущая динамика streams отрицательная — без быстрого обновления промо и контент-плана снижение может ускориться."
-    });
-  }
-
-  const nextSteps: string[] = [
-    "Соберите weekly-срез по streams/pay streams за последние 4 недели и сравните с предыдущими 4 неделями.",
-    "Выделите 1 релиз и 1 площадку для приоритетного теста креативов на 7 дней.",
-    "По итогам недели зафиксируйте, что масштабировать, а что отключить."
-  ];
+/** The provider did not answer: the same facts in plain words, without invented advice. */
+function buildLocalFallbackAnalysis(context: AnalyticsContext): AnalyticsAiResponse {
+  const number = (value: number) => value.toLocaleString("ru-RU");
+  const delta = context.overview.streams_change_percent;
+  const movement =
+    delta == null || delta === 0 ? "динамика ровная" : delta > 0 ? `во второй половине периода прослушиваний стало больше на ${delta}%` : `во второй половине периода прослушиваний стало меньше на ${Math.abs(delta)}%`;
+  const release = context.top_releases[0] ?? null;
+  const platform = context.top_platforms[0] ?? null;
+  const growing = context.top_releases.find((item) => (item.change_percent ?? 0) >= 20) ?? null;
+  const falling = context.top_releases.find((item) => (item.change_percent ?? 0) <= -20) ?? null;
 
   return {
-    summary:
-      `Автоанализ построен на локальной аналитике кабинета: ${trendLabel}, ${payTrendLabel}.${summaryQuestion}`,
-    key_findings: keyFindings,
-    recommendations: recommendations,
-    risks,
-    next_steps: nextSteps,
-    best_performing: {
-      release: topRelease?.title ?? null,
-      track: context.top_tracks[0]?.track ?? null,
-      country: topCountry?.country ?? null,
-      platform: topPlatform?.platform ?? null,
-      genre: context.genre_performance[0]?.genre ?? null
-    }
-  };
-}
-
-async function resolveLatestAndPreviousReportDates(prisma: PrismaClient, params: {
-  user_id: string;
-  artistId?: string;
-  release_id?: string;
-}): Promise<{ latest: Date | null; previous: Date | null }> {
-  if (!hasAnalyticsDataStorage(prisma)) {
-    return { latest: null, previous: null };
-  }
-
-  const grouped = await prisma.analytics_report_snapshots.groupBy({
-    by: ["report_date"],
-    where: {
-      user_id: params.user_id,
-      ...(params.release_id ? { release_id: params.release_id } : {}),
-      ...(params.artistId ? { Release: { artistProfileId: params.artistId } } : {})
-    },
-    _sum: {
-      streams: true
-    },
-    orderBy: {
-      report_date: "desc"
-    },
-    take: 2
-  });
-
-  return {
-    latest: grouped[0]?.report_date ?? null,
-    previous: grouped[1]?.report_date ?? null
+    summary: `За ${context.period_days} дней ${number(context.overview.total_streams)} прослушиваний, ${movement}.`,
+    key_findings: [
+      ...(release ? [{ title: `Лучший релиз: «${release.title}»`, details: `Он собрал ${number(release.streams)} прослушиваний.`, based_on: "Прослушивания по релизам за период" }] : []),
+      ...(platform ? [{ title: `Главная площадка: ${platform.platform}`, details: `На неё приходится ${Math.round(platform.share_percent)}% прослушиваний.`, based_on: "Доли площадок за период" }] : [])
+    ],
+    recommendations: [
+      ...(growing ? [{ title: `Поддержите «${growing.title}»`, details: `Релиз вырос на ${growing.change_percent}%: выложите видео с этим треком, пока интерес растёт.`, priority: "high" as const }] : []),
+      ...(platform ? [{ title: `Ведите слушателей в ${platform.platform}`, details: "Поставьте эту площадку первой в смарт-ссылке и в закреплённом посте.", priority: "medium" as const }] : [])
+    ],
+    risks: [
+      ...(falling ? [{ title: `«${falling.title}» теряет слушателей`, details: `Прослушиваний стало меньше на ${Math.abs(falling.change_percent ?? 0)}%.` }] : []),
+      ...(platform && platform.share_percent >= 70 ? [{ title: "Почти всё на одной площадке", details: `${platform.platform} даёт ${Math.round(platform.share_percent)}% прослушиваний.` }] : [])
+    ],
+    next_steps: [],
+    best_performing: leadersOf(context)
   };
 }
 
@@ -1402,6 +1280,11 @@ async function ensureOwnership(prisma: PrismaClient, params: {
   }
 }
 
+/** The last review for the same filters, whatever was asked. */
+function latestReviewKey(params: { user_id: string; release_id?: string; platform?: string; period_days: number }): string {
+  return ["latest", params.user_id, params.release_id ?? "", params.platform ?? "", params.period_days].join("|");
+}
+
 export class AnalyticsAIService {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -1436,567 +1319,14 @@ export class AnalyticsAIService {
       release_id
     });
 
-    if (!hasAnalyticsDataStorage(this.prisma)) {
-      return buildEmptyContext({
-        user_id,
-        artistId,
-        release_id,
-        period_days
-      });
-    }
-
-    let latest: Date | null = null;
-    let previous: Date | null = null;
-    try {
-      const range = await resolveLatestAndPreviousReportDates(this.prisma, {
-        user_id,
-        artistId,
-        release_id
-      });
-      latest = range.latest;
-      previous = range.previous;
-    } catch (error) {
-      if (isAnalyticsDataStorageError(error)) {
-        return buildEmptyContext({
-          user_id,
-          artistId,
-          release_id,
-          period_days
-        });
-      }
-      throw error;
-    }
-
-    if (!latest) {
-      return {
-        user_id: user_id,
-        artist_id: artistId ?? null,
-        selected_release_id: release_id ?? null,
-        period_days: period_days,
-        latest_report_date: null,
-        overview: {
-          total_streams: 0,
-          total_pay_streams: 0,
-          streams_change_percent: 0,
-          pay_streams_change_percent: 0,
-          top_country: null,
-          countries_count: 0,
-          releases_count: 0
-        },
-        top_releases: [],
-        top_tracks: [],
-        top_countries: [],
-        top_platforms: [],
-        genre_performance: [],
-        previous_releases_comparison: [],
-        chart: []
-      };
-    }
-
-    const useOverviewService = !artistId;
-
-    const overview = useOverviewService
-      ? await getAnalyticsOverview(this.prisma, {
-          user_id,
-          release_id,
-          platform,
-          days: period_days
-        })
-      : null;
-
-    const rangeStart = new Date(latest);
-    rangeStart.setUTCHours(0, 0, 0, 0);
-    rangeStart.setUTCDate(rangeStart.getUTCDate() - period_days + 1);
-
-    const snapshotBaseWhere = {
-      user_id,
-      ...(release_id ? { release_id } : {}),
-      ...(platform ? { platform } : {}),
-      ...(artistId ? { Release: { artistProfileId: artistId } } : {})
-    };
-
-    const [
-      currentTotal,
-      previousTotal,
-      chartGroups,
-      countriesCurrent,
-      countriesPrevious,
-      platformsCurrent,
-      platformsPrevious,
-      releasesCurrent,
-      releaseGroupsCurrent,
-      releaseGroupsPrevious,
-      trackGroupsCurrent,
-      trackGroupsPrevious,
-      latestRowsForGenre,
-      releaseComparisonRows
-    ] = await Promise.all([
-      this.prisma.analytics_report_snapshots.aggregate({
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        }
-      }),
-      previous
-        ? this.prisma.analytics_report_snapshots.aggregate({
-            where: {
-              ...snapshotBaseWhere,
-              report_date: previous
-            },
-            _sum: {
-              streams: true,
-              pay_streams: true
-            }
-          })
-        : Promise.resolve({ _sum: { streams: 0, pay_streams: 0 } }),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["report_date"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: {
-            gte: rangeStart,
-            lte: latest
-          }
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        },
-        orderBy: {
-          report_date: "asc"
-        }
-      }),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["country"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        },
-        orderBy: {
-          _sum: {
-            streams: "desc"
-          }
-        },
-        take: 12
-      }),
-      previous
-        ? this.prisma.analytics_report_snapshots.groupBy({
-            by: ["country"],
-            where: {
-              ...snapshotBaseWhere,
-              report_date: previous
-            },
-            _sum: {
-              streams: true,
-              pay_streams: true
-            }
-          })
-        : Promise.resolve([]),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["platform"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        },
-        orderBy: {
-          _sum: {
-            streams: "desc"
-          }
-        },
-        take: 8
-      }).catch((error) => {
-        if (isUnknownSnapshotPlatformFieldError(error)) return [];
-        throw error;
-      }),
-      previous
-        ? this.prisma.analytics_report_snapshots.groupBy({
-            by: ["platform"],
-            where: {
-              ...snapshotBaseWhere,
-              report_date: previous
-            },
-            _sum: {
-              streams: true,
-              pay_streams: true
-            }
-          }).catch((error) => {
-            if (isUnknownSnapshotPlatformFieldError(error)) return [];
-            throw error;
-          })
-        : Promise.resolve([]),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["release_id"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        _sum: {
-          streams: true
-        }
-      }),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["release_id"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        },
-        orderBy: {
-          _sum: {
-            streams: "desc"
-          }
-        },
-        take: 8
-      }),
-      previous
-        ? this.prisma.analytics_report_snapshots.groupBy({
-            by: ["release_id"],
-            where: {
-              ...snapshotBaseWhere,
-              report_date: previous
-            },
-            _sum: {
-              streams: true,
-              pay_streams: true
-            }
-          })
-        : Promise.resolve([]),
-      this.prisma.analytics_report_snapshots.groupBy({
-        by: ["release_id", "track_name"],
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest,
-          track_name: {
-            not: null
-          }
-        },
-        _sum: {
-          streams: true,
-          pay_streams: true
-        },
-        orderBy: {
-          _sum: {
-            streams: "desc"
-          }
-        },
-        take: 10
-      }),
-      previous
-        ? this.prisma.analytics_report_snapshots.groupBy({
-            by: ["release_id", "track_name"],
-            where: {
-              ...snapshotBaseWhere,
-              report_date: previous,
-              track_name: {
-                not: null
-              }
-            },
-            _sum: {
-              streams: true
-            }
-          })
-        : Promise.resolve([]),
-      this.prisma.analytics_report_snapshots.findMany({
-        where: {
-          ...snapshotBaseWhere,
-          report_date: latest
-        },
-        select: {
-          streams: true,
-          pay_streams: true,
-          Release: {
-            select: {
-              genre: true
-            }
-          }
-        }
-      }),
-      this.prisma.analytics_daily_summaries.findMany({
-        where: {
-          user_id,
-          release_id: {
-            not: null
-          },
-          report_date: latest,
-          ...(artistId ? { Release: { artistProfileId: artistId } } : {})
-        },
-        select: {
-          release_id: true,
-          total_streams: true,
-          total_pay_streams: true,
-          Release: {
-            select: {
-              title: true,
-              releaseDate: true
-            }
-          }
-        },
-        orderBy: {
-          Release: {
-            releaseDate: "desc"
-          }
-        },
-        take: 8
-      })
-    ]);
-
-    const releaseIds = Array.from(
-      new Set([
-        ...releaseGroupsCurrent.map((item) => item.release_id),
-        ...trackGroupsCurrent.map((item) => item.release_id),
-        ...releaseComparisonRows
-          .map((item) => item.release_id)
-          .filter((value): value is string => Boolean(value))
-      ])
-    );
-
-    const releaseMeta = releaseIds.length
-      ? await this.prisma.release.findMany({
-          where: {
-            id: {
-              in: releaseIds
-            }
-          },
-          select: {
-            id: true,
-            title: true,
-            genre: true,
-            upc: true,
-            User: {
-              select: {
-                name: true
-              }
-            }
-          }
-        })
-      : [];
-
-    const releaseMetaById = new Map(releaseMeta.map((item) => [item.id, item]));
-
-    const previousReleaseById = new Map(
-      releaseGroupsPrevious.map((item) => [
-        item.release_id,
-        {
-          streams: item._sum.streams ?? 0,
-          pay_streams: item._sum.pay_streams ?? 0
-        }
-      ])
-    );
-
-    const topReleases: AnalyticsContext["top_releases"] = releaseGroupsCurrent
-      .map((item) => {
-        const meta = releaseMetaById.get(item.release_id);
-        const currentStreams = item._sum.streams ?? 0;
-        const currentPayStreams = item._sum.pay_streams ?? 0;
-        const previousValues = previousReleaseById.get(item.release_id);
-        const previousStreams = previousValues?.streams ?? 0;
-        const changePercent = calculateChangePercent(currentStreams, previousStreams);
-
-        return {
-          release_id: item.release_id,
-          title: meta?.title ?? "Unknown release",
-          artist: meta?.User.name ?? "Unknown artist",
-          upc: meta?.upc ?? "",
-          genre: meta?.genre ?? null,
-          streams: currentStreams,
-          pay_streams: currentPayStreams,
-          change_percent: changePercent,
-          trend: toTrend(changePercent, currentStreams, previousStreams)
-        };
-      })
-      .slice(0, 8);
-
-    const previousTrackByKey = new Map(
-      trackGroupsPrevious.map((item) => [
-        `${item.release_id}:${item.track_name ?? ""}`,
-        item._sum.streams ?? 0
-      ])
-    );
-
-    const topTracks: AnalyticsContext["top_tracks"] = trackGroupsCurrent.map((item) => {
-      const key = `${item.release_id}:${item.track_name ?? ""}`;
-      const currentStreams = item._sum.streams ?? 0;
-      const previousStreams = previousTrackByKey.get(key) ?? 0;
-
-      return {
-        track: item.track_name ?? "Unknown track",
-        release: releaseMetaById.get(item.release_id)?.title ?? "Unknown release",
-        streams: currentStreams,
-        pay_streams: item._sum.pay_streams ?? 0,
-        change_percent: calculateChangePercent(currentStreams, previousStreams)
-      };
-    });
-
-    const previousCountryByCode = new Map(
-      countriesPrevious.map((item) => [item.country, item._sum.streams ?? 0])
-    );
-
-    const topCountries: AnalyticsContext["top_countries"] = countriesCurrent.map((item) => {
-      const currentStreams = item._sum.streams ?? 0;
-      const previousStreams = previousCountryByCode.get(item.country) ?? 0;
-
-      return {
-        country: item.country,
-        streams: currentStreams,
-        pay_streams: item._sum.pay_streams ?? 0,
-        change_percent: calculateChangePercent(currentStreams, previousStreams)
-      };
-    });
-
-    const previousPlatformByName = new Map(
-      platformsPrevious.map((item) => [item.platform ?? "Unknown", item._sum.streams ?? 0])
-    );
-    const totalStreamsForShare = currentTotal._sum.streams ?? 0;
-    const topPlatforms: AnalyticsContext["top_platforms"] = platformsCurrent.map((item) => {
-      const platform = item.platform ?? "Unknown";
-      const currentStreams = item._sum.streams ?? 0;
-      const previousStreams = previousPlatformByName.get(platform) ?? 0;
-      return {
-        platform,
-        streams: currentStreams,
-        pay_streams: item._sum.pay_streams ?? 0,
-        share_percent:
-          totalStreamsForShare > 0
-            ? Number((((currentStreams / totalStreamsForShare) * 100)).toFixed(3))
-            : 0,
-        change_percent: calculateChangePercent(currentStreams, previousStreams)
-      };
-    });
-
-    const genreAccumulator = new Map<
-      string,
-      {
-        streams: number;
-        pay_streams: number;
-        rows: number;
-      }
-    >();
-
-    for (const row of latestRowsForGenre) {
-      const genre = row.Release?.genre || "Unknown";
-      const entry = genreAccumulator.get(genre) ?? { streams: 0, pay_streams: 0, rows: 0 };
-      entry.streams += row.streams;
-      entry.pay_streams += row.pay_streams;
-      entry.rows += 1;
-      genreAccumulator.set(genre, entry);
-    }
-
-    const previousGenreAccumulator = new Map<string, number>();
-    if (previous) {
-      const previousRowsForGenre = await this.prisma.analytics_report_snapshots.findMany({
-        where: {
-          ...snapshotBaseWhere,
-          report_date: previous
-        },
-        select: {
-          streams: true,
-          Release: {
-            select: {
-              genre: true
-            }
-          }
-        }
-      });
-
-      for (const row of previousRowsForGenre) {
-        const genre = row.Release?.genre || "Unknown";
-        const total = previousGenreAccumulator.get(genre) ?? 0;
-        previousGenreAccumulator.set(genre, total + row.streams);
-      }
-    }
-
-    const genrePerformance: AnalyticsContext["genre_performance"] = Array.from(
-      genreAccumulator.entries()
-    )
-      .map(([genre, value]) => {
-        const previousStreams = previousGenreAccumulator.get(genre) ?? 0;
-        return {
-          genre,
-          streams: value.streams,
-          pay_streams: value.pay_streams,
-          avg_change_percent: calculateChangePercent(value.streams, previousStreams)
-        };
-      })
-      .sort((a, b) => b.streams - a.streams)
-      .slice(0, 8);
-
-    const previousReleasesComparison: AnalyticsContext["previous_releases_comparison"] = releaseComparisonRows
-      .filter((item): item is typeof item & { release_id: string } => Boolean(item.release_id))
-      .filter((item) => item.release_id !== release_id)
-      .map((item) => ({
-        release_id: item.release_id,
-        title: item.Release?.title ?? "Unknown release",
-        release_date: item.Release?.releaseDate
-          ? toDateKey(item.Release.releaseDate)
-          : toDateKey(latest),
-        streams_30d: item.total_streams,
-        pay_streams_30d: item.total_pay_streams
-      }))
-      .slice(0, 7);
-
-    const currentStreams = overview?.totalStreams ?? (currentTotal._sum.streams ?? 0);
-    const currentPayStreams = overview?.totalPayStreams ?? (currentTotal._sum.pay_streams ?? 0);
-    const previousStreams = previousTotal._sum.streams ?? 0;
-    const previousPayStreams = previousTotal._sum.pay_streams ?? 0;
-    const chart: AnalyticsContext["chart"] = overview
-      ? overview.chart.map((item) => ({
-          date: item.date,
-          streams: item.streams,
-          pay_streams: item.pay_streams
-        }))
-      : chartGroups.map((item) => ({
-          date: toDateKey(item.report_date),
-          streams: item._sum.streams ?? 0,
-          pay_streams: item._sum.pay_streams ?? 0
-        }));
-
-    const releasesCount = releasesCurrent.length;
-    const topCountry = countriesCurrent[0]?.country ?? null;
-
-    return {
-      user_id: user_id,
-      artist_id: artistId ?? null,
-        selected_release_id: release_id ?? null,
-      period_days: period_days,
-      latest_report_date: toDateKey(latest),
-      overview: {
-        total_streams: currentStreams,
-        total_pay_streams: currentPayStreams,
-        streams_change_percent:
-          overview?.streamsChangePercent ?? calculateChangePercent(currentStreams, previousStreams),
-        pay_streams_change_percent:
-          overview?.payStreamsChangePercent ??
-          calculateChangePercent(currentPayStreams, previousPayStreams),
-        top_country: topCountry,
-        countries_count: countriesCurrent.length,
-        releases_count: releasesCount
-      },
-      top_releases: topReleases,
-      top_tracks: topTracks,
-      top_countries: topCountries,
-      top_platforms: topPlatforms,
-      genre_performance: genrePerformance,
-      previous_releases_comparison: previousReleasesComparison,
-      chart
-    };
+    return buildAnalyticsAiContext(this.prisma, { user_id, release_id, platform, period_days });
   }
 
   async analyze(context: AnalyticsContext, question?: string): Promise<AnalyticsAiResponse> {
+    return { ...keepTrueFacts(await this.askProvider(context, question), context), best_performing: leadersOf(context) };
+  }
+
+  private async askProvider(context: AnalyticsContext, question?: string): Promise<AnalyticsAiResponse> {
     const normalizedQuestion = normalizeQuestion(question);
     try {
       const provider = resolveAiProvider();
@@ -2037,7 +1367,7 @@ export class AnalyticsAIService {
         console.warn("[analytics-ai] using_local_fallback_analysis", {
           reason: error instanceof Error ? error.message.slice(0, 220) : "unknown_error"
         });
-        return buildLocalFallbackAnalysis(context, normalizedQuestion);
+        return buildLocalFallbackAnalysis(context);
       }
 
       throw error;
@@ -2133,7 +1463,6 @@ export class AnalyticsAIService {
     const platform = params.platform?.trim() || undefined;
     const period_days = clampPeriodDays(params.period_days);
     const question = normalizeQuestion(params.question);
-    const repo = this.analyticsAiInsightRepo;
 
     await ensureOwnership(this.prisma, {
       user_id: params.user_id,
@@ -2149,6 +1478,14 @@ export class AnalyticsAIService {
       period_days,
       question
     });
+
+    let repo: AnalyticsAiInsightRepo;
+    try {
+      repo = this.analyticsAiInsightRepo;
+    } catch {
+      const latest = latestReviewKey({ user_id: params.user_id, release_id, platform, period_days });
+      return recallReview(question ? filtersHash : latest);
+    }
 
     let row: AnalyticsAiInsightRow | null;
     try {
@@ -2260,7 +1597,9 @@ export class AnalyticsAIService {
       processingRow = await repo.findFirst({
         where: {
           user_id,
-          status: AnalyticsAiInsightStatus.PROCESSING
+          status: AnalyticsAiInsightStatus.PROCESSING,
+          // A review cut off by a restart must not block the button for good.
+          created_at: { gte: new Date(Date.now() - 5 * 60 * 1000) }
         },
         orderBy: {
           created_at: "desc"
@@ -2477,6 +1816,37 @@ export class AnalyticsAIService {
     question?: string;
     filtersHash: string;
   }): Promise<RequestAnalysisResult> {
+    const cached = recallReview(params.filtersHash);
+    if (cached) return { status: "cached", insight: cached };
+
+    // Every run is paid for: the plan and its limits are checked here too, not only with the table.
+    const access = await checkAiAccess(this.prisma, params.user_id);
+    if (!access.allowed && access.code !== "ai_limit_reached") {
+      throw new Error(access.reason ?? "Требуется подписка для AI.");
+    }
+    const dayLimit = access.limits?.aiDayLimit ?? null;
+    if (!access.allowed || (dayLimit !== null && reviewsToday(params.user_id) >= dayLimit)) {
+      return { status: "rate_limited", insight: null, retryAfterSeconds: 60 * 60 };
+    }
+    if (!startReview(params.user_id)) {
+      throw new Error("Разбор уже готовится. Подождите немного.");
+    }
+    try {
+      return await this.runTransientAnalysis(params);
+    } finally {
+      finishReview(params.user_id);
+    }
+  }
+
+  private async runTransientAnalysis(params: {
+    user_id: string;
+    artistId?: string;
+    release_id?: string;
+    platform?: string;
+    period_days: number;
+    question?: string;
+    filtersHash: string;
+  }): Promise<RequestAnalysisResult> {
     let context: AnalyticsContext;
     try {
       context = await this.buildContext({
@@ -2504,21 +1874,23 @@ export class AnalyticsAIService {
     const transientId = `transient-${Date.now()}`;
 
     try {
+      countReview(params.user_id);
+      await incrementAiUsage(this.prisma, params.user_id);
       const aiResponse = await this.analyze(context, params.question);
-      return {
+      const insight: AnalyticsAiInsightView = {
+        id: transientId,
         status: "success",
-        insight: {
-          id: transientId,
-          status: "success",
-          period_days: params.period_days,
-          filters_hash: params.filtersHash,
-          question: params.question ?? null,
-          created_at: created_at,
-          updated_at: created_at,
-          error_message: null,
-          response: aiResponse
-        }
+        period_days: params.period_days,
+        filters_hash: params.filtersHash,
+        question: params.question ?? null,
+        created_at: created_at,
+        updated_at: created_at,
+        error_message: null,
+        response: aiResponse
       };
+      // Under the page's own filters too, so reopening it shows the answer to a typed question.
+      rememberReview([params.filtersHash, latestReviewKey(params)], insight);
+      return { status: "success", insight };
     } catch (error) {
       logAnalyticsAiRawError("requestTransientAnalysis", error);
       const rawMessage = error instanceof Error ? error.message.slice(0, 500) : "AI analyze failed";

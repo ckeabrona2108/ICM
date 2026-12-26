@@ -399,7 +399,7 @@ export function buildExpenseRequestedTelegramText(payload: TelegramExpenseReques
     "Новая заявка на оплату расходов",
     "",
     `Артист: ${payload.artistName}`,
-    `Вид: ${payload.kind}`,
+    payload.kind,
     `Сумма: ${rub(payload.amount)}`,
     `На что: ${payload.purpose}`,
     payload.owed > 0 ? `Уже должен по расходам: ${rub(payload.owed)}` : "Долгов по расходам нет",

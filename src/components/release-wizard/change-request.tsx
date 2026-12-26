@@ -18,7 +18,7 @@ import { buildReleaseSubmissionData } from "./release-submission";
 import { useWizard } from "./wizard-context";
 
 const cardClass =
-  "rounded-[26px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(21,21,25,0.96),rgba(14,14,17,0.98))] p-5 sm:p-6";
+  "rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-6";
 
 /** First step when editing an approved release: what changes and why. */
 export function StepChanges() {
@@ -50,7 +50,7 @@ export function StepChanges() {
               aria-checked={checked}
               onClick={() => toggle(area)}
               className={cn(
-                "flex items-center gap-3 rounded-[16px] border px-4 py-3 text-left text-[14px] transition-colors",
+                "flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-[14px] transition-colors",
                 checked
                   ? "border-[var(--ux-accent)]/60 bg-[var(--ux-accent)]/[0.12] text-white"
                   : "border-white/[0.10] bg-black/20 text-white/80 hover:border-white/[0.2]"
@@ -69,7 +69,7 @@ export function StepChanges() {
           );
         })}
       </div>
-      <p className="mt-3 text-[12.5px] leading-5 text-white/50">
+      <p className="mt-3 text-[12.5px] leading-5 text-white/60">
         Новые текст, караоке или видео к трекам оплачиваются отдельно (с подпиской PRO и ENTERPRISE — входят в тариф).
         Проверка изменений начнётся после доплаты.
       </p>
@@ -81,7 +81,7 @@ export function StepChanges() {
         value={request.comment}
         onChange={(event) => set("changeRequest", { ...request, comment: event.target.value })}
         placeholder="Заменил обложку: на старой была ошибка в имени артиста"
-        className="mt-2 min-h-[96px] w-full rounded-[20px] border border-white/[0.10] bg-black/20 px-4 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/32 focus:border-[var(--ux-accent)]/50"
+        className="mt-2 min-h-[96px] w-full rounded-2xl border border-white/[0.10] bg-black/20 px-4 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-[var(--ux-accent)]/50"
       />
     </section>
   );
@@ -104,7 +104,7 @@ export function CopyChangesReview({ original }: { original: ReleaseSubmissionDat
         <p className="mt-2 text-[13px] leading-6 text-white/60">Ваш комментарий: {request.comment}</p>
       ) : null}
       {changes.length === 0 ? (
-        <p className="mt-4 rounded-[16px] border border-amber-400/25 bg-amber-500/[0.07] px-4 py-3 text-[13px] text-amber-100/90">
+        <p className="mt-4 rounded-xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-[13px] text-white/85">
           Пока ничего не изменено: релиз совпадает с опубликованной версией.
         </p>
       ) : (
@@ -116,11 +116,11 @@ export function CopyChangesReview({ original }: { original: ReleaseSubmissionDat
               <li
                 key={area}
                 className={cn(
-                  "rounded-[16px] border px-4 py-3",
-                  isMarked ? "border-emerald-400/20 bg-emerald-500/[0.06]" : "border-amber-400/30 bg-amber-500/[0.08]"
+                  "rounded-xl border px-4 py-3",
+                  isMarked ? "border-emerald-400/20 bg-emerald-500/[0.06]" : "border-white/[0.1] bg-white/[0.05]"
                 )}
               >
-                <div className={cn("flex items-center gap-2 font-medium", isMarked ? "text-emerald-100" : "text-amber-100")}>
+                <div className={cn("flex items-center gap-2 font-medium", isMarked ? "text-emerald-100" : "text-white/85")}>
                   {isMarked ? <Check className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                   {RELEASE_CHANGE_AREA_LABELS[area]}
                   {isMarked ? null : <span className="font-normal">— изменено, но не отмечено</span>}
@@ -175,7 +175,7 @@ export function StepLyrics() {
                 );
               }}
               placeholder="Текст песни"
-              className="mt-2 min-h-[180px] w-full rounded-[20px] border border-white/[0.10] bg-black/20 px-4 py-3 text-[14px] leading-6 text-white outline-none transition-colors placeholder:text-white/32 focus:border-[var(--ux-accent)]/50"
+              className="mt-2 min-h-[180px] w-full rounded-2xl border border-white/[0.10] bg-black/20 px-4 py-3 text-[14px] leading-6 text-white outline-none transition-colors placeholder:text-white/50 focus:border-[var(--ux-accent)]/50"
             />
           </div>
         ))}

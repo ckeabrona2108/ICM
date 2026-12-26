@@ -134,6 +134,13 @@ export function FinanceImportOverviewPanel(props: {
         title="Что в файле"
         hint="Как система прочитала отчёт. Если колонка распознана неправильно, суммы ниже будут неверными — проверьте это первым."
       >
+        {meta?.notes?.length ? (
+          <ul className="mb-3 space-y-1.5 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-[13px] leading-5 text-amber-100">
+            {meta.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        ) : null}
         {meta?.preamble?.length ? (
           <dl className="grid gap-2 sm:grid-cols-3">
             {meta.preamble.map((item) => (

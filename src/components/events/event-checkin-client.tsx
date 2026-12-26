@@ -156,14 +156,14 @@ export function EventCheckinClient(props: {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1.2fr,0.8fr]">
-      <section className="rounded-[28px] border border-white/[0.08] bg-[#0d1622]/88 p-5 shadow-[0_24px_72px_-48px_rgba(0,0,0,0.92)] sm:p-6">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0d1622]/88 p-5 shadow-[0_24px_72px_-48px_rgba(0,0,0,0.92)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-2xl font-semibold text-white">{props.eventTitle}</p>
-            <p className="mt-2 text-sm leading-6 text-white/62">
+            <p className="mt-2 text-sm leading-6 text-white/[0.62]">
               {new Date(props.startsAt).toLocaleString()} {props.venueName ? `· ${props.venueName}` : ""}
             </p>
-            {props.address ? <p className="text-sm text-white/46">{props.address}</p> : null}
+            {props.address ? <p className="text-sm text-white/60">{props.address}</p> : null}
           </div>
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-right text-sm text-white/70">
             <p>Mode: {props.checkinMode === "auto_check_in" ? "Auto check-in" : "Manual confirm"}</p>
@@ -172,20 +172,20 @@ export function EventCheckinClient(props: {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Total</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Total</p>
             <p className="mt-2 text-2xl font-semibold text-white">{props.stats.total}</p>
           </div>
           <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Checked-in</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Checked-in</p>
             <p className="mt-2 text-2xl font-semibold text-white">{props.stats.checkedIn}</p>
           </div>
           <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Remaining</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Remaining</p>
             <p className="mt-2 text-2xl font-semibold text-white">{props.stats.remaining}</p>
           </div>
         </div>
 
-        <div className="mt-6 space-y-4 rounded-3xl border border-white/[0.08] bg-black/20 p-5">
+        <div className="mt-6 space-y-4 rounded-2xl border border-white/[0.08] bg-black/20 p-5">
           <div className="flex flex-wrap gap-3">
             <Button type="button" onClick={openScanner} disabled={scannerOpen || isSubmitting}>
               Сканировать билет
@@ -236,24 +236,24 @@ export function EventCheckinClient(props: {
           {error ? <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{error}</div> : null}
 
           {result ? (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#111c2b] p-4 text-sm text-white/72">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#111c2b] p-4 text-sm text-white/[0.72]">
               <p className="text-lg font-semibold text-white">{result.label}</p>
               {result.ticket ? (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Мероприятие</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Мероприятие</p>
                     <p className="mt-2 text-white">{result.ticket.eventTitle}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Тип билета</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Тип билета</p>
                     <p className="mt-2 text-white">{result.ticket.ticketTypeName}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Статус</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Статус</p>
                     <p className="mt-2 text-white">{result.ticket.paymentStatusLabel}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Заказ</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Заказ</p>
                     <p className="mt-2 text-white">{result.ticket.orderNumber || "Скрыт"}</p>
                   </div>
                 </div>
@@ -263,19 +263,19 @@ export function EventCheckinClient(props: {
         </div>
       </section>
 
-      <aside className="rounded-[28px] border border-white/[0.08] bg-[#0d1622]/88 p-5 shadow-[0_24px_72px_-48px_rgba(0,0,0,0.92)] sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/42">Последние проверки</p>
+      <aside className="rounded-2xl border border-white/[0.08] bg-[#0d1622]/88 p-5 shadow-[0_24px_72px_-48px_rgba(0,0,0,0.92)] sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">Последние проверки</p>
         <div className="mt-4 space-y-3">
           {props.recent.length ? (
             props.recent.map((item) => (
               <div key={item.id} className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white/70">
                 <p className="font-mono text-white">{item.ticketCode}</p>
                 <p className="mt-1">{new Date(item.checkedInAt).toLocaleString()}</p>
-                <p className="mt-1 text-white/46">{item.method}{item.gateName ? ` · ${item.gateName}` : ""}</p>
+                <p className="mt-1 text-white/60">{item.method}{item.gateName ? ` · ${item.gateName}` : ""}</p>
               </div>
             ))
           ) : (
-            <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white/52">
+            <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white/[0.52]">
               История check-in пока пуста.
             </div>
           )}

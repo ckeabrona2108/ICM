@@ -1,4 +1,4 @@
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, Plus } from "lucide-react";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,19 +20,32 @@ export default async function ReleasesPage() {
   ]);
   const approvedReleases = cabinetReleases.filter((release) => release.status === "approved");
 
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
+  const dateOf = (release: (typeof cabinetReleases)[number]) => (release.startDate || release.releaseDate).slice(0, 10);
+  const upcoming = cabinetReleases
+    .filter((release) => ["approved", "distributed", "dsp_confirmed", "moderation", "pending_verification"].includes(release.status) && dateOf(release) >= today)
+    .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+
   return (
     <ReleasesListShell
       title="Все релизы"
       description="Каталог принятых и опубликованных релизов"
       releases={approvedReleases}
+      upcoming={upcoming}
       actions={
         // Label-platform artists work under their label's contract: no transfer to us from their cabinet.
-        platformMember ? null : (
-          <Link href="/dashboard/catalog-transfer" className={ctaClass("outline")}>
-            <ArrowRightLeft className="h-4 w-4" />
-            Перенос каталога
+        <>
+          {platformMember ? null : (
+            <Link href="/dashboard/catalog-transfer" className={ctaClass("outline", "md", "!h-11 !rounded-xl")}>
+              <ArrowRightLeft className="h-4 w-4" />
+              Перенос каталога
+            </Link>
+          )}
+          <Link href="/dashboard/releases/new" className={ctaClass("primary", "md", "!h-11 !rounded-xl")}>
+            <Plus className="h-4 w-4" />
+            Новый релиз
           </Link>
-        )
+        </>
       }
     />
   );

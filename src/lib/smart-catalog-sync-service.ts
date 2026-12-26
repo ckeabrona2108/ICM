@@ -4,6 +4,16 @@ import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import * as XLSX from "xlsx";
 
+import { distributeAmount, reportDateIso } from "@/lib/report-line-amounts";
+import {
+  detectDecimalSign,
+  detectReportFileKind,
+  readAmountText,
+  readPdfTable,
+  readWorkbookTables,
+  type ReportFileKind
+} from "@/lib/royalty-report-file";
+
 import {
   SMART_CATALOG_UPDATABLE_FIELDS,
   SMART_COLUMN_PRIORITY,
@@ -59,7 +69,7 @@ const iconvLite = require("iconv-lite") as {
 type SmartImportKind = "catalog" | "finance";
 
 type ParsedSheet = {
-  fileFormat: "csv" | "tsv" | "xlsx";
+  fileFormat: ReportFileKind;
   encoding: string | null;
   delimiter: string | null;
   headerRowIndex: number;
@@ -73,6 +83,8 @@ type ParsedSheetMeta = {
   preamble: Array<{ label: string; value: string }>;
   footerTotals: Record<string, number>;
   skippedFooterRows: number;
+  /** What the admin must check before applying: the file has no per-platform lines, and the like. */
+  notes?: string[];
 };
 
 type DetectedColumnMap = Partial<Record<SmartCanonicalColumn, string>>;
@@ -378,13 +390,6 @@ function confidenceFromSimilarity(similarity: number): number {
   return Math.max(0, Math.min(100, Math.round(similarity * 100)));
 }
 
-function detectFileFormat(fileName: string): "csv" | "tsv" | "xlsx" {
-  const lower = fileName.toLowerCase();
-  if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) return "xlsx";
-  if (lower.endsWith(".tsv")) return "tsv";
-  return "csv";
-}
-
 function detectDelimiter(text: string): string {
   const sample = text
     .split(/\r?\n/)
@@ -575,36 +580,51 @@ function buildRecordsFromMatrix(matrix: string[][], delimiter: string | null): P
   };
 }
 
-function parseWorkbook(buffer: Buffer): ParsedSheet {
-  const workbook = XLSX.read(buffer, { type: "buffer" });
-  const firstSheetName = workbook.SheetNames[0];
-  const firstSheet = workbook.Sheets[firstSheetName];
-  const matrix = XLSX.utils.sheet_to_json<string[]>(firstSheet, {
-    header: 1,
-    blankrows: false,
-    raw: false,
-    defval: ""
-  }) as string[][];
+function headerScore(cells: string[]): number {
+  const columns = detectSmartColumns(cells);
+  const count = Object.keys(columns).length;
+  // A table of sales names what was sold and has a number to add up; a cover page or a rate list doesn't.
+  const sold = columns.title || columns.upc || columns.isrc || columns.internal_code;
+  const measured = columns.quantity || columns.streams || columns.royalty_total || columns.royalty_author || columns.royalty_related || columns.gross_amount;
+  return sold && measured ? count + 10 : count;
+}
 
-  const sheet = buildRecordsFromMatrix(
-    matrix.map((row) => row.map((cell) => String(cell ?? "").trim())),
-    null
-  );
-
-  return {
-    ...sheet,
-    fileFormat: "xlsx",
-    encoding: null,
-    delimiter: null
-  };
+/**
+ * The report's own table among the sheets: the act may come first and the details second. Sheets
+ * with exactly the same header (one per month or label) are read together.
+ */
+function pickWorkbookTable(tables: string[][][]): string[][] {
+  const ranked = tables.map((table) => {
+    const index = findHeaderRowIndex(table);
+    return { table, index, score: index < 0 ? 0 : headerScore(table[index] ?? []), key: (table[index] ?? []).map(normalizeToken).join("|") };
+  });
+  const best = ranked.reduce((left, right) => (right.score > left.score ? right : left), ranked[0]);
+  if (!best || best.score === 0) return tables[0] ?? [];
+  const same = ranked.filter((item) => item !== best && item.index >= 0 && item.key === best.key);
+  return [...best.table, ...same.flatMap((item) => item.table.slice(item.index + 1))];
 }
 
 export async function parseInputFile(fileName: string, arrayBuffer: ArrayBuffer | Buffer): Promise<ParsedSheet> {
   const buffer = Buffer.isBuffer(arrayBuffer) ? arrayBuffer : Buffer.from(arrayBuffer);
-  const fileFormat = detectFileFormat(fileName);
+  const fileFormat = detectReportFileKind(fileName, buffer);
 
-  if (fileFormat === "xlsx") {
-    return parseWorkbook(buffer);
+  if (fileFormat === "pdf") {
+    const table = await readPdfTable(buffer, headerScore);
+    if (table.length < 2) throw new Error("В этом PDF не нашлась таблица с начислениями. Загрузите отчёт в Excel.");
+    const parsed = buildRecordsFromMatrix(table, null);
+    const columns = detectSmartColumns(parsed.headers);
+    const notes: string[] = [];
+    if (!columns.platform) {
+      notes.push("В этом PDF только итоги по трекам: нет площадок, видов использования и месяцев. Для полной детализации загрузите Excel за тот же квартал.");
+    }
+    if (parsed.headers.some((header) => /^вал(\s|$)/iu.test(header.trim()))) {
+      notes.push("Суммы в файле подписаны «Вал». Проверьте, что это уже ваше вознаграждение, а не сбор до удержания дистрибьютора: иначе артистам начислится больше, чем вы получили.");
+    }
+    return { ...parsed, fileFormat, delimiter: null, meta: { ...parsed.meta, notes } };
+  }
+
+  if (fileFormat === "xlsx" || fileFormat === "ods") {
+    return { ...buildRecordsFromMatrix(pickWorkbookTable(readWorkbookTables(buffer)), null), fileFormat, encoding: null, delimiter: null };
   }
 
   const decoded = decodeBuffer(buffer);
@@ -725,6 +745,19 @@ function normalizeRow(
     normalized.isrc = normalized.internal_code.replace(/[\s-]/g, "").toUpperCase();
   }
 
+  // "Код" may hold the UPC itself instead of a distributor code.
+  if (!normalized.upc && normalized.internal_code) {
+    const digits = normalizeAnalyticsUpc(normalized.internal_code);
+    if (/^\d{12,14}$/u.test(digits)) {
+      normalized.upc = digits;
+      delete normalized.internal_code;
+    }
+  }
+  for (const key of ["release_date", "end_date", "usage_period"] as const) {
+    const iso = normalized[key] ? reportDateIso(normalized[key]) : null;
+    if (iso) normalized[key] = iso;
+  }
+
   const hasTrackSignals = Boolean(normalized.isrc || normalized.track_number || normalized.title);
   normalized.entity_type = hasTrackSignals ? "track" : "release";
   return normalized;
@@ -757,6 +790,7 @@ function numberFromLoose(value: string | number | null | undefined): number {
   const compact = String(value)
     .trim()
     .replace(/[\s\u00a0\u202f]/g, "")
+    .replace(/[−–]/g, "-")
     .replace(/[^\d,.-]/g, "");
   if (!compact) return 0;
 
@@ -770,10 +804,10 @@ function numberFromLoose(value: string | number | null | undefined): number {
       ? compact.replace(/\./g, "").replace(",", ".")
       : compact.replace(/,/g, "");
   } else if (lastComma !== -1) {
-    normalized = /^-?\d{1,3}(?:,\d{3})+$/.test(compact)
+    normalized = /^-?(?!0)\d{1,3}(?:,\d{3})+$/.test(compact)
       ? compact.replace(/,/g, "")
       : compact.replace(",", ".");
-  } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(compact)) {
+  } else if (/^-?(?!0)\d{1,3}(?:\.\d{3})+$/.test(compact)) {
     normalized = compact.replace(/\./g, "");
   }
 
@@ -786,7 +820,12 @@ function optionalNumberFromLoose(value: string | number | null | undefined): num
     return null;
   }
 
-  return Number(numberFromLoose(value).toFixed(2));
+  return roundPart(numberFromLoose(value));
+}
+
+/** Parts of a kopeck are kept on single lines: thousands of 0.004 lines add up to real money. */
+function roundPart(value: number): number {
+  return Number(value.toFixed(6));
 }
 
 function resolveFinancialNetAmount(source: Record<string, unknown>): number {
@@ -795,7 +834,7 @@ function resolveFinancialNetAmount(source: Record<string, unknown>): number {
 
   const royaltyAuthor = numberFromLoose(source.royalty_author as string | number | null | undefined);
   const royaltyRelated = numberFromLoose(source.royalty_related as string | number | null | undefined);
-  const combinedRoyalty = Number((royaltyAuthor + royaltyRelated).toFixed(2));
+  const combinedRoyalty = roundPart(royaltyAuthor + royaltyRelated);
   if (combinedRoyalty) return combinedRoyalty;
 
   return numberFromLoose(source.gross_amount as string | number | null | undefined);
@@ -847,8 +886,9 @@ function parseFinancialSourceRowsData(input: unknown): GroupedFinancialSourceRow
     .map((item) => {
       if (!item || typeof item !== "object") return null;
       const source = item as Record<string, unknown>;
-      const amount = Number(numberFromLoose(source.amount as string | number | null | undefined).toFixed(2));
-      if (!amount) return null;
+      const amount = roundPart(numberFromLoose(source.amount as string | number | null | undefined));
+      // Listens that earned nothing yet still belong to the details.
+      if (!amount && !numberFromLoose(source.quantity) && !numberFromLoose(source.streams)) return null;
 
       return {
         rowNumber: Math.max(1, Math.trunc(numberFromLoose(source.rowNumber as string | number | null | undefined))),
@@ -948,15 +988,11 @@ export function buildFinancialImportDetailsExportRows(rows: Array<Record<string,
           periodStart: String((incoming?.release_date as string | undefined) ?? "").trim() || null,
           periodEnd: String((incoming?.end_date as string | undefined) ?? "").trim() || null
         } satisfies GroupedFinancialSourceRow];
-    const sourceGrossTotal = details.reduce((sum, source) => sum + source.amount, 0);
-    let allocatedNetAmount = 0;
+    const netAmounts = distributeAmount(effectiveNetAmount, details.map((source) => source.amount));
 
     return details.map((source, index) => {
-      const netAmount = index === details.length - 1
-        ? Number((effectiveNetAmount - allocatedNetAmount).toFixed(2))
-        : Number((sourceGrossTotal > 0 ? effectiveNetAmount * source.amount / sourceGrossTotal : 0).toFixed(2));
-      allocatedNetAmount = Number((allocatedNetAmount + netAmount).toFixed(2));
-      const rowCommissionAmount = Number((source.amount - netAmount).toFixed(2));
+      const netAmount = netAmounts[index];
+      const rowCommissionAmount = roundPart(source.amount - netAmount);
       const rights = resolveNetRightsAmounts({
         netAmount,
         authorAmount: source.authorAmount,
@@ -1067,19 +1103,10 @@ async function mapWithConcurrency<TInput, TOutput>(
 
 function parseDateLoose(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const parsed = new Date(value);
-  if (!Number.isNaN(parsed.getTime())) return parsed;
-
-  const ruMatch = String(value).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-  if (ruMatch) {
-    const [, dd, mm, yyyy] = ruMatch;
-    const date = new Date(`${yyyy}-${mm}-${dd}T00:00:00.000Z`);
-    if (!Number.isNaN(date.getTime())) {
-      return date;
-    }
-  }
-
-  return null;
+  // 01.04.2025 is the 1st of April; Date would read it as the 4th of January.
+  const iso = reportDateIso(value);
+  const parsed = new Date(iso ? `${iso}T00:00:00.000Z` : value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 async function findCatalogMatch(normalized: NormalizedRow): Promise<MatchOutcome> {
@@ -1958,7 +1985,8 @@ async function writeFinancialPreviewImport(params: {
           headers: params.parsed.headers,
           preamble: params.parsed.meta?.preamble ?? [],
           footerTotals: params.parsed.meta?.footerTotals ?? {},
-          skippedFooterRows: params.parsed.meta?.skippedFooterRows ?? 0
+          skippedFooterRows: params.parsed.meta?.skippedFooterRows ?? 0,
+          notes: params.parsed.meta?.notes ?? []
         }
       },
       started_at: new Date(),
@@ -2138,6 +2166,13 @@ type GroupedFinancialSourceRow = {
   periodEnd: string | null;
 };
 
+/** The release a track belongs to, unless it is a single named like the track. */
+function albumTitleOf(row: GroupedFinancialSourceRow, releaseTitle: unknown): string | null {
+  if (row.albumTitle) return row.albumTitle;
+  const release = typeof releaseTitle === "string" ? releaseTitle.trim() : "";
+  return release && row.title && normalizeCompact(release) !== normalizeCompact(row.title) ? release : null;
+}
+
 function buildGroupedFinancialSourceRow(
   rowNumber: number,
   normalized: NormalizedRow,
@@ -2147,7 +2182,7 @@ function buildGroupedFinancialSourceRow(
     rowNumber,
     platformName: normalized.platform?.trim() || "Без площадки",
     title: normalized.title?.trim() || null,
-    amount: Number(amount.toFixed(2)),
+    amount: roundPart(amount),
     artistName: normalized.artist?.trim() || null,
     labelName: normalized.label?.trim() || null,
     usagePeriod: normalized.usage_period?.trim() || null,
@@ -2172,10 +2207,28 @@ function buildGroupedFinancialSourceRow(
   };
 }
 
+const MONEY_COLUMNS = ["royalty_total", "royalty_author", "royalty_related", "gross_amount"] as const;
+const COUNT_COLUMNS = ["quantity", "streams", "paid_streams"] as const;
+
+/** "1.234" is a thousand in one file and a rouble with kopecks in another: the whole file decides. */
+function withPlainAmounts(rows: Array<Record<string, string>>, columns: DetectedColumnMap): Array<Record<string, string>> {
+  const headersOf = (keys: readonly SmartCanonicalColumn[]) => keys.map((key) => columns[key]).filter((header): header is string => Boolean(header));
+  const money = headersOf(MONEY_COLUMNS);
+  const decimal = detectDecimalSign(rows.flatMap((row) => money.map((header) => row[header] ?? "")));
+  if (!decimal) return rows;
+  const headers = [...money, ...headersOf(COUNT_COLUMNS)];
+  return rows.map((row) => {
+    const next = { ...row };
+    for (const header of headers) if (next[header]) next[header] = readAmountText(next[header], decimal);
+    return next;
+  });
+}
+
 export function buildGroupedFinancialPreviewInputs(
-  rows: Array<Record<string, string>>,
+  sourceRows: Array<Record<string, string>>,
   detectedColumns: DetectedColumnMap
 ): GroupedFinancialPreviewInput[] {
+  const rows = withPlainAmounts(sourceRows, detectedColumns);
   const grouped = new Map<
     string,
     {
@@ -2233,7 +2286,7 @@ export function buildGroupedFinancialPreviewInputs(
       existing.relatedAmount += relatedAmount ?? 0;
       existing.hasAuthor ||= authorAmount !== null;
       existing.hasRelated ||= relatedAmount !== null;
-      existing.grossAmount = Number((existing.grossAmount + grossAmount).toFixed(2));
+      existing.grossAmount = roundPart(existing.grossAmount + grossAmount);
       existing.sourceRows.push(sourceRow);
       if (normalized.title?.trim()) existing.titles.push(normalized.title.trim());
       if (normalized.platform?.trim()) existing.platforms.push(normalized.platform.trim());
@@ -2387,19 +2440,15 @@ export async function buildPersonalReportReplacementFromFile(params: {
       : [];
 
     if (sourceRows.length > 0) {
-      const sourceTotal = sourceRows.reduce((sum, sourceRow) => sum + Number(sourceRow.amount || 0), 0);
-      let allocated = 0;
+      const lineAmounts = distributeAmount(amount, sourceRows.map((sourceRow) => Number(sourceRow.amount || 0)));
       sourceRows.forEach((sourceRow, sourceIndex) => {
-        const lineAmount = sourceIndex === sourceRows.length - 1
-          ? Number((amount - allocated).toFixed(2))
-          : Number((sourceTotal > 0 ? amount * (sourceRow.amount / sourceTotal) : amount / sourceRows.length).toFixed(2));
-        allocated = Number((allocated + lineAmount).toFixed(2));
-        if (lineAmount <= 0) return;
+        const lineAmount = lineAmounts[sourceIndex];
+        if (!lineAmount && !sourceRow.quantity && !sourceRow.streams) return;
         items.push({
           id: `${match.matchedReleaseId ?? "release"}:${sourceRow.rowNumber || sourceIndex + 1}`,
           platformName: sourceRow.platformName || normalized.platform?.trim() || "Без площадки",
           upc: normalizeAnalyticsUpc(normalized.upc ?? ""),
-          releaseTitle: String(match.release?.title ?? sourceRow.title ?? normalized.title ?? "Без названия"),
+          releaseTitle: String(sourceRow.title ?? match.release?.title ?? normalized.title ?? "Без названия"),
           amount: lineAmount,
           artistName: sourceRow.artistName ?? normalized.artist ?? null,
           labelName: sourceRow.labelName ?? normalized.label ?? null,
@@ -2415,7 +2464,7 @@ export async function buildPersonalReportReplacementFromFile(params: {
           paidStreams: sourceRow.paidStreams,
           authorAmount: sourceRow.authorAmount,
           relatedAmount: sourceRow.relatedAmount,
-          albumTitle: sourceRow.albumTitle,
+          albumTitle: albumTitleOf(sourceRow, match.release?.title),
           lyricsAuthor: sourceRow.lyricsAuthor,
           musicAuthor: sourceRow.musicAuthor,
           authorRightsShare: sourceRow.authorRightsShare,
@@ -3286,22 +3335,17 @@ export async function applyFinancialImport(params: {
             }];
           }
 
-          const sourceGrossTotal = allocation.sourceRows.reduce((sum, sourceRow) => sum + sourceRow.amount, 0);
-          const netRatio = sourceGrossTotal > 0 ? allocation.netAmount / sourceGrossTotal : 0;
-          let allocatedNet = 0;
+          const lineAmounts = distributeAmount(allocation.netAmount, allocation.sourceRows.map((sourceRow) => sourceRow.amount));
 
           return allocation.sourceRows
             .map((sourceRow, sourceIndex) => {
-              const amount = sourceIndex === allocation.sourceRows.length - 1
-                ? Number((allocation.netAmount - allocatedNet).toFixed(2))
-                : Number((sourceRow.amount * netRatio).toFixed(2));
-              allocatedNet = Number((allocatedNet + amount).toFixed(2));
+              const amount = lineAmounts[sourceIndex];
 
               return {
                 id: `${allocation.rowId}:${sourceRow.rowNumber || sourceIndex + 1}`,
                 platformName: sourceRow.platformName,
                 upc: allocation.upc?.trim() || "",
-                releaseTitle: allocation.releaseTitle?.trim() || sourceRow.title || "Без названия",
+                releaseTitle: sourceRow.title || allocation.releaseTitle?.trim() || "Без названия",
                 amount,
                 artistName: sourceRow.artistName ?? allocation.artistName,
                 labelName: sourceRow.labelName ?? allocation.labelName,
@@ -3315,7 +3359,7 @@ export async function applyFinancialImport(params: {
                 paidStreams: sourceRow.paidStreams,
                 authorAmount: sourceRow.authorAmount,
                 relatedAmount: sourceRow.relatedAmount,
-                albumTitle: sourceRow.albumTitle,
+                albumTitle: albumTitleOf(sourceRow, allocation.releaseTitle),
                 lyricsAuthor: sourceRow.lyricsAuthor,
                 musicAuthor: sourceRow.musicAuthor,
                 authorRightsShare: sourceRow.authorRightsShare,
@@ -3326,7 +3370,7 @@ export async function applyFinancialImport(params: {
                 periodEnd: sourceRow.periodEnd
               };
             })
-            .filter((item) => item.amount !== 0);
+            .filter((item) => item.amount !== 0 || item.quantity || item.streams);
         });
 
       const reportId = randomUUID();

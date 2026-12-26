@@ -3,12 +3,14 @@
 import * as React from "react";
 
 import { IcmTariffCard } from "@/components/tariffs/icm-tariff-card";
+import { TariffDetailsDialog } from "@/components/tariffs/tariff-details-dialog";
 import { SubscriptionPeriodToggle } from "@/components/tariffs/subscription-period-toggle";
 import type {
   SubscriptionCheckoutRequest,
   SubscriptionCheckoutResponse
 } from "@/lib/api/contracts";
 import { getIcmTariffs } from "@/lib/icm-tariffs";
+import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
 import type { SubscriptionBillingPeriod } from "@/lib/subscription-billing";
 import { openPaymentPage } from "@/lib/telegram-mini-app-client";
 
@@ -45,6 +47,8 @@ export function SubscriptionTiersClient({
   const [error, setError] = React.useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] =
     React.useState<SubscriptionBillingPeriod>("monthly");
+  const [detailsId, setDetailsId] = React.useState<string | null>(null);
+  const closeDetails = React.useCallback(() => setDetailsId(null), []);
   const tiers = React.useMemo(() => getIcmTariffs(billingPeriod), [billingPeriod]);
 
   const startCheckout = React.useCallback(async (tariffId: string) => {
@@ -88,7 +92,7 @@ export function SubscriptionTiersClient({
         <SubscriptionPeriodToggle value={billingPeriod} onChange={setBillingPeriod} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:gap-5 lg:py-4">
+      <div className="icm-step-list grid gap-5 lg:grid-cols-3">
         {tiers.map((tier) => {
           const tariffId = tier.id as TariffId;
           const isCurrent = hasActiveSubscription && tariffId === currentTariffId;
@@ -106,6 +110,7 @@ export function SubscriptionTiersClient({
               showTierBadge={false}
               showCurrentPlanBadge={isCurrent}
               ctaLoading={pendingTariffId === tier.id}
+              onShowDetails={() => setDetailsId(tier.id)}
               onCtaClick={() => {
                 void startCheckout(tier.id);
               }}
@@ -113,6 +118,17 @@ export function SubscriptionTiersClient({
           );
         })}
       </div>
+
+      <p className="mt-6 text-center text-[14px] text-white/55">
+        Без подписки — <span className="font-semibold text-white">{RELEASE_BASE_PRICE_RUB} ₽ за релиз</span>: сингл, EP или альбом.
+      </p>
+      <TariffDetailsDialog
+        tiers={tiers}
+        activeId={detailsId}
+        onChangeActive={setDetailsId}
+        onClose={closeDetails}
+        onChoose={(tier) => void startCheckout(tier.id)}
+      />
 
       {error ? <p className="mt-4 text-center text-[12.5px] text-rose-300">{error}</p> : null}
     </>

@@ -20,7 +20,7 @@ function AppearancePreview({ appearance, brand }: Pick<Settings, "appearance" | 
   const { logoUrl, coverUrl, accentColor, position, shade, blur, glow } = appearance;
   return (
       <div className="relative isolate flex min-h-36 items-center gap-4 overflow-hidden rounded-2xl border border-white/10 p-5"
-        style={{ backgroundColor: "#101322", color: "#fff" }}>
+        style={{ backgroundColor: "#151516", color: "#fff" }}>
         {coverUrl && <PartnerCover preview url={coverUrl} light={false} shade={shade} blur={blur} position={position} />}
         <span aria-hidden className="absolute -right-10 -top-20 -z-10 size-56 rounded-full blur-3xl" style={{ background: "#7b61ff", opacity: glow / 350 }} />
         {logoUrl && (

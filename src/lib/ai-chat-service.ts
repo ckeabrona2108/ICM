@@ -441,8 +441,8 @@ export async function sendAiChatMessage(params: {
       const [createdThread] = thread
         ? [thread]
         : await db.$queryRaw<AiChatThreadRow[]>(Prisma.sql`
-            INSERT INTO "icecream"."ai_chat_threads" ("user_id", "title", "model_code")
-            VALUES (CAST(${params.userId} AS uuid), ${normalizeChatTitle(prompt)}, ${effectiveModelCode})
+            INSERT INTO "icecream"."ai_chat_threads" ("user_id", "title", "model_code", "updated_at")
+            VALUES (CAST(${params.userId} AS uuid), ${normalizeChatTitle(prompt)}, ${effectiveModelCode}, CURRENT_TIMESTAMP)
             RETURNING "id", "title", "model_code", "created_at", "updated_at", "last_message_at"
           `);
 

@@ -69,7 +69,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
   }));
 
   return (
-    <div className="h-[300px] w-full rounded-2xl border border-white/10 bg-[#0e111f]/90 p-3 shadow-[0_16px_40px_-24px_rgba(2,6,23,0.8)] sm:h-[340px] sm:p-4">
+    <div className="h-[300px] w-full rounded-2xl border border-white/10 bg-[#151516]/90 p-3 shadow-[0_16px_40px_-24px_rgba(2,6,23,0.8)] sm:h-[340px] sm:p-4">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}

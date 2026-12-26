@@ -399,7 +399,7 @@ export function ArtistPublicProfileSettings() {
               <div className="flex items-center gap-2 text-lg font-semibold text-white">
                 <Music2 className="h-5 w-5 text-[#a99bff]" /> Публичные профили артистов
               </div>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/52">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/[0.52]">
                 Каждый исполнитель из ваших релизов получает отдельный профиль и собственный
                 каталог. Выберите артиста, чтобы настроить его страницу.
               </p>
@@ -410,12 +410,12 @@ export function ArtistPublicProfileSettings() {
                   setCommunitySetupOpen(true);
                 }}
                 disabled={!activeProfile}
-                className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-[#7b61ff]/28 bg-[#7b61ff]/10 px-4 text-sm font-medium text-white transition hover:bg-[#7b61ff]/16 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-3 inline-flex h-10 items-center justify-center rounded-xl border border-[#7b61ff]/28 bg-[#7b61ff]/10 px-4 text-sm font-medium text-white transition hover:bg-[#7b61ff]/16 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Настроить Community
               </button>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white/80">
+            <label className="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white/80">
               <input
                 type="checkbox"
                 checked={settings.enabled}
@@ -433,7 +433,7 @@ export function ArtistPublicProfileSettings() {
                 value={activeArtistKey}
                 onChange={(event) => selectProfile(event.target.value)}
                 disabled={loading || saving}
-                className="h-12 w-full rounded-xl border border-white/10 bg-[#0d0e15] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
+                className="h-12 w-full rounded-xl border border-white/10 bg-[#101011] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
               >
                 {profiles.map((profile) => (
                   <option key={profile.artistKey} value={profile.artistKey}>
@@ -447,14 +447,14 @@ export function ArtistPublicProfileSettings() {
           {activeProfile ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#7b61ff]/25 bg-[#7b61ff]/8 px-4 py-3">
               <div className="min-w-0">
-                <p className="text-xs uppercase tracking-[0.16em] text-white/42">Публичная ссылка</p>
-                <p className="mt-1 truncate text-sm font-medium text-white/78">{publicHrefPreview ?? "Ссылка появится после сохранения"}</p>
-                {hasUnsavedSlugChanges ? <p className="mt-1 text-xs text-amber-300/80">Есть несохранённые изменения. Нажмите «Сохранить профиль артиста».</p> : null}
+                <p className="text-xs uppercase tracking-[0.16em] text-white/50">Публичная ссылка</p>
+                <p className="mt-1 truncate text-sm font-medium text-white/[0.78]">{publicHrefPreview ?? "Ссылка появится после сохранения"}</p>
+                {hasUnsavedSlugChanges ? <p className="mt-1 text-xs text-white/85">Есть несохранённые изменения. Нажмите «Сохранить профиль артиста».</p> : null}
               </div>
               <Link
                 href={savedPublicHref ?? "#"}
                 target="_blank"
-                className={`inline-flex items-center gap-2 text-sm font-semibold ${savedPublicHref ? "text-[#c4b5fd] hover:text-white" : "pointer-events-none text-white/35"}`}
+                className={`inline-flex items-center gap-2 text-sm font-semibold ${savedPublicHref ? "text-[#c4b5fd] hover:text-white" : "pointer-events-none text-white/50"}`}
               >
                 Открыть сохранённую <ExternalLink className="h-4 w-4" />
               </Link>
@@ -478,7 +478,7 @@ export function ArtistPublicProfileSettings() {
               <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-white">Фон профиля</p>
-                  <p className="mt-1 text-sm text-white/48">JPG, PNG или WEBP до 5 МБ. Используется в публичной карточке профиля.</p>
+                  <p className="mt-1 text-sm text-white/60">JPG, PNG или WEBP до 5 МБ. Используется в публичной карточке профиля.</p>
                 </div>
                 <input
                   ref={backgroundInputRef}
@@ -506,7 +506,7 @@ export function ArtistPublicProfileSettings() {
 
           {activeProfile ? (
             <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:flex-row sm:items-center">
-              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#171521] text-xl font-bold text-white">
+              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#1a1a1b] text-xl font-bold text-white">
                 <ProfileAvatarPreview
                   name={settings.displayName || activeProfile.sourceName}
                   avatarUrl={activeProfile.avatarUrl}
@@ -514,7 +514,7 @@ export function ArtistPublicProfileSettings() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-white">Аватар этого профиля</p>
-                <p className="mt-1 text-sm text-white/48">JPG, PNG или WEBP до 2 МБ. Не влияет на аватары других профилей.</p>
+                <p className="mt-1 text-sm text-white/60">JPG, PNG или WEBP до 2 МБ. Не влияет на аватары других профилей.</p>
               </div>
               <input
                 ref={avatarInputRef}
@@ -545,7 +545,7 @@ export function ArtistPublicProfileSettings() {
                 value={settings.profileType}
                 onChange={(event) => updateProfileType(event.target.value as ArtistProfileSettings["profileType"])}
                 disabled={loading || !canSave}
-                className="h-12 w-full rounded-xl border border-white/10 bg-[#0d0e15] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
+                className="h-12 w-full rounded-xl border border-white/10 bg-[#101011] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
               >
                 <option value="artist">Артист</option>
                 <option value="group">Группа</option>
@@ -556,8 +556,8 @@ export function ArtistPublicProfileSettings() {
               <Input value={settings.displayName} onChange={(event) => update("displayName", event.target.value)} disabled={loading || !canSave} />
             </Field>
             <Field label="Публичная ссылка профиля">
-              <div className="flex items-center rounded-xl border border-white/10 bg-[#0d0e15] px-4">
-                <span className="shrink-0 text-sm text-white/40">/artists/</span>
+              <div className="flex items-center rounded-xl border border-white/10 bg-[#101011] px-4">
+                <span className="shrink-0 text-sm text-white/50">/artists/</span>
                 <Input
                   value={settings.slug}
                   onChange={(event) => update("slug", event.target.value.toLowerCase().replace(/[^a-z0-9-]+/gu, "-").replace(/^-+|-+$/gu, ""))}
@@ -566,7 +566,7 @@ export function ArtistPublicProfileSettings() {
                   className="border-0 bg-transparent px-2"
                 />
               </div>
-              <p className="mt-2 text-xs text-white/42">
+              <p className="mt-2 text-xs text-white/50">
                 Будет открываться по адресу: {publicHrefPreview ?? "—"}
               </p>
             </Field>
@@ -585,7 +585,7 @@ export function ArtistPublicProfileSettings() {
             <Field label="Telegram" className="md:col-span-2">
               <Input value={settings.telegramUrl} onChange={(event) => update("telegramUrl", event.target.value)} placeholder="Необязательно" disabled={loading || !canSave} />
             </Field>
-            <label className="md:col-span-2 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/78">
+            <label className="md:col-span-2 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/[0.78]">
               <input
                 type="checkbox"
                 checked={settings.autoPublishApprovedReleases}
@@ -595,10 +595,10 @@ export function ArtistPublicProfileSettings() {
               />
               <span>
                 <span className="block font-semibold text-white">Автоматически публиковать одобренные релизы в сообществе</span>
-                <span className="mt-1 block text-xs text-white/48">После принятия релиза админом в ленте этого профиля автоматически появится публикация с привязанным релизом.</span>
+                <span className="mt-1 block text-xs text-white/60">После принятия релиза админом в ленте этого профиля автоматически появится публикация с привязанным релизом.</span>
               </span>
             </label>
-            <label className="md:col-span-2 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/78">
+            <label className="md:col-span-2 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/[0.78]">
               <input
                 type="checkbox"
                 checked={settings.hideAllCommunityReleases}
@@ -608,21 +608,21 @@ export function ArtistPublicProfileSettings() {
               />
               <span>
                 <span className="block font-semibold text-white">Скрыть все релизы этого профиля из Community</span>
-                <span className="mt-1 block text-xs text-white/48">Карточки релизов не будут показываться в общей ленте сообщества и не будут попадать в автопубликацию.</span>
+                <span className="mt-1 block text-xs text-white/60">Карточки релизов не будут показываться в общей ленте сообщества и не будут попадать в автопубликацию.</span>
               </span>
             </label>
           </div>
 
-          <div className="grid gap-4 rounded-2xl border border-white/10 bg-[#0d0e15] p-4 sm:p-5 md:grid-cols-2">
+          <div className="grid gap-4 rounded-2xl border border-white/10 bg-[#101011] p-4 sm:p-5 md:grid-cols-2">
             <div className="md:col-span-2 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="font-semibold text-white">Сотрудничество</p>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/48">
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/60">
                   Включите публичный статус для поиска продюсеров, артистов и других участников коллабораций.
                   Эти данные будут видны в профиле и доступны для публикаций в сообществе.
                 </p>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white/80">
+              <label className="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white/80">
                 <input
                   type="checkbox"
                   checked={settings.collaboration.open}
@@ -639,7 +639,7 @@ export function ArtistPublicProfileSettings() {
                 value={settings.collaboration.role}
                 onChange={(event) => updateCollaboration("role", event.target.value as ArtistProfileSettings["collaboration"]["role"])}
                 disabled={loading || !canSave}
-                className="h-12 w-full rounded-xl border border-white/10 bg-[#0d0e15] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
+                className="h-12 w-full rounded-xl border border-white/10 bg-[#101011] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
               >
                 {COLLABORATION_ROLES.map((role) => (
                   <option key={role} value={role}>
@@ -654,7 +654,7 @@ export function ArtistPublicProfileSettings() {
                 value={settings.collaboration.preference}
                 onChange={(event) => updateCollaboration("preference", event.target.value as ArtistProfileSettings["collaboration"]["preference"])}
                 disabled={loading || !canSave}
-                className="h-12 w-full rounded-xl border border-white/10 bg-[#0d0e15] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
+                className="h-12 w-full rounded-xl border border-white/10 bg-[#101011] px-4 text-sm font-medium text-white outline-none transition focus:border-[#7b61ff]/65"
               >
                 {COLLABORATION_PREFERENCES.map((value) => (
                   <option key={value} value={value}>
@@ -686,7 +686,7 @@ export function ArtistPublicProfileSettings() {
                       className={`rounded-full border px-3 py-2 text-sm transition ${
                         active
                           ? "border-[#7b61ff]/55 bg-[#7b61ff]/18 text-white"
-                          : "border-white/10 bg-white/[0.03] text-white/62 hover:border-white/18 hover:text-white"
+                          : "border-white/10 bg-white/[0.03] text-white/[0.62] hover:border-white/[0.18] hover:text-white"
                       }`}
                     >
                       {collaborationIntentLabel(intent)}
@@ -707,17 +707,17 @@ export function ArtistPublicProfileSettings() {
           </div>
 
           {activeProfile ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0d0e15] p-4 sm:p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#101011] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-white">Релизы в каталоге профиля</p>
-                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/48">
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/60">
                     Артист показывает только свои релизы. Группа может объединить до 10 артистов,
                     у лейбла ограничений нет. Снимите отметку здесь и включите релиз в другом профиле,
                     чтобы перенести его каталог.
                   </p>
                 </div>
-                <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/62">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/[0.62]">
                   Выбрано: {settings.catalogReleaseIds.length}
                 </span>
               </div>
@@ -730,7 +730,7 @@ export function ArtistPublicProfileSettings() {
                   return (
                     <label
                       key={release.id}
-                      className={`flex items-center gap-3 rounded-xl border px-3 py-3 transition ${disabled ? "cursor-not-allowed border-white/5 opacity-40" : "cursor-pointer border-white/8 hover:border-[#7b61ff]/35"}`}
+                      className={`flex items-center gap-3 rounded-xl border px-3 py-3 transition ${disabled ? "cursor-not-allowed border-white/5 opacity-40" : "cursor-pointer border-white/[0.08] hover:border-[#7b61ff]/35"}`}
                     >
                       <input
                         type="checkbox"
@@ -741,9 +741,9 @@ export function ArtistPublicProfileSettings() {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-white">{release.title}</span>
-                        <span className="block truncate text-xs text-white/45">{release.artistNames.join(", ")}</span>
+                        <span className="block truncate text-xs text-white/60">{release.artistNames.join(", ")}</span>
                       </span>
-                      <span className="hidden text-xs text-white/38 sm:block">
+                      <span className="hidden text-xs text-white/50 sm:block">
                         {new Date(release.releaseDate).toLocaleDateString("ru-RU")}
                       </span>
                     </label>
@@ -754,22 +754,22 @@ export function ArtistPublicProfileSettings() {
           ) : null}
 
           {activeProfile ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0d0e15] p-4 sm:p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#101011] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-white">Видимость релизов в Community</p>
-                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/48">
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/60">
                     Здесь можно скрыть отдельные релизы только из сообщества. Они останутся в каталоге публичного профиля и в кабинете.
                   </p>
                 </div>
-                <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/62">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/[0.62]">
                   Скрыто: {settings.hiddenCommunityReleaseIds.length}
                 </span>
               </div>
               <div className="mt-4 grid gap-2">
                 {hiddenCommunityReleases.length > 0 ? (
-                  <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/42">
+                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
                       Сейчас скрыты
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -779,7 +779,7 @@ export function ArtistPublicProfileSettings() {
                           type="button"
                           onClick={() => toggleHiddenCommunityRelease(release.id)}
                           disabled={saving}
-                          className="inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:border-rose-300/40 hover:bg-rose-500/16"
+                          className="inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:border-rose-300/40 hover:bg-rose-500/[0.16]"
                         >
                           <span className="max-w-[180px] truncate">{release.title}</span>
                           <span className="text-rose-200/70">показать</span>
@@ -793,7 +793,7 @@ export function ArtistPublicProfileSettings() {
                   <button
                     type="button"
                     onClick={() => setShowAllCommunityReleaseControls((current) => !current)}
-                    className="inline-flex w-fit items-center rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-white/72 transition hover:border-[#7b61ff]/35 hover:text-white"
+                    className="inline-flex w-fit items-center rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-white/[0.72] transition hover:border-[#7b61ff]/35 hover:text-white"
                   >
                     {showAllCommunityReleaseControls
                       ? "Свернуть полный список"
@@ -807,7 +807,7 @@ export function ArtistPublicProfileSettings() {
                     return (
                       <label
                         key={release.id}
-                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/8 px-3 py-3 transition hover:border-[#7b61ff]/35"
+                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[0.08] px-3 py-3 transition hover:border-[#7b61ff]/35"
                       >
                         <input
                           type="checkbox"
@@ -818,21 +818,21 @@ export function ArtistPublicProfileSettings() {
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-white">{release.title}</span>
-                          <span className="block truncate text-xs text-white/45">{release.artistNames.join(", ")}</span>
+                          <span className="block truncate text-xs text-white/60">{release.artistNames.join(", ")}</span>
                         </span>
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${hidden ? "bg-rose-500/15 text-rose-200" : "bg-emerald-500/12 text-emerald-200"}`}>
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${hidden ? "bg-rose-500/15 text-rose-200" : "bg-emerald-500/[0.12] text-emerald-200"}`}>
                           {hidden ? "Скрыт" : "Виден"}
                         </span>
                       </label>
                     );
                   })}
                 {catalogReleases.length > 6 && !showAllCommunityReleaseControls ? (
-                  <div className="px-1 text-xs text-white/38">
+                  <div className="px-1 text-xs text-white/50">
                     Показаны первые 6 релизов. Остальные доступны по кнопке выше.
                   </div>
                 ) : null}
                 {settings.catalogReleaseIds.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/45">
+                  <div className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/60">
                     Сначала добавьте релизы в каталог этого профиля.
                   </div>
                 ) : null}
@@ -844,7 +844,7 @@ export function ArtistPublicProfileSettings() {
             <div className="text-sm font-medium">
               {error ? <span className="text-rose-300">{error}</span> : null}
               {message ? <span className="text-emerald-300">{message}</span> : null}
-              {!canSave && !loading && !error ? <span className="text-white/48">Создайте первый релиз, чтобы включить профиль.</span> : null}
+              {!canSave && !loading && !error ? <span className="text-white/60">Создайте первый релиз, чтобы включить профиль.</span> : null}
             </div>
             <Button type="submit" disabled={loading || saving || !canSave} className="h-11 w-full rounded-full px-7 sm:w-auto sm:min-w-[250px]">
               {saving ? "Сохранение..." : "Сохранить профиль артиста"}
@@ -911,13 +911,13 @@ function CommunitySetupDialog({
   const showSelectedControls = visibilityMode === "selected";
 
   return (
-    <div className="fixed inset-0 z-[176] flex items-center justify-center bg-[#040610]/82 p-4 backdrop-blur-md" onClick={busy ? undefined : onClose}>
+    <div className="fixed inset-0 z-[176] flex items-center justify-center bg-[#0c0c0d]/82 p-4 backdrop-blur-md" onClick={busy ? undefined : onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="community-setup-title"
-        className="w-full max-w-[720px] rounded-[30px] border border-white/12 bg-[linear-gradient(180deg,rgba(22,25,40,0.98),rgba(10,12,22,0.98))] p-6 shadow-[0_40px_120px_-48px_rgba(0,0,0,0.9)]"
+        className="w-full max-w-[720px] rounded-2xl border border-white/[0.12] bg-[linear-gradient(180deg,rgba(26,26,27,0.98),rgba(12,12,13,0.98))] p-6 shadow-[0_40px_120px_-48px_rgba(0,0,0,0.9)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -926,7 +926,7 @@ function CommunitySetupDialog({
             <h2 id="community-setup-title" className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-white">
               Настройте отображение профиля и релизов
             </h2>
-            <p className="mt-3 max-w-[560px] text-sm leading-6 text-white/64">
+            <p className="mt-3 max-w-[560px] text-sm leading-6 text-white/[0.64]">
               Выберите тип профиля и решите, какие ваши релизы будут показываться в ленте сообщества.
             </p>
           </div>
@@ -935,15 +935,15 @@ function CommunitySetupDialog({
             onClick={onClose}
             disabled={busy}
             aria-label="Закрыть"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/62 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/[0.62] transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-6 grid gap-5">
-          <section className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/42">Тип профиля</p>
+          <section className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Тип профиля</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {[
                 { value: "artist", label: "Артист" },
@@ -956,10 +956,10 @@ function CommunitySetupDialog({
                     key={option.value}
                     type="button"
                     onClick={() => onProfileTypeChange(option.value as "artist" | "group" | "label")}
-                    className={`inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition ${
+                    className={`inline-flex h-11 items-center justify-center rounded-xl border px-5 text-sm font-medium transition ${
                       active
-                        ? "border-[#7b61ff]/60 bg-[#7b61ff]/18 text-white shadow-[0_18px_40px_-24px_rgba(123,97,255,0.9)]"
-                        : "border-white/10 bg-white/[0.03] text-white/76 hover:bg-white/[0.06]"
+                        ? "border-[#7b61ff]/60 bg-[#7b61ff]/18 text-white"
+                        : "border-white/10 bg-white/[0.03] text-white/[0.76] hover:bg-white/[0.06]"
                     }`}
                   >
                     {option.label}
@@ -969,8 +969,8 @@ function CommunitySetupDialog({
             </div>
           </section>
 
-          <section className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/42">Показывать релизы в ленте</p>
+          <section className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Показывать релизы в ленте</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {[
                 { value: "all", label: "Да, все релизы", description: "Все релизы этого профиля будут показаны в Community." },
@@ -983,27 +983,27 @@ function CommunitySetupDialog({
                     key={option.value}
                     type="button"
                     onClick={() => onVisibilityModeChange(option.value as CommunityVisibilityMode)}
-                    className={`rounded-[20px] border px-4 py-4 text-left transition ${
+                    className={`rounded-2xl border px-4 py-4 text-left transition ${
                       active
-                        ? "border-[#7b61ff]/55 bg-[#171428] text-white shadow-[0_24px_48px_-28px_rgba(123,97,255,0.85)]"
-                        : "border-white/10 bg-[#0f1420] text-white/72 hover:bg-[#141928]"
+                        ? "border-[#7b61ff]/55 bg-[#1a1a1b] text-white"
+                        : "border-white/10 bg-[#151516] text-white/[0.72] hover:bg-[#1a1a1b]"
                     }`}
                   >
                     <div className="text-sm font-semibold">{option.label}</div>
-                    <div className="mt-2 text-xs leading-5 text-white/50">{option.description}</div>
+                    <div className="mt-2 text-xs leading-5 text-white/60">{option.description}</div>
                   </button>
                 );
               })}
             </div>
 
             {showSelectedControls ? (
-              <div className="mt-4 rounded-[20px] border border-white/10 bg-[#0d111b] p-4">
+              <div className="mt-4 rounded-2xl border border-white/10 bg-[#151516] p-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-white">Выбранные релизы</p>
-                  <span className="text-xs text-white/42">Отмечено: {selectedReleaseIds.length}</span>
+                  <span className="text-xs text-white/50">Отмечено: {selectedReleaseIds.length}</span>
                 </div>
                 {releases.length === 0 ? (
-                  <p className="mt-3 text-sm text-white/54">У этого профиля пока нет релизов для выбора.</p>
+                  <p className="mt-3 text-sm text-white/[0.54]">У этого профиля пока нет релизов для выбора.</p>
                 ) : (
                   <div className="mt-3 grid max-h-[260px] gap-2 overflow-y-auto pr-1">
                     {releases.map((release) => {
@@ -1013,8 +1013,8 @@ function CommunitySetupDialog({
                           key={release.id}
                           className={`flex cursor-pointer items-start gap-3 rounded-[16px] border px-3 py-3 transition ${
                             checked
-                              ? "border-[#7b61ff]/45 bg-[#171428]"
-                              : "border-white/8 bg-white/[0.02] hover:bg-white/[0.05]"
+                              ? "border-[#7b61ff]/45 bg-[#1a1a1b]"
+                              : "border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05]"
                           }`}
                         >
                           <input
@@ -1025,7 +1025,7 @@ function CommunitySetupDialog({
                           />
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium text-white">{release.title}</span>
-                            <span className="mt-1 block text-xs leading-5 text-white/46">
+                            <span className="mt-1 block text-xs leading-5 text-white/60">
                               {release.artistNames.join(", ")}
                             </span>
                           </span>
@@ -1046,7 +1046,7 @@ function CommunitySetupDialog({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="inline-flex h-12 items-center justify-center rounded-full border border-white/12 bg-white/[0.03] px-5 text-sm font-medium text-white/82 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.03] px-5 text-sm font-medium text-white/[0.82] transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Позже
           </button>
@@ -1054,7 +1054,7 @@ function CommunitySetupDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[#7b61ff]/30 bg-[linear-gradient(135deg,#7b61ff,#9d8dff)] px-5 text-sm font-semibold text-white shadow-[0_20px_48px_-24px_rgba(123,97,255,0.8)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 items-center justify-center rounded-xl border border-[#7b61ff]/30 bg-[linear-gradient(135deg,#7b61ff,#9d8dff)] px-5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? "Сохраняем..." : "Сохранить настройки"}
           </button>
@@ -1088,7 +1088,7 @@ function ProfileAvatarPreview({ name, avatarUrl }: { name: string; avatarUrl: st
 function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={className}>
-      <Label className="mb-1.5 block text-sm font-medium text-white/72">{label}</Label>
+      <Label className="mb-1.5 block text-sm font-medium text-white/[0.72]">{label}</Label>
       {children}
     </div>
   );

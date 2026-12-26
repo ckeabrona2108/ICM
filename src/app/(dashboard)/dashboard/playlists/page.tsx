@@ -71,8 +71,8 @@ const COVER_PALETTES: Array<[string, string, string]> = [
   ["#fcd34d", "#f97316", "linear-gradient(135deg, #431407, #1c1917)"],
   ["#6ee7b7", "#0ea5e9", "linear-gradient(135deg, #042f2e, #0c1a2b)"],
   ["#fda4af", "#e11d48", "linear-gradient(135deg, #4c0519, #1f0a14)"],
-  ["#c4b5fd", "#8b5cf6", "linear-gradient(135deg, #1e1b4b, #0b0b1a)"],
-  ["#a5f3fc", "#14b8a6", "linear-gradient(135deg, #134e4a, #0f1d1c)"],
+  ["#c4b5fd", "#8b5cf6", "linear-gradient(135deg, #1e1b4b, #101011)"],
+  ["#a5f3fc", "#14b8a6", "linear-gradient(135deg, #134e4a, #151516)"],
   ["#fdba74", "#db2777", "linear-gradient(135deg, #3b0764, #1a0b16)"]
 ];
 
@@ -132,7 +132,7 @@ function PlaylistCard({ placement }: { placement: Placement }) {
       href={placement.playlistUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex gap-4 rounded-[24px] border border-white/[0.06] bg-white/[0.035] p-4 transition hover:bg-white/[0.06] sm:gap-5 sm:p-5"
+      className="group relative flex gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.035] p-4 transition hover:bg-white/[0.06] sm:gap-5 sm:p-5"
     >
       <PlaylistCover placement={placement} />
       <div className="min-w-0 flex-1 pr-6">
@@ -147,23 +147,23 @@ function PlaylistCard({ placement }: { placement: Placement }) {
           {placement.playlistName}
         </p>
         <p className="mt-1.5 truncate text-[14px] text-white/85">{placement.trackTitle || "—"}</p>
-        <p className="truncate text-[14px] text-white/50">{placement.artistName || ""}</p>
+        <p className="truncate text-[14px] text-white/60">{placement.artistName || ""}</p>
         <dl className="mt-3 flex gap-8 text-[13px]">
           {placement.position ? (
             <div>
-              <dt className="text-white/50">Позиция</dt>
+              <dt className="text-white/60">Позиция</dt>
               <dd className="mt-0.5 text-[16px] tabular-nums text-white">{placement.position} место</dd>
             </div>
           ) : null}
           {placement.playlistFollowers !== null ? (
             <div>
-              <dt className="text-white/50">Подписчиков</dt>
+              <dt className="text-white/60">Подписчиков</dt>
               <dd className="mt-0.5 text-[16px] tabular-nums text-white">{NUMBER.format(placement.playlistFollowers)}</dd>
             </div>
           ) : null}
         </dl>
       </div>
-      <ExternalLink className="absolute right-4 top-4 h-4 w-4 text-white/45 transition group-hover:text-white sm:right-5 sm:top-5" />
+      <ExternalLink className="absolute right-4 top-4 h-4 w-4 text-white/60 transition group-hover:text-white sm:right-5 sm:top-5" />
     </a>
   );
 }
@@ -221,13 +221,13 @@ export default function UserPlaylistsPage() {
 
       {error ? (
         <PageSection>
-          <div className="ux-error rounded-[22px] px-4 py-3 text-sm text-rose-100">{error}</div>
+          <div className="ux-error rounded-2xl px-4 py-3 text-sm text-rose-100">{error}</div>
         </PageSection>
       ) : null}
 
       {isLoading ? (
         <PageSection>
-          <div className="flex min-h-[240px] items-center justify-center gap-3 text-sm font-medium text-white/58">
+          <div className="flex min-h-[240px] items-center justify-center gap-3 text-sm font-medium text-white/[0.58]">
             <Loader2 className="h-4 w-4 animate-spin text-[#a99bff]" />
             Загружаем плейлисты...
           </div>

@@ -400,7 +400,7 @@ export function DirectMessagesPanel() {
   };
 
   return (
-    <section className="feed-skin ux-surface flex h-[calc(100dvh-180px)] min-h-[560px] flex-col overflow-hidden rounded-[28px] p-4">
+    <section className="feed-skin ux-surface flex h-[calc(100dvh-180px)] min-h-[560px] flex-col overflow-hidden rounded-2xl p-4">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[24px] font-bold tracking-tight text-white">Личные сообщения</h2>
@@ -413,22 +413,22 @@ export function DirectMessagesPanel() {
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[340px_1fr]">
         <aside className="min-h-0 space-y-3 overflow-y-auto pr-1">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/42" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Найти артиста, продюсера, группу или лейбл"
-              className="ux-control h-12 w-full rounded-full pl-11 pr-4 text-sm font-semibold outline-none placeholder:text-white/36 focus:border-[#8b5cf6]/45 focus:bg-white/[0.055]"
+              className="ux-control h-12 w-full rounded-full pl-11 pr-4 text-sm font-semibold outline-none placeholder:text-white/50 focus:border-[#8b5cf6]/45 focus:bg-white/[0.055]"
             />
-            {searching ? <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-white/42" /> : null}
+            {searching ? <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-white/50" /> : null}
             {searchResults.length ? (
-              <div className="ux-floating absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-80 overflow-y-auto rounded-3xl p-2">
+              <div className="ux-floating absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-80 overflow-y-auto rounded-2xl p-2">
                 {searchResults.map((recipient) => (
                   <button key={recipient.slug} type="button" onClick={() => chooseRecipient(recipient)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white/[0.06]">
                     <Avatar name={recipient.name} src={recipient.avatarUrl} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-bold text-white">{recipient.name}</span>
-                      <span className="block truncate text-xs font-semibold text-white/42">{recipient.subtitle}</span>
+                      <span className="block truncate text-xs font-semibold text-white/50">{recipient.subtitle}</span>
                     </span>
                   </button>
                 ))}
@@ -437,10 +437,10 @@ export function DirectMessagesPanel() {
           </div>
 
           <div className="space-y-2">
-            {loading ? <div className="ux-loading rounded-2xl p-4 text-sm text-white/50">Загрузка...</div> : null}
-            {!loading && !conversations.length ? <div className="ux-empty rounded-2xl p-4 text-sm text-white/50">Диалогов пока нет. Найдите артиста выше и отправьте первое сообщение.</div> : null}
+            {loading ? <div className="ux-loading rounded-2xl p-4 text-sm text-white/60">Загрузка...</div> : null}
+            {!loading && !conversations.length ? <div className="ux-empty rounded-2xl p-4 text-sm text-white/60">Диалогов пока нет. Найдите артиста выше и отправьте первое сообщение.</div> : null}
             {conversations.map((conversation) => (
-              <button key={conversation.id} type="button" onClick={() => openConversation(conversation)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${conversation.id === activeId ? "border-[#8b5cf6]/40 bg-[#8b5cf6]/14" : "border-white/8 bg-white/[0.035] hover:bg-white/[0.06]"}`}>
+              <button key={conversation.id} type="button" onClick={() => openConversation(conversation)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${conversation.id === activeId ? "border-[#8b5cf6]/40 bg-[#8b5cf6]/14" : "border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.06]"}`}>
                 {(() => {
                   const context = getCollaborationContext(conversation);
                   return (
@@ -452,7 +452,7 @@ export function DirectMessagesPanel() {
                           {conversation.unreadCount > 0 ? <span className="rounded-full bg-[#8b5cf6] px-2 py-0.5 text-[11px] font-bold text-white">{conversation.unreadCount}</span> : null}
                         </span>
                         {context ? <span className="mt-1 block truncate text-[11px] font-black uppercase tracking-[0.12em] text-[#b9a8ff]">{context.summary}</span> : null}
-                        <span className="mt-0.5 line-clamp-2 text-xs font-medium leading-4 text-white/45">{messagePreview(conversation.lastMessage)}</span>
+                        <span className="mt-0.5 line-clamp-2 text-xs font-medium leading-4 text-white/60">{messagePreview(conversation.lastMessage)}</span>
                       </span>
                     </>
                   );
@@ -462,13 +462,13 @@ export function DirectMessagesPanel() {
           </div>
         </aside>
 
-        <div className="ux-surface-soft flex min-h-0 flex-col overflow-hidden rounded-[24px]">
-          <div className="border-b border-white/8 p-4">
+        <div className="ux-surface-soft flex min-h-0 flex-col overflow-hidden rounded-2xl">
+          <div className="border-b border-white/[0.08] p-4">
             <div className="flex items-center gap-3">
               {activeRecipient ? <Avatar name={activeRecipient.name} src={activeRecipient.avatarUrl} /> : null}
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-white">{activeRecipient?.name ?? "Выберите диалог"}</p>
-                <p className="truncate text-xs font-semibold text-white/42">{activeRecipient?.subtitle ?? "Выберите диалог для переписки"}</p>
+                <p className="truncate text-xs font-semibold text-white/50">{activeRecipient?.subtitle ?? "Выберите диалог для переписки"}</p>
               </div>
               {activeConversation ? (
                 <button
@@ -487,7 +487,7 @@ export function DirectMessagesPanel() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[10px] font-black uppercase tracking-[0.18em] text-[#b9a8ff]">Отклик на объявление</span>
                   <span className="mt-1 block truncate text-sm font-extrabold text-white">{activeCollaborationContext.summary}</span>
-                  {activeCollaborationContext.announcement ? <span className="mt-0.5 block truncate text-xs font-medium text-white/46">{activeCollaborationContext.announcement}</span> : null}
+                  {activeCollaborationContext.announcement ? <span className="mt-0.5 block truncate text-xs font-medium text-white/60">{activeCollaborationContext.announcement}</span> : null}
                 </span>
               </div>
             ) : null}
@@ -505,16 +505,16 @@ export function DirectMessagesPanel() {
                   <React.Fragment key={item.id}>
                     {showDate ? (
                       <div className="flex justify-center py-3">
-                        <span className="rounded-full border border-white/8 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-white/42">{formatMessageDay(item.createdAt)}</span>
+                        <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-white/50">{formatMessageDay(item.createdAt)}</span>
                       </div>
                     ) : null}
                     <div className={`flex ${item.isOwn ? "justify-end" : "justify-start"} ${groupedWithPrevious ? "mt-1" : "mt-3"}`}>
-                      <div className={`group max-w-[65%] rounded-3xl px-4 py-2.5 shadow-[0_18px_45px_-34px_rgba(0,0,0,0.9)] ${item.isOwn ? "rounded-br-lg bg-[#7b61ff] text-white" : "rounded-bl-lg bg-white/[0.07] text-white/88"}`}>
+                      <div className={`group max-w-[65%] rounded-2xl px-4 py-2.5 shadow-[0_18px_45px_-34px_rgba(0,0,0,0.9)] ${item.isOwn ? "rounded-br-lg bg-[#7b61ff] text-white" : "rounded-bl-lg bg-white/[0.07] text-white/[0.88]"}`}>
                         <p className={`whitespace-pre-wrap break-words text-sm font-medium leading-relaxed ${item.deletedForEveryone ? "italic opacity-70" : ""}`}>
                           <LinkifiedText text={body} />
                         </p>
                         <div className="mt-1.5 flex items-center justify-between gap-3">
-                          <p className={`text-[11px] font-semibold ${item.isOwn ? "text-white/58" : "text-white/38"}`}>
+                          <p className={`text-[11px] font-semibold ${item.isOwn ? "text-white/[0.58]" : "text-white/50"}`}>
                             {formatMessageClock(item.createdAt)}
                             {item.isOwn ? <span className="ml-2">{item.readAt ? "Прочитано" : "Отправлено"}</span> : null}
                           </p>
@@ -524,7 +524,7 @@ export function DirectMessagesPanel() {
                                 type="button"
                                 onClick={() => activeConversation ? void removeMessage(activeConversation.id, item.id, "self") : null}
                                 disabled={deletingMessageKey === `${item.id}:self` || deletingMessageKey === `${item.id}:everyone`}
-                                className="text-[11px] font-semibold text-white/68 hover:text-white disabled:opacity-45"
+                                className="text-[11px] font-semibold text-white/[0.68] hover:text-white disabled:opacity-45"
                               >
                                 {deletingMessageKey === `${item.id}:self` ? "..." : "У меня"}
                               </button>
@@ -532,7 +532,7 @@ export function DirectMessagesPanel() {
                                 type="button"
                                 onClick={() => activeConversation ? void removeMessage(activeConversation.id, item.id, "everyone") : null}
                                 disabled={deletingMessageKey === `${item.id}:self` || deletingMessageKey === `${item.id}:everyone`}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/68 hover:text-rose-100 disabled:opacity-45"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/[0.68] hover:text-rose-100 disabled:opacity-45"
                                 aria-label="Удалить сообщение у всех"
                               >
                                 {deletingMessageKey === `${item.id}:everyone` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -546,12 +546,12 @@ export function DirectMessagesPanel() {
                   </React.Fragment>
                 );
               })}
-              {!activeConversation && !selectedRecipient ? <p className="pt-16 text-center text-sm font-medium text-white/42">Выберите существующий диалог или найдите профиль для нового сообщения.</p> : null}
+              {!activeConversation && !selectedRecipient ? <p className="pt-16 text-center text-sm font-medium text-white/50">Выберите существующий диалог или найдите профиль для нового сообщения.</p> : null}
               <div ref={listEndRef} />
             </div>
           </div>
 
-          <div className="border-t border-white/8 p-4">
+          <div className="border-t border-white/[0.08] p-4">
             <div className="flex items-end gap-3">
               <textarea
                 ref={messageInputRef}
@@ -566,7 +566,7 @@ export function DirectMessagesPanel() {
                 }}
                 disabled={!activeRecipient || sending}
                 placeholder={activeRecipient ? "Введите сообщение" : "Сначала выберите получателя"}
-                className="min-h-12 max-h-32 min-w-0 flex-1 resize-none rounded-[24px] border border-white/8 bg-white/[0.04] px-5 py-3 text-sm font-semibold leading-6 text-white outline-none placeholder:text-white/35 transition focus:border-[#7b61ff]/55 disabled:cursor-not-allowed disabled:opacity-55"
+                className="min-h-12 max-h-32 min-w-0 flex-1 resize-none rounded-2xl border border-white/[0.08] bg-white/[0.04] px-5 py-3 text-sm font-semibold leading-6 text-white outline-none placeholder:text-white/50 transition focus:border-[#7b61ff]/55 disabled:cursor-not-allowed disabled:opacity-55"
               />
               <button type="button" onClick={() => void send()} disabled={!activeRecipient || !message.trim() || sending} className="ux-button-primary grid h-12 w-12 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-45">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

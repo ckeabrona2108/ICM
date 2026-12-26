@@ -10,7 +10,7 @@ import { TextInput } from "./wizard-ui";
 
 const FAILED = "Не получилось. Попробуйте ещё раз.";
 const BUTTON =
-  "inline-flex h-11 items-center rounded-full border border-white/[0.14] px-5 text-[13px] font-semibold text-white/90 transition-[transform,border-color] duration-150 hover:border-white/30 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex h-11 items-center rounded-xl border border-white/[0.14] px-5 text-[13px] font-semibold text-white/90 transition-[transform,border-color] duration-150 hover:border-white/30 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45";
 
 async function request(url: string, init?: RequestInit): Promise<StoreTemplate[]> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -83,7 +83,7 @@ export function StoreTemplateList({ state }: { state: StoreTemplatesState }) {
   if (state.templates.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Шаблоны площадок и стран">
-      <span className="mr-1 text-[13px] font-medium text-white/50">Шаблоны</span>
+      <span className="mr-1 text-[13px] font-medium text-white/60">Шаблоны</span>
       {state.templates.map((template) => {
         const active = state.isActive(template);
         return (
@@ -106,7 +106,7 @@ export function StoreTemplateList({ state }: { state: StoreTemplatesState }) {
               disabled={state.busy}
               onClick={() => void state.remove(template.id)}
               aria-label={`Удалить шаблон «${template.name}»`}
-              className="ml-1 grid size-8 shrink-0 place-items-center rounded-full text-white/35 transition-colors hover:text-white"
+              className="ml-1 grid size-8 shrink-0 place-items-center rounded-full text-white/50 transition-colors hover:text-white"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </button>

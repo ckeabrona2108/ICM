@@ -402,7 +402,7 @@ function mapInitialData(initialData?: EventOwnerView | null): EventFormState {
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">{children}</label>;
+  return <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">{children}</label>;
 }
 
 export function EventEditorClient(props: {
@@ -729,7 +729,7 @@ export function EventEditorClient(props: {
                 value={form.description}
                 onChange={(event) => updateField("description", event.target.value)}
                 placeholder="Расскажите о программе, лайн-апе и атмосфере события."
-                className="min-h-[140px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
+                className="min-h-[140px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
               />
             </div>
             <div>
@@ -770,11 +770,11 @@ export function EventEditorClient(props: {
                     key={venue.id}
                     type="button"
                     onClick={() => applyVenueSuggestion(venue)}
-                    className="rounded-2xl border border-white/[0.08] bg-black/20 p-4 text-left transition hover:border-violet-400/30 hover:bg-violet-500/8"
+                    className="rounded-2xl border border-white/[0.08] bg-black/20 p-4 text-left transition hover:border-violet-400/30 hover:bg-violet-500/[0.08]"
                   >
                     <p className="font-semibold text-white">{venue.name}</p>
-                    <p className="mt-1 text-sm text-white/58">{venue.city || "—"}</p>
-                    <p className="mt-2 text-sm text-white/52">{venue.address || "Адрес не указан"}</p>
+                    <p className="mt-1 text-sm text-white/[0.58]">{venue.city || "—"}</p>
+                    <p className="mt-2 text-sm text-white/[0.52]">{venue.address || "Адрес не указан"}</p>
                   </button>
                 ))}
               </div>
@@ -830,8 +830,8 @@ export function EventEditorClient(props: {
             <div className="space-y-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">Карта площадки</p>
-                  <p className="mt-1 text-sm text-white/54">Предпросмотр места на Яндекс Картах по выбранным координатам.</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">Карта площадки</p>
+                  <p className="mt-1 text-sm text-white/[0.54]">Предпросмотр места на Яндекс Картах по выбранным координатам.</p>
                 </div>
                 {mapPreviewUrl ? (
                   <a
@@ -874,7 +874,7 @@ export function EventEditorClient(props: {
 
             <div className="space-y-3">
               {form.images.map((image, index) => (
-                <div key={`${image.id ?? "new"}-${index}`} className="rounded-3xl border border-white/[0.08] bg-black/20 p-4">
+                <div key={`${image.id ?? "new"}-${index}`} className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="md:col-span-2">
                       <SectionLabel>URL изображения #{index + 1}</SectionLabel>
@@ -890,7 +890,7 @@ export function EventEditorClient(props: {
                     </div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-2 text-sm text-white/66">
+                    <label className="inline-flex items-center gap-2 text-sm text-white/[0.66]">
                       <input type="checkbox" checked={image.isCover} onChange={(event) => updateImage(index, { isCover: event.target.checked })} />
                       Cover flag
                     </label>
@@ -940,7 +940,7 @@ export function EventEditorClient(props: {
               <div
                 key={`${artist.id ?? "new"}-${index}`}
                 className={cn(
-                  "rounded-3xl border bg-black/20 p-4",
+                  "rounded-2xl border bg-black/20 p-4",
                   hasNestedErrors(fieldErrors, `artists.${index}`) ? "border-red-400/40" : "border-white/[0.08]"
                 )}
               >
@@ -975,7 +975,7 @@ export function EventEditorClient(props: {
                       value={artist.bio}
                       onChange={(event) => updateArtist(index, { bio: event.target.value })}
                       placeholder="Короткое описание артиста."
-                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
+                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
                     />
                   </div>
                 </div>
@@ -1027,7 +1027,7 @@ export function EventEditorClient(props: {
                 <Input value={form.currency} onChange={(event) => updateField("currency", event.target.value)} placeholder="RUB" />
               </div>
               <div className="flex items-end">
-                <label className="inline-flex items-center gap-2 text-sm text-white/66">
+                <label className="inline-flex items-center gap-2 text-sm text-white/[0.66]">
                   <input
                     type="checkbox"
                     checked={form.ticketSalesEnabled}
@@ -1042,7 +1042,7 @@ export function EventEditorClient(props: {
               <div
                 key={`${ticketType.id ?? "new"}-${index}`}
                 className={cn(
-                  "rounded-3xl border bg-black/20 p-4",
+                  "rounded-2xl border bg-black/20 p-4",
                   hasNestedErrors(fieldErrors, `ticketTypes.${index}`) ? "border-red-400/40" : "border-white/[0.08]"
                 )}
               >
@@ -1084,7 +1084,7 @@ export function EventEditorClient(props: {
                     <Input type="datetime-local" value={ticketType.salesEndAt} onChange={(event) => updateTicketType(index, { salesEndAt: event.target.value })} />
                   </div>
                   <div className="flex items-end">
-                    <label className="inline-flex items-center gap-2 text-sm text-white/66">
+                    <label className="inline-flex items-center gap-2 text-sm text-white/[0.66]">
                       <input type="checkbox" checked={ticketType.enabled} onChange={(event) => updateTicketType(index, { enabled: event.target.checked })} />
                       Тип активен
                     </label>
@@ -1095,12 +1095,12 @@ export function EventEditorClient(props: {
                       value={ticketType.description ?? ""}
                       onChange={(event) => updateTicketType(index, { description: event.target.value })}
                       placeholder="Что входит в билет, доступ к зонам, guest list и т.д."
-                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
+                      className="min-h-[110px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
                     />
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-sm text-white/54">
+                  <div className="text-sm text-white/[0.54]">
                     {typeof ticketType.quantitySold === "number" ? (
                       <span>
                         Продано {ticketType.quantitySold} · Осталось {ticketType.remaining ?? Math.max(0, ticketType.quantityTotal - ticketType.quantitySold)}
@@ -1146,7 +1146,7 @@ export function EventEditorClient(props: {
                 value={form.ticketTerms}
                 onChange={(event) => updateField("ticketTerms", event.target.value)}
                 placeholder="Возвраты, вход по документу, правила прохода."
-                className="min-h-[120px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
+                className="min-h-[120px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-4 py-3 text-[15px] font-medium text-white placeholder:text-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/60"
               />
             </div>
           </CardContent>
@@ -1157,7 +1157,7 @@ export function EventEditorClient(props: {
             className={`rounded-2xl border px-4 py-3 text-sm ${
               saveError
                 ? "border-red-400/22 bg-red-500/10 text-red-100"
-                : "border-emerald-400/22 bg-emerald-500/10 text-emerald-50"
+                : "border-emerald-400/[0.22] bg-emerald-500/10 text-emerald-50"
             }`}
           >
             {saveError || firstFieldError(fieldErrors, "form") || saveMessage}
@@ -1186,11 +1186,11 @@ export function EventEditorClient(props: {
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Дата старта</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Дата старта</p>
               <p className="mt-2 text-sm font-semibold text-white">{props.initialData ? formatEventDate(props.initialData.startsAt) : "После создания"}</p>
             </div>
             <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Билеты</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Билеты</p>
               <p className="mt-2 text-sm font-semibold text-white">
                 {props.initialData
                   ? `${props.initialData.ticketTypes.reduce((sum, item) => sum + (item.quantitySold ?? 0), 0)} / ${props.initialData.ticketTypes.reduce((sum, item) => sum + item.quantityTotal, 0)}`
@@ -1198,11 +1198,11 @@ export function EventEditorClient(props: {
               </p>
             </div>
             <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Gross sales</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Gross sales</p>
               <p className="mt-2 text-sm font-semibold text-white">{formatMoney(props.initialData?.finance.gross ?? 0)}</p>
             </div>
             <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Организатору</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Организатору</p>
               <p className="mt-2 text-sm font-semibold text-white">{formatMoney(props.initialData?.finance.net ?? 0)}</p>
             </div>
           </CardContent>
@@ -1221,7 +1221,7 @@ export function EventEditorClient(props: {
                   <Input value={checkInCode} onChange={(event) => setCheckInCode(event.target.value)} placeholder="ICM-XXXXXXXXXXXX" />
                 </div>
                 {checkInError ? <div className="rounded-2xl border border-red-400/22 bg-red-500/10 px-4 py-3 text-sm text-red-100">{checkInError}</div> : null}
-                {checkInMessage ? <div className="rounded-2xl border border-emerald-400/22 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-50">{checkInMessage}</div> : null}
+                {checkInMessage ? <div className="rounded-2xl border border-emerald-400/[0.22] bg-emerald-500/10 px-4 py-3 text-sm text-emerald-50">{checkInMessage}</div> : null}
                 <Button type="submit" className="gap-2" disabled={isCheckingIn}>
                   <CheckCheck className="h-4 w-4" />
                   {isCheckingIn ? "Проверяем..." : "Отметить проход"}
@@ -1243,20 +1243,20 @@ export function EventEditorClient(props: {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-white">{order.buyerEmail}</p>
-                      <p className="mt-1 text-sm text-white/58">
+                      <p className="mt-1 text-sm text-white/[0.58]">
                         {order.ticketTypeName} · {order.quantity} шт. · {order.statusLabel}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="font-semibold text-white">{formatMoney(order.totalAmount, order.currency)}</p>
-                      <p className="mt-1 text-xs text-white/46">{formatEventDate(order.createdAt)}</p>
+                      <p className="mt-1 text-xs text-white/60">{formatEventDate(order.createdAt)}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {order.tickets.map((ticket) => (
                       <span
                         key={ticket.id}
-                        className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/64"
+                        className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/[0.64]"
                       >
                         {ticket.ticketCode} · {ticket.statusLabel}
                       </span>
@@ -1265,7 +1265,7 @@ export function EventEditorClient(props: {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-white/58">После первых продаж здесь появятся заказы и выданные билеты.</p>
+              <p className="text-sm text-white/[0.58]">После первых продаж здесь появятся заказы и выданные билеты.</p>
             )}
           </CardContent>
         </Card>
@@ -1282,18 +1282,18 @@ export function EventEditorClient(props: {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-sm font-semibold text-white">{checkin.ticketCode}</p>
-                      <p className="mt-1 text-sm text-white/58">
+                      <p className="mt-1 text-sm text-white/[0.58]">
                         {checkin.method}
                         {checkin.gateName ? ` · ${checkin.gateName}` : ""}
                       </p>
                     </div>
-                    <p className="text-xs text-white/46">{formatEventDate(checkin.createdAt)}</p>
+                    <p className="text-xs text-white/60">{formatEventDate(checkin.createdAt)}</p>
                   </div>
-                  {checkin.notes ? <p className="mt-3 text-sm text-white/52">{checkin.notes}</p> : null}
+                  {checkin.notes ? <p className="mt-3 text-sm text-white/[0.52]">{checkin.notes}</p> : null}
                 </div>
               ))
             ) : (
-              <p className="text-sm text-white/58">История check-in пока пуста.</p>
+              <p className="text-sm text-white/[0.58]">История check-in пока пуста.</p>
             )}
           </CardContent>
         </Card>

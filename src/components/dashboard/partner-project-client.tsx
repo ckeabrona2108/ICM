@@ -47,7 +47,7 @@ export function ChatClientPicker({ chats, selected, onSelect, inviting, onInvite
           <div role="radiogroup" aria-label="Через какой мессенджер" className="inline-flex rounded-xl bg-white/[0.04] p-1">
             {channels.map((item) => (
               <button key={item} type="button" role="radio" aria-checked={channel === item} onClick={() => onChannel(item)}
-                className={cn("min-h-8 rounded-lg px-3 text-sm font-medium", channel === item ? "bg-white text-[#12131b]" : "text-white/65 hover:text-white")}>
+                className={cn("min-h-8 rounded-lg px-3 text-sm font-medium", channel === item ? "bg-white text-[#151516]" : "text-white/65 hover:text-white")}>
                 {channelName(item)}
               </button>
             ))}
@@ -65,13 +65,13 @@ export function ChatClientPicker({ chats, selected, onSelect, inviting, onInvite
   return (
     <div className="space-y-2 sm:col-span-2">
       <label className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 focus-within:border-[var(--ux-accent)]">
-        <Search className="size-4 shrink-0 text-white/45" aria-hidden />
+        <Search className="size-4 shrink-0 text-white/60" aria-hidden />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={`Найти клиента: ${chats.length} в чатах`}
           aria-label="Найти клиента"
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white outline-none placeholder:text-white/40"
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white outline-none placeholder:text-white/50"
         />
       </label>
       <div role="radiogroup" aria-label="Клиент" className="grid gap-1.5 sm:grid-cols-2">
@@ -84,7 +84,7 @@ export function ChatClientPicker({ chats, selected, onSelect, inviting, onInvite
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium text-white">{chat.name}</span>
-              <span className="block truncate text-xs text-white/50">{channelName(chat.channel)}{chat.service ? " · сейчас: " + chat.service : ""}</span>
+              <span className="block truncate text-xs text-white/60">{channelName(chat.channel)}{chat.service ? " · сейчас: " + chat.service : ""}</span>
             </span>
           </button>
         ))}
@@ -94,7 +94,7 @@ export function ChatClientPicker({ chats, selected, onSelect, inviting, onInvite
           Клиента нет в списке? Пригласить по ссылке
         </button>
       </div>
-      {query && !found.length ? <p className="text-sm text-white/50">Никого не нашли. Пригласите клиента по ссылке.</p> : null}
+      {query && !found.length ? <p className="text-sm text-white/60">Никого не нашли. Пригласите клиента по ссылке.</p> : null}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function SupportReleaseCover({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <Disc3 className="h-1/2 w-1/2 text-white/30" />
+        <Disc3 className="h-1/2 w-1/2 text-white/50" />
       )}
     </span>
   );
@@ -41,7 +41,7 @@ export function CopyValueButton({ value, label }: { value: string; label: string
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
-      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-white/45 transition hover:bg-white/[0.08] hover:text-white"
+      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/[0.08] hover:text-white"
       aria-label={label}
       title={label}
     >
@@ -70,12 +70,12 @@ export function SupportReleaseCard({
   const linkGroups = context.platformLinks.filter((group) => group.cardUrl || group.releaseUrls.length);
 
   return (
-    <div className={cn("rounded-[18px] border border-white/[0.08] bg-white/[0.03] p-3", className)}>
+    <div className={cn("rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3", className)}>
       <div className="flex items-center gap-3">
         <SupportReleaseCover src={release.coverUrl} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-semibold text-white">{release.title || "Без названия"}</p>
-          <p className="truncate text-[12.5px] text-white/50">{release.artist || "Артист не указан"}</p>
+          <p className="truncate text-[12.5px] text-white/60">{release.artist || "Артист не указан"}</p>
         </div>
         <span className="hidden shrink-0 rounded-full bg-[#7b61ff]/16 px-2.5 py-1 text-[11.5px] font-semibold text-[#c4b5fd] sm:inline-flex">
           {type?.title ?? "Вопрос по релизу"}
@@ -117,7 +117,7 @@ export function SupportReleaseCard({
 function LinkRow({ label, urls }: { label: string; urls: string[] }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">{label}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">{label}</p>
       <ul className="mt-1 space-y-0.5">
         {urls.map((url) => (
           <li key={url} className="flex items-center gap-1">

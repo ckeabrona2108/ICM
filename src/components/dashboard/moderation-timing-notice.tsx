@@ -16,9 +16,9 @@ export function ModerationTimingNotice({ sentAt }: { sentAt?: string }) {
 
   if (isModerationDelayed(sent, now)) {
     return (
-      <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/18 bg-amber-500/[0.05] px-2.5 py-2">
-        <Hourglass className="mt-0.5 h-3 w-3 shrink-0 text-amber-400/90" strokeWidth={2} aria-hidden />
-        <p className="text-[10px] leading-snug text-amber-100/85 sm:text-[11px]">
+      <div className="mt-3 flex items-start gap-2 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-2">
+        <Hourglass className="mt-0.5 h-3 w-3 shrink-0 text-white/70" strokeWidth={2} aria-hidden />
+        <p className="text-[10px] leading-snug text-white/85 sm:text-[11px]">
           Модерация задерживается. Мы уже разбираемся и постараемся проверить релиз как можно скорее.
         </p>
       </div>
@@ -30,9 +30,9 @@ export function ModerationTimingNotice({ sentAt }: { sentAt?: string }) {
   if (!pause) return null;
 
   return (
-    <div className="mt-3 flex items-start gap-2 rounded-lg border border-sky-400/18 bg-sky-500/[0.06] px-2.5 py-2">
-      <CalendarClock className="mt-0.5 h-3 w-3 shrink-0 text-sky-300/90" strokeWidth={2} aria-hidden />
-      <p className="text-[10px] leading-snug text-sky-100/85 sm:text-[11px]">
+    <div className="mt-3 flex items-start gap-2 rounded-lg bg-white/[0.04] px-2.5 py-2">
+      <CalendarClock className="mt-0.5 h-3 w-3 shrink-0 text-white/55" strokeWidth={2} aria-hidden />
+      <p className="text-[12.5px] leading-snug text-white/70">
         {pause.holiday ? "В праздничные дни" : "В выходные дни"} релизы не проверяются. Проверка релиза начнётся{" "}
         {formatMskDayOn(pause.start)}.
       </p>

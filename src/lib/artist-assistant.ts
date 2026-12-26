@@ -1,25 +1,29 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
+import { countryLabel } from "@/lib/countries";
 import { ASSISTANT_MODEL_CODE, buildChatPrompt, extractChatText, type ChatHistoryMessage } from "@/lib/ai-chat-llm";
 import { CHAT_ROUTER_ENDPOINT } from "@/lib/ai-studio-fal-models";
-import { ASSISTANT_DAILY_LIMIT, ASSISTANT_MAX_PROMPT_CHARS, hasAssistantAccess } from "@/lib/artist-assistant-shared";
+import { getAssistantSignals, type AssistantSignal } from "@/lib/assistant-signals";
+import { ASSISTANT_DAILY_LIMIT, ASSISTANT_MAX_PROMPT_CHARS } from "@/lib/artist-assistant-shared";
 import { callFalEndpoint, hasFalApiKey } from "@/lib/fal";
+import { getAnalyticsTable } from "@/lib/analytics-table";
+import type { AnalyticsBreakdown } from "@/lib/analytics-table-columns";
 import type { Guide } from "@/lib/guide-types";
 import { GUIDES } from "@/lib/guides";
-import { getSubscriptionOverview } from "@/lib/subscription-limits";
+import { getPartnerPlatformMember } from "@/lib/partner-platform";
 
 /**
- * Artist assistant included in PRO and ENTERPRISE: help with releases, lyrics, descriptions and
+ * Artist assistant, free for every artist: help with releases, lyrics, descriptions and
  * distribution questions. It runs on a cheap model (≈0.03 ₽ a message) and is limited per day instead
  * of charging tokens, so it works whether or not the paid AI Studio is launched.
  */
 
-export { ASSISTANT_DAILY_LIMIT, ASSISTANT_MAX_PROMPT_CHARS, ASSISTANT_MODEL_CODE, hasAssistantAccess };
+export { ASSISTANT_DAILY_LIMIT, ASSISTANT_MAX_PROMPT_CHARS, ASSISTANT_MODEL_CODE };
 export const ASSISTANT_LLM_MODEL = "anthropic/claude-haiku-5.5";
-export const ASSISTANT_MAX_OUTPUT_TOKENS = 900;
+export const ASSISTANT_MAX_OUTPUT_TOKENS = 1000;
 
-const HISTORY_LIMIT = 10;
-const RELEASES_IN_CONTEXT = 8;
+const HISTORY_LIMIT = 6;
+const RELEASES_IN_CONTEXT = 6;
 const LYRICS_RELEASES_IN_CONTEXT = 2;
 const LYRICS_CHARS_PER_TRACK = 1500;
 const GUIDES_IN_CONTEXT = 2;
@@ -36,12 +40,14 @@ export interface AssistantMessage {
 }
 
 export interface AssistantState {
-  /** False for STANDARD and artists without a subscription: the assistant is not shown to them. */
+  /** False for the artists of a partner's own platform: they see the partner's brand, not ours. */
   hasAccess: boolean;
   messages: AssistantMessage[];
   usedToday: number;
   dailyLimit: number;
   available: boolean;
+  /** What is new with the artist's releases; counted from our data, costs nothing. */
+  signals: AssistantSignal[];
 }
 
 
@@ -58,9 +64,9 @@ export const ASSISTANT_SYSTEM_PROMPT = [
   "Чем помогаешь: проверяешь релиз перед отправкой на модерацию, работаешь с текстами песен (опечатки, рифмы, строки, мат и пометка Explicit, подготовка текста под караоке), пишешь описания релизов для площадок, био артиста, посты для VK и Telegram, идеи промо, промпты для обложек, отвечаешь на вопросы о дистрибуции.",
   "Правила оформления релиза в ICECREAMMUSIC: название трека и релиза без капса (кроме аббревиатур и стилизации имени артиста), без эмодзи, хэштегов, ссылок, лишних точек и подчёркиваний; «feat. Имя» не пишут в названии — гостя добавляют отдельным участником с ролью feat.; если в тексте есть мат или взрослое содержание — ставится Explicit; использование ИИ отмечается честно; дата релиза — не раньше чем через 2 рабочих дня (выходные и праздники РФ не считаются), а для питчинга в редакции лучше за 2–3 недели.",
   "Если артист просит сгенерировать картинку, музыку или видео — подскажи промпт и скажи, что генерация делается в AI-студии за AI-токены.",
-  "Никогда не называй процент комиссии, ставки, суммы и условия договора конкретного артиста — по деньгам отправляй в раздел «Финансы» или в поддержку. Не обещай прослушиваний, попадания в плейлисты и сроков от площадок.",
+  "Никогда не называй процент комиссии, ставки, суммы и условия договора конкретного артиста — по деньгам отправляй в раздел «Кошелёк» или в поддержку. Не обещай прослушиваний, попадания в плейлисты и сроков от площадок.",
   "Если не знаешь ответа или вопрос требует решения сотрудника (возврат с модерации, спор, выплаты, ошибка на сайте) — честно скажи и предложи написать в поддержку.",
-  "Отвечай на языке артиста, коротко и по делу. Пиши обычным текстом без markdown: без звёздочек, решёток и таблиц; списки — строками с «•» или «1.». Ссылки на гайды давай в виде /guides/... только из блока «Гайды»."
+  "Отвечай на языке артиста, коротко и по делу: обычно до 900 знаков, не больше пяти советов, самое важное первым. Советуй то, что артист может сделать сам. Не советуй Instagram и Facebook: для видео называй VK Клипы, YouTube Shorts и TikTok. Пиши обычным текстом без markdown: без звёздочек, решёток и таблиц; списки — строками с «•» или «1.». Ссылки на гайды давай в виде /guides/... только из блока «Гайды»."
 ].join(" ");
 
 const STATUS_LABELS: Record<string, string> = {
@@ -200,8 +206,8 @@ async function ensureAssistantThreadId(prisma: QueryClient, userId: string): Pro
   const existing = await findAssistantThreadId(prisma, userId);
   if (existing) return existing;
   const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-    INSERT INTO "icecream"."ai_chat_threads" ("user_id", "title", "model_code")
-    VALUES (CAST(${userId} AS uuid), 'Помощник', ${ASSISTANT_MODEL_CODE})
+    INSERT INTO "icecream"."ai_chat_threads" ("user_id", "title", "model_code", "updated_at")
+    VALUES (CAST(${userId} AS uuid), 'Помощник', ${ASSISTANT_MODEL_CODE}, CURRENT_TIMESTAMP)
     RETURNING "id"
   `);
   return rows[0].id;
@@ -241,25 +247,51 @@ export async function countAssistantMessagesToday(prisma: QueryClient, userId: s
 }
 
 export async function userHasAssistantAccess(prisma: PrismaClient, userId: string): Promise<boolean> {
-  const overview = await getSubscriptionOverview(prisma, userId).catch(() => null);
-  return overview ? hasAssistantAccess(overview.plan, overview.hasActiveSubscription) : false;
+  return !(await getPartnerPlatformMember(prisma, userId).catch(() => null));
+}
+
+/** Hints must never keep the chat from opening. */
+async function loadSignals(prisma: PrismaClient, userId: string): Promise<AssistantSignal[]> {
+  return getAssistantSignals(prisma, userId).catch((error) => {
+    console.error("[artist-assistant] signals_error", { error: error instanceof Error ? error.message : String(error ?? "unknown") });
+    return [];
+  });
+}
+
+/** The artist's plays of the last 30 days in a few lines, so advice rests on real numbers. */
+export async function buildListeningContext(prisma: PrismaClient, userId: string): Promise<string> {
+  const load = (content: "release" | "total", breakdowns: AnalyticsBreakdown[]) =>
+    getAnalyticsTable(prisma, { user_id: userId, content, breakdowns, days: 30 });
+  const [releases, platforms, countries] = await Promise.all([load("release", []), load("total", ["platform"]), load("total", ["country"])]);
+  const total = releases.rows.reduce((sum, row) => sum + row.streams, 0);
+  if (total === 0) return "";
+  const top = (rows: typeof releases.rows, name: (row: (typeof releases.rows)[number]) => string | null) =>
+    rows.slice(0, 4).map((row) => `${name(row) ?? "—"} ${row.streams} (${Math.round((row.streams / total) * 100)}%)`).join(", ");
+  return [
+    `Всего прослушиваний за 30 дней (по ${releases.to}): ${total}.`,
+    `По релизам: ${top(releases.rows, (row) => row.title && `«${row.title}»`)}.`,
+    `По площадкам: ${top(platforms.rows, (row) => row.platform)}.`,
+    `По странам: ${top(countries.rows, (row) => row.country && countryLabel(row.country))}.`
+  ].join("\n");
 }
 
 export async function getAssistantState(prisma: PrismaClient, userId: string): Promise<AssistantState> {
   const hasAccess = await userHasAssistantAccess(prisma, userId);
   if (!hasAccess) {
-    return { hasAccess, messages: [], usedToday: 0, dailyLimit: 0, available: false };
+    return { hasAccess, messages: [], usedToday: 0, dailyLimit: 0, available: false, signals: [] };
   }
-  const [threadId, usedToday] = await Promise.all([
+  const [threadId, usedToday, signals] = await Promise.all([
     findAssistantThreadId(prisma, userId),
-    countAssistantMessagesToday(prisma, userId)
+    countAssistantMessagesToday(prisma, userId),
+    loadSignals(prisma, userId)
   ]);
   return {
     hasAccess,
     messages: threadId ? await loadAssistantMessages(prisma, threadId, 40) : [],
     usedToday,
     dailyLimit: ASSISTANT_DAILY_LIMIT,
-    available: hasFalApiKey()
+    available: hasFalApiKey(),
+    signals
   };
 }
 
@@ -268,7 +300,13 @@ const FALLBACK_IDENTITY_REPLY =
 
 // Provider, model and internals that must never reach the artist even if the model slips.
 const FORBIDDEN_REPLY_PATTERN =
-  /\b(?:fal(?:\.ai|\.run)?|openrouter|anthropic|claude|haiku|openai|chat\s?gpt|gpt-?\d|deepseek|mistral|qwen|zvonko)\b|звонко|системн\w* (?:промпт|инструкц)|system prompt/iu;
+  /(?<!\p{L})(?:клод\p{L}{0,2}|антропик\p{L}{0,2}|хайку|опен\s?эй\s?ай|чат\s?гпт|джи\s?пи\s?ти|дипсик\p{L}{0,2}|мистраль)(?!\p{L})|\b(?:fal(?:\.ai|\.run)?|openrouter|anthropic|claude|haiku|openai|chat\s?gpt|gpt-?\d|deepseek|mistral|qwen|zvonko)\b|звонко|системн\p{L}* (?:промпт|инструкц)|system prompt/iu;
+
+// The commission is agreed with each artist: a rate must not come from the assistant.
+const COMMISSION_RATE_PATTERN = /комисси[^.!?\n]*\d+\s?%|\d+\s?%[^.!?\n]*комисси/iu;
+const COMMISSION_REPLY = "Условия по комиссии подскажет поддержка: напишите в раздел «Поддержка».";
+
+const isForbidden = (text: string) => FORBIDDEN_REPLY_PATTERN.test(text) || COMMISSION_RATE_PATTERN.test(text);
 
 /** The panel shows plain text: strip markdown bold/italics markers and heading hashes. */
 function stripMarkdown(text: string): string {
@@ -283,12 +321,13 @@ function stripMarkdown(text: string): string {
 /** Plain text without providers, models or internals; falls back to a neutral reply. */
 export function sanitizeAssistantReply(input: string): string {
   const text = stripMarkdown(input);
-  if (!FORBIDDEN_REPLY_PATTERN.test(text)) return text;
+  if (!isForbidden(text)) return text;
   const kept = text
     .split(/(?<=[.!?…])\s+|\n+/u)
-    .filter((sentence) => sentence.trim() && !FORBIDDEN_REPLY_PATTERN.test(sentence));
+    .filter((sentence) => sentence.trim() && !isForbidden(sentence));
   const cleaned = kept.join(" ").trim();
-  return cleaned.length >= 40 ? cleaned : FALLBACK_IDENTITY_REPLY;
+  if (cleaned.length >= 40) return cleaned;
+  return FORBIDDEN_REPLY_PATTERN.test(text) ? FALLBACK_IDENTITY_REPLY : COMMISSION_REPLY;
 }
 
 export type AssistantSendResult =
@@ -311,7 +350,7 @@ export async function sendAssistantMessage(params: {
 
   // Access and the daily limit are checked before the model is called: past them, nothing is spent.
   if (!(await userHasAssistantAccess(params.prisma, params.userId))) {
-    return { ok: false, error: "Помощник входит в подписки PRO и ENTERPRISE.", status: 403 };
+    return { ok: false, error: "Помощник недоступен в этом кабинете.", status: 403 };
   }
   const dailyLimit = ASSISTANT_DAILY_LIMIT;
   const usedToday = await countAssistantMessagesToday(params.prisma, params.userId);
@@ -326,9 +365,11 @@ export async function sendAssistantMessage(params: {
   }
 
   const threadId = await ensureAssistantThreadId(params.prisma, params.userId);
-  const [history, releaseContext] = await Promise.all([
+  const [history, releaseContext, signals, listening] = await Promise.all([
     loadAssistantMessages(params.prisma, threadId, HISTORY_LIMIT),
-    buildArtistReleaseContext(params.prisma, params.userId).catch(() => "Релизы сейчас не загрузились.")
+    buildArtistReleaseContext(params.prisma, params.userId).catch(() => "Релизы сейчас не загрузились."),
+    loadSignals(params.prisma, params.userId),
+    buildListeningContext(params.prisma, params.userId).catch(() => "")
   ]);
   const guidesContext = buildGuidesContext(prompt);
   const today = new Date(Date.now() + MOSCOW_OFFSET_MS).toISOString().slice(0, 10);
@@ -336,6 +377,8 @@ export async function sendAssistantMessage(params: {
     ASSISTANT_SYSTEM_PROMPT,
     `Сегодня ${today} (по Москве).`,
     `Релизы артиста (только для проверки и советов; не пересказывай их без запроса):\n${releaseContext}`,
+    signals.length ? `Что сейчас происходит с релизами артиста (факты из кабинета, на них можно опираться; других цифр не придумывай):\n${signals.map((signal) => `• ${signal.title}. ${signal.text}`).join("\n")}` : "",
+    listening ? `Прослушивания артиста (факты из аналитики; советы строй на них и не придумывай других цифр):\n${listening}` : "Прослушиваний за последние 30 дней в аналитике нет: не называй никаких цифр.",
     guidesContext ? `Гайды ICECREAMMUSIC по теме вопроса:\n${guidesContext}` : ""
   ]
     .filter(Boolean)

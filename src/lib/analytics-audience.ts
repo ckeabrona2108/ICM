@@ -52,15 +52,18 @@ export function normalizeAudienceValue(dimension: AudienceDimension, raw: unknow
 }
 
 const DEVICE_LABELS: Record<string, string> = {
-  mobile: "Смартфон",
-  desktop: "Компьютер",
+  mobile: "Мобильное устройство",
+  desktop: "Настольный ПК",
   tablet: "Планшет",
-  tv: "Телевизор",
-  speaker: "Умная колонка",
-  car: "Автомобиль",
-  other: "Остальные",
+  other: "Остальное",
   unknown: "Неизвестно"
 };
+
+/** Devices are shown in four groups, as the distributor shows them: the rest goes to «Остальное». */
+export function audienceDisplayValue(dimension: AudienceDimension, value: string): string {
+  if (dimension !== "device" || value === "unknown") return value;
+  return value === "mobile" || value === "desktop" || value === "tablet" ? value : "other";
+}
 
 export function audienceValueLabel(dimension: AudienceDimension, value: string): string {
   if (value === "unknown") return "Неизвестно";

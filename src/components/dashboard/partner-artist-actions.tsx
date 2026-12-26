@@ -67,12 +67,12 @@ export function PartnerArtistsGrid({ artists }: { artists: ArtistTile[] }) {
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Найти артиста"
-            className="h-11 w-full rounded-xl border border-white/[0.1] bg-black/25 pl-10 pr-3.5 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-[var(--ux-accent)]"
+            className="h-11 w-full rounded-xl border border-white/[0.1] bg-black/25 pl-10 pr-3.5 text-[14px] text-white outline-none placeholder:text-white/50 focus:border-[var(--ux-accent)]"
           />
         </label>
         <div className="flex rounded-xl border border-white/[0.1] bg-black/20 p-1">
@@ -89,7 +89,7 @@ export function PartnerArtistsGrid({ artists }: { artists: ArtistTile[] }) {
               onClick={() => setSort(value)}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition",
-                sort === value ? "bg-white/[0.1] text-white" : "text-white/50 hover:text-white"
+                sort === value ? "bg-white/[0.1] text-white" : "text-white/60 hover:text-white"
               )}
             >
               {label}
@@ -109,7 +109,7 @@ export function PartnerArtistsGrid({ artists }: { artists: ArtistTile[] }) {
             >
               <PartnerCoverImage url={artist.photoUrl} className="aspect-square w-full rounded-xl" />
               <p className="mt-2.5 truncate text-[14.5px] font-semibold text-white">{artist.name}</p>
-              <p className="mt-0.5 text-[12.5px] text-white/50">
+              <p className="mt-0.5 text-[12.5px] text-white/60">
                 {artist.released} {plural(artist.released, "релиз", "релиза", "релизов")}
                 {artist.onModeration > 0 ? <span className="text-sky-300"> · {artist.onModeration} на модерации</span> : null}
               </p>
@@ -130,8 +130,8 @@ export function MergeSuggestion({ keys, names }: { keys: [string, string]; names
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] px-4 py-3 text-[13.5px] text-amber-100">
-      <Users className="h-4 w-4 shrink-0 text-amber-300" />
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-[13.5px] text-white/85">
+      <Users className="h-4 w-4 shrink-0 text-white/70" />
       <span className="min-w-0 flex-1">
         Похоже, это один артист: «{names[0]}» и «{names[1]}».
       </span>
@@ -146,7 +146,7 @@ export function MergeSuggestion({ keys, names }: { keys: [string, string]; names
             .catch((reason: Error) => setError(reason.message))
             .finally(() => setBusy(false));
         }}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-300/90 px-3.5 text-[13px] font-semibold text-black/85 hover:bg-amber-300 disabled:opacity-60"
+        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7b61ff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#8b74ff] disabled:opacity-60"
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
         Объединить
@@ -211,7 +211,7 @@ export function UnmergeButton({ artistKey }: { artistKey: string }) {
           .then(() => router.refresh())
           .finally(() => setBusy(false));
       }}
-      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/50 hover:text-white"
+      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/60 hover:text-white"
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Split className="h-3.5 w-3.5" />}
       Разъединить
@@ -304,17 +304,17 @@ export function ArtistProfileEditor({
               .catch((reason: Error) => setError(reason.message))
               .finally(() => setBusy(false));
           }}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
           Сохранить
         </button>
         {photo ? (
-          <button type="button" onClick={() => setPhoto(null)} className="text-[13px] text-white/50 hover:text-white">
+          <button type="button" onClick={() => setPhoto(null)} className="text-[13px] text-white/60 hover:text-white">
             Убрать фото
           </button>
         ) : null}
-        <button type="button" onClick={() => setOpen(false)} className="ml-auto text-[13px] text-white/50 hover:text-white">
+        <button type="button" onClick={() => setOpen(false)} className="ml-auto text-[13px] text-white/60 hover:text-white">
           Отмена
         </button>
       </div>
@@ -358,7 +358,7 @@ export function ArtistShareControl({ artistKey, initialUrl }: { artistKey: strin
               .catch((reason: Error) => setError(reason.message))
               .finally(() => setBusy(false));
           }}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-[13.5px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
           Поделиться с артистом
@@ -388,7 +388,7 @@ export function ArtistShareControl({ artistKey, initialUrl }: { artistKey: strin
             .then(() => setUrl(null))
             .finally(() => setBusy(false));
         }}
-        className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.1] text-white/50 hover:text-rose-300"
+        className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.1] text-white/60 hover:text-rose-300"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
       </button>

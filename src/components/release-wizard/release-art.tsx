@@ -1,0 +1,72 @@
+"use client";
+
+import * as React from "react";
+import { Disc3, UserRound } from "lucide-react";
+
+import { buildCoverImageSrcCandidates } from "@/lib/image-src";
+import { cn } from "@/lib/utils";
+
+import { useWizard, type PersonRole } from "./wizard-context";
+
+/** The first cover address that opens: a file just picked, or one of the stored copies. */
+export function useReleaseCoverSrc(cover: string | null | undefined) {
+  const [index, setIndex] = React.useState(0);
+  const candidates = React.useMemo(() => buildCoverImageSrcCandidates(cover ?? null), [cover]);
+  React.useEffect(() => setIndex(0), [cover, candidates.length]);
+  const local = cover && (cover.startsWith("data:image/") || cover.startsWith("blob:")) ? cover : null;
+  return { src: local ?? candidates[index] ?? null, onError: () => setIndex((value) => value + 1) };
+}
+
+/** Small release cover for headers and track rows. */
+export function ReleaseCoverThumb({ className }: { className?: string }) {
+  const { data } = useWizard();
+  const { src, onError } = useReleaseCoverSrc(data.cover);
+  return (
+    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-white/40", className)}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- blob: and data: previews
+        <img src={src} alt="" onError={onError} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-white/10" />
+      ) : (
+        <Disc3 className="h-1/2 w-1/2" strokeWidth={1.5} aria-hidden />
+      )}
+    </span>
+  );
+}
+
+type PersonLike = Pick<PersonRole, "name" | "role" | "platformProfiles">;
+
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("ru-RU") === b.trim().toLocaleLowerCase("ru-RU");
+
+/** The photo from the chosen platform profile; Yandex Music first. A track author with the same name shares it. */
+export function personPhoto(person: PersonLike, others: PersonLike[] = []): string | null {
+  const own = [person, ...others.filter((other) => person.name.trim() && sameName(other.name, person.name))];
+  const profiles = own.flatMap((item) => item.platformProfiles ?? []).filter((profile) => profile.imageUrl);
+  return (profiles.find((profile) => profile.platform.toLowerCase().includes("yandex")) ?? profiles[0])?.imageUrl ?? null;
+}
+
+export function PersonAvatar({ src, className }: { src: string | null; className?: string }) {
+  const [broken, setBroken] = React.useState<string | null>(null);
+  return (
+    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.07] text-white/45", className)}>
+      {src && broken !== src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- photos live on the platforms' own hosts
+        <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(src)} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-white/10" />
+      ) : (
+        <UserRound className="h-1/2 w-1/2" strokeWidth={1.6} aria-hidden />
+      )}
+    </span>
+  );
+}
+
+/** Avatar, name and role in one line. */
+export function PersonChip({ person, others }: { person: PersonLike; others?: PersonLike[] }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <PersonAvatar src={personPhoto(person, others)} className="size-10" />
+      <div className="min-w-0">
+        <p className="truncate text-[14px] font-medium text-white">{person.name || "—"}</p>
+        <p className="truncate text-[12.5px] text-white/55">{person.role || "Роль не указана"}</p>
+      </div>
+    </div>
+  );
+}

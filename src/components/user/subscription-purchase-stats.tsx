@@ -33,7 +33,7 @@ const STATUS_LABELS: Record<SubscriptionPurchaseStatus, string> = {
 
 const STATUS_CLASS_NAMES: Record<SubscriptionPurchaseStatus, string> = {
   paid: "border-emerald-300/25 bg-emerald-300/[0.08] text-emerald-200",
-  incomplete: "border-amber-300/25 bg-amber-300/[0.08] text-amber-200",
+  incomplete: "border-white/[0.1] bg-white/[0.05] text-white/85",
   canceled: "border-rose-300/25 bg-rose-300/[0.08] text-rose-200"
 };
 
@@ -72,19 +72,19 @@ export function SubscriptionPurchaseStats({
   );
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardContent>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-[24px] font-bold tracking-[-0.03em] text-white">
-              Покупки подписок
+            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-white">
+              Подписка
             </h2>
-            <p className="mt-1 text-[14px] font-medium text-white/56">
+            <p className="mt-1 text-[14px] text-white/55">
               История оплат, тарифы и даты окончания подписок.
             </p>
           </div>
           {currentPlan ? (
-            <div className="rounded-full border border-emerald-300/25 bg-emerald-300/[0.08] px-4 py-2 text-[13px] font-semibold text-emerald-200">
+            <div className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[13px] font-medium text-white/85">
               {`Активна: ${currentPlan}`}
             </div>
           ) : null}
@@ -112,11 +112,11 @@ export function SubscriptionPurchaseStats({
           >
             <div>
               <p className="text-[15px] font-semibold text-white">История покупок</p>
-              <p className="mt-1 text-[13px] text-white/50">
+              <p className="mt-1 text-[13px] text-white/60">
                 {historyOpen ? "Скрыть историю оплат и статусов." : "Открыть историю оплат и статусов."}
               </p>
             </div>
-            <span className="inline-flex min-h-10 items-center rounded-full border border-[#8d74ff]/40 bg-[linear-gradient(135deg,rgba(123,97,255,0.28),rgba(154,133,255,0.2))] px-4 py-2 text-[13px] font-extrabold tracking-[0.01em] text-white shadow-[0_18px_38px_-24px_rgba(123,97,255,0.88)]">
+            <span className="inline-flex min-h-10 items-center rounded-xl border border-white/[0.12] px-4 py-2 text-[13px] font-medium text-white/85">
               {historyOpen ? "Скрыть" : `Показать · ${purchases.length}`}
             </span>
           </button>
@@ -132,19 +132,19 @@ export function SubscriptionPurchaseStats({
                       type="button"
                       className={
                         active
-                          ? "rounded-full border border-violet-300/40 bg-violet-400/20 px-4 py-2 text-[13px] font-semibold text-white"
-                          : "rounded-full border border-white/[0.12] bg-white/[0.03] px-4 py-2 text-[13px] font-semibold text-white/62 hover:bg-white/[0.06] hover:text-white"
+                          ? "rounded-xl border border-violet-300/40 bg-violet-400/20 px-4 py-2 text-[13px] font-semibold text-white"
+                          : "rounded-xl border border-white/[0.12] bg-white/[0.03] px-4 py-2 text-[13px] font-semibold text-white/[0.62] hover:bg-white/[0.06] hover:text-white"
                       }
                       onClick={() => setFilter(item.value)}
                     >
-                      {item.label} <span className="text-white/45">{counts[item.value]}</span>
+                      {item.label} <span className="text-white/60">{counts[item.value]}</span>
                     </button>
                   );
                 })}
               </div>
 
               <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.08]">
-                <div className="hidden grid-cols-[1.1fr_1fr_1fr_1fr_0.9fr] gap-3 border-b border-white/[0.08] bg-white/[0.03] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 md:grid">
+                <div className="hidden grid-cols-[1.1fr_1fr_1fr_1fr_0.9fr] gap-3 border-b border-white/[0.08] bg-white/[0.03] px-4 py-3 text-[11px] font-medium text-white/60 md:grid">
                   <span>Тариф</span>
                   <span>Оплата</span>
                   <span>Окончание</span>
@@ -160,7 +160,7 @@ export function SubscriptionPurchaseStats({
                     >
                       <div>
                         <p className="text-[15px] font-bold text-white">{purchase.tariffLabel}</p>
-                        <p className="mt-0.5 text-[12px] font-medium text-white/40">
+                        <p className="mt-0.5 text-[12px] font-medium text-white/50">
                           {purchase.billingLabel} · заказ {purchase.id.slice(0, 8)}
                         </p>
                       </div>
@@ -187,7 +187,7 @@ export function SubscriptionPurchaseStats({
                     </div>
                   ))
                 ) : (
-                  <div className="px-4 py-7 text-center text-[14px] font-medium text-white/50">
+                  <div className="px-4 py-7 text-center text-[14px] font-medium text-white/60">
                     По выбранному фильтру покупок нет.
                   </div>
                 )}
@@ -210,10 +210,10 @@ function SubscriptionStatCard({
   hint: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-      <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-white/42">{label}</p>
-      <p className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-white">{value}</p>
-      <p className="mt-1 text-[13px] font-medium text-white/48">{hint}</p>
+    <div className="rounded-xl bg-white/[0.04] p-4">
+      <p className="text-[13px] text-white/55">{label}</p>
+      <p className="mt-1 text-[18px] font-semibold text-white">{value}</p>
+      <p className="mt-1 text-[13px] font-medium text-white/60">{hint}</p>
     </div>
   );
 }
@@ -229,11 +229,11 @@ function MobileLabeledValue({
 }) {
   return (
     <div>
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/38 md:hidden">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50 md:hidden">
         {label}
       </p>
-      <p className="text-[14px] font-semibold text-white/72">{value}</p>
-      {hint ? <p className="mt-0.5 text-[11px] font-medium text-white/38">{hint}</p> : null}
+      <p className="text-[14px] font-semibold text-white/[0.72]">{value}</p>
+      {hint ? <p className="mt-0.5 text-[11px] font-medium text-white/50">{hint}</p> : null}
     </div>
   );
 }

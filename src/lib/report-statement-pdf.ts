@@ -1,6 +1,6 @@
 import type { Content, TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
 
-import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ExpenseSettlement } from "@/lib/artist-expenses-shared";
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, expenseLineView, type ExpenseSettlement } from "@/lib/artist-expenses-shared";
 import type { UserReportItem, UserReportLineItem } from "@/lib/report-service";
 
 /**
@@ -24,6 +24,8 @@ export interface ArtistReportPdfInput {
    */
   licensorAgreement: { agreedAt: string; signature: Buffer | null } | null;
   generatedAt: Date;
+  /** Our logo, PNG; null prints the act without it. */
+  logo: Buffer | null;
 }
 
 /** pdfmake reads PNG and JPEG; the bytes say which. */
@@ -133,6 +135,20 @@ export function artistReportDocument(input: ArtistReportPdfInput): TDocumentDefi
     line("Остаток расходов Лицензиата на конец отчётного периода", money(expenses.closing))
   ];
 
+  // Which expenses the withheld sum went to: the numbers are the ones the artist sees in the cabinet.
+  const breakdown: TableCell[][] = expenses.lines
+    .filter((item) => item.withheld > 0)
+    .map(expenseLineView)
+    .map((item) => [
+      [item.kind ? `${item.title} · ${item.kind}` : item.title, item.date ? `от ${short(item.date)}` : ""].filter(Boolean).join(" "),
+      { text: money(item.amount), alignment: "right" },
+      { text: money(item.withheld), alignment: "right" },
+      { text: money(item.left), alignment: "right" }
+    ]);
+  if (breakdown.length) {
+    breakdown.unshift([{ text: "Списано в счёт" }, { text: "Сумма расхода", alignment: "center" }, { text: "Списано", alignment: "center" }, { text: "Остаток", alignment: "center" }]);
+  }
+
   const total = (label: string, value: string, bold: boolean): Content => ({
     columns: [
       { width: "*", text: label, bold },
@@ -165,8 +181,17 @@ export function artistReportDocument(input: ArtistReportPdfInput): TDocumentDefi
     footer: (page, pages) =>
       pages > 1 ? { text: `стр. ${page} из ${pages}`, alignment: "right", fontSize: 7, color: "#666666", margin: [40, 14, 40, 0] } : { text: "" },
     content: [
-      { text: "Отчетная ведомость (Акт)", bold: true, fontSize: 12, alignment: "center" },
-      { text: contractLine, alignment: "center", margin: [0, 3, 0, 14] },
+      {
+        // Equal sides keep the title in the middle of the page.
+        columns: [
+          input.logo
+            ? { width: 120, columns: [{ width: 36, image: `data:image/png;base64,${input.logo.toString("base64")}`, fit: [36, 44] }, { width: "*", text: "ICECREAMMUSIC", bold: true, fontSize: 9, margin: [6, 17, 0, 0] }] }
+            : { width: 120, text: "" },
+          { width: "*", stack: [{ text: "Отчетная ведомость (Акт)", bold: true, fontSize: 12, alignment: "center" }, { text: contractLine, alignment: "center", margin: [0, 3, 0, 0] }], margin: [0, 8, 0, 0] },
+          { width: 120, text: "" }
+        ],
+        margin: [0, 0, 0, 12]
+      } as Content,
       {
         columns: [
           { width: "*", stack: ["Лицензиат", "Лицензиар", "Отчётный период"] },
@@ -191,6 +216,7 @@ export function artistReportDocument(input: ArtistReportPdfInput): TDocumentDefi
       section("Дополнительные расходы Лицензиата за отчётный период составили:"),
       { table: { widths: ["*", 90], body: costs }, layout: boxed },
       { table: { widths: ["*", 90], body: balance }, layout: boxed, margin: [0, 6, 0, 0] },
+      ...(breakdown.length ? [{ table: { headerRows: 1, widths: ["*", 80, 80, 80], body: breakdown }, layout: boxed, margin: [0, 6, 0, 0] } as Content] : []),
 
       { text: "", margin: [0, 6, 0, 0] },
       total("Вознаграждение Лицензиара", money(reward), false),

@@ -2,9 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Loader2, Send, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowUp, Headset, Loader2, X } from "lucide-react";
 
+import { IceCharacter } from "@/components/dashboard/ice-character";
 import { ASSISTANT_DAILY_LIMIT, ASSISTANT_MAX_PROMPT_CHARS } from "@/lib/artist-assistant-shared";
+import { ReleaseCover, ReleaseCoversProvider } from "@/components/releases/release-covers";
+import type { AssistantSignal } from "@/lib/assistant-signals";
+import { cn } from "@/lib/utils";
 
 type AssistantMessage = {
   id: string;
@@ -19,15 +24,38 @@ type AssistantState = {
   usedToday: number;
   dailyLimit: number;
   available: boolean;
+  signals: AssistantSignal[];
 };
 
-const QUICK_ACTIONS: Array<{ label: string; prompt: string }> = [
-  { label: "Проверить релиз", prompt: "Проверь мой последний релиз перед модерацией: название, участники, Explicit, дата." },
-  { label: "Проверить текст", prompt: "Проверь текст моего последнего трека: опечатки, мат и нужна ли пометка Explicit." },
-  { label: "Описание релиза", prompt: "Напиши короткое описание моего последнего релиза для площадок." },
-  { label: "Пост для VK", prompt: "Напиши пост для VK и Telegram про мой последний релиз." },
-  { label: "Вопрос по дистрибуции", prompt: "Сколько времени занимает модерация и когда ставить дату релиза?" }
+type QuickAction = { label: string; prompt: string };
+
+const CHAT_ACTIONS: QuickAction[] = [
+  { label: "Когда ставить дату", prompt: "Сколько времени занимает модерация и когда ставить дату релиза?" },
+  { label: "Пост про релиз", prompt: "Напиши пост для VK и Telegram про мой последний релиз." }
 ];
+
+const TRACK_ACTIONS: QuickAction[] = [
+  { label: "Проверить релиз", prompt: "Проверь мой последний релиз перед модерацией: название, участники, Explicit, дата." },
+  { label: "Проверить текст", prompt: "Проверь текст моего последнего трека: опечатки, мат и нужна ли пометка Explicit." }
+];
+
+function QuickActions({ actions, disabled, onAsk }: { actions: QuickAction[]; disabled: boolean; onAsk: (prompt: string) => void }) {
+  return (
+    <div className="mt-2.5 flex flex-wrap gap-1.5">
+      {actions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          disabled={disabled}
+          onClick={() => onAsk(action.prompt)}
+          className="h-9 rounded-lg bg-white/[0.06] px-3 text-[13px] font-medium text-white/85 transition-[transform,background-color] hover:bg-white/[0.1] active:scale-[0.97] disabled:opacity-50"
+        >
+          {action.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Renders /guides/... links in a reply as links; everything else stays plain text. */
 function MessageText({ text }: { text: string }) {
@@ -54,6 +82,8 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
+  const [tab, setTab] = React.useState<"chat" | "tracks">("chat");
+  const inWizard = /^\/dashboard\/releases\/(new|[^/]+\/edit)/u.test(usePathname() ?? "");
   const listRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
@@ -70,8 +100,17 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
   }, [open, state, loading]);
 
   React.useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [state?.messages.length, sending, open]);
+    listRef.current?.scrollTo({ top: tab === "chat" ? listRef.current.scrollHeight : 0 });
+  }, [state?.messages.length, sending, open, tab]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   const dailyLimit = state?.dailyLimit || ASSISTANT_DAILY_LIMIT;
   const left = Math.max(0, dailyLimit - (state?.usedToday ?? 0));
@@ -80,6 +119,7 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
   async function send(text: string) {
     const prompt = text.trim();
     if (!prompt || !canSend) return;
+    setTab("chat");
     setSending(true);
     setError(null);
     const pending: AssistantMessage = { id: `pending-${Date.now()}`, role: "user", content: prompt, createdAt: new Date().toISOString() };
@@ -125,130 +165,191 @@ export function ArtistAssistant({ defaultOpen = false }: { defaultOpen?: boolean
     }
   }
 
+  const messages = state?.messages ?? [];
+  const lastReplyId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
+
   return (
     <>
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+16px)] right-4 z-40 inline-flex h-12 items-center rounded-full border border-[#a78bfa]/30 bg-[linear-gradient(135deg,#7b61ff,#5b2bd1)] px-4 text-[14px] font-semibold text-white shadow-[0_18px_40px_-18px_rgba(123,97,255,0.9)] transition hover:brightness-110 lg:bottom-6 lg:right-6"
+          aria-label="Открыть помощника"
+          className={cn(
+            "fixed bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+16px)] right-4 z-40 inline-flex h-12 items-center gap-2.5 rounded-2xl border border-white/[0.14] bg-[#1f1f20] px-0 text-[15px] max-sm:w-12 max-sm:justify-center sm:pl-2.5 sm:pr-4 font-medium text-white shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)] transition-colors hover:bg-[#272728] lg:right-6",
+            // The wizard keeps «Далее» next to this corner, so there only the character stays.
+            inWizard ? "w-12 justify-center sm:px-0 lg:bottom-6" : "lg:bottom-6"
+          )}
         >
-          Помощник
+          <IceCharacter className="h-8 w-8" /> {inWizard ? null : <span className="max-sm:hidden">Айси</span>}
         </button>
       ) : null}
 
-      {open ? (
-        <section
-          aria-label="Помощник ICECREAMMUSIC"
-          className="fixed inset-x-3 bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+12px)] z-40 flex max-h-[min(640px,calc(100vh-140px))] flex-col overflow-hidden rounded-2xl border border-white/[0.10] bg-[#12141d]/98 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md sm:left-auto sm:right-4 sm:w-[400px] lg:bottom-6 lg:right-6"
-        >
-          <header className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
-            <div>
-              <div className="text-[15px] font-semibold text-white">
-                Помощник ICECREAMMUSIC
-              </div>
-              <div className="mt-0.5 text-[12px] text-white/50">
-                Релизы, тексты, описания и вопросы по дистрибуции · осталось сегодня {left} из {dailyLimit}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Свернуть помощника"
-              className="rounded-full p-1.5 text-white/55 transition hover:bg-white/[0.08] hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </header>
+      <section
+        aria-label="Помощник ICECREAMMUSIC"
+        role="dialog"
+        aria-hidden={!open}
+        className={cn(
+          "ios-no-zoom fixed z-[79] flex flex-col overflow-hidden border border-white/[0.12] bg-[#151516] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9)]",
+          "inset-x-2 bottom-[calc(var(--dashboard-mobile-bottom-nav-height,0px)+env(safe-area-inset-bottom)+8px)] max-h-[min(520px,70dvh)] rounded-2xl sm:inset-x-auto sm:right-4 sm:w-[372px] lg:bottom-6 lg:right-6",
+          "origin-bottom-right transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+          open ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0"
+        )}
+      >
+        <header className="flex items-center gap-2.5 border-b border-white/[0.07] py-2.5 pl-3.5 pr-2">
+          <IceCharacter mood={sending ? "think" : "calm"} className="h-8 w-8" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-semibold leading-tight text-white">Айси</div>
+            <div className="text-[12px] text-white/55">{state ? `Осталось ${left} из ${dailyLimit} на сегодня` : "Помощник"}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Закрыть помощника"
+            className="grid h-9 w-9 place-items-center rounded-lg text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-            {loading ? (
-              <div className="flex items-center gap-2 text-[13px] text-white/55">
-                <Loader2 className="h-4 w-4 animate-spin" /> Загружаем…
-              </div>
-            ) : null}
-
-            {state && state.messages.length === 0 ? (
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-[13px] leading-6 text-white/70">
-                Привет! Я помощник ICECREAMMUSIC. Проверю релиз перед модерацией, помогу с текстом, описанием для площадок и
-                постом для соцсетей, отвечу на вопросы по дистрибуции.
-              </div>
-            ) : null}
-
-            {state?.messages.map((message) => (
-              <div key={message.id} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <div
-                  className={
-                    message.role === "user"
-                      ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#7b61ff] px-3 py-2 text-[13px] leading-6 text-white"
-                      : "max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[13px] leading-6 text-white/85"
-                  }
-                >
-                  <MessageText text={message.content} />
-                </div>
-              </div>
+        {state?.hasAccess ? (
+          <div role="group" aria-label="Раздел помощника" className="flex gap-4 border-b border-white/[0.07] px-3.5">
+            {([["chat", "Общение"], ["tracks", "Мои треки"]] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  "-mb-px h-10 border-b-2 text-[13.5px] font-medium transition-colors",
+                  tab === key ? "border-[#7b61ff] text-white" : "border-transparent text-white/60 hover:text-white"
+                )}
+              >
+                {label}
+              </button>
             ))}
+          </div>
+        ) : null}
 
+        <div ref={listRef} className="min-h-[120px] flex-1 overflow-y-auto overscroll-contain px-3.5 py-3">
+          {tab === "tracks" && state ? (
+            <>
+              {state && state.signals.length > 0 ? (
+                <ReleaseCoversProvider>
+                  <ul aria-label="Что нового у ваших релизов" className="mb-3 divide-y divide-white/[0.06]">
+                    {state.signals.map((signal) => (
+                      <li key={signal.id} className="flex items-center gap-2.5 py-2 first:pt-0">
+                        <ReleaseCover id={signal.releaseId} track={signal.releaseTitle} title={signal.releaseTitle} className="size-10 shrink-0 rounded-lg" />
+                        <Link href={signal.href} onClick={() => setOpen(false)} className="min-w-0 flex-1">
+                          <span className="block truncate text-[13.5px] font-medium text-white">{signal.title}</span>
+                          <span className="line-clamp-2 text-[12.5px] leading-[1.35] text-white/60">{signal.text}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={!canSend}
+                          onClick={() => void send(signal.prompt)}
+                          className="h-8 shrink-0 rounded-lg border border-white/[0.12] px-2.5 text-[12.5px] font-medium text-white/80 transition-colors hover:border-white/25 hover:text-white disabled:opacity-45"
+                        >
+                          Совет
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </ReleaseCoversProvider>
+              ) : null}
+              {state.signals.length === 0 ? <p className="text-[14px] leading-[1.5] text-white/70">Новостей по вашим релизам пока нет. Можно проверить последний релиз:</p> : null}
+              <QuickActions actions={TRACK_ACTIONS} disabled={!canSend} onAsk={(prompt) => void send(prompt)} />
+            </>
+          ) : null}
+          <div hidden={tab !== "chat"}>
+          {loading ? (
+            <div className="flex items-center gap-2 py-6 text-[14px] text-white/60">
+              <Loader2 className="h-4 w-4 animate-spin" /> Загружаем
+            </div>
+          ) : null}
+
+          {state && messages.length === 0 && !sending ? (
+            <div className="py-1">
+              <p className="text-[14px] leading-[1.5] text-white/80">Спросите о релизе, тексте, обложке или продвижении.</p>
+              <QuickActions actions={CHAT_ACTIONS} disabled={!canSend} onAsk={(prompt) => void send(prompt)} />
+            </div>
+          ) : null}
+
+          <div className="grid gap-3">
+            {messages.map((message) =>
+              message.role === "user" ? (
+                <div
+                  key={message.id}
+                  className="ml-auto max-w-[86%] whitespace-pre-wrap rounded-xl bg-[#272728] px-3 py-2 text-[14px] leading-[1.45] text-white"
+                >
+                  {message.content}
+                </div>
+              ) : (
+                <div key={message.id} className="flex items-start gap-2">
+                  <IceCharacter mood={message.id === lastReplyId && !sending ? "happy" : "calm"} className="h-6 w-6" />
+                  <div className="min-w-0 flex-1 whitespace-pre-wrap pt-0.5 text-[14px] leading-[1.5] text-white/90">
+                    <MessageText text={message.content} />
+                  </div>
+                </div>
+              )
+            )}
             {sending ? (
-              <div className="flex items-center gap-2 text-[13px] text-white/55">
-                <Loader2 className="h-4 w-4 animate-spin" /> Помощник пишет…
+              <div className="flex items-center gap-2 text-[14px] text-white/65" role="status">
+                <IceCharacter mood="think" className="h-6 w-6" /> Думаю
               </div>
             ) : null}
           </div>
+          </div>
+        </div>
 
-          {state && state.messages.length === 0 ? (
-            <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-              {QUICK_ACTIONS.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  disabled={!canSend}
-                  onClick={() => void send(action.prompt)}
-                  className="rounded-full border border-white/[0.10] bg-white/[0.04] px-3 py-1.5 text-[12px] text-white/75 transition hover:border-[#a78bfa]/40 hover:text-white disabled:opacity-50"
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
+        {error ? <div role="alert" className="px-3.5 pb-2 text-[13px] text-rose-300">{error}</div> : null}
+        {state && !state.available ? (
+          <div className="px-3.5 pb-2 text-[13px] text-white/85">Помощник временно недоступен. Напишите команде.</div>
+        ) : null}
 
-          {error ? <div className="px-4 pb-2 text-[12px] text-rose-300">{error}</div> : null}
-          {state && !state.available ? (
-            <div className="px-4 pb-2 text-[12px] text-amber-200/80">Помощник временно недоступен.</div>
-          ) : null}
-
-          <form
-            className="flex items-end gap-2 border-t border-white/[0.08] p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send(draft);
+        <form
+          className="flex items-end gap-1.5 border-t border-white/[0.07] p-2.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send(draft);
+          }}
+        >
+          <textarea
+            value={draft}
+            aria-label="Вопрос помощнику"
+            onChange={(event) => setDraft(event.target.value.slice(0, ASSISTANT_MAX_PROMPT_CHARS))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send(draft);
+              }
             }}
-          >
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value.slice(0, ASSISTANT_MAX_PROMPT_CHARS))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  void send(draft);
-                }
-              }}
-              rows={1}
-              placeholder={left > 0 ? "Спросите помощника…" : "Лимит на сегодня исчерпан"}
-              disabled={!state?.available || left <= 0}
-              className="max-h-32 min-h-[40px] flex-1 resize-none rounded-xl border border-white/[0.10] bg-white/[0.04] px-3 py-2 text-[13px] text-white placeholder:text-white/35 focus:border-[#a78bfa]/50 focus:outline-none disabled:opacity-60"
-            />
+            rows={1}
+            placeholder={left > 0 ? "Спросите Айси" : "Лимит на сегодня исчерпан"}
+            disabled={!state?.available || left <= 0}
+            className="block max-h-24 min-h-10 w-full resize-none rounded-xl bg-white/[0.06] px-3 py-2 text-[14px] leading-6 text-white outline-none [field-sizing:content] focus:bg-white/[0.08] placeholder:text-white/50 disabled:opacity-60"
+          />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href="/dashboard/support"
+              onClick={() => setOpen(false)}
+              aria-label="Написать команде"
+              title="Написать команде"
+              className="grid h-10 w-10 place-items-center rounded-xl text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
+              <Headset className="h-4 w-4" />
+            </Link>
             <button
               type="submit"
               disabled={!canSend || !draft.trim()}
               aria-label="Отправить"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#7b61ff] text-white transition hover:brightness-110 disabled:opacity-40"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#7b61ff] text-white transition-colors hover:bg-[#8a73ff] disabled:bg-white/[0.12] disabled:text-white/45"
             >
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
             </button>
-          </form>
-        </section>
-      ) : null}
+          </div>
+        </form>
+      </section>
     </>
   );
 }

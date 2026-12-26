@@ -105,14 +105,14 @@ export function SplitEditor({ releaseId, ownerName, initial, endpoint, load = fa
               inputMode="decimal"
               aria-label="Доля, %"
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-white/40">%</span>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-white/50">%</span>
           </div>
-          <button type="button" onClick={() => setRows(rows.filter((_, at) => at !== index))} className="grid h-10 w-9 place-items-center rounded-xl text-white/50 hover:bg-white/[0.06] hover:text-white" aria-label="Убрать участника">
+          <button type="button" onClick={() => setRows(rows.filter((_, at) => at !== index))} className="grid h-10 w-9 place-items-center rounded-xl text-white/60 hover:bg-white/[0.06] hover:text-white" aria-label="Убрать участника">
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
       ))}
-      <p className={`text-[12.5px] ${total > 100 ? "text-rose-300" : "text-white/45"}`}>
+      <p className={`text-[12.5px] ${total > 100 ? "text-rose-300" : "text-white/60"}`}>
         Проценты — от денег артиста с этого релиза. {ownerName} оставляет себе {Math.max(0, Math.round((100 - total) * 100) / 100)}%.
         {" "}Почта обязательна: участнику придёт письмо, а его часть будет в кабинете под этой почтой. Никого не указали — весь доход артиста остаётся артисту.
       </p>
@@ -155,7 +155,7 @@ export function PayoutBreakdownView({ line, ownerLabel = "Ваши" }: { line: B
         <div key={entry.releaseId} className="rounded-2xl border border-white/[0.06] bg-black/20 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-white/[0.06] pb-1.5">
             <span className="min-w-0 break-words font-semibold text-white">
-              «{entry.title}»{line.role === "participant" ? <span className="font-normal text-white/50"> — {entry.ownerName}</span> : null}
+              «{entry.title}»{line.role === "participant" ? <span className="font-normal text-white/60"> — {entry.ownerName}</span> : null}
             </span>
             <span className="shrink-0 text-white/55 tabular-nums">доход {rubles(entry.income)}</span>
           </div>
@@ -166,7 +166,7 @@ export function PayoutBreakdownView({ line, ownerLabel = "Ваши" }: { line: B
                 row(
                   <>
                     {part.name}
-                    {part.role ? <span className="text-white/40"> ({part.role})</span> : null} — {part.percent}%
+                    {part.role ? <span className="text-white/50"> ({part.role})</span> : null} — {part.percent}%
                   </>,
                   `− ${rubles(part.amount)}`
                 )
@@ -188,11 +188,11 @@ export function PayoutBreakdownView({ line, ownerLabel = "Ваши" }: { line: B
             <div key={item.id} className="grid gap-0.5 border-b border-white/[0.04] py-1.5 last:border-0">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-white/80">
-                  {item.title} <span className="text-white/40">· {shortDay(item.createdAt)}</span>
+                  {item.title} <span className="text-white/50">· {shortDay(item.createdAt)}</span>
                 </span>
                 <span className="shrink-0 text-white/80 tabular-nums">{rubles(item.amount)}</span>
               </div>
-              <div className="flex flex-wrap gap-x-4 text-[12px] text-white/50">
+              <div className="flex flex-wrap gap-x-4 text-[12px] text-white/60">
                 {item.before > 0 ? <span>раньше удержано {rubles(item.before)}</span> : null}
                 <span className="text-white/75">в этом квартале − {rubles(item.now)}</span>
                 <span className={item.left > 0 ? "" : "text-emerald-300"}>{item.left > 0 ? `осталось ${rubles(item.left)}` : "возвращён полностью"}</span>

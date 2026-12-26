@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   FilePlus2,
-  Music2,
   Pause,
   Pencil,
   Play,
@@ -20,6 +19,7 @@ import { inheritReleasePersonsForTrack } from "@/lib/release-performer-check";
 import { copyToOtherTracks } from "@/lib/track-copy";
 import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
 
+import { ReleaseCoverThumb } from "./release-art";
 import {
   emptyTrackMeta,
   normalizeTrackMeta,
@@ -279,7 +279,7 @@ function TrackAudioPreview({
             }
             aria-label="Позиция воспроизведения"
           />
-          <div className="flex items-center justify-between px-0.5 text-[11px] leading-none tabular-nums text-white/40">
+          <div className="flex items-center justify-between px-0.5 text-[11px] leading-none tabular-nums text-white/50">
             <span>{formatDuration(currentSec)}</span>
             <span>{formatDuration(seekMax)}</span>
           </div>
@@ -590,9 +590,9 @@ export function StepTracks() {
   return (
     <div className="space-y-5">
       {showMobileUploadNotice ? (
-        <div className="rounded-2xl border border-amber-400/20 bg-[linear-gradient(180deg,rgba(255,184,77,0.08),rgba(255,184,77,0.03))] px-4 py-3 text-sm text-amber-50">
-          <p className="font-medium text-amber-100">Загрузка WAV и FLAC на телефоне может быть нестабильной</p>
-          <p className="mt-1 text-[13px] leading-6 text-amber-50/80">
+        <div className="rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-sm text-white/85">
+          <p className="font-medium text-white/85">Загрузка WAV и FLAC на телефоне может быть нестабильной</p>
+          <p className="mt-1 text-[13px] leading-6 text-white/85">
             Во встроенных браузерах VK, Telegram и других webview большие аудиофайлы иногда теряют доступ к локальному
             файлу до момента отправки релиза. Для более надёжной загрузки используйте Safari, Chrome или откройте сайт
             во внешнем браузере.
@@ -615,16 +615,16 @@ export function StepTracks() {
             "flex cursor-pointer flex-col items-center justify-center gap-4 px-6 py-16 text-center transition-colors duration-150",
             drag
               ? "bg-[var(--ux-accent)]/[0.07]"
-              : "bg-[radial-gradient(circle_at_top,var(--ux-accent-soft),transparent_48%)] hover:bg-white/[0.025]"
+              : "hover:bg-white/[0.025]"
           )}
         >
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-[var(--ux-accent)]/12 text-[#d8d1ff]">
-            <Upload className="h-4 w-4" />
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.07] text-white/80">
+            <Upload className="h-5 w-5" />
           </div>
           <p className="text-[14px] text-white">
             Перенесите поочерёдно аудиофайлы сюда или нажмите, чтобы загрузить
           </p>
-          <div className="text-[12px] leading-6 text-white/48">
+          <div className="text-[12px] leading-6 text-white/60">
             Формат: .wav, .flac
             <br />
             Максимальный размер: 1 ГБ
@@ -645,13 +645,13 @@ export function StepTracks() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4">
-          <p className="text-[12px] text-white/48">
+          <p className="text-[12px] text-white/60">
             Для видеорелиза можно добавить трек без аудиофайла.
           </p>
           <button
             type="button"
             onClick={addTrackWithoutAudio}
-            className="inline-flex h-11 items-center gap-2 rounded-[16px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
           >
             <FilePlus2 className="h-3.5 w-3.5" />
             Добавить трек без аудио
@@ -659,7 +659,7 @@ export function StepTracks() {
         </div>
 
         {loadingDuration ? (
-          <p className="border-t border-white/[0.08] bg-white/[0.02] px-5 py-2 text-[12px] text-white/54">
+          <p className="border-t border-white/[0.08] bg-white/[0.02] px-5 py-2 text-[12px] text-white/[0.54]">
             Считываем длительность загруженных файлов...
           </p>
         ) : null}
@@ -682,7 +682,7 @@ export function StepTracks() {
             <button
               type="button"
               onClick={() => sortTracks("file")}
-              className="inline-flex h-11 items-center gap-2 rounded-[16px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
             >
               <ArrowDownUp className="h-3.5 w-3.5" />
               Сортировать по файлу
@@ -690,7 +690,7 @@ export function StepTracks() {
             <button
               type="button"
               onClick={() => sortTracks("title")}
-              className="inline-flex h-11 items-center gap-2 rounded-[16px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white transition-colors hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
             >
               <ArrowDownUp className="h-3.5 w-3.5" />
               Сортировать по названию
@@ -717,23 +717,21 @@ export function StepTracks() {
               return (
                 <div
                   key={t.id}
-                  className="overflow-hidden rounded-[22px] border border-white/[0.09] bg-white/[0.025] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_40px_-34px_rgba(0,0,0,0.9)] backdrop-blur-md"
+                  className="overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.02]"
                 >
                   <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5">
-                    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-white/[0.05] text-xs tabular-nums text-white/54">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <Music2 className="h-4 w-4 shrink-0 text-white/38" />
+                    <div className="flex min-w-[220px] flex-1 items-center gap-3 sm:gap-4">
+                      <span className="w-5 shrink-0 text-center text-[13px] tabular-nums text-white/50">{i + 1}</span>
+                      <ReleaseCoverThumb className="size-11" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] text-white">{displayTitle}</p>
-                        <p className="truncate text-xs text-white/40">{t.name}</p>
+                        <p className="truncate text-xs text-white/50">{t.name}</p>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
                       {!t.hasAudio ? (
-                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
                           <span aria-hidden className="size-1.5 rounded-full bg-white/40" />Без аудио
                         </span>
                       ) : null}
@@ -757,17 +755,17 @@ export function StepTracks() {
                       ) : null}
 
                       {metaIncomplete ? (
-                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
-                          <span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Нужны данные
+                        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                          <span aria-hidden className="size-1.5 rounded-full bg-[#a593ff]" />Нужны данные
                         </span>
                       ) : null}
                       {authorsIncomplete ? (
-                        <span className="hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
-                          <span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Нужны авторы
+                        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white/75 sm:inline-flex">
+                          <span aria-hidden className="size-1.5 rounded-full bg-[#a593ff]" />Нужны авторы
                         </span>
                       ) : null}
 
-                      <span className="shrink-0 text-[12px] tabular-nums text-white/42">
+                      <span className="shrink-0 text-[12px] tabular-nums text-white/50">
                         {t.hasAudio ? t.durationLabel ?? formatSize(t.size) : "—"}
                       </span>
 
@@ -775,7 +773,7 @@ export function StepTracks() {
                         type="button"
                         onClick={() => moveTrack(t.id, "up")}
                         disabled={i === 0}
-                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/60 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
                         title="Переместить вверх"
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -784,7 +782,7 @@ export function StepTracks() {
                         type="button"
                         onClick={() => moveTrack(t.id, "down")}
                         disabled={i === data.tracks.length - 1}
-                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid size-8 shrink-0 place-items-center rounded-full border border-white/10 text-white/60 transition-[transform,color,border-color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
                         title="Переместить вниз"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
@@ -833,7 +831,7 @@ export function StepTracks() {
                         onClick={() => removeTrack(t.id)}
                         title="Удалить трек"
                         aria-label="Удалить трек"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.03] text-white/56 transition-colors hover:border-[#ff5d6d]/40 hover:bg-[#ff5d6d]/10 hover:text-[#ff8a96]"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.03] text-white/[0.56] transition-colors hover:border-[#ff5d6d]/40 hover:bg-[#ff5d6d]/10 hover:text-[#ff8a96]"
                       >
                         <Trash2 className="h-3.5 w-3.5 shrink-0" />
                       </button>
@@ -868,7 +866,7 @@ export function StepTracks() {
                       <div className="mb-4 space-y-3">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                           <div className="min-w-0">
-                            <p className="text-[12px] text-white/45">Оригинальное название</p>
+                            <p className="text-[12px] text-white/60">Оригинальное название</p>
                             <p className="mt-1 break-words text-[15px] font-medium text-white">
                               {t.name}
                             </p>
@@ -876,7 +874,7 @@ export function StepTracks() {
                           <button
                             type="button"
                             onClick={() => replaceInputRefs.current[t.id]?.click()}
-                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white/72 transition-colors hover:border-[var(--ux-accent)]/40 hover:text-white"
+                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-white/[0.08] bg-white/[0.03] px-4 text-[12px] font-medium text-white/[0.72] transition-colors hover:border-[var(--ux-accent)]/40 hover:text-white"
                             title={t.hasAudio ? "Заменить аудио с сохранением метаданных" : "Загрузить аудио — название и ISRC сохранятся"}
                           >
                             <Upload className="h-3.5 w-3.5 shrink-0 opacity-80" />

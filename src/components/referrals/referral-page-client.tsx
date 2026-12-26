@@ -24,7 +24,7 @@ const STATUS: Record<ReferralFriendStatus, { label: (dueAt: string | null) => st
       const days = Math.max(1, Math.ceil((new Date(dueAt).getTime() - Date.now()) / 86_400_000));
       return `Оплачено ✓ · бонус через ${days} дн.`;
     },
-    className: "border-white/10 bg-white/[0.05] text-amber-200"
+    className: "border-white/10 bg-white/[0.05] text-white/85"
   },
   rewarded: { label: () => "Оплачено ✓ · бонус получен", className: "border-white/10 bg-white/[0.05] text-emerald-200" },
   revoked: { label: () => "Не засчитан", className: "border-white/10 bg-white/[0.05] text-rose-200" }
@@ -97,7 +97,7 @@ export function ReferralPageClient({
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         {overview.link ? (
-        <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#151516] p-5">
           <p className="text-[17px] font-bold text-white">Твоя ссылка</p>
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
             <div className="flex h-12 min-w-0 flex-1 items-center rounded-[14px] border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white/85">
@@ -106,7 +106,7 @@ export function ReferralPageClient({
             <button
               type="button"
               onClick={() => void copy()}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copied ? "Скопировано" : "Скопировать"}
@@ -117,7 +117,7 @@ export function ReferralPageClient({
               href={telegramHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/12 px-3.5 text-[13px] text-white/80 transition hover:border-white/25 hover:text-white"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] px-3.5 text-[13px] text-white/80 transition hover:border-white/25 hover:text-white"
             >
               <Send className="h-3.5 w-3.5" />
               Telegram
@@ -126,14 +126,14 @@ export function ReferralPageClient({
               href={vkHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center rounded-xl border border-white/12 px-3.5 text-[13px] text-white/80 transition hover:border-white/25 hover:text-white"
+              className="inline-flex h-9 items-center rounded-xl border border-white/[0.12] px-3.5 text-[13px] text-white/80 transition hover:border-white/25 hover:text-white"
             >
               VK
             </a>
           </div>
         </section>
         ) : (
-          <section className="rounded-[24px] border border-amber-300/30 bg-amber-300/[0.06] p-5">
+          <section className="rounded-2xl border border-white/[0.1] bg-white/[0.05] p-5">
             <p className="text-[17px] font-bold text-white">Твоя ссылка</p>
             <p className="mt-2 text-[14px] leading-6 text-white/70">
               {contractState === "pending"
@@ -144,7 +144,7 @@ export function ReferralPageClient({
               <button
                 type="button"
                 onClick={() => setContractOpen(true)}
-                className="mt-3 inline-flex h-11 items-center rounded-full bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
+                className="mt-3 inline-flex h-11 items-center rounded-xl bg-[#7b61ff] px-5 text-[14px] font-bold text-white transition hover:bg-[#8b72ff]"
               >
                 Подписать договор
               </button>
@@ -152,14 +152,14 @@ export function ReferralPageClient({
           </section>
         )}
 
-        <section className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(135deg,rgba(123,97,255,0.28),#13151d_70%)] p-5">
+        <section className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5">
           <p className="text-[12px] font-bold tracking-[0.14em] text-white/55">БЕСПЛАТНЫХ РЕЛИЗОВ</p>
           <p className="mt-1 text-[44px] font-extrabold leading-[1.1] text-white">{overview.bonusBalance}</p>
           <p className="mt-1 text-[13px] text-white/55">Выбирается на последнем шаге при отправке нового релиза</p>
         </section>
       </div>
 
-      <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#151516] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[17px] font-bold text-white">Лесенка бонусов</p>
           <p className="text-[13px] font-semibold text-[#c4b5fd]">
@@ -181,12 +181,12 @@ export function ReferralPageClient({
                         ? "bg-[#7b61ff] text-white"
                         : current
                           ? "border-2 border-[#7b61ff] bg-[#1d1b33] text-[#c4b5fd]"
-                          : "bg-[#1f2130] text-white/50"
+                          : "bg-[#1f1f20] text-white/60"
                     )}
                   >
                     {item.step}
                   </div>
-                  <p className={cn("mt-2 px-1 text-[12.5px] font-semibold", item.reached || current ? "text-white" : "text-white/50")}>
+                  <p className={cn("mt-2 px-1 text-[12.5px] font-semibold", item.reached || current ? "text-white" : "text-white/60")}>
                     {item.label}
                   </p>
                 </div>
@@ -208,7 +208,7 @@ export function ReferralPageClient({
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <Gift className={cn("h-5 w-5 shrink-0", rung.state === "available" ? "text-[#c4b5fd]" : "text-white/40")} />
+                  <Gift className={cn("h-5 w-5 shrink-0", rung.state === "available" ? "text-[#c4b5fd]" : "text-white/50")} />
                   <div className="min-w-0">
                     <p className="text-[14px] font-semibold text-white">
                       {rung.state === "available" ? `${rung.label[0]?.toUpperCase()}${rung.label.slice(1)} доступен` : `${rung.label[0]?.toUpperCase()}${rung.label.slice(1)} активирован`}
@@ -221,13 +221,13 @@ export function ReferralPageClient({
                   </div>
                 </div>
                 {rung.state === "available" && contractState !== "approved" ? (
-                  <span className="text-[12.5px] text-amber-200/80">Активация после подписания договора</span>
+                  <span className="text-[12.5px] text-white/85">Активация после подписания договора</span>
                 ) : rung.state === "available" ? (
                   <button
                     type="button"
                     disabled={activating !== null}
                     onClick={() => void activate(rung.step)}
-                    className="inline-flex h-10 items-center rounded-full bg-[#7b61ff] px-4 text-[13.5px] font-bold text-white transition hover:bg-[#8b72ff] disabled:opacity-60"
+                    className="inline-flex h-10 items-center rounded-xl bg-[#7b61ff] px-4 text-[13.5px] font-bold text-white transition hover:bg-[#8b72ff] disabled:opacity-60"
                   >
                     {activating === rung.step ? "Включаем…" : "Активировать"}
                   </button>
@@ -239,7 +239,7 @@ export function ReferralPageClient({
         ) : null}
       </section>
 
-      <section className="rounded-[24px] border border-white/[0.08] bg-[#13151d] p-5">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#151516] p-5">
         <p className="mb-1 text-[17px] font-bold text-white">Твои друзья · {overview.friends.length}</p>
         {overview.friends.length === 0 ? (
           <p className="pt-2 text-[13.5px] text-white/55">
@@ -250,12 +250,12 @@ export function ReferralPageClient({
             const status = STATUS[friend.status];
             return (
               <div key={`${friend.joinedAt}-${index}`} className="flex items-center gap-3 border-t border-white/[0.06] py-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#2b2d3a] font-bold text-white">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#303031] font-bold text-white">
                   {friend.nickname.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-white">{friend.nickname}</p>
-                  <p className="text-[12px] text-white/50">С нами с {new Date(friend.joinedAt).toLocaleDateString("ru-RU")}</p>
+                  <p className="text-[12px] text-white/60">С нами с {new Date(friend.joinedAt).toLocaleDateString("ru-RU")}</p>
                 </div>
                 <span className={cn("whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold", status.className)}>
                   {status.label(friend.rewardDueAt)}
@@ -266,7 +266,7 @@ export function ReferralPageClient({
         )}
       </section>
 
-      <p className="text-[12px] leading-5 text-white/40">
+      <p className="text-[12px] leading-5 text-white/50">
         Бонус начисляется через 14 дней после оплаты друга. Бесплатный первый сингл друга бонус не даёт —
         только оплата релиза или подписки.
       </p>
@@ -280,15 +280,15 @@ export function ReferralPageClient({
         }}
       />
 
-      <details className="group rounded-[24px] border border-white/[0.08] bg-[#13151d] px-5 py-4">
+      <details className="group rounded-2xl border border-white/[0.08] bg-[#151516] px-5 py-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-semibold text-white [&::-webkit-details-marker]:hidden">
           Правила программы «Пригласи друга»
-          <span className="text-[12.5px] font-medium text-white/45 group-open:hidden">Показать</span>
-          <span className="hidden text-[12.5px] font-medium text-white/45 group-open:inline">Скрыть</span>
+          <span className="text-[12.5px] font-medium text-white/60 group-open:hidden">Показать</span>
+          <span className="hidden text-[12.5px] font-medium text-white/60 group-open:inline">Скрыть</span>
         </summary>
         <div className="mt-4 border-t border-white/[0.06] pt-4">
           <ReferralRulesContent />
-          <p className="mt-6 text-[12px] text-white/35">{REFERRAL_RULES_EDITION}</p>
+          <p className="mt-6 text-[12px] text-white/50">{REFERRAL_RULES_EDITION}</p>
         </div>
       </details>
     </div>

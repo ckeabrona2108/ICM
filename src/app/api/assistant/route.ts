@@ -8,7 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/** The artist's assistant conversation and today's usage (PRO and ENTERPRISE only). */
+/** The artist's assistant conversation and today's usage. */
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) {

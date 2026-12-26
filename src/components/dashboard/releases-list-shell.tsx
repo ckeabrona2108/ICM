@@ -24,6 +24,7 @@ import {
   FilterPanel
 } from "@/components/layout/dashboard-shell";
 
+import { plural, readReleaseDelivery } from "@/lib/release-delivery";
 import { ReleaseGridCard } from "./release-grid-card";
 import { ReleaseRowCard } from "./release-row-card";
 import { DateField } from "@/components/ui/date-field";
@@ -33,6 +34,7 @@ type ReleasesView = "list" | "grid";
 const VIEW_STORAGE_KEY = "icm:releases-view-v2";
 
 type SortKey = "createdAt" | "releaseDate" | "title";
+type ListTab = "all" | "upcoming";
 
 const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
   { value: "createdAt", label: "Дата создания" },
@@ -46,6 +48,8 @@ interface ReleasesListShellProps {
   title: string;
   description?: string;
   releases: CabinetRelease[];
+  /** Releases with a date ahead, nearest first; given only where the list has the «Предстоящие» tab. */
+  upcoming?: CabinetRelease[];
   emptyTitle?: string;
   emptyDescription?: string;
   showNumber?: boolean;
@@ -60,6 +64,7 @@ export function ReleasesListShell({
   title,
   description,
   releases,
+  upcoming,
   emptyTitle = "Релизы не найдены",
   emptyDescription = "Здесь пока пусто. Создайте новый релиз, чтобы он появился в этой ленте.",
   showNumber = false,
@@ -69,6 +74,19 @@ export function ReleasesListShell({
   actions
 }: ReleasesListShellProps) {
   const [visibleReleases, setVisibleReleases] = React.useState(releases);
+  const [tab, setTab] = React.useState<ListTab>("all");
+  React.useEffect(() => {
+    if (upcoming && new URLSearchParams(window.location.search).get("tab") === "upcoming") setTab("upcoming");
+  }, [upcoming]);
+  const openTab = (next: ListTab) => {
+    setTab(next);
+    setPage(1);
+    const url = new URL(window.location.href);
+    if (next === "upcoming") url.searchParams.set("tab", next);
+    else url.searchParams.delete("tab");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const showUpcoming = tab === "upcoming" && Boolean(upcoming);
   const [query, setQuery] = React.useState("");
   // "?q=Артист" (links from the partner page) opens the list already filtered.
   React.useEffect(() => {
@@ -103,7 +121,7 @@ export function ReleasesListShell({
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = visibleReleases.slice();
+    let list = (showUpcoming ? upcoming ?? [] : visibleReleases).slice();
     if (q) {
       list = list.filter((r) => {
         const fields = [
@@ -123,22 +141,24 @@ export function ReleasesListShell({
       });
     }
     if (platform) {
-      const normalizedPlatform = platform.toLowerCase();
-      list = list.filter((r) => r.platforms.toLowerCase().includes(normalizedPlatform));
+      const wanted = new RegExp(platform, "iu");
+      list = list.filter((r) => readReleaseDelivery(r.submissionData).platforms.names.some((name) => wanted.test(name)));
     }
     if (startDate) list = list.filter((r) => r.startDate === startDate);
     if (createdDate) list = list.filter((r) => r.createdAt === createdDate);
 
+    if (showUpcoming) return list;
     list.sort((a, b) => {
       if (sort === "title") {
         return (a.title ?? "").localeCompare(b.title ?? "");
       }
-      const ka = (a[sort] as string) ?? "";
-      const kb = (b[sort] as string) ?? "";
+      // Older releases have no creation date on record: place them by their release date.
+      const ka = (a[sort] as string) || a.releaseDate || "";
+      const kb = (b[sort] as string) || b.releaseDate || "";
       return kb.localeCompare(ka);
     });
     return list;
-  }, [visibleReleases, query, platform, startDate, createdDate, sort]);
+  }, [visibleReleases, upcoming, showUpcoming, query, platform, startDate, createdDate, sort]);
 
   const total = filtered.length;
   const paging = normalizePagination({ total, page, perPage });
@@ -153,8 +173,9 @@ export function ReleasesListShell({
   const renderedCards = React.useMemo(
     () =>
       pageItems.map((r, i) => (
+        <React.Fragment key={r.id}>
+        {showUpcoming ? <UpcomingDate date={r.startDate || r.releaseDate} previous={i > 0 ? pageItems[i - 1].startDate || pageItems[i - 1].releaseDate : null} /> : null}
         <ReleaseRowCard
-          key={r.id}
           release={r}
           index={i}
           showNumber={showNumber}
@@ -179,8 +200,9 @@ export function ReleasesListShell({
             setVisibleReleases((current) => current.filter((item) => item.id !== releaseId));
           }}
         />
+        </React.Fragment>
       )),
-    [allowDraftDelete, pageItems, showNumber, showPay, variant]
+    [allowDraftDelete, pageItems, showNumber, showPay, showUpcoming, variant]
   );
 
   React.useEffect(() => {
@@ -237,17 +259,38 @@ export function ReleasesListShell({
     <DashboardShell>
       <PageHeader title={title} description={description} actions={actions} />
 
+      {upcoming ? (
+        <div role="tablist" aria-label="Релизы" className="mb-5 flex gap-6 border-b border-white/[0.08]">
+          {([["all", "Все релизы", releases.length], ["upcoming", "Предстоящие", upcoming.length]] as const).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => openTab(id)}
+              className={cn(
+                "-mb-px inline-flex h-11 items-center gap-2 border-b-2 text-[15px] font-medium transition-colors",
+                tab === id ? "border-[#7b61ff] text-white" : "border-transparent text-white/60 hover:text-white"
+              )}
+            >
+              {label}
+              <span className="text-[13px] tabular-nums text-white/45">{count}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {/* filters bar */}
       <FilterPanel>
         {/* One row on wide screens: search takes the free space, the rest stay compact. */}
         <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_200px_180px_180px]">
           <div className="relative sm:col-span-3 xl:col-span-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Поиск: название, исполнитель, UPC, ISRC, лейбл"
-              className="ux-control h-11 w-full rounded-[18px] pl-10 pr-3.5 text-[14px] font-medium text-white placeholder:text-white/40 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.04]"
+              className="ux-control h-11 w-full rounded-2xl pl-10 pr-3.5 text-[14px] font-medium text-white placeholder:text-white/50 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.04]"
             />
           </div>
           <SelectInput
@@ -282,7 +325,7 @@ export function ReleasesListShell({
 
       {/* meta + sort */}
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h2 className="text-[17px] font-semibold text-white">Ваши релизы</h2>
+        <h2 className="text-[17px] font-semibold text-white">{showUpcoming ? "Скоро выйдут" : "Ваши релизы"}</h2>
 
         <div className="ml-auto flex flex-wrap items-center gap-4 text-[14px] font-medium text-white/65">
           <div className="inline-flex rounded-xl border border-white/[0.08] bg-white/[0.03] p-1" role="group" aria-label="Вид списка">
@@ -307,13 +350,13 @@ export function ReleasesListShell({
               </button>
             ))}
           </div>
-          <DropdownButton
+          {showUpcoming ? null : <DropdownButton
             icon={<SlidersHorizontal className="h-3 w-3" />}
             label="Сортировать по"
             value={SORT_OPTIONS.find((s) => s.value === sort)?.label ?? "Дата создания"}
             options={SORT_OPTIONS}
             onSelect={(v) => setSort(v as SortKey)}
-          />
+          />}
           <DropdownButton
             label="Показывать по"
             value={String(perPage)}
@@ -325,16 +368,19 @@ export function ReleasesListShell({
 
       {/* list */}
       {total === 0 ? (
-        <DashboardEmptyState title={emptyTitle} description={emptyDescription} />
+        <DashboardEmptyState
+          title={showUpcoming && !filtersActive ? "Предстоящих релизов нет" : emptyTitle}
+          description={showUpcoming && !filtersActive ? "Здесь появятся релизы, у которых дата выхода ещё впереди." : emptyDescription}
+        />
       ) : (
         <div className="space-y-4">
           {hasInconsistentListState ? (
-            <div className="ux-error rounded-[22px] p-4 text-[14px] text-amber-100">
+            <div className="ux-error rounded-2xl p-4 text-[14px] text-white/85">
               <p className="font-medium">Данные есть, но список не отображается из-за состояния фильтров/страницы.</p>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="ux-control-compact mt-2 rounded-xl px-3 py-1.5 text-[12px] font-semibold text-amber-50 transition-colors hover:bg-amber-200/10"
+                className="ux-control-compact mt-2 rounded-xl px-3 py-1.5 text-[12px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05]"
               >
                 Сбросить фильтры
               </button>
@@ -371,6 +417,22 @@ export function ReleasesListShell({
   );
 }
 
+/** The day a release comes out and how soon it is; once per day. */
+function UpcomingDate({ date, previous }: { date: string; previous: string | null }) {
+  if (date === previous) return null;
+  const day = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return null;
+  const today = new Date(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" }) + "T00:00:00Z");
+  const days = Math.round((day.getTime() - today.getTime()) / 86_400_000);
+  const soon = days <= 0 ? "сегодня" : days === 1 ? "завтра" : `через ${days} ${plural(days, "день", "дня", "дней")}`;
+  return (
+    <p suppressHydrationWarning className="flex items-baseline gap-2.5 pt-2 text-[17px] font-semibold text-white first:pt-0">
+      {day.toLocaleDateString("ru-RU", { day: "numeric", month: "long", weekday: "short", timeZone: "UTC" })}
+      <span className="text-[14px] font-normal text-white/55">{soon}</span>
+    </p>
+  );
+}
+
 function SelectInput({
   value,
   onChange,
@@ -389,18 +451,18 @@ function SelectInput({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         className={cn(
-          "ux-control h-11 w-full appearance-none rounded-[18px] px-3.5 pr-9 text-[14px] font-medium outline-none focus:border-[#7b61ff]/60",
-          value ? "text-white" : "text-white/45",
+          "ux-control h-11 w-full appearance-none rounded-2xl px-3.5 pr-9 text-[14px] font-medium outline-none focus:border-[#7b61ff]/60",
+          value ? "text-white" : "text-white/60",
           disabled && "cursor-not-allowed opacity-60"
         )}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-[#13141a]">
+          <option key={o.value} value={o.value} className="bg-[#151516]">
             {o.label}
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50" />
     </div>
   );
 }
@@ -443,7 +505,7 @@ function DropdownButton({
         <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
       </button>
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-1 min-w-[160px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#171821] shadow-xl">
+        <div className="absolute right-0 top-full z-30 mt-1 min-w-[160px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1b] shadow-xl">
           {options.map((o) => (
             <button
               key={o.value}

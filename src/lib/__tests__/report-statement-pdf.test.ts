@@ -42,7 +42,8 @@ test("act PDF: contract, platforms, expenses withheld, payable; no status, no co
     expenses,
     licenseeSignature: await readFile(path.join(process.cwd(), "public", "docs", "licensee-signature-act.png")),
     licensorAgreement: null,
-    generatedAt: new Date("2026-12-24T09:00:00Z")
+    generatedAt: new Date("2026-12-24T09:00:00Z"),
+    logo: await readFile(path.join(process.cwd(), "public", "brand", "document-logo.png"))
   });
   const text = JSON.stringify(definition.content);
   assert.doesNotMatch(text, /комисси|ставк|ждёт согласования|Доля|МП/iu);
@@ -68,7 +69,8 @@ test("agreed act carries the artist's signature and the time he agreed", async (
     expenses: settleExpenses({ reportId: "r", reward: 100, carried: 0, pending: [] }),
     licenseeSignature: signature,
     licensorAgreement: { agreedAt: "2026-12-25T11:32:00Z", signature },
-    generatedAt: new Date("2026-12-25T12:00:00Z")
+    generatedAt: new Date("2026-12-25T12:00:00Z"),
+    logo: null
   });
   const text = JSON.stringify(definition.content);
   assert.match(text, /Согласовано в личном кабинете 25\.12\.2026 в 14:32 \(МСК\)/u);

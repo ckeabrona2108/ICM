@@ -190,14 +190,14 @@ function PriceBreakdownDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="release-price-title"
-        className="relative w-full max-w-[420px] rounded-2xl border border-white/[0.08] bg-[#15161d] p-5 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
+        className="relative w-full max-w-[420px] rounded-2xl border border-white/[0.08] bg-[#151516] p-5 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="release-price-title" className="text-[17px] font-semibold">
               {supplement ? "Доплата за дополнения" : "Оплата релиза"}
             </h2>
-            <p className="mt-1 text-[12.5px] text-white/50">
+            <p className="mt-1 text-[12.5px] text-white/60">
               {supplement ? "Релиз уже оплачен — только то, что добавлено в изменениях" : "Из чего складывается сумма"}
             </p>
           </div>
@@ -206,7 +206,7 @@ function PriceBreakdownDialog({
             onClick={onClose}
             disabled={paying}
             aria-label="Закрыть"
-            className="rounded-lg p-1.5 text-white/50 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
+            className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -218,9 +218,9 @@ function PriceBreakdownDialog({
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium">
                   {line.label}
-                  {line.count > 1 ? <span className="text-white/45">{` × ${line.count}`}</span> : null}
+                  {line.count > 1 ? <span className="text-white/60">{` × ${line.count}`}</span> : null}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-white/45">
+                <p className="mt-0.5 text-[11.5px] text-white/60">
                   {LINE_HINTS[line.kind]}
                   {line.count > 1 ? ` · ${line.unitRub} ₽` : ""}
                 </p>
@@ -235,7 +235,7 @@ function PriceBreakdownDialog({
           <span className="text-[20px] font-semibold tabular-nums">{price.totalRub} ₽</span>
         </div>
 
-        <p className="mt-2 px-1 text-[11.5px] text-white/40">
+        <p className="mt-2 px-1 text-[11.5px] text-white/50">
           С подпиской PRO и ENTERPRISE текст, караоке и видео входят в тариф.{" "}
           <Link href="/dashboard/subscription" className="text-[#c4b5fd] transition hover:text-white">
             Тарифы

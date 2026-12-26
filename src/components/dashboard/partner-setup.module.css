@@ -1,5 +1,5 @@
 .dialog {
-  --edge: #343541;
+  --edge: #383839;
   --muted: #b6b7c8;
   --lilac: #b5a5ff;
   --pad: clamp(24px, 4vw, 52px);
@@ -14,7 +14,7 @@
   border: 0;
   color: #fafaff;
   background:
-    radial-gradient(ellipse at 75% 15%, #221e3c66, transparent 58%), #0e0f17;
+    radial-gradient(ellipse at 75% 15%, #221e3c66, transparent 58%), #101011;
   color-scheme: dark;
   font-size: 16px;
   line-height: 1.5;
@@ -94,7 +94,7 @@
 }
 .progress span {
   flex: 1;
-  background: #353543;
+  background: #39393a;
   height: 4px;
   border-radius: 8px;
   overflow: hidden;
@@ -155,7 +155,7 @@
   width: 100%;
   min-width: 0;
   margin-top: 9px;
-  background: #1e1f2a;
+  background: #1f1f20;
   border: 1px solid #414250;
   border-radius: 12px;
   padding: 12px 15px;
@@ -197,9 +197,9 @@
 .roles button,
 .chip {
   border-radius: 14px;
-  border: 1px solid #3a3b4a;
+  border: 1px solid #3f3f40;
   padding: 16px;
-  background: #1c1d28;
+  background: #1f1f20;
   font-weight: 550;
   transition:
     background 0.16s,
@@ -256,8 +256,8 @@
 }
 .service {
   padding: 18px 22px;
-  background: #191a25;
-  border: 1px solid #383945;
+  background: #1a1a1b;
+  border: 1px solid #3c3c3d;
   border-radius: 16px;
 }
 .terms {
@@ -402,7 +402,7 @@
   padding: clamp(20px, 4vw, 60px) 7vw;
   background:
     radial-gradient(ellipse at 76% 45%, #44318e80, transparent 49%),
-    radial-gradient(ellipse at 100% 100%, #1b457544, transparent 50%), #0b0b13;
+    radial-gradient(ellipse at 100% 100%, #1b457544, transparent 50%), #0c0c0d;
 }
 .welcome header,
 .welcome header span,
@@ -476,8 +476,8 @@
   padding: 12px 24px;
   border-radius: 15px;
   font-weight: 650;
-  color: #17112b;
-  background: linear-gradient(110deg, #c8bcff, #a08aff);
+  color: #fff;
+  background: #7b61ff;
   transition: transform 0.18s;
 }
 .primary:hover {
@@ -511,10 +511,10 @@
   box-shadow:
     0 40px 70px #02011199,
     0 0 0 1px #ffffff1f,
-    inset 0 0 0 6px #0b0a14;
+    inset 0 0 0 6px #0c0c0d;
   background:
     repeating-radial-gradient(circle at 50% 50%, #ffffff0d 0 0.6px, transparent 0.8px 3.2px),
-    radial-gradient(circle, #1a1828 0 34%, #0c0b15 35% 100%);
+    radial-gradient(circle, #1f1f20 0 34%, #0c0c0d 35% 100%);
   animation: turn 24s linear infinite;
 }
 /* Light catching the grooves: a fixed sheen while the record turns under it. */
@@ -534,7 +534,7 @@
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #b9a8ff, #7b61ff 55%, #5b3fd6);
   box-shadow:
-    0 0 0 10px #0c0b15,
+    0 0 0 10px #0c0c0d,
     0 0 0 11px #ffffff26;
 }
 .vinyl img {
@@ -547,7 +547,7 @@
   border: 1px solid #ffffff24;
   border-radius: 26px;
   overflow: hidden;
-  background: linear-gradient(150deg, #37315d, #151522 75%);
+  background: linear-gradient(150deg, #37315d, #1a1a1b 75%);
   box-shadow: 0 25px 60px #0004;
 }
 .sample {
@@ -758,7 +758,7 @@
   margin: auto;
   width: 100%;
   max-height: max(300px, calc(100dvh - 330px));
-  background: #0a0b12;
+  background: #0c0c0d;
   border: 1px solid #ffffff20;
   border-radius: 20px;
   scrollbar-width: thin;
@@ -947,7 +947,7 @@
   gap:16px;
   padding:22px;
   color:#e7e5ef;
-  background:linear-gradient(125deg,#211f31,#151721);
+  background:linear-gradient(125deg,#1f1f20,#1a1a1b);
   border:1px solid #494353;
   border-radius:18px;
 }

@@ -34,7 +34,7 @@ export default async function LuckyWheelPage() {
       {overview ? (
         <LuckyWheelClient initial={overview} />
       ) : (
-        <p className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5 text-[14px] text-amber-100">
+        <p className="rounded-2xl border border-white/[0.1] bg-white/[0.05] p-5 text-[14px] text-white/85">
           Рулетка временно недоступна. Обновите страницу чуть позже.
         </p>
       )}

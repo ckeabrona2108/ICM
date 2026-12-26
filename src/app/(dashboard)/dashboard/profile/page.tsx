@@ -1,4 +1,3 @@
-import { ImprintSettings } from "@/components/imprint-settings";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -10,7 +9,7 @@ import { ProfileBalanceCards } from "@/components/user/profile-balance-cards";
 import { UserProfileForm } from "@/components/user/user-profile-form";
 import { AccountSecurityCard } from "@/components/user/account-security-card";
 import { LinkedAccountsCard } from "@/components/user/linked-accounts-card";
-import { ProfileSectionNav } from "@/components/user/profile-section-nav";
+import { ProfileTabs } from "@/components/user/profile-tabs";
 import { authOptions } from "@/lib/auth";
 import { getUserContractStatus } from "@/lib/contract-verification";
 import { getUserBalanceTotals } from "@/lib/finance-service";
@@ -178,32 +177,31 @@ export default async function ProfilePage() {
 
   return (
     <DashboardShell>
-      <PageHeader
-        title="Настройки профиля"
-        description="Личные данные, вход в кабинет, уведомления и подписка — всё на одной странице."
+      <PageHeader title="Профиль" />
+      <ProfileTabs
+        profile={
+          <UserProfileForm contractStatus={contractStatus} />
+        }
+        security={<AccountSecurityCard />}
+        accounts={<LinkedAccountsCard />}
+        subscription={
+          <>
+            <SubscriptionPurchaseStats
+              currentPlan={subscriptionUser?.isSubscribed ? normalizeUserPlan(subscriptionUser.subscribeLevel) : null}
+              currentEndsAt={
+                subscriptionUser?.isSubscribed ? subscriptionUser.expiresAt?.toISOString() ?? null : null
+              }
+              purchases={purchases}
+            />
+            <ProfileBalanceCards
+              royaltyBalance={balanceTotals.value?.availableToWithdraw ?? null}
+              royaltyBalanceError={balanceTotals.error}
+              aiTokenBalance={aiTokenBalance}
+              monthlyBonusTokens={entitlements.monthlyBonusTokens}
+            />
+          </>
+        }
       />
-      <ProfileSectionNav />
-      <ProfileBalanceCards
-        royaltyBalance={balanceTotals.value?.availableToWithdraw ?? null}
-        royaltyBalanceError={balanceTotals.error}
-        aiTokenBalance={aiTokenBalance}
-        monthlyBonusTokens={entitlements.monthlyBonusTokens}
-      />
-      <div id="profile" className="scroll-mt-28">
-        <UserProfileForm contractStatus={contractStatus} />
-      </div>
-      <ImprintSettings />
-      <AccountSecurityCard />
-      <LinkedAccountsCard />
-      <div id="subscription" className="scroll-mt-28">
-        <SubscriptionPurchaseStats
-          currentPlan={subscriptionUser?.isSubscribed ? normalizeUserPlan(subscriptionUser.subscribeLevel) : null}
-          currentEndsAt={
-            subscriptionUser?.isSubscribed ? subscriptionUser.expiresAt?.toISOString() ?? null : null
-          }
-          purchases={purchases}
-        />
-      </div>
     </DashboardShell>
   );
 }

@@ -143,7 +143,7 @@ export function AudioWaveformRange({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-4 text-white/50">
+        <div className="flex items-center gap-4 text-white/60">
           <span>Начало <strong className="ml-1 text-white">{formatTime(startSec)}</strong></span>
           <span>Конец <strong className="ml-1 text-white">{formatTime(startSec + durationSec)}</strong></span>
         </div>
@@ -164,7 +164,7 @@ export function AudioWaveformRange({
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="relative h-32 touch-none select-none overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080a0f] px-3 py-5"
+        className="relative h-32 touch-none select-none overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0c0d] px-3 py-5"
       >
         {loading ? (
           <div className="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/45 text-sm text-white/55">

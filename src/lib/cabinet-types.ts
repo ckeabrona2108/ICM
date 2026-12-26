@@ -51,6 +51,8 @@ export interface CabinetRelease {
   isrc?: string;
   label: string;
   createdAt?: string;
+  /** How sure we are of `createdAt`: old releases have no recorded date. */
+  createdAtPrecision?: "exact" | "about" | "before";
   preorderDate: string;
   releaseDate: string;
   startDate: string;

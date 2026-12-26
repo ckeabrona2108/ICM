@@ -96,7 +96,7 @@ export function VkMessagesCard() {
   if (!status?.available || status.allowed || dismissed) return null;
 
   return (
-    <section className="relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[24px] border border-white/[0.08] bg-white/[0.03] px-4 py-3 sm:px-5">
+    <section className="relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 sm:px-5">
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#0077ff]/15 text-[#7cb6ff] ring-1 ring-[#0077ff]/25">
         <MessageCircle className="h-[18px] w-[18px]" />
       </span>
@@ -109,11 +109,11 @@ export function VkMessagesCard() {
             : "Привяжите ВКонтакте, чтобы получать статусы релизов, отчёты и начисления в личные сообщения."}
         </p>
         {linkResult && !message ? (
-          <p className={linkResult.tone === "ok" ? "mt-1 text-[12.5px] text-[#9ccaff]" : "mt-1 text-[12.5px] text-amber-200"}>
+          <p className={linkResult.tone === "ok" ? "mt-1 text-[12.5px] text-[#9ccaff]" : "mt-1 text-[12.5px] text-white/85"}>
             {linkResult.text}
           </p>
         ) : null}
-        {message ? <p className="mt-1 text-[12.5px] text-amber-200">{message}</p> : null}
+        {message ? <p className="mt-1 text-[12.5px] text-white/85">{message}</p> : null}
       </div>
 
       {status.linked ? (
@@ -144,7 +144,7 @@ export function VkMessagesCard() {
         type="button"
         onClick={dismiss}
         aria-label="Скрыть"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/70"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/70"
       >
         <X className="h-4 w-4" />
       </button>

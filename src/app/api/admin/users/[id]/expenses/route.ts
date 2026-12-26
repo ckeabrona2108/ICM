@@ -5,6 +5,7 @@ import { canManageUsers } from "@/lib/admin-users-service";
 import {
   ArtistExpenseError,
   addArtistExpense,
+  carriedExpenses,
   expensesForReport,
   readArtistExpenses,
   removeArtistExpense,
@@ -47,10 +48,11 @@ async function view(userId: string, ledger?: ArtistExpenseLedger) {
       writtenOff: settlement.writtenOff,
       payable: settlement.payable,
       closing: settlement.closing,
-      override: expenses.overrides?.[report.id] ?? null
+      override: expenses.overrides?.[report.id] ?? null,
+      lines: settlement.lines
     });
   }
-  return { expenses, upcoming, labels };
+  return { expenses, carried: carriedExpenses(expenses), upcoming, labels };
 }
 
 export async function GET(_request: Request, context: { params: { id: string } }) {

@@ -131,7 +131,7 @@ export function AudioRangeSelector(props: {
 
   if (trackDuration <= 0) {
     return (
-      <div className={cn("rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-5 text-sm text-white/50", className)}>
+      <div className={cn("rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-5 text-sm text-white/60", className)}>
         Загрузите аудио, чтобы выбрать участок трека.
       </div>
     );
@@ -167,9 +167,9 @@ export function AudioRangeSelector(props: {
             onStartTimeChange(clamp(safeStartTime + 1, 0, maxStartTime));
           }
         }}
-        className="group relative h-28 cursor-grab overflow-hidden rounded-2xl border border-white/8 bg-[#0d1016] px-3 py-3 active:cursor-grabbing"
+        className="group relative h-28 cursor-grab overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101011] px-3 py-3 active:cursor-grabbing"
       >
-        <div className="absolute inset-y-0 left-0 bg-black/34" style={{ width: `${selectionLeft}%` }} />
+        <div className="absolute inset-y-0 left-0 bg-black/[0.34]" style={{ width: `${selectionLeft}%` }} />
         <div
           className="absolute inset-y-0 rounded-xl border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04)]"
           style={{
@@ -180,7 +180,7 @@ export function AudioRangeSelector(props: {
           }}
         />
         <div
-          className="absolute inset-y-0 right-0 bg-black/38"
+          className="absolute inset-y-0 right-0 bg-black/[0.38]"
           style={{ width: `${Math.max(0, 100 - selectionLeft - Math.min(selectionWidth, 100))}%` }}
         />
 
@@ -205,7 +205,7 @@ export function AudioRangeSelector(props: {
         </div>
 
         {audioMode !== "buffer" ? (
-          <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/8 bg-black/50 px-2 py-1 text-[10px] text-white/55 backdrop-blur-sm">
+          <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/[0.08] bg-black/50 px-2 py-1 text-[10px] text-white/55 backdrop-blur-sm">
             Совместимая волна
           </div>
         ) : null}
@@ -215,7 +215,7 @@ export function AudioRangeSelector(props: {
           style={{ left: `calc(${playheadLeft}% - 1px)` }}
         />
       </div>
-      <div className="flex items-center justify-between text-[11px] text-white/45">
+      <div className="flex items-center justify-between text-[11px] text-white/60">
         <span>0:00</span>
         <span>{formatSnippetTime(trackDuration)}</span>
       </div>

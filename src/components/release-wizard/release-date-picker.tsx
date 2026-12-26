@@ -47,11 +47,11 @@ function MonthGrid({
   return (
     <div className="min-w-0">
       <p className="mb-3 text-center text-[19px] font-black tracking-[-0.02em] text-white">
-        {MONTHS[month]} <span className="text-white/35">{year}</span>
+        {MONTHS[month]} <span className="text-white/50">{year}</span>
       </p>
       <div className="grid grid-cols-7 gap-y-1 text-center">
         {WEEKDAYS.map((day) => (
-          <span key={day} className="pb-1.5 text-[12px] font-medium text-white/40">
+          <span key={day} className="pb-1.5 text-[12px] font-medium text-white/50">
             {day}
           </span>
         ))}
@@ -72,11 +72,11 @@ function MonthGrid({
               title={holiday ? `${holiday}: модерация не работает` : undefined}
               aria-label={`${formatRu(iso)}${holiday ? `, ${holiday.toLowerCase()}` : ""}${promo ? ", можно подать на промо" : ""}`}
               className={cn(
-                "mx-auto flex h-[50px] w-full max-w-[52px] flex-col items-center justify-center rounded-[14px] transition-colors",
+                "mx-auto flex h-[50px] w-full max-w-12 flex-col items-center justify-center rounded-[14px] transition-colors",
                 past && "cursor-not-allowed text-white/20",
                 !past && !isSelected && (holiday ? "text-rose-300 hover:bg-rose-500/[0.10]" : "text-white hover:bg-white/[0.07]"),
                 past && holiday && "text-rose-300/25",
-                isSelected && "bg-[var(--ux-accent,#7b61ff)] text-white shadow-[0_8px_22px_-10px_rgba(123,97,255,0.9)]"
+                isSelected && "bg-[var(--ux-accent,#7b61ff)] text-white"
               )}
             >
               <span className="text-[15px] font-semibold tabular-nums leading-none">{day.getDate()}</span>
@@ -166,17 +166,17 @@ export function ReleaseDatePicker({
         onClick={() => setOpen(true)}
         className={cn(
           CONTROL_BASE,
-          "relative flex h-[52px] items-center justify-between gap-2 px-4 text-left tabular-nums active:scale-[0.985]",
+          "relative flex h-12 items-center justify-between gap-2 px-4 text-left tabular-nums active:scale-[0.985]",
           className
         )}
       >
         {display ? (
           <span className="truncate whitespace-nowrap">{display}</span>
         ) : (
-          <span className="truncate whitespace-nowrap text-white/45">Выбрать дату</span>
+          <span className="truncate whitespace-nowrap text-white/60">Выбрать дату</span>
         )}
         {/* In a narrow column the date needs the whole field. */}
-        <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/45 [@container(max-width:160px)]:hidden" aria-hidden />
+        <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/60 [@container(max-width:160px)]:hidden" aria-hidden />
       </button>
 
       {mounted && open
@@ -190,7 +190,7 @@ export function ReleaseDatePicker({
                 aria-modal="true"
                 aria-label={label}
                 onClick={(event) => event.stopPropagation()}
-                className="max-h-full w-full max-w-[760px] overflow-y-auto rounded-[28px] border border-white/10 bg-[#14151f] p-5 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:p-7"
+                className="max-h-full w-full max-w-[760px] overflow-y-auto rounded-2xl border border-white/10 bg-[#151516] p-5 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:p-7"
               >
                 <div className="relative">
                   <button
@@ -262,7 +262,7 @@ export function PromoDateHint({ value }: { value: string }) {
   const Icon = inTime ? CheckCircle2 : Info;
   return (
     <p role="status" className="mt-4 flex items-start gap-2 text-[13px] leading-5 text-white/60">
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", inTime ? "text-emerald-300" : "text-white/45")} aria-hidden />
+      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", inTime ? "text-emerald-300" : "text-white/60")} aria-hidden />
       <span>
         {inTime
           ? "С этой датой релиза можно подать заявку на промо в плейлисты."

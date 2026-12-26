@@ -4,16 +4,16 @@ import * as React from "react";
 import { CheckCircle2, Copy } from "lucide-react";
 
 /** Shared pieces of the label's admin («Моя платформа»). */
-export const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7";
+export const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7";
 export const inputClass =
-  "h-12 w-full rounded-2xl border-0 bg-white/[0.05] px-4 text-[14.5px] text-white outline-none placeholder:text-white/30 focus:ring-2 focus:ring-white/25";
+  "h-12 w-full rounded-2xl border-0 bg-white/[0.05] px-4 text-[14.5px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-white/25";
 export const textareaClass =
-  "min-h-[110px] w-full rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14px] leading-relaxed text-white outline-none placeholder:text-white/30 focus:ring-2 focus:ring-white/25";
+  "min-h-[110px] w-full rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14px] leading-relaxed text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-white/25";
 export const primaryButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]";
 export const ghostButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/10 px-4 text-[13.5px] text-white/80 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
-export const labelClass = "grid gap-1.5 text-[12px] font-medium uppercase tracking-[0.14em] text-white/45";
+export const labelClass = "grid gap-1.5 text-[12px] font-medium uppercase tracking-[0.14em] text-white/60";
 export const fieldText = "normal-case tracking-normal";
 
 export function formatDate(value: string | null, withTime = false): string {

@@ -6,14 +6,14 @@ import { Suspense } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Disc3,
   Headphones,
   Newspaper,
   Pin,
   Plus,
-  TrendingDown,
-  TrendingUp,
-  Wallet
+  Wallet,
+  type LucideIcon
 } from "lucide-react";
 
 import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banner";
@@ -33,7 +33,7 @@ import { getActivePartnerAccount } from "@/lib/partner-account";
 import { prisma } from "@/lib/prisma";
 
 const TILE =
-  "rounded-[24px] border border-white/[0.09] bg-[#13151d] p-5 shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)]";
+  "rounded-2xl border border-white/[0.09] bg-[#151516] p-5 shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)]";
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
@@ -61,6 +61,17 @@ function greeting() {
   return "Добрый вечер";
 }
 
+function TileLabel({ icon: Icon, color, children }: { icon: LucideIcon; color: string; children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-2.5 text-[14px] font-medium text-white/75">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px]" style={{ backgroundColor: `${color}26`, color }}>
+        <Icon className="h-[18px] w-[18px]" />
+      </span>
+      {children}
+    </p>
+  );
+}
+
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
 
@@ -83,7 +94,6 @@ export default async function DashboardPage() {
   const firstName = session.user.name?.trim().split(/\s+/)[0];
   const streams = overview.streams;
   const releases = overview.releases;
-  const changePercent = streams?.changePercent ?? null;
 
   return (
     <DashboardShell>
@@ -93,7 +103,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/dashboard/releases/new"
-            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-white"
+            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             Новый релиз
@@ -117,9 +127,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link href="/dashboard/finance" className={`${TILE} transition-colors hover:border-white/[0.16]`}>
-          <p className="flex items-center gap-2 text-[13.5px] font-medium text-white/55">
-            <Wallet className="h-4 w-4" /> Баланс
-          </p>
+          <TileLabel icon={Wallet} color="#2fb67c">Баланс</TileLabel>
           <p className="mt-3 text-[30px] font-bold tracking-[-0.02em] text-white">
             {overview.availableBalance == null ? "—" : formatRubCurrency(overview.availableBalance)}
           </p>
@@ -127,33 +135,17 @@ export default async function DashboardPage() {
         </Link>
 
         <Link href="/dashboard/statistics" className={`${TILE} transition-colors hover:border-white/[0.16]`}>
-          <p className="flex items-center gap-2 text-[13.5px] font-medium text-white/55">
-            <Headphones className="h-4 w-4" /> Прослушивания · 30 дней
-          </p>
+          <TileLabel icon={Headphones} color="#8b72ff">Прослушивания · 30 дней</TileLabel>
           <p className="mt-3 text-[30px] font-bold tracking-[-0.02em] text-white">
             {streams ? numberFormat.format(streams.total) : "—"}
           </p>
-          {changePercent != null ? (
-            <span
-              className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-                changePercent >= 0 ? "bg-white/[0.05] text-emerald-200" : "bg-white/[0.05] text-rose-200"
-              }`}
-            >
-              {changePercent >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-              {changePercent >= 0 ? "+" : ""}
-              {Math.round(changePercent)}%
-            </span>
-          ) : (
-            <p className="mt-2 text-[13.5px] font-medium text-white/45">Подробная аналитика →</p>
-          )}
+          <p className="mt-2 text-[13.5px] font-medium text-white/60">Подробная аналитика →</p>
         </Link>
 
         <Link href="/dashboard/releases" className={`${TILE} transition-colors hover:border-white/[0.16]`}>
-          <p className="flex items-center gap-2 text-[13.5px] font-medium text-white/55">
-            <Disc3 className="h-4 w-4" /> Релизы
-          </p>
+          <TileLabel icon={Disc3} color="#d1588f">Релизы</TileLabel>
           <p className="mt-3 text-[30px] font-bold tracking-[-0.02em] text-white">{releases ? releases.total : "—"}</p>
-          <p className="mt-2 text-[13.5px] font-medium text-white/45">
+          <p className="mt-2 text-[13.5px] font-medium text-white/60">
             {releases ? `${releases.live} на площадках · ${releases.moderation} на модерации` : "Все релизы →"}
           </p>
         </Link>
@@ -161,11 +153,9 @@ export default async function DashboardPage() {
         {releases && releases.changesRequired > 0 ? (
           <Link
             href="/dashboard/changes-required"
-            className="rounded-[24px] border border-amber-400/35 bg-[linear-gradient(180deg,rgba(251,191,36,0.07),#13151d)] p-5 transition-colors hover:border-amber-400/55"
+            className="rounded-2xl border border-amber-400/30 bg-[#151516] p-5 transition-colors hover:border-amber-400/50"
           >
-            <p className="flex items-center gap-2 text-[13.5px] font-medium text-amber-400">
-              <AlertTriangle className="h-4 w-4" /> Требует внимания
-            </p>
+            <TileLabel icon={AlertTriangle} color="#f0a53a">Требует внимания</TileLabel>
             <p className="mt-3 text-[30px] font-bold tracking-[-0.02em] text-amber-200">
               {releases.changesRequired} {pluralizeReleases(releases.changesRequired)}
             </p>
@@ -173,9 +163,7 @@ export default async function DashboardPage() {
           </Link>
         ) : (
           <Link href="/dashboard/releases/new" className={`${TILE} transition-colors hover:border-white/[0.16]`}>
-            <p className="flex items-center gap-2 text-[13.5px] font-medium text-emerald-400">
-              Всё в порядке
-            </p>
+            <TileLabel icon={CheckCircle2} color="#2fb67c">Всё в порядке</TileLabel>
             <p className="mt-3 text-[22px] font-bold leading-tight tracking-[-0.02em] text-white">
               Замечаний по релизам нет
             </p>
@@ -184,11 +172,11 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className={TILE}>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <section className={`${TILE} min-w-0`}>
           <div className="flex items-center justify-between">
             <h2 className="text-[17px] font-semibold text-white">Прослушивания</h2>
-            <Link href="/dashboard/statistics" className="text-[13.5px] font-semibold text-white/45 hover:text-white">
+            <Link href="/dashboard/statistics" className="text-[13.5px] font-semibold text-white/60 hover:text-white">
               Аналитика →
             </Link>
           </div>
@@ -197,7 +185,7 @@ export default async function DashboardPage() {
               <OverviewStreamsChart data={streams.chart} />
             </div>
           ) : (
-            <div className="mt-4 grid h-[240px] place-items-center rounded-2xl border border-dashed border-white/10 text-center text-[14px] text-white/45">
+            <div className="mt-4 grid h-[240px] place-items-center rounded-2xl border border-dashed border-white/10 text-center text-[14px] text-white/60">
               <p className="max-w-xs">
                 График появится, когда придут первые отчёты площадок по вашим релизам.
               </p>
@@ -205,10 +193,10 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section className={TILE}>
+        <section className={`${TILE} min-w-0`}>
           <div className="flex items-center justify-between">
             <h2 className="text-[17px] font-semibold text-white">Мои релизы</h2>
-            <Link href="/dashboard/releases" className="text-[13.5px] font-semibold text-white/45 hover:text-white">
+            <Link href="/dashboard/releases" className="text-[13.5px] font-semibold text-white/60 hover:text-white">
               Все →
             </Link>
           </div>
@@ -223,9 +211,14 @@ export default async function DashboardPage() {
                     <CoverThumb src={release.coverSrc} className="size-[52px] rounded-xl" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold text-white">{release.title}</span>
-                      <span className="block truncate text-[13px] text-white/45">{release.artist}</span>
+                      <span className="block truncate text-[13px] text-white/60">{release.artist}</span>
+                      <span className="mt-1.5 block sm:hidden">
+                        <StatusBadge status={release.status} paid={release.paid} />
+                      </span>
                     </span>
-                    <StatusBadge status={release.status} paid={release.paid} />
+                    <span className="hidden shrink-0 sm:block">
+                      <StatusBadge status={release.status} paid={release.paid} />
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -246,11 +239,11 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className={TILE}>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <section className={`${TILE} min-w-0`}>
           <div className="flex items-center justify-between">
             <h2 className="text-[17px] font-semibold text-white">Новости</h2>
-            <Link href="/dashboard/news" className="text-[13.5px] font-semibold text-white/45 hover:text-white">
+            <Link href="/dashboard/news" className="text-[13.5px] font-semibold text-white/60 hover:text-white">
               Все новости →
             </Link>
           </div>
@@ -270,12 +263,12 @@ export default async function DashboardPage() {
                         className="h-14 w-20 shrink-0 rounded-xl border border-white/10 object-cover"
                       />
                     ) : (
-                      <span className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-[#7b61ff]/25 bg-[radial-gradient(circle_at_top,rgba(167,139,250,0.28),transparent_65%),#171a24]">
+                      <span className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-[#7b61ff]/25 bg-[radial-gradient(circle_at_top,rgba(167,139,250,0.28),transparent_65%),#1a1a1b]">
                         <Newspaper className="h-6 w-6 text-[#c4b5fd]" strokeWidth={1.7} />
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2 text-[12px] text-white/45">
+                      <span className="flex flex-wrap items-center gap-2 text-[12px] text-white/60">
                         {formatNewsDate(item.published_at)}
                         {item.is_pinned ? (
                           <span className="inline-flex items-center gap-1 text-amber-200">
@@ -290,16 +283,16 @@ export default async function DashboardPage() {
                         {item.title}
                       </span>
                       {item.excerpt ? (
-                        <span className="mt-0.5 block truncate text-[13px] text-white/45">{item.excerpt}</span>
+                        <span className="mt-0.5 block truncate text-[13px] text-white/60">{item.excerpt}</span>
                       ) : null}
                     </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-white/30 transition-transform group-hover:translate-x-0.5 group-hover:text-white/70" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-white/50 transition-transform group-hover:translate-x-0.5 group-hover:text-white/70" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-[14px] text-white/45">Новостей пока нет.</p>
+            <p className="mt-4 text-[14px] text-white/60">Новостей пока нет.</p>
           )}
         </section>
 

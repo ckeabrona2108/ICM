@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { AlertTriangle, BarChart3, CalendarClock, Globe, Headphones, Info, ListMusic, Mic, ShieldCheck, TrendingDown, TrendingUp, Upload } from "lucide-react";
 
+import { PartnerLogo } from "@/components/ui/partner-logo";
 import { CabinetNoticeBanner } from "@/components/dashboard/cabinet-notice-banner";
 import { PartnerCabinetPanels } from "@/components/dashboard/partner-cabinet-panels";
 import { PartnerCopyButton } from "@/components/dashboard/partner-copy-button";
@@ -37,8 +38,7 @@ const MONTHS = ["январе", "феврале", "марте", "апреле", 
 const MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
-const cardClass = "rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
-const accentTint = (percent: number) => `color-mix(in srgb, var(--ux-accent) ${percent}%, transparent)`;
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
 
 function plural(count: number, one: string, few: string, many: string): string {
   const mod10 = count % 10;
@@ -57,7 +57,7 @@ function GrowthList({ title, rows, tone }: { title: string; rows: PartnerGrowthR
   const Icon = tone === "up" ? TrendingUp : TrendingDown;
   return (
     <div className="min-w-0">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">
+      <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">
         <Icon className={cn("h-3.5 w-3.5", tone === "up" ? "text-emerald-300" : "text-rose-300")} /> {title}
       </p>
       <ul className="mt-2 grid gap-1">
@@ -66,7 +66,7 @@ function GrowthList({ title, rows, tone }: { title: string; rows: PartnerGrowthR
             <PartnerCoverImage url={row.coverUrl} className="h-10 w-10 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold text-white">{row.name}</p>
-              <p className="text-[12.5px] tabular-nums text-white/50">
+              <p className="text-[12.5px] tabular-nums text-white/60">
                 {numberFormat.format(row.week)} за неделю · было {numberFormat.format(row.prevWeek)}
               </p>
             </div>
@@ -211,16 +211,16 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       {view.totals.changes > 0 ? (
         <Link
           href="/dashboard/changes-required"
-          className="flex items-center gap-3 rounded-[24px] border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 transition hover:border-amber-400/50"
+          className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 transition hover:border-white/[0.1]"
         >
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
-          <span className="min-w-0 flex-1 text-[14px] text-amber-100">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-white/70" />
+          <span className="min-w-0 flex-1 text-[14px] text-white/70">
             <b className="font-semibold">
               {view.totals.changes} {releasesWord(view.totals.changes)} {view.totals.changes === 1 ? "ждёт" : "ждут"} правок
             </b>
-            <span className="text-amber-100/70"> — модерация оставила замечания</span>
+            <span className="text-white/85"> — модерация оставила замечания</span>
           </span>
-          <span className="shrink-0 text-[13px] font-semibold text-amber-300">Исправить →</span>
+          <span className="shrink-0 text-[13px] font-semibold text-white/85">Исправить →</span>
         </Link>
       ) : null}
 
@@ -229,15 +229,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       </Suspense>
 
       {/* Brand card: whose cabinet this is, its address and the code on every release. */}
-      <section id="privileges" className="relative scroll-mt-24 overflow-hidden rounded-[24px] border border-white/[0.08]">
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          // The partner's picture already lies behind the whole page header: the card only adds a tint.
-          style={{
-            background: `radial-gradient(120% 140% at 0% 0%, ${accentTint(light ? 18 : partner.coverUrl ? 26 : 38)}, transparent 60%), radial-gradient(90% 120% at 100% 100%, ${accentTint(light ? 10 : 18)}, transparent 55%)`
-          }}
-        />
+      <section id="privileges" className="relative scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.08]">
         <div
           aria-hidden
           className="absolute inset-0"
@@ -245,19 +237,19 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             background: light
               ? "linear-gradient(100deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.86) 55%, rgba(255,255,255,0.7) 100%)"
               : partner.coverUrl
-                ? "linear-gradient(180deg, rgba(10,12,24,0.45), rgba(10,12,24,0.7))"
-                : "linear-gradient(180deg, rgba(10,12,24,0.35), rgba(10,12,24,0.6))"
+                ? "linear-gradient(180deg, rgba(12,12,13,0.45), rgba(12,12,13,0.7))"
+                : "#151516"
           }}
         />
         <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="min-w-0">
             <div className="flex items-center gap-4">
               {partner.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- partner logo from our storage
-                <img
+                <PartnerLogo
                   src={partner.logoUrl}
-                  alt=""
-                  className="h-16 w-16 shrink-0 rounded-2xl border border-white/[0.12] bg-black/30 object-contain p-1.5 sm:h-[72px] sm:w-[72px]"
+                  name={partner.brandName}
+                  accent={partner.accentColor}
+                  className="h-16 w-16 shrink-0 rounded-2xl border border-white/[0.12] object-contain text-2xl sm:h-[72px] sm:w-[72px]"
                 />
               ) : null}
               <div className="min-w-0">
@@ -277,11 +269,11 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-black/20 px-3 py-1.5 text-white/75">
-                <Globe className="h-3.5 w-3.5 text-white/45" />
+                <Globe className="h-3.5 w-3.5 text-white/60" />
                 {view.host}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-black/20 px-3 py-1.5 text-white/75">
-                <CalendarClock className="h-3.5 w-3.5 text-white/45" />
+                <CalendarClock className="h-3.5 w-3.5 text-white/60" />
                 Партнёр с {sinceLabel}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-emerald-300">
@@ -292,7 +284,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             <div className="mt-5 flex flex-wrap gap-2">
               <Link
                 href="/dashboard/releases/new"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white hover:opacity-90"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white hover:opacity-90"
               >
                 <Upload className="h-4 w-4" />
                 Загрузить релиз
@@ -313,7 +305,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             </div>
           </div>
 
-          <div className="w-full rounded-[24px] border border-white/[0.1] bg-black/30 p-5 lg:w-[360px]">
+          <div className="w-full rounded-2xl border border-white/[0.1] bg-black/30 p-5 lg:w-[360px]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[12.5px] text-white/55">Вам присвоен партнёрский код</p>
               <PartnerCopyButton value={partner.releaseCode} label="Скопировать партнёрский код" className="h-8 px-2.5 text-[12px]" />
@@ -326,7 +318,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
             >
               {partner.releaseCode}
             </p>
-            <p className="mt-3 text-[12.5px] leading-relaxed text-white/50">
+            <p className="mt-3 text-[12.5px] leading-relaxed text-white/60">
               Ставится на каждый ваш релиз автоматически: по нему модерация и отчёты видят, что релиз от {partner.brandName}.
             </p>
           </div>
@@ -336,7 +328,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       {/* The month's minimum, said plainly. */}
       <div
         className={cn(
-          "flex items-start gap-3 rounded-[20px] border px-4 py-3.5",
+          "flex items-start gap-3 rounded-2xl border px-4 py-3.5",
           planDone
             ? "border-white/10 bg-white/[0.05]"
             : view.warnedForPreviousMonth
@@ -344,7 +336,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
               : "border-white/[0.08] bg-white/[0.03]"
         )}
       >
-        <Info className={cn("mt-0.5 h-5 w-5 shrink-0", planDone ? "text-emerald-300" : view.warnedForPreviousMonth ? "text-amber-300" : "text-[var(--ux-accent)]")} />
+        <Info className={cn("mt-0.5 h-5 w-5 shrink-0", planDone ? "text-emerald-300" : view.warnedForPreviousMonth ? "text-white/85" : "text-[var(--ux-accent)]")} />
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold text-white">
             {paused
@@ -379,7 +371,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       <section className={cardClass}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[13px] text-white/50">Прослушивания за 30 дней</p>
+            <p className="text-[13px] text-white/60">Прослушивания за 30 дней</p>
             <div className="mt-1 flex items-center gap-2.5">
               <span className="text-[30px] font-semibold leading-none tabular-nums text-white">{numberFormat.format(view.totals.streams30d)}</span>
               {change != null ? (
@@ -407,7 +399,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
           {view.daily.length > 1 ? (
             <StreamsChart daily={view.daily} />
           ) : (
-            <p className="py-8 text-center text-[13px] text-white/45">Площадки ещё не прислали статистику за этот период.</p>
+            <p className="py-8 text-center text-[13px] text-white/60">Площадки ещё не прислали статистику за этот период.</p>
           )}
         </div>
       </section>
@@ -416,7 +408,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
         <section className={cardClass}>
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[17px] font-semibold text-white">Кто растёт</h2>
-            <p className="text-[12.5px] text-white/45">последние 7 дней против 7 до них</p>
+            <p className="text-[12.5px] text-white/60">последние 7 дней против 7 до них</p>
           </div>
           <div className={cn("mt-3 grid gap-5", view.growth.rising.length && view.growth.falling.length ? "md:grid-cols-2" : "")}>
             {view.growth.rising.length ? <GrowthList title="Растут" rows={view.growth.rising} tone="up" /> : null}
@@ -430,7 +422,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-[17px] font-semibold text-white">В редакционные плейлисты</h2>
-              <p className="mt-1 max-w-[620px] text-[13px] leading-relaxed text-white/50">
+              <p className="mt-1 max-w-[620px] text-[13px] leading-relaxed text-white/60">
                 Подайте релизы своих артистов от имени {partner.brandName}: редакции площадок получают заявку от лейбла, а не от каждого артиста по отдельности. Подавать нужно не позже чем за 13 дней до выхода.
               </p>
             </div>
@@ -452,9 +444,9 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
                     <PartnerCoverImage url={release.coverUrl} className="h-11 w-11 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold text-white">{release.title}</p>
-                      <p className="truncate text-[12.5px] text-white/50">
+                      <p className="truncate text-[12.5px] text-white/60">
                         {release.artist} · подать до {deadline.getUTCDate()} {MONTHS_GENITIVE[deadline.getUTCMonth()]}
-                        {daysLeftToPitch <= 3 ? <span className="text-amber-200"> · {daysLeftToPitch <= 0 ? "последний день" : `осталось ${daysLeftToPitch} ${daysWord(daysLeftToPitch)}`}</span> : null}
+                        {daysLeftToPitch <= 3 ? <span className="text-white/85"> · {daysLeftToPitch <= 0 ? "последний день" : `осталось ${daysLeftToPitch} ${daysWord(daysLeftToPitch)}`}</span> : null}
                       </p>
                     </div>
                     <Link
@@ -468,7 +460,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
               })}
             </ul>
           ) : (
-            <p className="mt-3 text-[13px] text-white/45">Сейчас нечего подавать: у вышедших релизов срок прошёл, новые появятся здесь после модерации.</p>
+            <p className="mt-3 text-[13px] text-white/60">Сейчас нечего подавать: у вышедших релизов срок прошёл, новые появятся здесь после модерации.</p>
           )}
         </section>
       ) : null}
@@ -489,12 +481,12 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
       <section className={cardClass}>
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-[17px] font-semibold text-white">Топ релизов</h2>
-          <p className="text-[12.5px] text-white/45">за 30 дней</p>
+          <p className="text-[12.5px] text-white/60">за 30 дней</p>
         </div>
         {view.topReleases.length === 0 ? (
           <div className="mt-6 flex flex-col items-center gap-2 py-6 text-center">
             <Headphones className="h-7 w-7 text-white/25" />
-            <p className="max-w-[280px] text-[13px] text-white/50">Топ появится, когда площадки пришлют статистику по вышедшим релизам.</p>
+            <p className="max-w-[280px] text-[13px] text-white/60">Топ появится, когда площадки пришлют статистику по вышедшим релизам.</p>
           </div>
         ) : (
           <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -508,7 +500,7 @@ export default async function PartnerCabinetPage({ searchParams }: { searchParam
                     </span>
                   </div>
                   <p className="mt-2 truncate text-[14px] font-semibold text-white">{release.title}</p>
-                  <p className="truncate text-[12px] text-white/45">{release.artist}</p>
+                  <p className="truncate text-[12px] text-white/60">{release.artist}</p>
                   <p className="mt-1 text-[12.5px] tabular-nums text-white/70">
                     {numberFormat.format(release.streams30d)} прослуш. · {formatRubCurrency(release.income)}
                   </p>

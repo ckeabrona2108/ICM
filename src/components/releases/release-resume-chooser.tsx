@@ -29,7 +29,7 @@ export function ReleaseResumeChooser({ candidates }: { candidates: ReleaseResume
           return (
             <div
               key={candidate.id}
-              className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-4"
+              className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#151516]/90 p-4"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-semibold text-white">{candidate.title}</p>

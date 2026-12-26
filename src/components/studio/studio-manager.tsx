@@ -103,7 +103,7 @@ export function StudioManager({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
+      <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[13px] text-white/55">
@@ -167,7 +167,7 @@ export function StudioManager({
               <Icon className="h-4 w-4" />
               {item.label}
               {item.badge ? <span className="rounded-full bg-white/[0.05] px-1.5 text-[11px] font-bold text-black">{item.badge}</span> : null}
-              {item.id === "settings" && dirty ? <span className="h-2 w-2 rounded-full bg-amber-300" /> : null}
+              {item.id === "settings" && dirty ? <span className="h-2 w-2 rounded-full bg-[#a593ff]" /> : null}
             </button>
           );
         })}
@@ -221,8 +221,8 @@ function Stat({ label, value, tone, onClick }: { label: string; value: number; t
         onClick && "hover:border-white/20"
       )}
     >
-      <p className={cn("text-[24px] font-semibold tabular-nums leading-none", tone === "warn" ? "text-amber-200" : "text-white")}>{value}</p>
-      <p className="mt-1.5 text-[12px] text-white/50">{label}</p>
+      <p className={cn("text-[24px] font-semibold tabular-nums leading-none", tone === "warn" ? "text-white/85" : "text-white")}>{value}</p>
+      <p className="mt-1.5 text-[12px] text-white/60">{label}</p>
     </Element>
   );
 }

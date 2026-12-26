@@ -21,7 +21,7 @@ import {
   weekdayOf
 } from "./studio-ui";
 
-const panelClass = "rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5";
+const panelClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5";
 const fieldClass =
   "h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none focus:border-white/30";
 const labelClass = "mb-1 block text-[12px] text-white/55";
@@ -38,7 +38,7 @@ const PRESETS = [
 
 const STATUS_STYLE: Record<StudioSlot["status"], string> = {
   free: "border-white/[0.1] bg-black/20 text-white/85",
-  booked: "border-white/10 bg-white/[0.05] text-amber-200",
+  booked: "border-white/10 bg-white/[0.05] text-white/85",
   confirmed: "border-white/10 bg-white/[0.05] text-emerald-200",
   done: "border-white/10 bg-white/[0.05] text-sky-200",
   no_show: "border-white/10 bg-white/[0.05] text-rose-200"
@@ -178,7 +178,7 @@ export function StudioCalendar({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11.5px] font-semibold text-white/40">
+        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11.5px] font-semibold text-white/50">
           {WEEKDAYS.map((day) => (
             <span key={day}>{day}</span>
           ))}
@@ -221,7 +221,7 @@ export function StudioCalendar({
             </div>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-white/50">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-white/60">
           <Legend color={accent} label="свободные окна" />
           <Legend color="#fbbf24" label="ждут ответа" />
           <Legend color="#34d399" label="записи" />
@@ -232,7 +232,7 @@ export function StudioCalendar({
         <section className={panelClass}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">Выбран день</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">Выбран день</p>
               <h3 className="mt-0.5 text-[17px] font-semibold capitalize text-white">{dateTitle(selected)}</h3>
             </div>
             {freeOnDay > 0 ? (
@@ -248,7 +248,7 @@ export function StudioCalendar({
             ) : null}
           </div>
           {daySlots.length === 0 ? (
-            <p className="mt-3 text-[13px] text-white/45">{selected < today ? "В этот день окон не было." : "Окон пока нет — откройте ниже."}</p>
+            <p className="mt-3 text-[13px] text-white/60">{selected < today ? "В этот день окон не было." : "Окон пока нет — откройте ниже."}</p>
           ) : (
             <div className="mt-3 space-y-1.5">
               {daySlots.map((slot) => (
@@ -270,7 +270,7 @@ export function StudioCalendar({
                       aria-label="Убрать окно"
                       disabled={busy === slot.id}
                       onClick={() => void remove(slot)}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/[0.06] hover:text-rose-300"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/50 hover:bg-white/[0.06] hover:text-rose-300"
                     >
                       {busy === slot.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                     </button>
@@ -355,7 +355,7 @@ export function StudioCalendar({
                 </span>
               );
             })}
-            {times.length < count ? <span className="text-[12px] text-amber-200/80">остальные не помещаются до полуночи</span> : null}
+            {times.length < count ? <span className="text-[12px] text-white/85">остальные не помещаются до полуночи</span> : null}
           </div>
 
           <div className="mt-4 rounded-2xl border border-white/[0.07] bg-black/20 p-3">
@@ -369,7 +369,7 @@ export function StudioCalendar({
                 }}
                 className="h-4 w-4 accent-current"
               />
-              <Repeat className="h-4 w-4 text-white/50" />
+              <Repeat className="h-4 w-4 text-white/60" />
               Повторять по дням недели
             </label>
             {repeat ? (

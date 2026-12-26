@@ -49,13 +49,13 @@ const TABS: { id: Tab; label: string }[] = [
 const STATUS_TONE: Record<RequestStatus, string> = {
   new: "bg-[color-mix(in_srgb,var(--ux-accent)_28%,transparent)] text-white",
   reviewing: "bg-white/[0.05] text-sky-200",
-  needs_details: "bg-white/[0.05] text-amber-200",
-  negotiating: "bg-white/[0.05] text-amber-200",
+  needs_details: "bg-white/[0.05] text-white/85",
+  negotiating: "bg-white/[0.05] text-white/85",
   accepted: "bg-white/[0.05] text-emerald-200",
   project: "bg-white/[0.05] text-emerald-200",
   completed: "bg-white/[0.08] text-white/70",
-  rejected: "bg-white/[0.06] text-white/50",
-  cancelled: "bg-white/[0.06] text-white/50"
+  rejected: "bg-white/[0.06] text-white/60",
+  cancelled: "bg-white/[0.06] text-white/60"
 };
 /** What each status change is called on its button. */
 const ACTION_LABEL: Partial<Record<RequestStatus, string>> = {
@@ -145,7 +145,7 @@ function BeatSalePanel({ requestId, sale }: { requestId: string; sale: BeatSale 
           : "Оплата идёт вам напрямую. Когда деньги придут, выдайте файлы: покупатель получит личную ссылку и PDF-лицензию."}
       </p>
       {state.complaint ? (
-        <p className="mt-2 text-sm leading-relaxed text-amber-100">
+        <p className="mt-2 text-sm leading-relaxed text-white/85">
           Покупатель сообщил, что оплатил и ждёт файлы. Если не ответить в течение 3 дней, ICECREAMMUSIC выдаст их сам.
         </p>
       ) : null}
@@ -200,7 +200,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
           {request.email ? (<>
           <a
             href={`mailto:${request.email}?subject=${encodeURIComponent(`Ваша заявка${request.serviceTitle ? `: ${request.serviceTitle}` : ""}`)}`}
-            className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-[#12131b] hover:bg-white/90"
+            className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-semibold text-[#151516] hover:bg-white/90"
           >
             <Mail className="size-4 shrink-0" aria-hidden /> <span className="truncate">{request.email}</span>
           </a>
@@ -217,7 +217,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
             {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Скопировано" : "Копировать"}
           </button>
                   </>) : (
-            <a href="/dashboard/partner/connect" className="inline-flex min-h-9 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-[#12131b] hover:bg-white/90">
+            <a href="/dashboard/partner/connect" className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-semibold text-[#151516] hover:bg-white/90">
               <MessagesSquare className="size-4 shrink-0" aria-hidden /> Клиент пишет в мессенджере · открыть чат
             </a>
           )}
@@ -227,12 +227,12 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
           <div className="flex flex-wrap gap-2 text-sm">
             {request.desiredDate ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-white/80">
-                <Calendar className="size-3.5 text-white/50" aria-hidden /> к {longDate.format(new Date(request.desiredDate))}
+                <Calendar className="size-3.5 text-white/60" aria-hidden /> к {longDate.format(new Date(request.desiredDate))}
               </span>
             ) : null}
             {request.budget ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-white/80">
-                <Wallet className="size-3.5 text-white/50" aria-hidden /> {request.budget}
+                <Wallet className="size-3.5 text-white/60" aria-hidden /> {request.budget}
               </span>
             ) : null}
           </div>
@@ -248,16 +248,16 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
         {request.contactId ? (
           <Link
             href={`/dashboard/partner/connect?contactId=${encodeURIComponent(request.contactId)}`}
-            className="inline-flex min-h-10 items-center rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110"
+            className="inline-flex min-h-10 items-center rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110"
           >
             Открыть диалог и заказ
           </Link>
         ) : positive.length || negative.length || (workspaceEnabled && (request.status === "accepted" || request.status === "project")) ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-white/45">Что дальше</p>
+            <p className="text-xs font-medium text-white/60">Что дальше</p>
             <div className="flex flex-wrap gap-2">
               {workspaceEnabled && request.status === "accepted" ? (
-                <Link href={`/dashboard/projects?requestId=${encodeURIComponent(request.id)}`} className="inline-flex min-h-10 items-center rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
+                <Link href={`/dashboard/projects?requestId=${encodeURIComponent(request.id)}`} className="inline-flex min-h-10 items-center rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110">
                   Создать проект
                 </Link>
               ) : null}
@@ -299,7 +299,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
         ) : null}
 
         <div className="space-y-2">
-          <label htmlFor={`note-${request.id}`} className="text-xs font-medium text-white/45">Заметка для себя</label>
+          <label htmlFor={`note-${request.id}`} className="text-xs font-medium text-white/60">Заметка для себя</label>
           <Textarea
             id={`note-${request.id}`}
             value={note}
@@ -323,14 +323,14 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
 
         {request.history.length > 1 ? (
           <details className="group">
-            <summary className="cursor-pointer list-none text-xs font-medium text-white/45 hover:text-white/70">
+            <summary className="cursor-pointer list-none text-xs font-medium text-white/60 hover:text-white/70">
               История · {request.history.length}
             </summary>
             <ol className="mt-3 space-y-2 border-l border-white/10 pl-4 text-sm">
               {request.history.map((entry, index) => (
                 <li key={`${entry.createdAt}-${index}`} className="flex flex-wrap gap-x-2 text-white/75">
                   <span>{REQUEST_STATUS_LABELS[entry.status]}</span>
-                  <time dateTime={entry.createdAt} className="text-white/40">{shortTime.format(new Date(entry.createdAt))}</time>
+                  <time dateTime={entry.createdAt} className="text-white/50">{shortTime.format(new Date(entry.createdAt))}</time>
                 </li>
               ))}
             </ol>
@@ -340,7 +340,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
 
       <footer className="border-t border-white/[0.07] px-5 py-3">
         {request.spamReported ? (
-          <p className="text-xs text-white/45">Жалоба на спам отправлена модераторам.</p>
+          <p className="text-xs text-white/60">Жалоба на спам отправлена модераторам.</p>
         ) : (
           <button
             type="button"
@@ -350,7 +350,7 @@ function RequestDetails({ request, saving, mutate, workspaceEnabled, onClose }: 
                 void mutate({ id: request.id, action: "report_spam" }, "Жалоба отправлена модераторам.");
               }
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-white/45 hover:text-rose-200"
+            className="inline-flex items-center gap-1.5 text-xs text-white/60 hover:text-rose-200"
           >
             <Flag className="size-3.5" aria-hidden /> Это спам
           </button>
@@ -448,15 +448,15 @@ export function PartnerRequestsInbox({ workspaceEnabled = false }: { workspaceEn
                 setSelected(null);
               }}
               className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition",
-                active ? "bg-white text-[#12131b]" : "bg-white/[0.05] text-white/75 hover:bg-white/[0.09] hover:text-white"
+                "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium transition",
+                active ? "bg-white text-[#151516]" : "bg-white/[0.05] text-white/75 hover:bg-white/[0.09] hover:text-white"
               )}
             >
               {label}
               {count ? (
                 <span className={cn(
                   "min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold tabular-nums leading-5",
-                  active ? "bg-[#12131b]/10" : id === "new" ? "bg-[var(--ux-accent)] text-white" : "bg-white/10"
+                  active ? "bg-[#151516]/10" : id === "new" ? "bg-[var(--ux-accent)] text-white" : "bg-white/10"
                 )}>{count}</span>
               ) : null}
             </button>
@@ -466,7 +466,7 @@ export function PartnerRequestsInbox({ workspaceEnabled = false }: { workspaceEn
 
       {error ? <p role="alert" className="rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</p> : null}
       <p role="status" aria-live="polite" className={cn(
-        "fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-white px-4 py-2 text-sm font-medium text-[#12131b] shadow-xl transition lg:bottom-8",
+        "fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-[#151516] shadow-xl transition lg:bottom-8",
         notice ? "opacity-100" : "pointer-events-none opacity-0"
       )}>{notice}</p>
 
@@ -493,12 +493,12 @@ export function PartnerRequestsInbox({ workspaceEnabled = false }: { workspaceEn
                 >
                   <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.08] text-[13px] font-semibold text-white">
                     {initials(request.name)}
-                    {request.status === "new" ? <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[var(--ux-accent)] ring-2 ring-[#12131b]" aria-label="Новая" /> : null}
+                    {request.status === "new" ? <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[var(--ux-accent)] ring-2 ring-[#151516]" aria-label="Новая" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={cn("truncate text-[15px] text-white", request.status === "new" ? "font-semibold" : "font-medium")}>{request.name}</span>
-                      <time dateTime={request.createdAt} className="shrink-0 text-[11px] text-white/45">{shortTime.format(new Date(request.createdAt))}</time>
+                      <time dateTime={request.createdAt} className="shrink-0 text-[11px] text-white/60">{shortTime.format(new Date(request.createdAt))}</time>
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
                       <span className="truncate text-[13px] text-white/55">{request.serviceTitle || request.description}</span>
@@ -508,11 +508,11 @@ export function PartnerRequestsInbox({ workspaceEnabled = false }: { workspaceEn
                 </button>
               </li>
             ))}
-            {loading ? <li className="flex justify-center py-2"><Loader2 className="size-4 animate-spin text-white/50" aria-label="Обновляем" /></li> : null}
+            {loading ? <li className="flex justify-center py-2"><Loader2 className="size-4 animate-spin text-white/60" aria-label="Обновляем" /></li> : null}
           </ul>
 
           <div className={cn(
-            "min-w-0 overflow-hidden rounded-[24px] border border-white/[0.07] bg-white/[0.03] lg:sticky lg:top-24 lg:self-start",
+            "min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.03] lg:sticky lg:top-24 lg:self-start",
             !current && "hidden lg:grid lg:min-h-[320px] lg:place-items-center"
           )}>
             {current ? (
@@ -525,13 +525,13 @@ export function PartnerRequestsInbox({ workspaceEnabled = false }: { workspaceEn
                 onClose={() => setSelected(null)}
               />
             ) : (
-              <p className="px-6 text-center text-sm text-white/45">Выберите заявку слева</p>
+              <p className="px-6 text-center text-sm text-white/60">Выберите заявку слева</p>
             )}
           </div>
         </div>
       ) : !error ? (
-        <div className="grid place-items-center rounded-[24px] border border-dashed border-white/10 px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-full bg-white/[0.05] text-white/50"><Inbox className="size-5" aria-hidden /></span>
+        <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center">
+          <span className="grid size-12 place-items-center rounded-full bg-white/[0.05] text-white/60"><Inbox className="size-5" aria-hidden /></span>
           <p className="mt-4 text-base font-semibold text-white">{tab === "all" ? "Заявок пока нет" : "Здесь пусто"}</p>
           <p className="mt-1 max-w-sm text-sm text-white/55">
             {tab === "all"

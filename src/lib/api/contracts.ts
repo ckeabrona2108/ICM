@@ -841,6 +841,33 @@ export interface AnalyticsAudienceApiResponse {
   };
 }
 
+export interface AnalyticsTableRowResponse {
+  key: string;
+  release_id: string | null;
+  /** Release or track name; null when the table is grouped without content. */
+  title: string | null;
+  release_title: string | null;
+  artist: string | null;
+  upc: string | null;
+  isrc: string | null;
+  country: string | null;
+  platform: string | null;
+  date: string | null;
+  /** The chosen listener column (device, OS, age or gender); null when the report has none. */
+  audience: string | null;
+  streams: number;
+  pay_streams: number;
+}
+
+export interface AnalyticsTableApiResponse {
+  breakdowns: Array<"country" | "platform" | "date" | "device" | "os" | "age" | "gender">;
+  rows: AnalyticsTableRowResponse[];
+  /** More than rows.length when only the biggest rows were sent. */
+  total_rows: number;
+  from: string | null;
+  to: string | null;
+}
+
 export interface AnalyticsCountriesResponse {
   latest_report_date: string | null;
   countries_breakdown: Array<{

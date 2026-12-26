@@ -142,7 +142,7 @@ export function DateField({
           open && "border-[#7b61ff]/60"
         )}
       >
-        <span className={cn("min-w-0 flex-1 truncate tabular-nums", display ? "text-white" : "text-white/40")}>
+        <span className={cn("min-w-0 flex-1 truncate tabular-nums", display ? "text-white" : "text-white/50")}>
           {display || placeholder}
         </span>
         {display ? (
@@ -160,12 +160,12 @@ export function DateField({
               event.stopPropagation();
               onChange("");
             }}
-            className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white/45 transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </span>
         ) : (
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-white/40" />
+          <Calendar className="h-3.5 w-3.5 shrink-0 text-white/50" />
         )}
       </button>
 
@@ -176,7 +176,7 @@ export function DateField({
               role="dialog"
               aria-label={placeholder}
               style={{ top: position.top, left: position.left, width: POPOVER_WIDTH, transformOrigin: position.above ? "bottom left" : "top left" }}
-              className="icm-date-popover fixed z-[300] rounded-[20px] border border-white/[0.08] bg-[#17181f] p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)]"
+              className="icm-date-popover fixed z-[300] rounded-2xl border border-white/[0.08] bg-[#1a1a1b] p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)]"
             >
               <div className="flex items-center justify-between px-1 pb-2">
                 <button
@@ -195,12 +195,12 @@ export function DateField({
                     aria-expanded={view !== "days"}
                     className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/[0.07] active:scale-[0.97]"
                   >
-                    {MONTHS[anchor.getMonth()]} <span className="text-white/40">{anchor.getFullYear()}</span>
-                    <ChevronRight className={cn("h-3.5 w-3.5 text-white/40", view === "days" ? "rotate-90" : "-rotate-90")} />
+                    {MONTHS[anchor.getMonth()]} <span className="text-white/50">{anchor.getFullYear()}</span>
+                    <ChevronRight className={cn("h-3.5 w-3.5 text-white/50", view === "days" ? "rotate-90" : "-rotate-90")} />
                   </button>
                 ) : (
                   <p className="text-[14px] font-semibold text-white">
-                    {MONTHS[anchor.getMonth()]} <span className="text-white/40">{anchor.getFullYear()}</span>
+                    {MONTHS[anchor.getMonth()]} <span className="text-white/50">{anchor.getFullYear()}</span>
                   </p>
                 )}
                 <button
@@ -249,7 +249,7 @@ export function DateField({
               ) : (
               <div className="grid grid-cols-7 text-center">
                 {WEEKDAYS.map((day, index) => (
-                  <span key={day} className={cn("pb-1.5 text-[11px] font-medium uppercase tracking-[0.04em]", index > 4 ? "text-white/30" : "text-white/40")}>
+                  <span key={day} className={cn("pb-1.5 text-[11px] font-medium uppercase tracking-[0.04em]", index > 4 ? "text-white/50" : "text-white/50")}>
                     {day}
                   </span>
                 ))}
@@ -270,7 +270,7 @@ export function DateField({
                       className={cn(
                         "mx-auto grid h-9 w-9 place-items-center rounded-[11px] text-[13.5px] font-medium tabular-nums transition-[background-color,color,transform] duration-150 active:scale-[0.94]",
                         isSelected
-                          ? "bg-[#7b61ff] font-semibold text-white shadow-[0_6px_18px_-8px_rgba(123,97,255,0.9)]"
+                          ? "bg-[#7b61ff] font-semibold text-white"
                           : disabled
                             ? "cursor-not-allowed text-white/15"
                             : inMonth

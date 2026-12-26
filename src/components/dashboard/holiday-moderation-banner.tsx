@@ -75,7 +75,7 @@ export function HolidayModerationBanner({ at }: { at?: Date } = {}) {
   const { title, lines } = texts(notice);
 
   return (
-    <div className="relative mb-5 mt-1 flex gap-3 overflow-hidden rounded-[24px] border border-rose-300/20 bg-[linear-gradient(110deg,rgba(244,114,182,0.11),rgba(123,97,255,0.10)_70%)] p-4 pr-12 sm:gap-4 sm:p-5 sm:pr-14">
+    <div className="relative mb-5 mt-1 flex gap-3 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] p-4 pr-12 sm:gap-4 sm:p-5 sm:pr-14">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-300/15 text-rose-200">
         <CalendarHeart className="h-5 w-5" aria-hidden />
       </span>
@@ -98,7 +98,7 @@ export function HolidayModerationBanner({ at }: { at?: Date } = {}) {
             // Nothing to remember without storage: the banner is back on the next page.
           }
         }}
-        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-white"
+        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
       >
         <X className="h-4 w-4" />
       </button>

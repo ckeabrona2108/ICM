@@ -133,7 +133,7 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
                 className={`h-9 rounded-lg border px-3 text-[13px] transition ${
                   filter === item.key
                     ? "border-white/10 bg-white/[0.04] text-white"
-                    : `border-transparent ${item.warn && item.count > 0 ? "text-amber-300" : "text-white/55"} hover:text-white/90`
+                    : `border-transparent ${item.warn && item.count > 0 ? "text-white/85" : "text-white/55"} hover:text-white/90`
                 }`}
               >
                 {item.label} · {item.count}
@@ -178,10 +178,7 @@ export function SmartLinksTable({ items }: { items: SmartLinkTableItem[] }) {
                         ) : null}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-amber-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                        Ссылки на площадки ещё ищем
-                      </span>
+                      <span className="text-[13px] text-white/55">Ищем на площадках</span>
                     )}
                   </div>
                 </div>

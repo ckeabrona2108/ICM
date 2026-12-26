@@ -5,9 +5,11 @@ import type { PrismaClient } from "@prisma/client";
 
 import { expensesForReport, readArtistAgreement, readArtistExpenses } from "@/lib/artist-expenses";
 import { getContractSignatureDownloadAsset, getUserContractStatus } from "@/lib/contract-verification";
+import { documentLogo } from "@/lib/document-logo";
 import { withNetReportRights } from "@/lib/finance-client";
 import { renderPdfDocument } from "@/lib/partner-platform-statement";
 import { artistReportDocument, artistReportFileName } from "@/lib/report-statement-pdf";
+import { reconcileReportItems } from "@/lib/report-line-amounts";
 import { listUserReports } from "@/lib/report-service";
 
 let signaturePromise: Promise<Buffer | null> | null = null;
@@ -47,7 +49,7 @@ export async function artistReportPdfFor(prisma: PrismaClient, userId: string, r
   const report = (await listUserReports(prisma, userId, { strict: true })).find((item) => item.id === reportId);
   // Only a quarter report is an act: admin credits and migrated balances have no lines.
   if (!report || report.items.length === 0) return null;
-  report.items = report.items.map(withNetReportRights);
+  report.items = reconcileReportItems(report.items, report.amount).map(withNetReportRights);
   const [user, contract, ledger, agreedByArtistAt] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
     getUserContractStatus({ prisma, userId }).catch(() => null),
@@ -64,7 +66,8 @@ export async function artistReportPdfFor(prisma: PrismaClient, userId: string, r
       // Agreed by him in the cabinet = signed: his contract signature and the time he agreed.
       // An agreed report without that record (older ones, set by an admin) stays unsigned by him.
       licensorAgreement: agreedByArtistAt ? { agreedAt: agreedByArtistAt.toISOString(), signature: await artistSignature(prisma, contract?.verificationId ?? null) } : null,
-      generatedAt: new Date()
+      generatedAt: new Date(),
+      logo: await documentLogo()
     })
   );
   return { filename: artistReportFileName(report.quarterLabel), content, contentType: "application/pdf" };

@@ -7,7 +7,6 @@ export interface ReleaseLanguage {
   label: string;
   /** ISO 639-1 code, for the synced lyrics file. */
   iso: string;
-  group: "Частые" | "Языки России и соседних стран" | "Остальные языки";
 }
 
 const COMMON = "ru:Русский:Русский|en:English:Английский|uk:Українська:Украинский|kk:Қазақша:Казахский|be:Беларуская:Белорусский|tr:Türkçe:Турецкий|es:Español:Испанский|de:Deutsch:Немецкий|fr:Français:Французский|it:Italiano:Итальянский";
@@ -15,23 +14,23 @@ const NEAR = "az:Азербайджанский|hy:Армянский|ka:Гру�
 const OTHER =
   "ae:Авестийский|ar:العربية:Арабский|af:Африкаанс|bn:Бенгальский|bg:Болгарский|hu:Венгерский|vi:Вьетнамский|ht:Гаитянский|el:Греческий|da:Датский|zu:Зулу|he:Иврит|id:Индонезийский|ga:Ирландский|is:Исландский|ca:Каталанский|zh:中文:Китайский|ko:한국어:Корейский|lo:Лаосский|la:Латинский|ms:Малайский|nl:Нидерландский|no:Норвежский|pa:Пенджабский|fa:Персидский|pl:Польский|pt:Português:Португальский|sa:Санскрит|sk:Словацкий|sl:Словенский|tl:Тагальский|th:Тайский|ta:Тамильский|te:Телугу|ur:Урду|fi:Финский|hi:Hindi:Хинди|hr:Хорватский|cs:Чешский|sv:Шведский|ja:日本語:Японский";
 
-const read = (list: string, group: ReleaseLanguage["group"]): ReleaseLanguage[] =>
+const read = (list: string): ReleaseLanguage[] =>
   list.split("|").map((item) => {
     const [iso, value, label = value] = item.split(":");
-    return { iso, value, label, group };
+    return { iso, value, label };
   });
 
+/** One list without headings: the most used first, then every other one by the alphabet. */
 export const RELEASE_LANGUAGES: ReleaseLanguage[] = [
-  ...read(COMMON, "Частые"),
-  ...read(NEAR, "Языки России и соседних стран"),
-  ...read(OTHER, "Остальные языки")
+  ...read(COMMON),
+  ...read(`${NEAR}|${OTHER}`).sort((a, b) => a.label.localeCompare(b.label, "ru"))
 ];
 
 export const INSTRUMENTAL_LANGUAGE = "Инструментал";
 /** For a drop-down. «Инструментал» stays because releases already keep it. */
 export const RELEASE_LANGUAGE_OPTIONS = [
-  ...RELEASE_LANGUAGES.map(({ value, label, group }) => ({ value, label, group: group as string })),
-  { value: INSTRUMENTAL_LANGUAGE, label: INSTRUMENTAL_LANGUAGE, group: "Без вокала" }
+  ...RELEASE_LANGUAGES.map(({ value, label }) => ({ value, label })),
+  { value: INSTRUMENTAL_LANGUAGE, label: INSTRUMENTAL_LANGUAGE }
 ];
 
 const BY_VALUE = new Map(RELEASE_LANGUAGES.map((item) => [item.value, item]));

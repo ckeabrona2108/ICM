@@ -36,9 +36,9 @@ export function StudioCard({
     <div
       className={cn(
         "relative isolate overflow-hidden border border-white/[0.09] text-white",
-        large ? "rounded-[32px] px-6 pb-7 pt-24 sm:px-10 sm:pb-10 sm:pt-40" : "rounded-[26px] px-5 pb-5 pt-20"
+        large ? "rounded-2xl px-6 pb-7 pt-24 sm:px-10 sm:pb-10 sm:pt-40" : "rounded-2xl px-5 pb-5 pt-20"
       )}
-      style={{ background: `linear-gradient(135deg, ${accent}55, #0b0e19 70%)` }}
+      style={{ background: `linear-gradient(135deg, ${accent}55, #101011 70%)` }}
     >
       {images.length > 1 ? (
         <style>{`@keyframes studio-fade { 0% { opacity: 0; } ${Math.min(4, Number(visible) / 4).toFixed(2)}% { opacity: 1; } ${visible}% { opacity: 1; } ${(Number(visible) + Math.min(4, Number(visible) / 4)).toFixed(2)}% { opacity: 0; } 100% { opacity: 0; } }`}</style>
@@ -56,7 +56,7 @@ export function StudioCard({
       <div
         className="absolute inset-0 -z-10"
         style={{
-          background: `linear-gradient(180deg, rgba(8,10,18,0.38) 0%, rgba(8,10,18,0.68) 45%, rgba(8,10,18,0.95) 100%), radial-gradient(70% 60% at 0% 100%, ${accent}33, transparent 70%)`
+          background: `linear-gradient(180deg, rgba(12,12,13,0.38) 0%, rgba(12,12,13,0.68) 45%, rgba(12,12,13,0.95) 100%), radial-gradient(70% 60% at 0% 100%, ${accent}33, transparent 70%)`
         }}
       />
 

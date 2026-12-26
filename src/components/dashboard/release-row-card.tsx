@@ -19,7 +19,6 @@ import {
   Diamond,
   ExternalLink,
   Globe2,
-  Link2,
   ListMusic,
   Hash,
   Music2,
@@ -27,13 +26,13 @@ import {
   PackageCheck,
   Pause,
   PanelRight,
-  Pencil,
   Play,
   Radio,
   Rocket,
   RotateCcw,
   ScrollText,
   Smartphone,
+  SquarePen,
   Trash2,
   Type,
   UserCheck,
@@ -43,6 +42,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 import { ReleaseShareBadge } from "@/components/releases/release-share-badge";
+import { readableDate } from "@/lib/readable-date";
+import { CoverThumb } from "@/components/ui/cover-thumb";
 import { cn } from "@/lib/utils";
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import type { ReleaseDraftDeleteResponse } from "@/lib/api/contracts";
@@ -280,10 +281,11 @@ function ReleaseRowCardBase({
     : null;
   const title = release.title?.trim() || "Без названия";
   const artist = release.artist?.trim() || "Исполнитель не указан";
-  const releaseDate = release.releaseDate?.trim() || "Дата не выбрана";
-  const startDate = release.startDate?.trim() || "Дата не выбрана";
-  const createdAt = release.createdAt?.trim() || "Дата не выбрана";
-  const preorderDate = release.preorderDate?.trim() || "Дата не выбрана";
+  const releaseDate = readableDate(release.releaseDate);
+  const startDate = readableDate(release.startDate);
+  // Older releases have no recorded date: a guess is not shown, the release date is enough.
+  const createdAt = release.createdAt && release.createdAtPrecision === "exact" ? readableDate(release.createdAt) : null;
+  const preorderDate = readableDate(release.preorderDate);
   const genre = release.genre?.trim() || "Не указан";
   const label = release.label?.trim() || "Не указан";
   const priorityBadge = getPriorityBadgeDescriptor(Boolean(release.priority));
@@ -370,15 +372,6 @@ function ReleaseRowCardBase({
   // Smart Link создаётся только для принятых релизов с UPC — у остальных кнопка вела бы в никуда.
   const hasSmartLink =
     ["approved", "distributed", "dsp_confirmed"].includes(release.status) && Boolean(release.upc?.trim());
-
-  const totalDurationLabel = React.useMemo(() => {
-    const totalSeconds = trackServices.reduce((sum, track) => {
-      const [minutes, seconds] = (track.duration ?? "").split(":").map(Number);
-      return Number.isFinite(minutes) && Number.isFinite(seconds) ? sum + minutes * 60 + seconds : sum;
-    }, 0);
-    if (totalSeconds <= 0) return null;
-    return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
-  }, [trackServices]);
 
   React.useEffect(() => {
     setCoverBroken(false);
@@ -628,7 +621,7 @@ function ReleaseRowCardBase({
         openDraftForEditing();
       }}
       className={cn(
-        "group relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#13151d] shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)] transition-colors duration-200 hover:border-white/[0.14]",
+        "group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] shadow-[0_20px_60px_-40px_rgba(0,0,0,0.9)] transition-colors duration-200 hover:border-white/[0.14]",
         isDraftCardClickable && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/50"
       )}
     >
@@ -638,6 +631,16 @@ function ReleaseRowCardBase({
         <div className="absolute right-5 top-5 flex items-center gap-1 sm:right-6 sm:top-6">
           {release.remoderation ? (
             <OnPlatformsBadge text="Релиз уже на площадках, изменения проходят повторную модерацию" />
+          ) : null}
+          {hasSmartLink ? (
+            <ActionLink href={`/dashboard/releases/${release.id}/smart-link`} ariaLabel="Открыть Smart Link" title="Smart Link: страница релиза со всеми площадками">
+              <ExternalLink className="h-4 w-4" strokeWidth={2} />
+            </ActionLink>
+          ) : null}
+          {release.status !== "draft" ? (
+            <ActionIcon ariaLabel="Подробнее о релизе" title="Подробнее о релизе" onClick={() => setDetailsOpen(true)}>
+              <PanelRight className="h-4 w-4" strokeWidth={2} />
+            </ActionIcon>
           ) : null}
           {inModerationQueue ? (
             <button
@@ -656,10 +659,10 @@ function ReleaseRowCardBase({
                 setWithdrawDialogOpen(true);
               }}
               className={cn(
-                "grid h-9 w-9 place-items-center rounded-full transition-colors",
+                "grid h-9 w-9 place-items-center rounded-xl transition-colors",
                 moderationClaimed
-                  ? "cursor-not-allowed bg-white/[0.08] text-white/35"
-                  : "bg-[#fdf1c7] text-[#f0a91c] hover:bg-[#fde8a3]"
+                  ? "cursor-not-allowed bg-white/[0.08] text-white/50"
+                  : "border border-white/[0.1] text-white/75 hover:bg-white/[0.06] hover:text-white"
               )}
             >
               <RotateCcw className="h-[18px] w-[18px]" strokeWidth={2.2} />
@@ -669,20 +672,20 @@ function ReleaseRowCardBase({
               ariaLabel="Редактирование недоступно"
               title={release.labelRelease ? "Изменить или убрать релиз можно через лейбл." : "Редактирование релиза на модерации недоступно."}
             >
-              <Pencil className="h-4 w-4" strokeWidth={2} />
+              <SquarePen className="h-[18px] w-[18px]" strokeWidth={1.9} />
             </ActionIcon>
           ) : (
             <ActionLink
               href={`/dashboard/releases/${release.id}/edit`}
-              ariaLabel={editing ? "Открываем редактор" : "Редактировать копию"}
+              ariaLabel={editing ? "Открываем редактор" : release.status === "draft" ? "Продолжить заполнение" : "Редактировать копию"}
               disabled={editing}
-              title={editing ? "Открываем редактор..." : "Редактировать: копия в черновиках, затем на модерацию"}
+              title={editing ? "Открываем редактор..." : release.status === "draft" ? "Продолжить заполнение" : "Редактировать: копия в черновиках, затем на модерацию"}
               onClick={() => setEditing(true)}
             >
               {editing ? (
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
               ) : (
-                <Pencil className="h-4 w-4" strokeWidth={2} />
+                <SquarePen className="h-[18px] w-[18px]" strokeWidth={1.9} />
               )}
             </ActionLink>
           )}
@@ -750,7 +753,7 @@ function ReleaseRowCardBase({
                 />
               ) : (
                 <div className="grid h-full w-full place-items-center">
-                  <Music2 className="h-7 w-7 text-white/30" strokeWidth={1.6} />
+                  <Music2 className="h-7 w-7 text-white/50" strokeWidth={1.6} />
                 </div>
               )}
             </div>
@@ -768,84 +771,50 @@ function ReleaseRowCardBase({
               ) : null}
             </div>
             <h3 className="mt-1.5 truncate text-[18px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[21px]">
-              {showNumber ? <span className="mr-3 text-white/35">#{release.number}</span> : null}
+              {showNumber ? <span className="mr-3 text-white/50">#{release.number}</span> : null}
               {title}
             </h3>
             <p className="mt-0.5 truncate text-[13px] font-semibold text-white/60">{artist}</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-white/50">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="h-4 w-4" />
-                {releaseDate}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Radio className="h-4 w-4" />
-                {release.platformsCount ? `${release.platformsCount} площадок` : release.platforms || "Площадки не выбраны"}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Globe2 className="h-4 w-4" />
-                {release.territoriesCount ? `${release.territoriesCount} территорий` : release.territories || "—"}
-              </span>
-            </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              {hasSmartLink ? (
-                <Link
-                  href={`/dashboard/releases/${release.id}/smart-link`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b74ff] active:scale-[0.97]"
-                >
-                  <Link2 className="h-4 w-4" />
-                  Smart Link
-                </Link>
-              ) : null}
-              {release.status === "draft" ? (
-                <Link
-                  href={`/dashboard/releases/${release.id}/edit`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
-                >
-                  <Pencil className="h-4 w-4" />
-                  Продолжить
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setDetailsOpen(true);
-                  }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
-                >
-                  <PanelRight className="h-4 w-4" />
-                  Подробнее
-                </button>
-              )}
+            <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2.5">
+              <MetaField
+                icon={<Barcode className="h-3.5 w-3.5" />}
+                label="UPC"
+                value={release.upc?.trim() ? <CopyableValue value={release.upc.trim()} /> : <span className="text-white/45">После модерации</span>}
+              />
+              <MetaField icon={<Building2 className="h-3.5 w-3.5" />} label="Название лейбла" value={label} />
             </div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3.5 sm:grid-cols-3 xl:grid-cols-6">
+          {createdAt ? <MetaField icon={<CalendarPlus className="h-3.5 w-3.5" />} label="Дата создания" value={createdAt} /> : null}
+          <MetaField icon={<CalendarDays className="h-3.5 w-3.5" />} label="Дата релиза" value={releaseDate} />
+          <MetaField icon={<Rocket className="h-3.5 w-3.5" />} label="Дата старта" value={startDate} />
           <MetaField
-            icon={<Barcode className="h-3.5 w-3.5" />}
-            label="UPC"
-            value={release.upc?.trim() ? <CopyableValue value={release.upc.trim()} /> : "Н/А"}
+            icon={<Globe2 className="h-3.5 w-3.5" />}
+            label="Территории"
+            value={release.territoriesCount ? `${release.territoriesCount}` : release.territories || "—"}
           />
-          <MetaField icon={<Building2 className="h-3.5 w-3.5" />} label="Лейбл" value={label} />
-          {variant === "compact" ? (
-            <MetaField icon={<CalendarPlus className="h-3.5 w-3.5" />} label="Создан" value={createdAt} />
-          ) : (
+          <MetaField
+            icon={<Radio className="h-3.5 w-3.5" />}
+            label="Площадки"
+            value={release.platformsCount ? `${release.platformsCount}` : release.platforms || "Не выбраны"}
+          />
+          <MetaField icon={<Music2 className="h-3.5 w-3.5" />} label="Жанр" value={genre} />
+          {variant !== "compact" && release.preorderDate ? (
             <MetaField icon={<CalendarClock className="h-3.5 w-3.5" />} label="Предзаказ" value={preorderDate} />
-          )}
-          <MetaField icon={<Rocket className="h-3.5 w-3.5" />} label="Старт" value={startDate} />
+          ) : null}
           {release.releaseCatalogId ? (
             <MetaField icon={<Hash className="h-3.5 w-3.5" />} label="Номер в каталоге" value={release.releaseCatalogId} />
           ) : null}
-          <MetaField icon={<Music2 className="h-3.5 w-3.5" />} label="Жанр" value={genre} />
         </div>
 
         {showPay && timelineState.showPayButton ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3">
             <div className="flex min-w-0 items-start gap-3">
-              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-white/50" />
+              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-white/60" />
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-[14px] font-semibold text-white"><span aria-hidden className="size-1.5 rounded-full bg-amber-300" />Релиз ждёт оплаты</p>
+                <p className="flex items-center gap-2 text-[14px] font-semibold text-white"><span aria-hidden className="size-1.5 rounded-full bg-[#a593ff]" />Релиз ждёт оплаты</p>
                 <p className="text-[12.5px] text-white/55">
                   Модерация начнётся сразу после оплаты. Если оплата не прошла — попробуйте ещё раз.
                 </p>
@@ -858,7 +827,7 @@ function ReleaseRowCardBase({
                 void startReleasePayment();
               }}
               disabled={paying}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97] disabled:opacity-60"
             >
               {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
               {paying ? "Переход к оплате..." : "Оплатить релиз"}
@@ -874,7 +843,7 @@ function ReleaseRowCardBase({
           <p
             className={cn(
               "mt-3 flex items-center gap-1.5 text-[11px] sm:text-[12px]",
-              moderationClaimed ? "text-white/50" : "text-amber-200/85"
+              moderationClaimed ? "text-white/60" : "text-white/85"
             )}
           >
             {moderationClaimed ? (
@@ -891,7 +860,7 @@ function ReleaseRowCardBase({
           <ModerationTimingNotice sentAt={release.moderationSentAt} />
         ) : null}
         {showPendingVerificationNotice ? (
-          <div className="mt-4 rounded-2xl border border-cyan-300/18 bg-cyan-500/8 p-4 text-[13px] text-cyan-100/88">
+          <div className="mt-4 rounded-2xl border border-cyan-300/[0.18] bg-cyan-500/[0.08] p-4 text-[13px] text-cyan-100/[0.88]">
             После подтверждения верификации релиз будет отправлен на модерацию.
           </div>
         ) : null}
@@ -930,8 +899,7 @@ function ReleaseRowCardBase({
               </span>
             ) : null}
           </span>
-          <span className="flex items-center gap-3 text-[13px] font-medium text-white/45">
-            {totalDurationLabel ? <span className="hidden sm:inline">Общая длительность {totalDurationLabel}</span> : null}
+          <span className="flex items-center gap-3 text-[13px] font-medium text-white/60">
             <ChevronDown className={cn("h-4 w-4 transition-transform duration-300", open && "rotate-180")} />
           </span>
         </button>
@@ -948,12 +916,12 @@ function ReleaseRowCardBase({
             <div className="min-h-0 overflow-hidden">
               <div className="border-t border-white/[0.06]">
                 {displayTracks.length === 0 ? (
-                  <p className="px-4 py-4 text-center text-[12.5px] text-white/40">
+                  <p className="px-4 py-4 text-center text-[12.5px] text-white/50">
                     Треков пока нет
                   </p>
                 ) : (
                   <>
-                    <div className={cn(TRACK_GRID, "hidden border-b border-white/[0.06] px-4 py-2.5 text-[12px] font-semibold text-white/40 xl:grid")}>
+                    <div className={cn(TRACK_GRID, "hidden border-b border-white/[0.06] px-4 py-2.5 text-[12px] font-semibold text-white/50 xl:grid")}>
                       <span />
                       <span>Название</span>
                       <span>Исполнитель</span>
@@ -971,7 +939,7 @@ function ReleaseRowCardBase({
                           subtitle={extra?.subtitle}
                           artists={extra?.artists ?? artist}
                           isrc={t.isrc ?? readValidIsrc(t.submissionTrack?.isrc) ?? undefined}
-                          duration={extra?.duration ?? t.duration}
+                          duration={(extra?.duration ?? t.duration)?.replace(/^0?0:00$/, "—") ?? "—"}
                           rightsShare={extra?.rightsShare ?? "100%"}
                           audioUrl={extra?.audioUrl}
                           explicit={extra?.explicit}
@@ -982,14 +950,6 @@ function ReleaseRowCardBase({
                         />
                       );
                     })}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.05] px-4 py-2.5 text-[11.5px] text-white/40">
-                      <span className="inline-flex items-center gap-1.5"><Smartphone className="h-3.5 w-3.5" />Рингтон</span>
-                      <span className="inline-flex items-center gap-1.5"><Type className="h-3.5 w-3.5" />Текст</span>
-                      <span className="inline-flex items-center gap-1.5"><ScrollText className="h-3.5 w-3.5" />Синхронный текст</span>
-                      <span className="inline-flex items-center gap-1.5"><Video className="h-3.5 w-3.5" />Клип</span>
-                      <span className="inline-flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" />Видеошот</span>
-                      <span className="ml-auto">Подсвечено — добавлено к треку</span>
-                    </div>
                   </>
                 )}
               </div>
@@ -1052,7 +1012,7 @@ function ReleaseRowCardBase({
           { label: "UPC", value: release.upc?.trim() || "", copy: true },
           { label: "Лейбл", value: release.label?.trim() || "" },
           { label: "Жанр", value: release.genre?.trim() || "" },
-          { label: "Создан", value: release.createdAt?.trim() || "" }
+          { label: "Создан", value: createdAt ?? "" }
         ]}
         distribution={[
           { label: "Площадки", value: release.platformsCount ? `${release.platformsCount}` : release.platforms || "" },
@@ -1116,8 +1076,8 @@ function StatusFieldValue({ release }: { release: CabinetRelease }) {
 function MetaField({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="flex items-center gap-1.5 text-[12px] font-medium text-white/45">
-        <span className="text-white/35 [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
+      <p className="flex items-center gap-1.5 text-[12px] font-medium text-white/60">
+        <span className="text-white/50 [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
         {label}
       </p>
       <div className="mt-0.5 min-w-0 truncate text-[14px] font-semibold leading-snug text-white/90">{value}</div>
@@ -1144,7 +1104,7 @@ function CopyableValue({ value }: { value: string }) {
       {copied ? (
         <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
       ) : (
-        <Copy className="h-3.5 w-3.5 shrink-0 text-white/40" />
+        <Copy className="h-3.5 w-3.5 shrink-0 text-white/50" />
       )}
     </button>
   );
@@ -1305,7 +1265,7 @@ function WithdrawModerationDialog({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 8 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="w-[min(92vw,480px)] rounded-[24px] border border-white/10 bg-[#121521] p-6 shadow-2xl"
+              className="w-[min(92vw,480px)] rounded-2xl border border-white/10 bg-[#151516] p-6 shadow-2xl"
             >
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fdf1c7] text-[#f0a91c]">
@@ -1329,7 +1289,7 @@ function WithdrawModerationDialog({
                   type="button"
                   disabled={withdrawing}
                   onClick={onClose}
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-white/12 px-5 text-[14px] font-semibold text-white/80 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-white/[0.12] px-5 text-[14px] font-semibold text-white/80 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Оставить
                 </button>
@@ -1337,7 +1297,7 @@ function WithdrawModerationDialog({
                   type="button"
                   disabled={withdrawing}
                   onClick={onConfirm}
-                  className="inline-flex h-11 min-w-[128px] items-center justify-center rounded-xl bg-[#fbbf24] px-5 text-[14px] font-semibold text-[#1a1300] transition hover:bg-[#fcd34d] disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex h-11 min-w-[128px] items-center justify-center rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b74ff] disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {withdrawing ? <Loader2 className="h-5 w-5 animate-spin" /> : "Отозвать"}
                 </button>
@@ -1404,20 +1364,20 @@ function ReleaseDeleteDialog({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 8 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="w-[min(92vw,560px)] rounded-[24px] border border-white/10 bg-[#121521] p-6 shadow-2xl"
+              className="w-[min(92vw,560px)] rounded-2xl border border-white/10 bg-[#151516] p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="text-[30px] font-semibold tracking-[-0.03em] text-white">
                     {status === "draft" ? "Удалить черновик" : "Удалить релиз с площадок?"}
                   </h3>
-                  <p className="mt-5 text-[15px] leading-8 text-white/78">
+                  <p className="mt-5 text-[15px] leading-8 text-white/[0.78]">
                     {status === "draft"
                       ? `Вы уверены, что хотите удалить черновик альбома «${title}» навсегда? Вы не сможете отменить это действие.`
                       : `Вы уверены, что хотите удалить релиз «${title}» с площадок? Удаление может занять до 72 часов.`}
                   </p>
                   {status === "draft" ? (
-                    <p className="mt-5 text-[15px] leading-8 text-white/62">
+                    <p className="mt-5 text-[15px] leading-8 text-white/[0.62]">
                       Не беспокойтесь, удаление черновика не исключит релиз из вашего каталога.
                     </p>
                   ) : null}
@@ -1444,7 +1404,7 @@ function ReleaseDeleteDialog({
                     maxLength={1000}
                     rows={4}
                     placeholder="Укажите причину снятия релиза с площадок."
-                    className="mt-3 min-h-[112px] w-full resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[15px] leading-6 text-white outline-none transition placeholder:text-white/35 focus:border-[#8b6cff]/55 focus:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-3 min-h-[112px] w-full resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[15px] leading-6 text-white outline-none transition placeholder:text-white/50 focus:border-[#8b6cff]/55 focus:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </label>
               ) : null}
@@ -1588,7 +1548,7 @@ function VideoShotHint({ href }: { href: string }) {
             // Private mode: the hint just comes back next time.
           }
         }}
-        className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/70 sm:ml-0"
+        className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/50 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/70 sm:ml-0"
       >
         <X className="h-3.5 w-3.5" />
       </button>
@@ -1604,15 +1564,15 @@ function AddVideoShotButton({ href }: { href: string }) {
         href={href}
         onClick={(event) => event.stopPropagation()}
         aria-label="Добавить видеошот"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-dashed border-[#7b61ff]/45 text-[#b9a8ff] transition-[transform,background-color,border-color] duration-150 hover:border-[#7b61ff]/70 hover:bg-[#7b61ff]/10 active:scale-[0.94]"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-dashed border-white/[0.16] text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/[0.3] hover:text-white active:scale-[0.94]"
       >
         <Plus className="h-4 w-4" />
       </Link>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-20 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#2a2a31] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-20 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#272728] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
       >
-        <span className="absolute -bottom-1 right-3 h-2 w-2 rotate-45 bg-[#2a2a31]" />
+        <span className="absolute -bottom-1 right-3 h-2 w-2 rotate-45 bg-[#272728]" />
         Добавить видеошот
       </span>
     </span>
@@ -1636,17 +1596,17 @@ function TrackServiceIndicator({
         className={cn(
           "inline-flex h-8 w-8 items-center justify-center rounded-[9px] border transition-colors duration-150",
           enabled
-            ? "border-[#7b61ff]/40 bg-[#7b61ff]/15 text-[#c4b5fd]"
-            : "border-white/[0.1] bg-transparent text-white/30 group-hover/svc:text-white/50"
+            ? "border-transparent bg-white/[0.07] text-white/75 group-hover/svc:text-white"
+            : "border-transparent bg-transparent text-white/25 group-hover/svc:text-white/50"
         )}
       >
         {icon}
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#2a2a31] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#272728] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
       >
-        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#2a2a31]" />
+        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#272728]" />
         {enabled ? `${label} доступен` : `${label} не добавлен`}
       </span>
     </span>
@@ -1718,14 +1678,15 @@ function TrackRow({
       )}
     >
       <div className="flex shrink-0 items-center gap-3">
-        <span className="w-5 text-center text-[13px] tabular-nums text-white/40">{num}</span>
+        <span className="w-5 text-center text-[13px] tabular-nums text-white/50">{num}</span>
         {audioUrl ? (
           <button
             type="button"
             onClick={togglePlayback}
             className={cn(
-              "grid h-8 w-8 place-items-center rounded-full transition-[transform,background-color,border-color] duration-150 active:scale-[0.94]",
-              playing ? "bg-[#7b61ff] text-white" : "border border-white/15 text-white hover:border-white/35"
+              "grid h-10 w-10 place-items-center rounded-lg text-white transition-[background-color,transform]",
+              playing ? "bg-[#7b61ff]" : "bg-white/[0.07] hover:bg-white/[0.13]",
+              "duration-150 active:scale-[0.94]"
             )}
             title={playing ? "Пауза" : "Воспроизвести"}
             aria-label={playing ? "Пауза" : "Воспроизвести"}
@@ -1749,8 +1710,8 @@ function TrackRow({
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
           </button>
         ) : (
-          <span title="Аудио не загружено" className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] text-white/25">
-            <Play className="ml-0.5 h-3.5 w-3.5" />
+          <span title="Аудио не загружено" className="block">
+            <CoverThumb className="h-10 w-10 rounded-lg" />
           </span>
         )}
       </div>
@@ -1759,13 +1720,13 @@ function TrackRow({
         <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-white">
           <span className="truncate">
             {title}
-            {subtitle ? <span className="ml-1 font-medium text-white/45">{subtitle}</span> : null}
+            {subtitle ? <span className="ml-1 font-medium text-white/60">{subtitle}</span> : null}
           </span>
           {explicit ? (
             <span title="Explicit" className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px] bg-white/[0.12] text-[10px] font-bold text-white/70">E</span>
           ) : null}
         </p>
-        <p className="truncate text-[12.5px] tabular-nums text-white/45">
+        <p className="truncate text-[12.5px] tabular-nums text-white/60">
           <span className="xl:hidden">{artists}{isrc ? " · " : ""}</span>
           {isrc ? `ISRC ${isrc}` : <span className="hidden xl:inline">ISRC появится после выхода</span>}
         </p>

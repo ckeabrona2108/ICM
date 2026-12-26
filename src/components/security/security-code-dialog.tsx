@@ -206,7 +206,7 @@ function SecurityCodeDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="security-code-title"
-        className="relative w-full max-w-[400px] rounded-2xl border border-white/[0.08] bg-[#15161d] p-5 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
+        className="relative w-full max-w-[400px] rounded-2xl border border-white/[0.08] bg-[#151516] p-5 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -222,7 +222,7 @@ function SecurityCodeDialog({
             onClick={onCancel}
             disabled={checking}
             aria-label="Закрыть"
-            className="rounded-lg p-1.5 text-white/50 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
+            className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -241,7 +241,7 @@ function SecurityCodeDialog({
             >
               Подтвердить почту
             </button>
-            <p className="text-[12px] text-white/45">
+            <p className="text-[12px] text-white/60">
               Это нужно один раз. Дальше коды будут приходить на эту почту сразу.
             </p>
           </div>
@@ -340,7 +340,7 @@ function SecurityCodeDialog({
 
             {showOthers && others.length > 0 ? (
               <div className="space-y-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2">
-                <p className="px-1.5 pt-0.5 text-[12px] text-white/50">Получить код другим способом:</p>
+                <p className="px-1.5 pt-0.5 text-[12px] text-white/60">Получить код другим способом:</p>
                 {others.map((channel) => (
                   <button
                     key={channel}
@@ -356,7 +356,7 @@ function SecurityCodeDialog({
             ) : null}
 
             {challenge.held.length > 0 ? (
-              <p className="text-[12px] leading-relaxed text-white/45">
+              <p className="text-[12px] leading-relaxed text-white/60">
                 {challenge.held
                   .map((hold) => `${CHANNEL_NAMES[hold.channel]} начнёт получать коды ${formatUntil(hold.until)}.`)
                   .join(" ")}
@@ -364,7 +364,7 @@ function SecurityCodeDialog({
             ) : null}
 
             {others.length === 0 && challenge.channels.length > 0 && !challenge.channels.includes("email") && challenge.held.length === 0 ? (
-              <p className="text-[12px] leading-relaxed text-white/45">
+              <p className="text-[12px] leading-relaxed text-white/60">
                 Совет: подтвердите почту в{" "}
                 <Link href="/dashboard/profile#security" onClick={onCancel} className="text-violet-200 hover:underline">
                   профиле

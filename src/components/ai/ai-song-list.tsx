@@ -162,13 +162,13 @@ export function SongList({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Поиск…"
-        className="h-11 w-full shrink-0 rounded-2xl bg-white/[0.04] px-4 text-[14px] text-white outline-none placeholder:text-white/35 focus:bg-white/[0.06]"
+        className="h-11 w-full shrink-0 rounded-2xl bg-white/[0.04] px-4 text-[14px] text-white outline-none placeholder:text-white/50 focus:bg-white/[0.06]"
       />
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {visible.length === 0 ? (
           <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
             <div className="text-[17px] font-semibold text-white/60">{normalized ? "Ничего не найдено" : "Треков пока нет"}</div>
-            {!normalized ? <div className="mt-1 text-[14px] text-white/40">Создайте первый!</div> : null}
+            {!normalized ? <div className="mt-1 text-[14px] text-white/50">Создайте первый!</div> : null}
           </div>
         ) : (
           <ul className="space-y-1">
@@ -215,10 +215,10 @@ export function SongList({
                         {item.pending ? "Создаём песню…" : songTitle(item)}
                       </span>
                       {item.song?.durationMs ? (
-                        <span className="shrink-0 text-[12px] text-white/40">{formatClock(item.song.durationMs / 1000)}</span>
+                        <span className="shrink-0 text-[12px] text-white/50">{formatClock(item.song.durationMs / 1000)}</span>
                       ) : null}
                     </span>
-                    <span className="w-full truncate text-[12.5px] text-white/50">
+                    <span className="w-full truncate text-[12.5px] text-white/60">
                       {item.pending
                         ? `Можно закрыть страницу${item.prompt ? ` · ${item.prompt}` : ""}`
                         : item.song?.style || item.prompt}
@@ -271,7 +271,7 @@ export function SongList({
             <SongCover row={playing} size={44} />
             <span className="min-w-0">
               <span className="block truncate text-[14px] font-semibold text-white">{songTitle(playing)}</span>
-              <span className="block text-[12px] text-white/45">
+              <span className="block text-[12px] text-white/60">
                 {formatClock(time)} / {formatClock(duration || (playing.song?.durationMs ?? 0) / 1000)}
               </span>
             </span>
@@ -283,7 +283,7 @@ export function SongList({
             <button
               type="button"
               onClick={() => play(playing)}
-              className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#111218]"
+              className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#151516]"
               aria-label={paused ? "Слушать" : "Пауза"}
             >
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -430,7 +430,7 @@ function SongSheet({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <aside className="flex h-full w-full max-w-[520px] flex-col overflow-y-auto border-l border-white/[0.08] bg-[#0f1118] p-5 sm:p-6">
+      <aside className="flex h-full w-full max-w-[520px] flex-col overflow-y-auto border-l border-white/[0.08] bg-[#101011] p-5 sm:p-6">
         <div className="flex justify-end">
           <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-white/70 hover:text-white" aria-label="Закрыть">
             <X className="h-4 w-4" />
@@ -438,7 +438,7 @@ function SongSheet({
         </div>
 
         <div className="mt-2 flex flex-col items-center text-center">
-          <SongCover row={row} size={220} className="rounded-[22px] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]" />
+          <SongCover row={row} size={220} className="rounded-2xl shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]" />
           {editing ? (
             <form
               className="mt-5 flex w-full max-w-sm gap-2"
@@ -454,7 +454,7 @@ function SongSheet({
                 onChange={(event) => setTitleDraft(event.target.value)}
                 className="h-10 min-w-0 flex-1 rounded-xl bg-white/[0.06] px-3 text-[15px] text-white outline-none focus:bg-white/[0.09]"
               />
-              <button type="submit" disabled={saving} className="h-10 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#111218]">
+              <button type="submit" disabled={saving} className="h-10 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#151516]">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сохранить"}
               </button>
             </form>
@@ -476,15 +476,15 @@ function SongSheet({
               ) : null}
             </h3>
           )}
-          <p className="mt-1 text-[13px] text-white/45">{formatDate(row.createdAt)}</p>
+          <p className="mt-1 text-[13px] text-white/60">{formatDate(row.createdAt)}</p>
           {song?.style ? <p className="mt-2 max-w-sm text-[13px] text-white/60">{song.style}</p> : null}
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={onPlay} className="grid h-12 w-12 place-items-center rounded-full bg-white text-[#111218]" aria-label={isPlaying ? "Пауза" : "Слушать"}>
+            <button type="button" onClick={onPlay} className="grid h-12 w-12 place-items-center rounded-full bg-white text-[#151516]" aria-label={isPlaying ? "Пауза" : "Слушать"}>
               {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             </button>
             {row.resultUrl ? (
-              <a href={downloadHref(row)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/[0.07] px-4 text-[13px] font-medium text-white hover:bg-white/[0.12]">
+              <a href={downloadHref(row)} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white/[0.07] px-4 text-[13px] font-medium text-white hover:bg-white/[0.12]">
                 <Download className="h-4 w-4" />
                 Скачать
               </a>
@@ -531,7 +531,7 @@ function SongSheet({
                   type="button"
                   disabled={splitting}
                   onClick={() => void splitStems()}
-                  className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-[13px] font-semibold text-[#111218] disabled:opacity-70"
+                  className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-[13px] font-semibold text-[#151516] disabled:opacity-70"
                 >
                   {splitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
                   {splitting
@@ -556,7 +556,7 @@ function SongSheet({
           {song && song.sections.length > 0 ? (
             <Lyrics sections={song.sections} currentMs={currentMs} onSeek={onSeek} />
           ) : (
-            <p className="mt-3 text-[14px] text-white/45">
+            <p className="mt-3 text-[14px] text-white/60">
               {song?.lyrics ? song.lyrics : "У этой песни нет текста: она без слов или создана до того, как мы начали сохранять тексты."}
             </p>
           )}
@@ -581,7 +581,7 @@ function Lyrics({
     <div className="mt-3 space-y-5">
       {sections.map((section, sectionIndex) => (
         <div key={sectionIndex}>
-          {section.label ? <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/35">{section.label}</div> : null}
+          {section.label ? <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50">{section.label}</div> : null}
           {section.lines.map((line, lineIndex) => {
             const active =
               currentMs != null && line.startMs != null && currentMs >= line.startMs && (line.endMs == null || currentMs < line.endMs);

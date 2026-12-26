@@ -108,18 +108,21 @@ export function reportLineSharePercent(line: {
  */
 export const REPORT_SHARES_SINCE = new Date("2026-11-20T00:00:00.000Z");
 
-export function reportLineShares<T extends { amount: number; authorAmount?: number | null; relatedAmount?: number | null }>(
+export function reportLineShares<T extends { amount: number; upc?: string | null; authorAmount?: number | null; relatedAmount?: number | null }>(
   report: { createdAt: Date | string | null | undefined; items: T[] }
 ): Array<ReleaseSharePercent> | null {
   const createdAt = report.createdAt ? new Date(report.createdAt) : null;
   if (!createdAt || Number.isNaN(createdAt.getTime()) || createdAt < REPORT_SHARES_SINCE) return null;
   if (report.items.length === 0) return null;
-  const shares = report.items.map(reportLineSharePercent);
+  const own = report.items.map(reportLineSharePercent);
+  // Listens that earned nothing have no share of their own: they take the one of their release.
+  const byRelease = new Map(report.items.map((item, index) => [item.upc, own[index]] as const).filter(([upc, share]) => upc && share));
+  const shares = own.map((share, index) => share ?? (report.items[index].amount === 0 ? byRelease.get(report.items[index].upc) ?? null : null));
   return shares.every((share): share is ReleaseSharePercent => share !== null) ? shares : null;
 }
 
 /** The report's lines with `sharePercent` set, or unchanged when the report shows no shares. */
-export function withReportLineShares<T extends { amount: number; authorAmount?: number | null; relatedAmount?: number | null }>(
+export function withReportLineShares<T extends { amount: number; upc?: string | null; authorAmount?: number | null; relatedAmount?: number | null }>(
   report: { createdAt: Date | string | null | undefined; items: T[] }
 ): Array<T & { sharePercent?: ReleaseSharePercent }> {
   const shares = reportLineShares(report);

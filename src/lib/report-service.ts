@@ -1,11 +1,12 @@
 // @ts-nocheck
+import { reconcileReportItems } from "@/lib/report-line-amounts";
 import { FinanceReportStatus, Prisma, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 
 import { createAdminLog } from "@/lib/admin-log-service";
 import { isPrismaTableMissingError } from "@/lib/prisma-errors";
 import { deliverUserNotificationSafely } from "@/lib/notification-delivery-service";
-import { readArtistExpenses, recordArtistAgreement, settleExpensesOnAgree, undoExpensesOnDelete } from "@/lib/artist-expenses";
+import { expenseTitle, readArtistExpenses, recordArtistAgreement, settleExpensesOnAgree, undoExpensesOnDelete } from "@/lib/artist-expenses";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { describeReportPayoutConflicts, findReportPayoutConflicts } from "@/lib/payout-request";
 
@@ -54,13 +55,15 @@ async function notifyUserReportAgreed(params: {
   year?: number | null;
   resetReadState?: boolean;
 }) {
-  const withheld = (await readArtistExpenses(params.prisma, params.userId).catch(() => null))?.history.find((entry) => entry.reportId === params.reportId)?.writtenOff ?? 0;
+  const settlement = (await readArtistExpenses(params.prisma, params.userId).catch(() => null))?.history.find((entry) => entry.reportId === params.reportId);
+  const withheld = settlement?.writtenOff ?? 0;
+  const withheldFor = (settlement?.lines ?? []).filter((line) => line.withheld > 0).map((line) => expenseTitle(line.expense)).join(", ");
   await deliverUserNotificationSafely(params.prisma, {
     id: `report-agreed-${params.reportId}`,
     userId: params.userId,
     kind: "report_agreed",
     title: "Финансовый отчёт согласован",
-    message: `${reportPeriodLabel(params.quarter, params.year)} · ${formatRubCurrency(params.amount)}${withheld > 0 ? ` · удержано в счёт расходов ${formatRubCurrency(withheld)} · зачислено ${formatRubCurrency(Math.max(0, params.amount - withheld))}` : ""}`,
+    message: `${reportPeriodLabel(params.quarter, params.year)} · ${formatRubCurrency(params.amount)}${withheld > 0 ? ` · удержано в счёт расходов ${formatRubCurrency(withheld)}${withheldFor ? ` (${withheldFor})` : ""} · зачислено ${formatRubCurrency(Math.max(0, params.amount - withheld))}` : ""}`,
     href: "/dashboard/finance",
     sendEmail: true,
     resetReadState: params.resetReadState,
@@ -344,7 +347,8 @@ function normalizeLineItems(items: unknown): UserReportLineItem[] {
         periodEnd: normalizeText(source.periodEnd) || null
       };
     })
-    .filter((item) => item.amount > 0);
+    // Corrections with a minus and listens that earned nothing yet are part of the report too.
+    .filter((item) => item.amount !== 0 || Boolean(item.quantity) || Boolean(item.streams));
 }
 
 function sumLineItems(items: UserReportLineItem[]): number {
@@ -926,7 +930,7 @@ function mapReportItem(report: {
     adminComment: payload?.adminComment ?? null,
     userComment: payload?.userComment ?? null,
     items,
-    platformTotals: buildPlatformTotals(items)
+    platformTotals: buildPlatformTotals(reconcileReportItems(items, toNumber(report.amount)))
   };
 }
 

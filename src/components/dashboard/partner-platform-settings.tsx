@@ -157,7 +157,7 @@ function ContractSection({ brandName, contract, liveVersion }: { brandName: stri
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[18px] font-semibold text-white">Договор с артистами</h2>
-          <p className="mt-1 max-w-[620px] text-[13px] leading-relaxed text-white/50">
+          <p className="mt-1 max-w-[620px] text-[13px] leading-relaxed text-white/60">
             Артист видит короткую карточку с главными условиями, полный текст и подписывает в кабинете (ФИО + согласие, мы храним версию, время и IP).
             Каждую новую редакцию мы проверяем — пока она на проверке, действует прошлая.
           </p>
@@ -193,7 +193,7 @@ function ContractSection({ brandName, contract, liveVersion }: { brandName: stri
           </select>
         </label>
       </div>
-      <p className="mt-2 text-[12.5px] text-white/40">По доле мы считаем, сколько вы должны каждому артисту, в разделе «Выплаты артистам».</p>
+      <p className="mt-2 text-[12.5px] text-white/50">По доле мы считаем, сколько вы должны каждому артисту, в разделе «Выплаты артистам».</p>
 
       <h3 className="mt-6 text-[14px] font-semibold text-white">2. Текст договора</h3>
       <div className="mt-2">
@@ -258,7 +258,7 @@ function ContractSection({ brandName, contract, liveVersion }: { brandName: stri
               {file.name}
             </a>
           ) : (
-            <p className="text-[12.5px] text-white/40">PDF до 15 МБ. Артист увидит его прямо в кабинете и сможет скачать.</p>
+            <p className="text-[12.5px] text-white/50">PDF до 15 МБ. Артист увидит его прямо в кабинете и сможет скачать.</p>
           )}
         </div>
       ) : null}
@@ -280,7 +280,7 @@ function ContractSection({ brandName, contract, liveVersion }: { brandName: stri
         <button type="button" onClick={submit} disabled={busy !== null || uploading} className={primaryButton}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Отправить на согласование
         </button>
-        {contract ? <span className="text-[12.5px] text-white/40">Последняя редакция {formatDate(contract.updatedAt)}{liveVersion && liveVersion !== contract.version ? " · артисты пока подписывают прошлую" : ""}</span> : null}
+        {contract ? <span className="text-[12.5px] text-white/50">Последняя редакция {formatDate(contract.updatedAt)}{liveVersion && liveVersion !== contract.version ? " · артисты пока подписывают прошлую" : ""}</span> : null}
       </div>
     </section>
   );
@@ -320,7 +320,7 @@ function CashierSection({ cashier, prices, webhookUrl }: { cashier: CashierView 
     <div className="grid gap-5">
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Касса</h2>
-        <p className="mt-1 text-[13px] text-white/50">
+        <p className="mt-1 text-[13px] text-white/60">
           Артисты платят вам напрямую — мы эти деньги не видим и не держим. Есть ЮKassa, Т-Касса или Robokassa — подключите ключи, и оплата будет картой прямо в кабинете. Нет российской кассы (например, вы в Армении или Казахстане) — выберите «Свои реквизиты»: впишите свой банк, карту или ссылку на свою страницу оплаты, а поступление подтверждаете сами.
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-4">
@@ -338,7 +338,7 @@ function CashierSection({ cashier, prices, webhookUrl }: { cashier: CashierView 
                 {item.label}
                 {cashier?.provider === item.id ? <span className="rounded-full bg-emerald-400/20 px-2 text-[11px] text-emerald-200">подключена</span> : null}
               </div>
-              <div className="mt-1 text-[12px] leading-snug text-white/50">{item.hint}</div>
+              <div className="mt-1 text-[12px] leading-snug text-white/60">{item.hint}</div>
             </button>
           ))}
         </div>
@@ -361,9 +361,9 @@ function CashierSection({ cashier, prices, webhookUrl }: { cashier: CashierView 
                 </label>
               ) : null}
             </div>
-            <p className="text-[12.5px] leading-relaxed text-white/45">Где взять: {fields.where}.</p>
+            <p className="text-[12.5px] leading-relaxed text-white/60">Где взять: {fields.where}.</p>
             <div className="grid gap-1.5">
-              <span className="text-[12px] uppercase tracking-[0.14em] text-white/45">Адрес для уведомлений кассы</span>
+              <span className="text-[12px] uppercase tracking-[0.14em] text-white/60">Адрес для уведомлений кассы</span>
               <div className="max-w-[640px]"><CopyField value={webhookUrl} /></div>
             </div>
           </div>
@@ -378,7 +378,7 @@ function CashierSection({ cashier, prices, webhookUrl }: { cashier: CashierView 
                 className={`${textareaClass} ${fieldText}`}
               />
             </label>
-            <p className="text-[12.5px] text-white/45">Любой банк, валюта и способ — как вам удобно. Ссылки с https:// у артиста будут кликабельными. Артист видит этот текст и кнопку «Я оплатил», вам приходит уведомление: проверьте поступление и нажмите «Оплата получена» во вкладке «Проверка».</p>
+            <p className="text-[12.5px] text-white/60">Любой банк, валюта и способ — как вам удобно. Ссылки с https:// у артиста будут кликабельными. Артист видит этот текст и кнопку «Я оплатил», вам приходит уведомление: проверьте поступление и нажмите «Оплата получена» во вкладке «Проверка».</p>
           </div>
         )}
         {message ? <div className="mt-4"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
@@ -407,7 +407,7 @@ function CashierSection({ cashier, prices, webhookUrl }: { cashier: CashierView 
 
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Цены для артистов</h2>
-        <p className="mt-1 text-[13px] text-white/50">Сколько артист платит вам за выпуск. 0 — бесплатно. Возвращённый на правки релиз повторно не оплачивается.</p>
+        <p className="mt-1 text-[13px] text-white/60">Сколько артист платит вам за выпуск. 0 — бесплатно. Возвращённый на правки релиз повторно не оплачивается.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
             ["Сингл", single, setSingle],
@@ -457,7 +457,7 @@ function MailSection({ mail, partnerEmail, brandName }: { mail: MailView; partne
   return (
     <section className={cardClass}>
       <h2 className="text-[18px] font-semibold text-white">Письма артистам</h2>
-      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/50">
+      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/60">
         Все письма вашим артистам — восстановление пароля, коды, статусы релизов — приходят от «{brandName}». В тексте ваше название и ваш адрес кабинета, нашего имени нет.
         Подключите свою почту, чтобы письма шли с вашего адреса.
       </p>
@@ -503,7 +503,7 @@ function MailSection({ mail, partnerEmail, brandName }: { mail: MailView; partne
                 <input value={fromEmail} onChange={(event) => setFromEmail(event.target.value)} placeholder="info@vashlabel.ru" className={`${inputClass} ${fieldText}`} />
               </label>
             </div>
-            <p className="text-[12.5px] text-white/45">Для Яндекса и Mail.ru нужен не обычный пароль, а «пароль приложения» из настроек безопасности почты.</p>
+            <p className="text-[12.5px] text-white/60">Для Яндекса и Mail.ru нужен не обычный пароль, а «пароль приложения» из настроек безопасности почты.</p>
           </div>
         ) : null}
         {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
@@ -549,7 +549,7 @@ function DomainSection({ domain, address, target }: { domain: DomainView | null;
   return (
     <section className={cardClass}>
       <h2 className="text-[18px] font-semibold text-white">Свой домен</h2>
-      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/50">
+      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/60">
         Сейчас кабинет работает на <b className="text-white/80">{address}</b>. Перенесите его на свой адрес — тогда артисты нигде не увидят чужого имени.
       </p>
       {domain?.status === "active" ? (
@@ -573,7 +573,7 @@ function DomainSection({ domain, address, target }: { domain: DomainView | null;
                   <DnsCell label="Имя" value={record.name} copy />
                   <DnsCell label="Значение" value={target} copy />
                 </div>
-                <p className="mt-2.5 max-w-[640px] text-[12.5px] leading-relaxed text-white/45">
+                <p className="mt-2.5 max-w-[640px] text-[12.5px] leading-relaxed text-white/60">
                   Значение одно и то же у всех лейблов — так и задумано: адрес кабинета мы узнаём по вашему домену. Если регистратор просит имя целиком, впишите {record.host}. В Cloudflare выключите проксирование (серое облако, «DNS only»).
                 </p>
               </>
@@ -626,7 +626,7 @@ function DnsCell({ label, value, copy = false }: { label: string; value: string;
   const [copied, setCopied] = React.useState(false);
   return (
     <div className="flex min-w-0 flex-col gap-1 border-white/[0.08] bg-black/25 px-3.5 py-2.5 [&:not(:first-child)]:border-t sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-t-0">
-      <span className="text-[11px] uppercase tracking-[0.12em] text-white/40">{label}</span>
+      <span className="text-[11px] uppercase tracking-[0.12em] text-white/50">{label}</span>
       <div className="flex min-h-7 min-w-0 items-center gap-2">
         <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] leading-snug sm:text-[13.5px] text-white">{value}</code>
         {copy ? (
@@ -671,7 +671,7 @@ function TelegramSection({ bot, brandName }: { bot: LabelBotView | null; brandNa
   return (
     <section className={cardClass}>
       <h2 className="text-[18px] font-semibold text-white">Свой Telegram-бот</h2>
-      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/50">
+      <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/60">
         Артисты получают уведомления о релизах, выплатах и сообщениях от вашего бота — с названием {brandName}. Без бота уведомления приходят только на почту и в кабинет.
       </p>
       {message ? <div className="mt-4"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
@@ -691,9 +691,9 @@ function TelegramSection({ bot, brandName }: { bot: LabelBotView | null; brandNa
       ) : (
         <div className="mt-5 grid gap-4">
           <ol className="grid gap-2 text-[13.5px] text-white/75">
-            <li><span className="text-white/45">1.</span> Откройте <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">@BotFather</a> в Telegram и отправьте <code className="rounded bg-white/[0.08] px-1.5">/newbot</code>.</li>
-            <li><span className="text-white/45">2.</span> Придумайте имя (например, «{brandName}») и адрес бота, который заканчивается на <code className="rounded bg-white/[0.08] px-1.5">bot</code>.</li>
-            <li><span className="text-white/45">3.</span> BotFather пришлёт токен — длинную строку вида <code className="rounded bg-white/[0.08] px-1.5">1234567890:AAH…</code>. Вставьте её сюда.</li>
+            <li><span className="text-white/60">1.</span> Откройте <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">@BotFather</a> в Telegram и отправьте <code className="rounded bg-white/[0.08] px-1.5">/newbot</code>.</li>
+            <li><span className="text-white/60">2.</span> Придумайте имя (например, «{brandName}») и адрес бота, который заканчивается на <code className="rounded bg-white/[0.08] px-1.5">bot</code>.</li>
+            <li><span className="text-white/60">3.</span> BotFather пришлёт токен — длинную строку вида <code className="rounded bg-white/[0.08] px-1.5">1234567890:AAH…</code>. Вставьте её сюда.</li>
           </ol>
           <div className="flex flex-wrap gap-2">
             <input value={token} onChange={(event) => setToken(event.target.value)} placeholder="Токен бота от @BotFather" aria-label="Токен бота" autoComplete="off" spellCheck={false} className={`${inputClass} h-11 min-w-0 flex-1 font-mono text-[13px]`} />
@@ -701,7 +701,7 @@ function TelegramSection({ bot, brandName }: { bot: LabelBotView | null; brandNa
               {busy === "connect" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Подключить
             </button>
           </div>
-          <p className="text-[12px] text-white/40">Токен хранится в зашифрованном виде и нужен только для отправки уведомлений.</p>
+          <p className="text-[12px] text-white/50">Токен хранится в зашифрованном виде и нужен только для отправки уведомлений.</p>
         </div>
       )}
     </section>

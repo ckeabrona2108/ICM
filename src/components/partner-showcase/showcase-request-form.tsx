@@ -199,7 +199,7 @@ export function ShowcaseRequestForm({
               </Button>
             </div>
           ) : step.channel ? (
-            <p className="mt-2 text-sm text-amber-200">Не удалось создать ссылку для чата. Отправьте заявку ещё раз.</p>
+            <p className="mt-2 text-sm text-white/85">Не удалось создать ссылку для чата. Отправьте заявку ещё раз.</p>
           ) : (
             <>
               <p className="mt-2 text-sm text-muted-foreground">Аккаунт понадобится только для работы над проектом по приглашению партнёра.</p>

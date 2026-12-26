@@ -160,6 +160,9 @@ function recordingPrisma() {
 }
 
 test("a promo status lands in the cabinet bell and is offered to VK", async () => {
+  // Any value: the artist has no VK link here, so nothing is sent.
+  process.env.VK_GROUP_ID = "1";
+  process.env.VK_GROUP_TOKEN = "test";
   const { prisma, calls, upserts } = recordingPrisma();
   await notifyArtistPromoStatus(prisma, submission({ status: "APPROVED" }), "IN_REVIEW", (db, event) =>
     deliverUserNotification(db, { ...event, sendPush: false })

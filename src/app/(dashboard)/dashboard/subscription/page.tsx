@@ -107,10 +107,10 @@ export default async function SubscriptionPage({
     <DashboardShell>
       <PageHeader
         title="Тарифы"
-        description="Выберите тариф, чтобы увеличить лимиты релизов и открыть AI-функции."
+        description="Те же тарифы, что и на сайте. За год выгоднее на 40%."
       />
 
-      <div className="ux-surface-soft mb-5 rounded-[24px] p-4 text-[14px] leading-6 text-white/74 sm:p-5">
+      <div className="mb-6 rounded-2xl border border-white/[0.09] bg-[#151516] p-4 text-[14px] leading-6 text-white/70 sm:p-5">
         {paymentResult ? (
           <SubscriptionPaymentStatusNotice
             status={paymentResult.status}
@@ -122,38 +122,15 @@ export default async function SubscriptionPage({
             }
           />
         ) : null}
-        <p>
-          Текущий статус:{" "}
-          <span className="font-semibold text-white">
-            {overview.hasActiveSubscription ? "Активна" : "Не активна"}
-          </span>
-        </p>
-        <p className="mt-1">
-          Текущий план:{" "}
-          <span className="font-semibold text-white">
-            {overview.currentPlan ?? "STANDARD"}
-          </span>
-        </p>
-        {overview.endsAt ? (
-          <p className="mt-1">
-            Действует до:{" "}
-            <span className="font-semibold text-white">
-              {new Date(overview.endsAt).toLocaleDateString("ru-RU")}
-            </span>
-          </p>
-        ) : null}
-        <div className="mt-4 grid gap-3 md:grid-cols-4">
-          <QuotaCard label="Релизов по подписке" value={quotaLimitLabel} />
-          <QuotaCard label="Использовано" value={String(releaseQuota.used)} />
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+          <QuotaCard label="Сейчас" value={overview.hasActiveSubscription ? overview.currentPlan ?? "STANDARD" : "Без подписки"} />
+          {overview.endsAt ? <QuotaCard label="Действует до" value={new Date(overview.endsAt).toLocaleDateString("ru-RU")} /> : null}
+          <QuotaCard label="Релизов в подписке" value={releaseQuota.includedLimit == null ? "Безлимит" : `${releaseQuota.used} из ${quotaLimitLabel}`} />
           <QuotaCard label="Осталось" value={quotaRemainingLabel} />
-          <QuotaCard
-            label="Следующий релиз"
-            value={releaseQuota.requiresPaymentForNextRelease ? "Платно" : "Включён"}
-            tone={releaseQuota.requiresPaymentForNextRelease ? "warning" : "success"}
-          />
+          <QuotaCard label="Следующий релиз" value={releaseQuota.requiresPaymentForNextRelease ? "Платно" : "Включён"} />
         </div>
         {releaseQuota.requiresPaymentForNextRelease ? (
-          <p className="mt-3 rounded-[18px] border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-amber-100">
+          <p className="mt-3 text-white/70">
             Лимит подписки исчерпан или подписка не активна. Следующий релиз нужно оплатить отдельно.
           </p>
         ) : null}
@@ -183,29 +160,11 @@ export default async function SubscriptionPage({
   );
 }
 
-function QuotaCard({
-  label,
-  value,
-  tone = "default"
-}: {
-  label: string;
-  value: string;
-  tone?: "default" | "success" | "warning";
-}) {
+function QuotaCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="ux-surface-soft rounded-[20px] px-3 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/42">{label}</p>
-      <p
-        className={
-          tone === "success"
-            ? "mt-1 text-[18px] font-semibold text-emerald-200"
-            : tone === "warning"
-              ? "mt-1 text-[18px] font-semibold text-amber-200"
-              : "mt-1 text-[18px] font-semibold text-white"
-        }
-      >
-        {value}
-      </p>
+    <div>
+      <p className="text-[13px] leading-5 text-white/55">{label}</p>
+      <p className="text-[17px] font-semibold text-white">{value}</p>
     </div>
   );
 }
@@ -249,12 +208,12 @@ function ReleaseSharesBlock({ groups, currentPlan }: { groups: ReleaseShareGroup
         ? "На ENTERPRISE новые релизы будут приносить вам 100% дохода."
         : "На PRO новые релизы будут приносить вам 95% дохода, на ENTERPRISE — 100%.";
   return (
-    <div className="mb-5 rounded-[24px] border border-[#7b61ff]/35 bg-[#7b61ff]/[0.08] p-4 sm:p-5">
-      <p className="text-[15px] font-bold text-white">Ваша доля дохода по принятым релизам</p>
+    <div className="mb-5 rounded-2xl border border-white/[0.09] bg-[#151516] p-4 sm:p-5">
+      <p className="text-[15px] font-semibold text-white">Ваша доля дохода по принятым релизам</p>
       <p className="mt-0.5 text-[13px] text-white/60">Доля закрепляется за релизом в момент отправки.</p>
-      <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+      <div className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
         {groups.map((group) => (
-          <div key={group.share.percent} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
+          <div key={group.share.percent} >
             <ReleaseShareBadge share={group.share} align="left" />
             <p className="mt-2 text-[20px] font-bold text-white">{releasesLabel(group.count)}</p>
           </div>

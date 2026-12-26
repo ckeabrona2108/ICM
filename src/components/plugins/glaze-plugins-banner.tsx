@@ -34,7 +34,7 @@ export function GlazePluginsBanner() {
     <div className="relative h-full">
       <Link
         href="/dashboard/plugins"
-        className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-[#3b82f6]/20 bg-[linear-gradient(120deg,rgba(10,16,34,0.96),rgba(12,13,22,0.94))] shadow-[0_24px_80px_-50px_rgba(59,130,246,0.7)] transition-colors hover:border-[#3b82f6]/40 sm:flex-row"
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] transition-colors hover:border-[#3b82f6]/40 sm:flex-row"
       >
         <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden sm:aspect-auto sm:min-h-40 sm:w-[44%]">
           <Image
@@ -57,7 +57,7 @@ export function GlazePluginsBanner() {
               Вокал одной ручкой и биты с YouTube прямо в DAW. VST3/AU для macOS и Windows.
             </p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-[linear-gradient(90deg,#2563eb,#6d5dfc)] px-5 py-3 text-[14px] font-semibold text-white">
+          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-white/[0.1] px-5 py-3 text-[14px] font-semibold text-white">
             Смотреть
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>

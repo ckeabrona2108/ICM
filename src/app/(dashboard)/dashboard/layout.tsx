@@ -29,7 +29,6 @@ import { ModerationCalendarProvider } from "@/components/moderation-calendar-pro
 import { loadModerationCalendar } from "@/lib/moderation-calendar-settings";
 import { ArtistAssistant } from "@/components/dashboard/artist-assistant";
 import { LuckyWheelPopup } from "@/components/lucky-wheel/lucky-wheel-popup";
-import { hasAssistantAccess } from "@/lib/artist-assistant-shared";
 import { getActivePartnerAccount, getActivePartnerById, partnerCabinetRedirect } from "@/lib/partner-account";
 import { getPartnerPlatformMember, readPartnerPlatformSettings } from "@/lib/partner-platform";
 import { PLATFORM_THEME_SPECS } from "@/lib/partner-platform-themes";
@@ -54,6 +53,25 @@ function isDashboardDataUnavailable(error: unknown): boolean {
     isPrismaTableMissingError(error, "icecream.user") ||
     isPrismaTableMissingError(error, "user")
   );
+}
+
+/** Read alongside the rest of the page: these three used to wait for everything above them. */
+async function loadPartnerContext(userId: string) {
+  // A partner account sees its own name, logo and colour; the cabinet opens without them if unreadable.
+  const basePartner = await getActivePartnerAccount(prisma, userId).catch((error) => {
+    console.error("[dashboard] partner account unavailable", error);
+    return null;
+  });
+  const partnerAccount = await withCabinetAppearance(prisma, basePartner);
+  // An artist of a partner platform: the partner's brand and address, a trimmed cabinet.
+  const platformMember = basePartner
+    ? null
+    : await getPartnerPlatformMember(prisma, userId).catch((error) => {
+        console.error("[dashboard] platform membership unavailable", error);
+        return null;
+      });
+  const platformPartner = platformMember ? await getActivePartnerById(prisma, platformMember.partnerId).catch(() => null) : null;
+  return { partnerAccount, platformMember, platformPartner };
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -85,7 +103,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   // Monthly subscription tokens: burn last month's leftover and grant this month's before the balance is read.
   await syncSubscriptionTokens(prisma, session.user.id);
-  const [releaseCounts, userProfile, balanceTotals, subscriptionOverview, contractStatus, reportsToConfirm, moderationCalendar] = await Promise.all([
+  const [releaseCounts, userProfile, balanceTotals, subscriptionOverview, contractStatus, reportsToConfirm, moderationCalendar, partnerContext] = await Promise.all([
     getReleaseSidebarCountsForUser({
       userId: session.user.id,
       prisma
@@ -203,23 +221,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         return summarizeReportsToConfirm([]);
       }),
     // Days off and working days the admin set on top of the production calendar.
-    loadModerationCalendar(prisma)
+    loadModerationCalendar(prisma),
+    loadPartnerContext(session.user.id)
   ]);
-
-  // A partner account sees its own name, logo and colour; the cabinet opens without them if unreadable.
-  const basePartner = await getActivePartnerAccount(prisma, session.user.id).catch((error) => {
-    console.error("[dashboard] partner account unavailable", error);
-    return null;
-  });
-  const partnerAccount = await withCabinetAppearance(prisma, basePartner);
-  // An artist of a partner platform: the partner's brand and address, a trimmed cabinet.
-  const platformMember = basePartner
-    ? null
-    : await getPartnerPlatformMember(prisma, session.user.id).catch((error) => {
-        console.error("[dashboard] platform membership unavailable", error);
-        return null;
-      });
-  const platformPartner = platformMember ? await getActivePartnerById(prisma, platformMember.partnerId).catch(() => null) : null;
+  const { partnerAccount, platformMember, platformPartner } = partnerContext;
   // A partner's cabinet lives on its subdomain, everyone else's on www (sessions are per host,
   // so moving between them asks to sign in again there).
   const requestHeaders = headers();
@@ -289,15 +294,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <ModerationCalendarProvider calendar={moderationCalendar}>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" />
     <div
       data-partner-theme={partnerAccount?.theme ?? (platformTheme?.light ? "light" : undefined)}
       style={platformTheme ? { background: platformTheme.background, ...(platformPartner?.accentColor ? { ["--ux-accent" as string]: platformPartner.accentColor } : {}) } : undefined}
-      className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#0e0f16_0%,#0b0c12_100%)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
+      className={`dashboard-ui relative min-h-screen overflow-x-clip bg-[var(--ux-page)] text-white [--dashboard-mobile-bottom-nav-height:72px] [--dashboard-mobile-header-height:calc(72px+env(safe-area-inset-top))] [--dashboard-mobile-header-offset:calc(104px+env(safe-area-inset-top))]`}
     >
       {partnerAccount ? <PartnerCabinetGuard theme={partnerAccount.theme} /> : null}
       {isPlatformArtist ? <PlatformArtistGuard theme={platformTheme?.light ? "light" : "dark"} /> : null}
-      {/* One soft corner glow, as on the main page; the partner's slider scales it down from there. */}
-      <div style={platformTheme ? { background: platformTheme.glow, opacity: 1 } : { opacity: ((partnerAccount?.glow ?? 100) / 100) * 0.5 }} className="partner-ambient pointer-events-none absolute right-0 top-[-200px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.10] blur-[110px]" />
+      {/* One soft corner glow for a partner cabinet only; the artist cabinet stays flat. */}
+      {partnerAccount || platformTheme ? (
+        <div style={platformTheme ? { background: platformTheme.glow, opacity: 1 } : { opacity: ((partnerAccount?.glow ?? 100) / 100) * 0.5 }} className="partner-ambient pointer-events-none absolute right-0 top-[-200px] h-[520px] w-[520px] translate-x-1/3 rounded-full bg-[#7b61ff]/[0.10] blur-[110px]" />
+      ) : null}
 
       <div className="relative h-screen min-w-0 overflow-hidden">
         <DashboardSidebar
@@ -313,7 +322,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           platformArtist={isPlatformArtist}
         />
         <div className="h-screen min-w-0 lg:pl-[258px]">
-          <div className="perf-scroll-shell relative isolate h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-0 lg:pt-0">
+          <div className="perf-scroll-shell relative isolate h-screen min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(var(--dashboard-mobile-bottom-nav-height)+env(safe-area-inset-bottom)+24px)] pt-[var(--dashboard-mobile-header-offset)] sm:px-6 lg:px-8 lg:pb-12 lg:pt-0">
             {partnerAccount?.coverUrl ? (
               <PartnerCover url={partnerAccount.coverUrl} light={false}
                 shade={partnerAccount.shade} blur={partnerAccount.blur} position={partnerAccount.position} />
@@ -346,9 +355,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </div>
-      {!isPlatformArtist && hasAssistantAccess(subscriptionOverview.plan, subscriptionOverview.hasActiveSubscription) ? (
-        <ArtistAssistant />
-      ) : null}
+      {isPlatformArtist ? null : <ArtistAssistant />}
     </div>
     </ModerationCalendarProvider>
   );

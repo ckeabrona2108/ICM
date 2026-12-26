@@ -32,7 +32,6 @@ import {
 } from "./scene/types";
 import { SceneThumb } from "./scene-thumb";
 import { StudioExport } from "./studio-export";
-import { StudioShareKit } from "./studio-share-kit";
 import { StudioPreview } from "./studio-preview";
 import { StudioWaveform } from "./studio-waveform";
 
@@ -89,7 +88,7 @@ function Chip(props: { active?: boolean; onClick: () => void; children: React.Re
       disabled={props.disabled}
       aria-pressed={props.active}
       className={cn(
-        "min-h-9 rounded-full border px-3.5 text-[13px] font-medium transition-colors disabled:opacity-50",
+        "min-h-9 rounded-xl border px-3.5 text-[13px] font-medium transition-colors disabled:opacity-50",
         props.active ? "border-[#8b72ff]/70 bg-[#7b61ff]/20 text-white" : "border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.08]"
       )}
     >
@@ -104,7 +103,7 @@ function Toggle(props: { label: string; hint?: string; checked: boolean; onChang
       <span className="flex flex-col gap-0.5 text-[14px] text-white">
         <span className="flex items-center gap-1.5">
           {props.label}
-          {props.locked ? <Lock className="h-3.5 w-3.5 text-white/50" aria-label="Только в PRO" /> : null}
+          {props.locked ? <Lock className="h-3.5 w-3.5 text-white/60" aria-label="Только в PRO" /> : null}
         </span>
         {props.hint ? <span className="text-[12px] text-white/60">{props.hint}</span> : null}
       </span>
@@ -196,7 +195,7 @@ function linesFromText(text: string, previous: LyricLine[], clipStart: number) {
 }
 
 function SectionTitle(props: { children: React.ReactNode }) {
-  return <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/60">{props.children}</div>;
+  return <div className="text-[14px] font-medium text-white">{props.children}</div>;
 }
 
 export function SnippetStudio(props: {
@@ -520,29 +519,29 @@ export function SnippetStudio(props: {
   const thumbSettings = React.useMemo(() => ({ ...settings, fx: { ...settings.fx, glow: 0 } }), [settings]);
   const visibleTemplates = TEMPLATE_LIST.filter((template) => category === "all" || template.category === category);
 
-  const card = "rounded-[20px] border border-white/[0.08] bg-[#161826] p-4 sm:p-5";
+  const card = "rounded-2xl border border-white/[0.09] bg-[#151516] p-4 sm:p-5";
 
   return (
     <div className="flex flex-col gap-5 text-white">
       {/* Source */}
       <section aria-label="Релиз и трек" className={cn(card, "flex items-center gap-4")}>
-        <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-white/[0.06] shadow-[0_12px_30px_-12px_rgba(0,0,0,0.7)] ring-1 ring-white/10">
+        <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-white/[0.06]">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <Music2 className="absolute inset-0 m-auto h-7 w-7 text-white/35" />
+            <Music2 className="absolute inset-0 m-auto h-7 w-7 text-white/50" />
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/50">Трек для сниппета</span>
+          <span className="text-[14px] font-medium text-white">Трек для сниппета</span>
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[220px] flex-[1_1_260px]">
               <span className="sr-only">Релиз из каталога</span>
               <select
                 value={releaseId}
                 onChange={(event) => void selectRelease(event.target.value)}
-                className="h-12 w-full appearance-none truncate rounded-2xl border border-white/10 bg-white/[0.04] pl-4 pr-10 text-[15px] font-semibold text-white transition-colors hover:border-white/20 focus:border-[#8b72ff]/70 focus:outline-none"
+                className="h-12 w-full appearance-none truncate rounded-xl border border-white/10 bg-white/[0.04] pl-4 pr-10 text-[15px] font-semibold text-white transition-colors hover:border-white/20 focus:border-[#8b72ff]/70 focus:outline-none"
               >
                 <option value="">{sources === null ? "Загружаем релизы…" : sources.length ? "Выбери релиз из каталога" : "Релизов с треками пока нет"}</option>
                 {(sources ?? []).map((item) => (
@@ -559,7 +558,7 @@ export function SnippetStudio(props: {
                 <select
                   value={trackIndex ?? ""}
                   onChange={(event) => void selectRelease(releaseId, Number(event.target.value))}
-                  className="h-12 w-full appearance-none truncate rounded-2xl border border-white/10 bg-white/[0.04] pl-4 pr-10 text-[14px] font-medium text-white hover:border-white/20 focus:border-[#8b72ff]/70 focus:outline-none"
+                  className="h-12 w-full appearance-none truncate rounded-xl border border-white/10 bg-white/[0.04] pl-4 pr-10 text-[14px] font-medium text-white hover:border-white/20 focus:border-[#8b72ff]/70 focus:outline-none"
                 >
                   {source.tracks.map((track) => (
                     <option key={track.index} value={track.index}>
@@ -570,13 +569,13 @@ export function SnippetStudio(props: {
                 <ChevronDown className="pointer-events-none absolute right-4 top-4 h-4 w-4 text-white/55" />
               </label>
             ) : null}
-            <div className="flex h-12 shrink-0 items-center rounded-2xl border border-white/10 bg-white/[0.04] p-1">
-              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium text-white/85 hover:bg-white/[0.08]">
+            <div className="flex h-12 shrink-0 items-center rounded-xl border border-white/10 bg-white/[0.04] p-1">
+              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-white/85 hover:bg-white/[0.08]">
                 <Upload className="h-4 w-4" /> Свой трек
                 <input type="file" accept=".mp3,.wav,.m4a,.aac,audio/*" className="sr-only" onChange={(event) => void onAudioUpload(event.target.files?.[0] ?? null)} />
               </label>
               <span aria-hidden="true" className="h-5 w-px bg-white/10" />
-              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium text-white/85 hover:bg-white/[0.08]">
+              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-white/85 hover:bg-white/[0.08]">
                 <Upload className="h-4 w-4" /> Обложка
                 <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" className="sr-only" onChange={(event) => onCoverUpload(event.target.files?.[0] ?? null)} />
               </label>
@@ -587,7 +586,7 @@ export function SnippetStudio(props: {
               aria-hidden="true"
               className={cn(
                 "mt-[5px] h-2 w-2 shrink-0 rounded-full",
-                isReady ? "bg-[#7df0c4]" : audioStatus && !audioStatus.startsWith("Ищем") ? "bg-rose-400" : releaseId || audioFile ? "animate-pulse bg-amber-300" : "bg-white/25"
+                isReady ? "bg-[#2fb67c]" : audioStatus && !audioStatus.startsWith("Ищем") ? "bg-rose-400" : releaseId || audioFile ? "animate-pulse bg-white/70" : "bg-white/25"
               )}
             />
             <span className="min-w-0 sm:truncate">
@@ -612,7 +611,7 @@ export function SnippetStudio(props: {
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
           <section ref={previewRef} aria-label="Превью" className={card}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div role="group" aria-label="Формат" className="flex gap-1 rounded-[13px] bg-[#11131f] p-1">
+              <div role="group" aria-label="Формат" className="flex gap-1 rounded-[13px] bg-[#151516] p-1">
                 {(Object.keys(SNIPPET_FORMATS) as SnippetFormatId[]).map((id) => (
                   <button
                     key={id}
@@ -629,7 +628,7 @@ export function SnippetStudio(props: {
             </div>
             <div
               className="flex items-center justify-center rounded-2xl p-4"
-              style={{ backgroundColor: "#0e101b", backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+              style={{ backgroundColor: "#151516", backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
             >
               <StudioPreview
                 format={format}
@@ -666,7 +665,7 @@ export function SnippetStudio(props: {
 
           <section aria-label="Фрагмент трека" className={cn(card, "flex flex-col gap-4")}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-2 font-display text-[16px] font-semibold">Фрагмент</span>
+              <span className="mr-2 text-[16px] font-semibold">Фрагмент</span>
               <Chip onClick={applyBestMoment} disabled={analysis.confidence <= 0}>
                 <span className="inline-flex items-center gap-1.5">
                   <Wand2 className="h-3.5 w-3.5" /> Авто: лучший момент
@@ -738,8 +737,8 @@ export function SnippetStudio(props: {
                     onClick={() => updateSettings({ template: template.id as TemplateId })}
                     title={template.description}
                     className={cn(
-                      "flex flex-col gap-1.5 rounded-[14px] border bg-[#1b1e2e] p-1.5 text-left",
-                      settings.template === template.id ? "border-[#8b72ff] shadow-[0_0_0_3px_rgba(123,97,255,0.28)]" : "border-white/[0.08] hover:border-white/20"
+                      "flex flex-col gap-1.5 rounded-[14px] border bg-[#1f1f20] p-1.5 text-left",
+                      settings.template === template.id ? "border-[#7b61ff] ring-1 ring-[#7b61ff]" : "border-white/[0.08] hover:border-white/20"
                     )}
                   >
                     <SceneThumb settings={{ ...thumbSettings, template: template.id }} assets={assets} width={135} height={240} className="aspect-[9/16] w-full rounded-[10px]" />
@@ -753,7 +752,7 @@ export function SnippetStudio(props: {
           {tab === "background" ? (
             <div className="flex flex-col gap-4">
               {templateKeepsBackground ? (
-                <p className="rounded-xl border border-amber-300/30 bg-amber-300/[0.06] px-3 py-2.5 text-[12px] leading-relaxed text-amber-100/85">
+                <p className="rounded-xl border border-white/[0.1] bg-white/[0.05] px-3 py-2.5 text-[12px] leading-relaxed text-white/85">
                   «{TEMPLATE_LIST.find((item) => item.id === settings.template)?.name}» построен вокруг своего фона, поэтому живой фон к нему не применяется. Он работает во всех остальных шаблонах.
                 </p>
               ) : null}
@@ -766,8 +765,8 @@ export function SnippetStudio(props: {
                     onClick={() => updateSettings({ background: background.id as BackgroundId })}
                     title={background.description}
                     className={cn(
-                      "flex flex-col gap-1.5 rounded-xl border bg-[#1b1e2e] p-1 text-left",
-                      settings.background === background.id ? "border-[#8b72ff] shadow-[0_0_0_3px_rgba(123,97,255,0.28)]" : "border-white/[0.08] hover:border-white/20"
+                      "flex flex-col gap-1.5 rounded-xl border bg-[#1f1f20] p-1 text-left",
+                      settings.background === background.id ? "border-[#7b61ff] ring-1 ring-[#7b61ff]" : "border-white/[0.08] hover:border-white/20"
                     )}
                   >
                     <SceneThumb
@@ -783,7 +782,7 @@ export function SnippetStudio(props: {
               </div>
               <div className="flex flex-col gap-2">
                 <span className="text-[13px] text-white/75">Скорость перетекания</span>
-                <div role="group" aria-label="Скорость" className="flex gap-1 rounded-[13px] bg-[#11131f] p-1">
+                <div role="group" aria-label="Скорость" className="flex gap-1 rounded-[13px] bg-[#151516] p-1">
                   {(["Медленно", "Спокойно", "Живо"] as const).map((label, index) => (
                     <button
                       key={label}
@@ -916,7 +915,7 @@ export function SnippetStudio(props: {
                   onChange={(event) => onLyricsTextChange(event.target.value)}
                   rows={6}
                   placeholder={"Первая строка припева\nВторая строка\nТретья строка"}
-                  className="resize-y rounded-[10px] border border-white/10 bg-[#11131f] px-3 py-2.5 text-[14px] leading-relaxed text-white placeholder:text-white/30"
+                  className="resize-y rounded-[10px] border border-white/10 bg-[#151516] px-3 py-2.5 text-[14px] leading-relaxed text-white placeholder:text-white/50"
                 />
               </label>
               {settings.lyrics.lines.length ? (
@@ -938,7 +937,7 @@ export function SnippetStudio(props: {
                       <button
                         type="button"
                         onClick={stampLine}
-                        className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#7df0c4] px-4 text-[14px] font-bold text-[#0b0f1a]"
+                        className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#2fb67c] px-4 text-[14px] font-bold text-[#101011]"
                       >
                         Строка {syncIndex + 1} началась · Пробел
                       </button>
@@ -953,7 +952,7 @@ export function SnippetStudio(props: {
                         key={index}
                         className={cn(
                           "flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px]",
-                          syncIndex === index ? "bg-[#7df0c4]/15 text-white" : "bg-white/[0.03] text-white/80"
+                          syncIndex === index ? "bg-[#2fb67c]/15 text-white" : "bg-white/[0.03] text-white/80"
                         )}
                       >
                         <span className="w-12 shrink-0 tabular-nums text-white/55">{formatSnippetTime(line.start)}</span>
@@ -991,7 +990,7 @@ export function SnippetStudio(props: {
                     value={settings.text[key]}
                     onChange={(event) => updateText({ [key]: event.target.value })}
                     placeholder={key === "badge" ? sampleBadge() : key === "title" ? "Название трека" : "Имя артиста"}
-                    className="h-11 rounded-[10px] border border-white/10 bg-[#11131f] px-3 text-[14px] font-medium text-white placeholder:text-white/35"
+                    className="h-11 rounded-[10px] border border-white/10 bg-[#151516] px-3 text-[14px] font-medium text-white placeholder:text-white/50"
                   />
                 </label>
               ))}
@@ -1008,7 +1007,7 @@ export function SnippetStudio(props: {
                   aria-label="Свой призыв"
                   value={settings.text.cta}
                   onChange={(event) => updateText({ cta: event.target.value })}
-                  className="h-11 rounded-[10px] border border-white/10 bg-[#11131f] px-3 text-[14px] font-medium text-white"
+                  className="h-11 rounded-[10px] border border-white/10 bg-[#151516] px-3 text-[14px] font-medium text-white"
                 />
               </div>
               <Toggle label="Смарт-линк в кадре" hint={settings.text.link || "Подставится из релиза"} checked={settings.showLink} onChange={(value) => updateSettings({ showLink: value })} />
@@ -1018,7 +1017,7 @@ export function SnippetStudio(props: {
                   value={settings.text.link}
                   onChange={(event) => updateText({ link: event.target.value })}
                   placeholder="icecreammusic.net/l/твой-релиз"
-                  className="h-11 rounded-[10px] border border-white/10 bg-[#11131f] px-3 font-mono text-[13px] text-white placeholder:text-white/35"
+                  className="h-11 rounded-[10px] border border-white/10 bg-[#151516] px-3 font-mono text-[13px] text-white placeholder:text-white/50"
                 />
               ) : null}
               <Toggle label="Финальная карточка" hint="Последние 2 секунды: обложка, призыв и ссылка" checked={settings.endCard} onChange={(value) => updateSettings({ endCard: value })} />
@@ -1053,7 +1052,7 @@ export function SnippetStudio(props: {
       <section aria-label="Экспорт" className={cn(card, "flex flex-col gap-4")}>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-[20px] font-bold">Экспорт</h2>
+            <h2 className="text-[18px] font-semibold">Экспорт</h2>
             <p className="text-[13px] text-white/65">MP4 · H.264 + AAC. Отметь форматы — соберём все за один раз.</p>
           </div>
           <Link href="/dashboard/video-snippets?editor=classic" className="text-[13px] font-medium text-[#b3a6ff] hover:text-[#d6ceff]">
@@ -1073,26 +1072,6 @@ export function SnippetStudio(props: {
           releaseId={source?.releaseId ?? null}
           disabledReason={exportBlocker}
           notice={exportNotice}
-        />
-      </section>
-
-      <section aria-label="Share Kit" className={cn(card, "flex flex-col gap-4")}>
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-[20px] font-bold">Share Kit</h2>
-          <p className="text-[13px] text-white/65">Всё для дня релиза одной кнопкой: ролики, видеообложка для Spotify, картинки и готовые подписи — одним архивом.</p>
-        </div>
-        <StudioShareKit
-          settings={settings}
-          assets={assets}
-          audioBuffer={resolvedAudioBuffer}
-          clipStart={segment.startTime}
-          clipDuration={clipDuration}
-          trackDuration={trackDuration}
-          dropTrackTime={dropTrackTime}
-          fileBase={fileBase}
-          smartLinkUrl={source?.smartLinkUrl ?? null}
-          releaseDate={source?.releaseDate ?? null}
-          disabledReason={exportBlocker}
         />
       </section>
 

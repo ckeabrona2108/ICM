@@ -14,7 +14,7 @@ export function PageHeader({ title, caption, description, actions, className }: 
     <header className={cn("mb-1 flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="min-w-0">
         {caption ? (
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-white/56">
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-white/[0.56]">
             {caption}
           </div>
         ) : null}
@@ -22,7 +22,7 @@ export function PageHeader({ title, caption, description, actions, className }: 
           {title}
         </h1>
         {description ? (
-          <p className="mt-3 max-w-3xl text-[15px] leading-6 text-white/64">{description}</p>
+          <p className="mt-3 max-w-3xl text-[15px] leading-6 text-white/[0.64]">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}

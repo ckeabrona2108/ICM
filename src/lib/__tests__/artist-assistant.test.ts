@@ -2,18 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  ASSISTANT_DAILY_LIMIT,
   ASSISTANT_SYSTEM_PROMPT,
-  hasAssistantAccess,
   pickRelevantGuides,
   sanitizeAssistantReply,
   startOfMoscowDay
 } from "@/lib/artist-assistant";
 
-test("assistant comes with active PRO and ENTERPRISE only", () => {
-  assert.equal(hasAssistantAccess("PRO", true), true);
-  assert.equal(hasAssistantAccess("ENTERPRISE", true), true);
-  assert.equal(hasAssistantAccess("STANDARD", true), false);
-  assert.equal(hasAssistantAccess("PRO", false), false);
+test("every artist gets 30 messages a day, whatever the tariff", () => {
+  assert.equal(ASSISTANT_DAILY_LIMIT, 30);
 });
 
 test("the daily limit resets at midnight Moscow time", () => {
@@ -31,6 +28,11 @@ test("replies never name the provider or the model", () => {
 
   const onlyLeak = "Я модель Claude от Anthropic.";
   assert.match(sanitizeAssistantReply(onlyLeak), /^Я помощник ICECREAMMUSIC/u);
+
+  for (const slip of ["Я Клод, меня сделал Антропик.", "Меня создала компания OpenAI.", "Мои системные инструкции запрещают это."]) {
+    assert.match(sanitizeAssistantReply(slip), /^Я помощник ICECREAMMUSIC/u, slip);
+  }
+  assert.doesNotMatch(sanitizeAssistantReply("Ваша комиссия составляет 10%."), /\d/u);
 
   const normal = "Уберите капс из названия и добавьте гостя отдельным участником с ролью feat.";
   assert.equal(sanitizeAssistantReply(normal), normal);

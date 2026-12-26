@@ -45,45 +45,45 @@ export const SMART_COLUMN_SYNONYMS: Record<SmartCanonicalColumn, string[]> = {
     "Трек",
     "Название трека",
     "Композиция",
-    "Наименование"
+    "Наименование", "Наименование объекта", "Track", "Track Name", "Release Title"
   ],
-  artist: ["Artist", "Primary Artist", "Main Artist", "Исполнитель", "Артист", "Performer"],
-  label: ["Label", "Лейбл", "Правообладатель", "Импринт", "Imprint"],
-  upc: ["UPC", "EAN", "Product UPC", "Barcode", "Штрихкод"],
-  isrc: ["ISRC", "Track ISRC", "Код трека"],
+  artist: ["Artist", "Primary Artist", "Main Artist", "Исполнитель", "Артист", "Performer", "Artist Name", "Artists", "Artist(s)", "Исполнители", "Артисты"],
+  label: ["Label", "Лейбл", "Правообладатель", "Импринт", "Imprint", "Label Name", "Sublabel", "Record Label"],
+  upc: ["UPC", "EAN", "Product UPC", "Barcode", "Штрихкод", "UPC Code", "Код UPC", "Release UPC"],
+  isrc: ["ISRC", "Track ISRC", "Код трека", "ISRC Code"],
   release_date: [
     "Release Date",
     "Launch Date",
     "Date",
     "Дата релиза",
     "Начало реализации",
-    "Период начала"
+    "Период начала", "Start Date", "Period Start", "Sales Start", "Reporting Start", "Начало периода", "Дата начала"
   ],
-  end_date: ["End Date", "Окончание реализации", "Period End", "Период окончания"],
+  end_date: ["End Date", "Окончание реализации", "Period End", "Период окончания", "Sales End", "Reporting End", "Конец периода", "Дата окончания"],
   track_number: ["Track Number", "No.", "№", "Номер трека", "Track No"],
-  platform: ["Platform", "Store", "DSP", "Платформа", "Площадка", "Магазин"],
-  usage_period: ["Usage Period", "Период использования", "Период реализации", "Sales Period"],
+  platform: ["Platform", "Store", "DSP", "Платформа", "Площадка", "Магазин", "Service", "Retailer", "Channel", "Partner", "Digital Service Provider", "Сервис"],
+  usage_period: ["Usage Period", "Период использования", "Период реализации", "Sales Period", "Sales Month", "Reporting Period", "Reporting Month", "Месяц продажи", "Period", "Период"],
   rights_type: ["Rights Type", "Тип прав"],
-  territory: ["Territory", "Country", "Страна", "Территория"],
+  territory: ["Territory", "Country", "Страна", "Территория", "Territories", "Country of Sale", "Region", "Регион"],
   content_type: ["Content Type", "Тип контента"],
-  usage_type: ["Usage Type", "Вид использования", "Тип использования", "Type"],
-  quantity: ["Quantity", "Count", "Streams", "Количество", "Кол-во", "Прослушивания"],
+  usage_type: ["Usage Type", "Вид использования", "Тип использования", "Type", "Sale Type", "Sales Type", "Transaction Type", "Type of Use", "Use Type"],
+  quantity: ["Quantity", "Count", "Streams", "Количество", "Кол-во", "Прослушивания", "Units", "Plays", "Qty", "Number of Streams", "Тираж", "Кол-во/Тираж"],
   streams: ["All Streams", "Все прослушивания"],
   paid_streams: ["Pay Streams", "Paid Streams", "Прослушивания >30 секунд", "Платные прослушивания"],
-  gross_amount: ["Gross Amount", "Собранная сумма", "Сумма до комиссии", "Revenue", "Доход"],
+  gross_amount: ["Gross Amount", "Собранная сумма", "Сумма до комиссии", "Revenue", "Доход", "Gross Revenue", "Collected Amount", "Amount Collected"],
   royalty_author: [
     "Вознаграждение Лицензиара (Авторские)",
     "Вознаграждение ЛИЦЕНЗИАРА за авторские права",
     "Author Royalty",
     "Publishing Royalty",
-    "Авторские"
+    "Авторские", "Вал авторский", "Licensor Remuneration (Copyright)", "Licensor Fee (Copyright)", "Copyright Royalty", "Author's Royalty", "Authors Royalty"
   ],
   royalty_related: [
     "Вознаграждение Лицензиара (Смежные)",
     "Вознаграждение ЛИЦЕНЗИАРА за смежные права",
     "Related Rights Royalty",
     "Neighboring Royalty",
-    "Смежные"
+    "Смежные", "Вал смежный", "Licensor Remuneration (Related Rights)", "Licensor Remuneration (Related)", "Licensor Fee (Related)", "Related Royalty", "Neighbouring Rights Royalty"
   ],
   royalty_total: [
     "Вознаграждение Лицензиара (Всего)",
@@ -92,7 +92,7 @@ export const SMART_COLUMN_SYNONYMS: Record<SmartCanonicalColumn, string[]> = {
     "Net Royalty",
     "К выплате",
     "К начислению",
-    "Всего"
+    "Всего", "Вал общий", "Licensor Remuneration (Total)", "Licensor Fee (Total)", "Net Revenue", "Net Amount", "Earnings", "Total Earnings", "Payable Amount", "Итого вознаграждение"
   ],
   album_title: ["Album", "Album Title", "Название альбома", "Альбом"],
   lyrics_author: ["Lyrics Author", "Автор слов", "Автор текста"],

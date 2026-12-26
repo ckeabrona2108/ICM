@@ -3379,7 +3379,7 @@ function FeedHeader({
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Marketplace</p>
         <h1 className="mb-3 text-[38px] font-bold tracking-tight text-white sm:text-5xl">{title}</h1>
         <p className="text-sm leading-7 text-gray-400 sm:text-base">{description}</p>
-        {communityUnavailable ? <p className="mt-4 text-sm text-amber-200/80">Ranking-сигналы временно недоступны, основная лента продолжает работать.</p> : null}
+        {communityUnavailable ? <p className="mt-4 text-sm text-white/85">Ranking-сигналы временно недоступны, основная лента продолжает работать.</p> : null}
       </div>
       {!detailMode ? (
         <div className="pointer-events-none absolute inset-y-0 right-0 top-0 w-1/2 opacity-60 mix-blend-screen">
@@ -4898,7 +4898,7 @@ function SavedCollaborationButton({ savedByViewer, onToggleSaved, compact = fals
       aria-label={savedByViewer ? "Убрать из избранного" : "Добавить в избранное"}
       className={`inline-flex h-10 items-center justify-center gap-2 rounded-full border text-sm font-medium transition ${
         savedByViewer
-          ? "border-amber-300/34 bg-amber-300/12 text-amber-100"
+          ? "border-white/[0.1] bg-white/[0.05] text-white/85"
           : "border-white/10 bg-white/[0.03] text-white/62 hover:border-white/18 hover:text-white"
       } ${compact ? "w-10 px-0" : "px-4"}`}
     >
@@ -6065,7 +6065,7 @@ function ShareButton({ onClick, compact = false, block = false }: { onClick: () 
 
 function CommunityUnavailableNotice() {
   return (
-    <div className="mb-4 rounded-[18px] border border-amber-300/14 bg-amber-200/[0.06] px-3.5 py-3 text-sm text-amber-50/86">
+    <div className="mb-4 rounded-[18px] border border-white/[0.1] bg-white/[0.05] px-3.5 py-3 text-sm text-white/85">
       Discovery-блоки временно недоступны. Основная лента загружена, но ranking-сигналы сейчас не пересчитаны.
     </div>
   );

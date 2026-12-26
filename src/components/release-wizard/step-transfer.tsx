@@ -29,7 +29,7 @@ function TransferBlockBody() {
     set("transfer", { fromDistributor: "", originalReleaseDate: "", keepUntilLive: false, ...transfer, ...next });
 
   return (
-    <div className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] px-6 py-5 sm:px-7">
+    <div className="rounded-2xl border border-white/[0.09] bg-[#151516] px-6 py-5 sm:px-7">
       <label className="flex cursor-pointer items-start gap-3">
         <input
           type="checkbox"
@@ -41,7 +41,7 @@ function TransferBlockBody() {
           <span className="flex items-center gap-2 text-[15px] font-semibold text-white">
             <ArrowRightLeft className="h-4 w-4 text-white/60" /> Этот релиз уже выходил у другого дистрибьютора
           </span>
-          <span className="mt-1 block text-[13px] leading-relaxed text-white/50">
+          <span className="mt-1 block text-[13px] leading-relaxed text-white/60">
             Перенос с сохранением UPC и ISRC: площадки склеят релиз со старым — прослушивания, плейлисты и статистика останутся.
           </span>
         </span>
@@ -93,7 +93,7 @@ function TransferBlockBody() {
                 aria-label="Дата первого выхода"
                 className="w-full [color-scheme:dark]"
               />
-              <span className="text-[12px] text-white/40">Как на площадках сейчас — она сохранится в карточке релиза.</span>
+              <span className="text-[12px] text-white/50">Как на площадках сейчас — она сохранится в карточке релиза.</span>
             </div>
           </div>
 

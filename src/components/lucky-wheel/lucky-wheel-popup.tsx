@@ -81,13 +81,13 @@ export function LuckyWheelPopup() {
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-[24px] border border-white/10 bg-gradient-to-b from-[#1b1430] to-[#0f121c] p-6 text-center shadow-2xl">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-2xl border border-white/10 bg-gradient-to-b from-[#1b1430] to-[#151516] p-6 text-center shadow-2xl">
         <button
           type="button"
           onClick={close}
           disabled={spinning}
           aria-label="Закрыть"
-          className="absolute right-4 top-4 rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+          className="absolute right-4 top-4 rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
@@ -142,7 +142,7 @@ export function LuckyWheelPopup() {
               >
                 Мои подарки и прогресс →
               </Link>
-              <p className="text-[12px] text-white/40">
+              <p className="text-[12px] text-white/50">
                 Серия: {overview.streak} дн. подряд · за 3, 5, 7, 10 и 12 дней — гарантированные подарки
               </p>
             </>

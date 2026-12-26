@@ -55,8 +55,8 @@ export function ContractReadOnlyModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#04050b]/82 p-3 backdrop-blur-md">
-      <div className="flex h-[88dvh] w-[96vw] max-w-[1440px] flex-col rounded-2xl border border-white/12 bg-[#11131b] p-2.5 shadow-[0_40px_120px_-60px_rgba(0,0,0,0.95)] sm:p-3">
+    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#0c0c0d]/82 p-3 backdrop-blur-md">
+      <div className="flex h-[88dvh] w-[96vw] max-w-[1440px] flex-col rounded-2xl border border-white/[0.12] bg-[#151516] p-2.5 shadow-[0_40px_120px_-60px_rgba(0,0,0,0.95)] sm:p-3">
         <div className="mb-1.5 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-[17px] font-semibold text-white sm:text-[18px]">Договор</h2>
@@ -93,7 +93,7 @@ export function ContractReadOnlyModal({
             title="Подписанный договор"
             srcDoc={previewHtml}
             sandbox=""
-            className="min-h-0 flex-1 rounded-2xl border border-white/12 bg-white"
+            className="min-h-0 flex-1 rounded-2xl border border-white/[0.12] bg-white"
           />
         ) : previewFailed || !previewHref ? (
           <ContractViewer
@@ -102,7 +102,7 @@ export function ContractReadOnlyModal({
             allowExternalOpen={false}
           />
         ) : (
-          <div className="grid min-h-0 flex-1 place-items-center rounded-2xl border border-white/12 bg-white/[0.03] text-[14px] text-white/65">
+          <div className="grid min-h-0 flex-1 place-items-center rounded-2xl border border-white/[0.12] bg-white/[0.03] text-[14px] text-white/65">
             <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Загружаем договор…</span>
           </div>
         )}

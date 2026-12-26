@@ -157,7 +157,7 @@ export function YandexVenueMap({
   const apiKey = getYandexMapsApiKey();
   const shellClassName =
     className ??
-    "h-[320px] overflow-hidden rounded-[28px] border border-white/[0.08] bg-black/20";
+    "h-[320px] overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20";
 
   React.useEffect(() => {
     if (!hasCoordinates || !containerRef.current) return;
@@ -212,14 +212,14 @@ export function YandexVenueMap({
 
   if (!apiKey) {
     return (
-      <div className={`${shellClassName} flex items-center justify-center px-5 text-center text-sm text-white/52`}>
+      <div className={`${shellClassName} flex items-center justify-center px-5 text-center text-sm text-white/[0.52]`}>
         Добавьте `NEXT_PUBLIC_YANDEX_MAPS_API_KEY`, чтобы показать интерактивную карту Яндекса.
       </div>
     );
   }
 
   if (!hasCoordinates) {
-    return <div className={`${shellClassName} flex items-center justify-center px-5 text-center text-sm text-white/52`}>{emptyMessage}</div>;
+    return <div className={`${shellClassName} flex items-center justify-center px-5 text-center text-sm text-white/[0.52]`}>{emptyMessage}</div>;
   }
 
   return <div ref={containerRef} className={shellClassName} />;

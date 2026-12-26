@@ -12,7 +12,7 @@ import type { PartnerCabinetArtist, PartnerCabinetRelease } from "@/lib/partner-
 import { cn } from "@/lib/utils";
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
-const cardClass = "rounded-[24px] border border-white/[0.07] bg-white/[0.03]";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03]";
 const accentTint = (percent: number) => `color-mix(in srgb, var(--ux-accent) ${percent}%, transparent)`;
 
 type Panel = "artists" | "live" | "moderation" | "income";
@@ -20,7 +20,7 @@ type Panel = "artists" | "live" | "moderation" | "income";
 const STATUS_LABEL: Record<PartnerCabinetRelease["status"], { label: string; className: string }> = {
   approved: { label: "На площадках", className: "bg-white/[0.05] text-emerald-200" },
   moderation: { label: "На модерации", className: "bg-white/[0.05] text-sky-200" },
-  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-amber-200" }
+  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-white/85" }
 };
 
 function plural(count: number, one: string, few: string, many: string): string {
@@ -54,9 +54,9 @@ function StatTile({
         <Icon className="h-[18px] w-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] text-white/50">{label}</span>
+        <span className="block text-[12.5px] text-white/60">{label}</span>
         <span className="mt-0.5 block text-[22px] font-semibold leading-tight tabular-nums text-white">{value}</span>
-        <span className="mt-0.5 block text-[12px] text-white/45">{hint ?? "Подробнее"}</span>
+        <span className="mt-0.5 block text-[12px] text-white/60">{hint ?? "Подробнее"}</span>
       </span>
       <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-white/60" />
     </button>
@@ -70,7 +70,7 @@ function ReleaseRow({ release, metric }: { release: PartnerCabinetRelease; metri
       <PartnerCoverImage url={release.coverUrl} className="h-11 w-11 rounded-xl" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-white">{release.title}</span>
-        <span className="block truncate text-[12px] text-white/45">{release.artist}</span>
+        <span className="block truncate text-[12px] text-white/60">{release.artist}</span>
         {metric === "status" && release.queueLine ? (
           <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ux-accent)]">{release.queueLine}</span>
         ) : null}
@@ -82,7 +82,7 @@ function ReleaseRow({ release, metric }: { release: PartnerCabinetRelease; metri
           <span className="block text-[14px] font-semibold tabular-nums text-white">
             {metric === "income" ? formatRubCurrency(release.income) : numberFormat.format(release.streams30d)}
           </span>
-          <span className="block text-[11.5px] tabular-nums text-white/40">
+          <span className="block text-[11.5px] tabular-nums text-white/50">
             {metric === "income" ? `${numberFormat.format(release.streams30d)} прослуш.` : formatRubCurrency(release.income)}
           </span>
         </span>
@@ -100,7 +100,7 @@ function ArtistRow({ artist, topStreams }: { artist: PartnerCabinetArtist; topSt
       <PartnerCoverImage url={artist.coverUrl} className="h-11 w-11 rounded-full" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-white">{artist.name}</span>
-        <span className="mt-0.5 block text-[12px] text-white/45">
+        <span className="mt-0.5 block text-[12px] text-white/60">
           {artist.live} {plural(artist.live, "релиз", "релиза", "релизов")} на площадках
           {artist.onModeration > 0 ? <span className="text-sky-300"> · {artist.onModeration} на модерации</span> : null}
         </span>
@@ -113,13 +113,13 @@ function ArtistRow({ artist, topStreams }: { artist: PartnerCabinetArtist; topSt
       </span>
       <span className="w-[80px] shrink-0 text-right">
         <span className="block text-[14px] font-semibold tabular-nums text-white">{numberFormat.format(artist.streams30d)}</span>
-        <span className="block text-[11.5px] text-white/40">
+        <span className="block text-[11.5px] text-white/50">
           прослуш.
         </span>
       </span>
       <span className="hidden w-[96px] shrink-0 text-right sm:block">
         <span className="block text-[14px] tabular-nums text-white">{formatRubCurrency(artist.income)}</span>
-        <span className="block text-[11.5px] tabular-nums text-white/40">{artist.incomeShare}% дохода</span>
+        <span className="block text-[11.5px] tabular-nums text-white/50">{artist.incomeShare}% дохода</span>
       </span>
     </Link>
   );
@@ -146,12 +146,12 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[86vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[24px]"
+        className="flex max-h-[86vh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-2xl border border-white/[0.09] bg-[#1a1a1b] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">
           <div>
             <h2 className="text-[18px] font-semibold text-white">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-[12.5px] text-white/45">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-[12.5px] text-white/60">{subtitle}</p> : null}
           </div>
           <button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white">
             <X className="h-4 w-4" />
@@ -218,7 +218,7 @@ export function PartnerCabinetPanels({
               Все {artists.length} →
             </button>
           ) : (
-            <p className="text-[12.5px] text-white/45">прослушивания за 30 дней</p>
+            <p className="text-[12.5px] text-white/60">прослушивания за 30 дней</p>
           )}
         </div>
         {preview.length === 0 ? (
@@ -239,7 +239,7 @@ export function PartnerCabinetPanels({
           ) : (
             artists.map((artist) => <ArtistRow key={artist.name} artist={artist} topStreams={topStreams} />)
           )}
-          <p className="px-3 pb-2 pt-3 text-[12px] text-white/35">Скоро: аватарки и соцсети артистов.</p>
+          <p className="px-3 pb-2 pt-3 text-[12px] text-white/50">Скоро: аватарки и соцсети артистов.</p>
         </Modal>
       ) : null}
       {panel === "live" ? (

@@ -8,7 +8,7 @@ import { applyTypoFixes, type LyricsCheckResult, type LyricsIssue, type LyricsIs
 
 const KIND_DOT: Record<LyricsIssueKind, string> = {
   format: "bg-white/40",
-  typo: "bg-amber-300",
+  typo: "bg-[#a593ff]",
   explicit: "bg-rose-300",
   drugs: "bg-rose-300"
 };
@@ -144,7 +144,7 @@ export function LyricsCheckPanel({
           type="button"
           onClick={() => void run("check")}
           disabled={!hasText || busy !== null}
-          className="inline-flex h-9 items-center gap-2 rounded-full bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[13px] font-semibold text-white transition-[transform,background-color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
           {busy === "check" ? "Проверяем…" : "Проверить текст"}
@@ -154,27 +154,27 @@ export function LyricsCheckPanel({
           onClick={() => void run("layout")}
           disabled={!hasText || busy !== null}
           title="Для текста, вставленного одним абзацем: разложит на строки и куплеты, слова не меняет"
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-[transform,background-color,color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-white/[0.05] hover:text-white active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-[transform,background-color,color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-white/[0.05] hover:text-white active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy === "layout" ? <Loader2 className="h-4 w-4 animate-spin" /> : <WrapText className="h-4 w-4" />}
           {busy === "layout" ? "Раскладываем…" : "Разбить на строки"}
         </button>
-        <span className="text-[12px] text-white/40">Бесплатно · проверка подсказывает, но не заменяет модерацию</span>
+        <span className="text-[12px] text-white/50">Бесплатно · проверка подсказывает, но не заменяет модерацию</span>
       </div>
 
       {error ? <p className="text-[12.5px] text-rose-200">{error}</p> : null}
-      {stale ? <p className="text-[12.5px] text-white/50">Текст изменился — проверьте ещё раз.</p> : null}
+      {stale ? <p className="text-[12.5px] text-white/60">Текст изменился — проверьте ещё раз.</p> : null}
 
       {data ? (
-        <div className="icm-menu-pop origin-top rounded-[16px] border border-white/10 bg-white/[0.03] p-3.5 sm:p-4">
+        <div className="icm-menu-pop origin-top rounded-xl border border-white/10 bg-white/[0.03] p-3.5 sm:p-4">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-white">
-            <span aria-hidden className={cn("size-1.5 rounded-full", clean ? "bg-emerald-300" : "bg-amber-300")} />
+            <span aria-hidden className={cn("size-1.5 rounded-full", clean ? "bg-emerald-300" : "bg-[#a593ff]")} />
             {clean
               ? data.explicit ? "Всё отмечено — можно отправлять" : "Текст чистый — можно отправлять"
               : `Есть что поправить: ${openCount || 1}`}
           </p>
           {!data.aiChecked ? (
-            <p className="mt-1 text-[12px] text-white/45">Проверили только оформление: AI-проверка опечаток сейчас недоступна.</p>
+            <p className="mt-1 text-[12px] text-white/60">Проверили только оформление: AI-проверка опечаток сейчас недоступна.</p>
           ) : null}
 
           {drugIssues.length ? (
@@ -203,11 +203,11 @@ export function LyricsCheckPanel({
             <ul className="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1">
               {otherIssues.map((issue, index) => (
                 <li key={`${issue.kind}-${issue.line}-${index}`} className="flex gap-3 rounded-[12px] bg-white/[0.03] px-3 py-2 text-[12.5px] leading-5">
-                  <span className="mt-1.5 flex shrink-0 items-center gap-1.5 text-white/45">
+                  <span className="mt-1.5 flex shrink-0 items-center gap-1.5 text-white/60">
                     <span aria-hidden className={cn("size-1.5 rounded-full", KIND_DOT[issue.kind])} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="text-white/45">
+                    <span className="text-white/60">
                       {KIND_LABEL[issue.kind]}{issue.line ? ` · строка ${issue.line}` : ""}
                     </span>
                     {issue.text ? <span className="block truncate font-medium text-white/85">{issue.text}</span> : null}
@@ -328,7 +328,7 @@ function DrugLineItem({
     <li className="rounded-[12px] bg-black/20 px-3 py-2.5 text-[12.5px] leading-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-white/45">
+          <span className="text-white/60">
             {issue.line ? `Строка ${issue.line}` : "В тексте"}
             {mention ? ` · ${mention}` : ""}
           </span>
@@ -339,7 +339,7 @@ function DrugLineItem({
 
       {open ? (
         <div className="icm-menu-pop mt-2.5 origin-top space-y-1.5">
-          <p className="text-white/50">Выберите, чем заменить строку, — и перепишите её так же в аудио:</p>
+          <p className="text-white/60">Выберите, чем заменить строку, — и перепишите её так же в аудио:</p>
           {variants.map((variant, index) => (
             <OptionRow key={variant} selected={picked === index} onSelect={() => setPicked(index)}>
               {variant}
@@ -352,7 +352,7 @@ function DrugLineItem({
               onFocus={() => setPicked(-1)}
               maxLength={200}
               placeholder="Свой вариант строки"
-              className="w-full bg-transparent text-white/85 outline-none placeholder:text-white/35"
+              className="w-full bg-transparent text-white/85 outline-none placeholder:text-white/50"
             />
           </OptionRow>
           {error ? <p className="text-rose-200/90">{error}</p> : null}
@@ -369,7 +369,7 @@ function DrugLineItem({
               {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Другие варианты
             </FixButton>
-            <button type="button" onClick={() => setOpen(false)} className="h-8 px-2 text-[12.5px] text-white/45 transition-colors duration-150 hover:text-white/75">
+            <button type="button" onClick={() => setOpen(false)} className="h-8 px-2 text-[12.5px] text-white/60 transition-colors duration-150 hover:text-white/75">
               Отмена
             </button>
           </div>
@@ -405,7 +405,7 @@ function FixButton({ onClick, children }: { onClick: () => void; children: React
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/12 px-3.5 text-[12.5px] font-semibold text-white/85 transition-[transform,background-color,color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]"
+      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.12] px-3.5 text-[12.5px] font-semibold text-white/85 transition-[transform,background-color,color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]"
     >
       {children}
     </button>

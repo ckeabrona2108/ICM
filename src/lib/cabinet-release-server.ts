@@ -1,3 +1,4 @@
+import { resolveReleaseCreatedAt } from "@/lib/release-created-at";
 import { describePendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import type { verification_status } from "@prisma/client";
 
@@ -92,7 +93,7 @@ function inflateTrackData(value: { roles: unknown } & Record<string, unknown>): 
   return roles ? { ...roles, ...value } : value;
 }
 
-function toCabinetStatus(
+export function toCabinetStatus(
   status: verification_status,
   confirmed: boolean,
   roles: unknown,
@@ -162,7 +163,7 @@ function parseSubmissionTracks(roles: unknown): SubmissionTrackLike[] {
     .map((item) => item as SubmissionTrackLike);
 }
 
-function resolveReleaseUpc(source: { upc: string | null; roles: unknown }): string | null {
+export function resolveReleaseUpc(source: { upc: string | null; roles: unknown }): string | null {
   const explicitUpc = source.upc?.trim() || null;
   if (explicitUpc) return explicitUpc;
   const root = asRecord(source.roles);
@@ -410,6 +411,13 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
   const rejectionReason = resolveRejectionReason(release);
   const deletionState = getReleaseDeletionState(release.roles);
   const delivery = readReleaseDelivery(submissionData);
+  const timeline = readReleaseTimeline(release.roles, { moderationStartedAt: release.moderationStartedAt });
+  const created = resolveReleaseCreatedAt({
+    recorded: timeline.createdAt,
+    sentAt: [timeline.submittedAt, release.moderationStartedAt],
+    files: [release.preview, release.roles, release.track],
+    releaseDates: [release.date, release.startDate]
+  });
   return {
     id: release.id,
     number,
@@ -420,7 +428,8 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
     upc: resolvedUpc || "",
     isrc: firstDbTrack?.isrc || firstSubmissionTrack?.isrc?.trim() || "",
     label: release.labelName?.trim() || "ICECREAMMUSIC",
-    createdAt: formatDate(release.date),
+    createdAt: created ? formatDate(created.date) : undefined,
+    createdAtPrecision: created?.precision,
     preorderDate: formatDate(release.preorderDate),
     releaseDate: formatDate(release.date),
     startDate: formatDate(release.startDate),
@@ -451,8 +460,7 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
     moderationRemarks: moderationRemarks.length > 0 ? moderationRemarks : undefined,
     moderationReturnedAt: resolveModerationReturnedAt(release),
     moderationSentAt:
-      readReleaseTimeline(release.roles, { moderationStartedAt: release.moderationStartedAt }).queuedAt?.toISOString() ??
-      undefined,
+      timeline.queuedAt?.toISOString() ?? undefined,
     rejectionReason,
     priority: getReleasePriorityFromRoles(release.roles, Boolean(release.priority)),
     deletionStatus: deletionState?.status,

@@ -151,7 +151,7 @@ export function ContractViewer({
         onContextMenu={preventCopy}
         onKeyDown={preventCopyShortcut}
         className={cn(
-          "select-none overflow-y-auto rounded-[20px] border border-white/10 bg-white/[0.03] [scroll-behavior:smooth]",
+          "select-none overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.03] [scroll-behavior:smooth]",
           readOnly ? "h-[50vh] p-2.5 sm:h-[52vh] sm:p-3" : "h-[60vh] p-3 sm:p-4"
         )}
       >
@@ -173,7 +173,7 @@ export function ContractViewer({
           ) : null}
 
           {loadError ? (
-            <div className="mx-auto w-full max-w-[1060px] rounded-[20px] border border-white/10 bg-white/[0.03] px-6 py-5">
+            <div className="mx-auto w-full max-w-[1060px] rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-5">
               <p className="flex items-start gap-2 text-[15px] leading-relaxed text-white/80 [overflow-wrap:anywhere]">
                 <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-rose-300" />
                 {allowExternalOpen
@@ -185,7 +185,7 @@ export function ContractViewer({
                   href={DOCUMENT_VIEW_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-4 inline-flex h-10 items-center rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white"
+                  className="mt-4 inline-flex h-10 items-center rounded-xl border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white"
                 >
                   Открыть документ
                 </a>
@@ -197,7 +197,7 @@ export function ContractViewer({
 
       {!readOnly ? (
         <p className="flex items-center gap-2 text-[13px] text-white/60 [overflow-wrap:anywhere]">
-          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full transition-colors duration-200", readDone ? "bg-emerald-300" : "bg-amber-300")} />
+          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full transition-colors duration-200", readDone ? "bg-emerald-300" : "bg-[#a593ff]")} />
           {readDone ? "Договор прочитан — можно продолжать" : "Пролистайте договор до конца, чтобы продолжить"}
         </p>
       ) : null}

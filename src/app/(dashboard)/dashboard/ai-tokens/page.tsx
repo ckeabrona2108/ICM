@@ -33,6 +33,8 @@ function formatTransactionType(type: string) {
       return "Возврат за генерацию";
     case "chat":
       return "Чат";
+    case "gift":
+      return "Подарок";
     case "admin_adjustment":
       return "Ручная корректировка";
     default:
@@ -115,10 +117,10 @@ function StatCard({
   hint: string;
 }) {
   return (
-    <div className="ux-surface-soft rounded-[24px] p-5">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/42">{label}</div>
+    <div className="ux-surface-soft rounded-2xl p-5">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">{label}</div>
       <div className="mt-3 text-[28px] font-semibold text-white">{value}</div>
-      <div className="mt-2 text-[13px] leading-6 text-white/58">{hint}</div>
+      <div className="mt-2 text-[13px] leading-6 text-white/[0.58]">{hint}</div>
     </div>
   );
 }
@@ -155,13 +157,13 @@ export default async function AiTokensHistoryPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/dashboard/ai-studio/image?buyTokens=1"
-              className="ux-control-compact inline-flex h-11 items-center justify-center rounded-[18px] px-4 text-[14px] font-medium text-white/88 transition hover:text-white"
+              className="ux-control-compact inline-flex h-11 items-center justify-center rounded-2xl px-4 text-[14px] font-medium text-white/[0.88] transition hover:text-white"
             >
               Купить токены
             </Link>
             <Link
               href="/dashboard/ai-studio/image"
-              className="ux-button-primary inline-flex h-11 items-center justify-center rounded-full px-4 text-[14px] font-semibold text-white"
+              className="ux-button-primary inline-flex h-11 items-center justify-center rounded-xl px-4 text-[14px] font-semibold text-white"
             >
               Перейти в AI Studio
             </Link>
@@ -187,11 +189,11 @@ export default async function AiTokensHistoryPage({
         />
       </div>
 
-      <div className="ux-surface mt-6 overflow-hidden rounded-[28px]">
+      <div className="ux-surface mt-6 overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div>
             <div className="text-[18px] font-semibold text-white">Операции</div>
-            <div className="mt-1 text-[13px] text-white/54">
+            <div className="mt-1 text-[13px] text-white/[0.54]">
               Показано {filteredTransactions.length} из {transactions.length} записей по вашему AI-кошельку.
             </div>
           </div>
@@ -205,10 +207,10 @@ export default async function AiTokensHistoryPage({
                 key={option.value}
                 href={option.value === "all" ? "/dashboard/ai-tokens" : `/dashboard/ai-tokens?filter=${option.value}`}
                 className={cn(
-                  "inline-flex h-10 items-center justify-center rounded-full border px-4 text-[13px] font-medium transition",
+                  "inline-flex h-10 items-center justify-center rounded-xl border px-4 text-[13px] font-medium transition",
                   isActive
                     ? "ux-pill-active border-[#7b61ff]/40 text-white"
-                    : "ux-pill text-white/68 hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white"
+                    : "ux-pill text-white/[0.68] hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white"
                 )}
               >
                 {option.label}
@@ -220,16 +222,16 @@ export default async function AiTokensHistoryPage({
         {transactions.length === 0 ? (
           <div className="grid place-items-center px-6 py-16 text-center">
             <div className="ux-surface-soft flex h-14 w-14 items-center justify-center rounded-2xl">
-              <Coins className="h-7 w-7 text-white/48" />
+              <Coins className="h-7 w-7 text-white/60" />
             </div>
             <div className="mt-5 text-[20px] font-semibold text-white">История токенов пока пуста</div>
-            <div className="mt-2 max-w-xl text-[14px] leading-7 text-white/58">
+            <div className="mt-2 max-w-xl text-[14px] leading-7 text-white/[0.58]">
               Когда появятся первые покупки, бонусы подписки или списания за генерации, все операции автоматически
               появятся здесь.
             </div>
             <Link
               href="/dashboard/ai-studio/image"
-              className="ux-button-primary mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-white"
+              className="ux-button-primary mt-6 inline-flex h-11 items-center justify-center rounded-xl px-5 text-[14px] font-semibold text-white"
             >
               Открыть AI Studio
             </Link>
@@ -237,23 +239,23 @@ export default async function AiTokensHistoryPage({
         ) : filteredTransactions.length === 0 ? (
           <div className="grid place-items-center px-6 py-16 text-center">
             <div className="ux-surface-soft flex h-14 w-14 items-center justify-center rounded-2xl">
-              <Coins className="h-7 w-7 text-white/48" />
+              <Coins className="h-7 w-7 text-white/60" />
             </div>
             <div className="mt-5 text-[20px] font-semibold text-white">По этому фильтру операций нет</div>
-            <div className="mt-2 max-w-xl text-[14px] leading-7 text-white/58">
+            <div className="mt-2 max-w-xl text-[14px] leading-7 text-white/[0.58]">
               Попробуйте переключить тип операций выше. История токенов не удалена, сейчас просто нет записей,
               подходящих под выбранный фильтр.
             </div>
             <Link
               href="/dashboard/ai-tokens"
-              className="ux-control-compact mt-6 inline-flex h-11 items-center justify-center rounded-[18px] px-5 text-[14px] font-semibold text-white transition hover:text-white"
+              className="ux-control-compact mt-6 inline-flex h-11 items-center justify-center rounded-2xl px-5 text-[14px] font-semibold text-white transition hover:text-white"
             >
               Сбросить фильтр
             </Link>
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[150px_140px_minmax(0,1fr)_140px_140px] items-center gap-4 border-b border-white/[0.06] px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/42 lg:grid">
+            <div className="hidden grid-cols-[150px_140px_minmax(0,1fr)_140px_140px] items-center gap-4 border-b border-white/[0.06] px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50 lg:grid">
               <div>Дата</div>
               <div>Тип</div>
               <div>Описание</div>
@@ -269,7 +271,7 @@ export default async function AiTokensHistoryPage({
                 return (
                   <div key={item.id} className="px-5 py-4 sm:px-6">
                     <div className="hidden items-center gap-4 lg:grid lg:grid-cols-[150px_140px_minmax(0,1fr)_140px_140px]">
-                      <div className="text-[13px] text-white/58">{formatTransactionDate(item.createdAt)}</div>
+                      <div className="text-[13px] text-white/[0.58]">{formatTransactionDate(item.createdAt)}</div>
                       <div>
                         <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium", direction.tone)}>
                           <DirectionIcon className="h-3.5 w-3.5" />
@@ -281,14 +283,14 @@ export default async function AiTokensHistoryPage({
                           {item.description?.trim() || "Операция с AI-токенами"}
                         </div>
                         {item.packageCode ? (
-                          <div className="mt-1 text-[12px] text-white/48">Пакет: {item.packageCode}</div>
+                          <div className="mt-1 text-[12px] text-white/60">Пакет: {item.packageCode}</div>
                         ) : null}
                       </div>
                       <div className={cn("text-[15px] font-semibold", item.amountTokens > 0 ? "text-emerald-200" : "text-rose-200")}>
                         {item.amountTokens > 0 ? "+" : ""}
                         {formatAiTokenAmount(Math.abs(item.amountTokens))} AI
                       </div>
-                      <div className="text-[14px] font-medium text-white/76">
+                      <div className="text-[14px] font-medium text-white/[0.76]">
                         {formatAiTokenAmount(item.balanceAfter)} AI
                       </div>
                     </div>
@@ -299,7 +301,7 @@ export default async function AiTokensHistoryPage({
                           <div className="text-[14px] font-medium text-white">
                             {item.description?.trim() || "Операция с AI-токенами"}
                           </div>
-                          <div className="mt-1 text-[12px] text-white/50">{formatTransactionDate(item.createdAt)}</div>
+                          <div className="mt-1 text-[12px] text-white/60">{formatTransactionDate(item.createdAt)}</div>
                         </div>
                         <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium", direction.tone)}>
                           <DirectionIcon className="h-3.5 w-3.5" />
@@ -307,22 +309,22 @@ export default async function AiTokensHistoryPage({
                         </span>
                       </div>
 
-                      <div className="ux-surface-soft grid grid-cols-2 gap-3 rounded-[20px] p-3">
+                      <div className="ux-surface-soft grid grid-cols-2 gap-3 rounded-2xl p-3">
                         <div>
-                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/40">Сумма</div>
+                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/50">Сумма</div>
                           <div className={cn("mt-1 text-[15px] font-semibold", item.amountTokens > 0 ? "text-emerald-200" : "text-rose-200")}>
                             {item.amountTokens > 0 ? "+" : ""}
                             {formatAiTokenAmount(Math.abs(item.amountTokens))} AI
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/40">Баланс после</div>
+                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/50">Баланс после</div>
                           <div className="mt-1 text-[15px] font-semibold text-white/80">
                             {formatAiTokenAmount(item.balanceAfter)} AI
                           </div>
                         </div>
                         <div className="col-span-2">
-                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/40">Детали</div>
+                          <div className="text-[11px] uppercase tracking-[0.12em] text-white/50">Детали</div>
                           <div className="mt-1 text-[13px] text-white/60">
                             {item.packageCode ? `Код пакета: ${item.packageCode}` : "Операция без пакетного кода"}
                           </div>

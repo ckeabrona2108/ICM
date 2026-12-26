@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ChevronDown, Loader2, Search, X } from "lucide-react";
 
+import { PlatformIcon } from "@/components/analytics/analytics-ui";
 import { cn } from "@/lib/utils";
 import type { AnalyticsReleaseListItemResponse } from "@/lib/api/contracts";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
@@ -33,7 +34,7 @@ const PERIODS = [
 ] as const;
 
 const fieldClass =
-  "h-11 w-full rounded-[14px] border border-white/10 bg-white/[0.03] px-3.5 text-[13.5px] font-medium text-white outline-none transition-colors duration-150 placeholder:text-white/35 hover:border-white/20 focus:border-[#7b61ff]/60";
+  "h-11 w-full rounded-[14px] border border-white/10 bg-white/[0.03] px-3.5 text-[13.5px] font-medium text-white outline-none transition-colors duration-150 placeholder:text-white/50 hover:border-white/20 focus:border-[#7b61ff]/60";
 
 export const DEFAULT_ANALYTICS_FILTERS: AnalyticsFilterState = {
   releaseId: "",
@@ -65,10 +66,11 @@ export function AnalyticsFilters({ value, releases, platforms = [], selectedRele
                   aria-selected={active}
                   onClick={() => onChange({ ...value, platform })}
                   className={cn(
-                    "relative shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
-                    active ? "text-white" : "text-white/50 [@media(hover:hover)]:hover:text-white/85"
+                    "relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors duration-150",
+                    active ? "text-white" : "text-white/60 [@media(hover:hover)]:hover:text-white/85"
                   )}
                 >
+                  {platform ? <PlatformIcon platform={platform} /> : null}
                   {platform || "Все"}
                   <span
                     aria-hidden
@@ -84,11 +86,11 @@ export function AnalyticsFilters({ value, releases, platforms = [], selectedRele
         </div>
       ) : null}
 
-      <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-[15px] font-semibold text-white">
             Фильтры
-            {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin text-white/45" aria-label="Обновляем" /> : null}
+            {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin text-white/60" aria-label="Обновляем" /> : null}
           </p>
           {!isDefault ? (
             <button
@@ -122,7 +124,7 @@ export function AnalyticsFilters({ value, releases, platforms = [], selectedRele
 
           <label className="relative block">
             <span className="sr-only">Поиск по UPC</span>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
             <input
               className={cn(fieldClass, "pl-10")}
               placeholder="Поиск по UPC"
@@ -187,7 +189,7 @@ function SelectField({
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" />
     </label>
   );
 }

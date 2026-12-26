@@ -201,11 +201,11 @@ function WaveformBlock({
   const waveH = 48;
   return (
     <div className="rounded-md border border-white/[0.1] bg-white/[0.04] p-1.5">
-      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] tabular-nums text-white/50">
+      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] tabular-nums text-white/60">
         <span>
           {formatKaraokeClock(currentTime)} / {duration > 0 ? formatKaraokeClock(duration) : "00:00:00"}
         </span>
-        <div className="flex items-center gap-1 text-white/40">
+        <div className="flex items-center gap-1 text-white/50">
           <button
             type="button"
             className="grid h-6 w-6 place-items-center rounded border border-white/10 hover:bg-white/[0.06]"
@@ -236,7 +236,7 @@ function WaveformBlock({
       </div>
       <div
         ref={wrapRef}
-        className="relative h-[58px] overflow-x-auto overflow-y-hidden rounded border border-white/[0.08] bg-[#0f1014]"
+        className="relative h-[58px] overflow-x-auto overflow-y-hidden rounded border border-white/[0.08] bg-[#101011]"
       >
         {peaks && peaks.length > 0 ? (
           <svg width={innerW} height={waveH} className="block" role="img" aria-label="Форма волны трека">
@@ -269,7 +269,7 @@ function WaveformBlock({
             ) : null}
           </svg>
         ) : (
-          <div className="flex h-[48px] items-center justify-center text-[10px] text-white/35">
+          <div className="flex h-[48px] items-center justify-center text-[10px] text-white/50">
             {peaks === null ? "Волна…" : "Нет волны"}
           </div>
         )}
@@ -432,20 +432,20 @@ export function LyricsTtmlSyncPanel({
   const hintLine = [performersLabel, trackTitle, releaseTitle].filter(Boolean).join(" · ");
 
   return (
-    <div className="rounded-lg border border-white/[0.12] bg-[#14151a] p-2.5 shadow-sm space-y-2">
+    <div className="rounded-lg border border-white/[0.12] bg-[#151516] p-2.5 shadow-sm space-y-2">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h4 className="text-[12px] font-semibold text-white">Синхронизация (TTML)</h4>
-          <p className="mt-0.5 text-[10px] text-white/45">
+          <p className="mt-0.5 text-[10px] text-white/60">
             <kbd className="rounded border border-white/15 bg-white/[0.06] px-1 font-mono text-[9px]">Play</kbd>{" "}
             и удерживайте{" "}
             <kbd className="rounded border border-white/15 bg-white/[0.06] px-1 font-mono text-[9px]">Пробел</kbd>{" "}
             на время строки.
           </p>
         </div>
-        <details className="text-[10px] text-white/40 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary::-webkit-details-marker]:hidden">
+        <details className="text-[10px] text-white/50 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary::-webkit-details-marker]:hidden">
           <summary className="rounded border border-white/10 px-2 py-1 hover:bg-white/[0.04]">Справка</summary>
-          <div className="mt-1 max-h-36 overflow-y-auto rounded border border-white/[0.06] bg-black/30 p-2 text-white/50">
+          <div className="mt-1 max-h-36 overflow-y-auto rounded border border-white/[0.06] bg-black/30 p-2 text-white/60">
             <ol className="mb-2 list-decimal space-y-1 pl-3.5">
               {workflow.map((s, i) => (
                 <li key={i}>{s}</li>
@@ -457,14 +457,14 @@ export function LyricsTtmlSyncPanel({
       </div>
 
       {hintLine ? (
-        <p className="line-clamp-2 text-[10px] leading-snug text-white/40" title={hintLine}>
+        <p className="line-clamp-2 text-[10px] leading-snug text-white/50" title={hintLine}>
           {hintLine}
         </p>
       ) : null}
 
       {!audioUrl ? (
         <div className="flex flex-wrap items-center gap-2 rounded border border-dashed border-white/[0.1] bg-black/25 px-2 py-1.5">
-          <span className="text-[10px] text-white/45">Нет файла с шага треков:</span>
+          <span className="text-[10px] text-white/60">Нет файла с шага треков:</span>
           <label className="cursor-pointer rounded bg-white/[0.08] px-2 py-1 text-[10px] text-white/85 hover:bg-white/[0.12]">
             <input type="file" accept=".wav,.mp3,.flac,audio/wav,audio/x-wav,audio/mpeg,audio/flac" className="sr-only" onChange={onLocalFile} />
             MP3 / WAV
@@ -487,7 +487,7 @@ export function LyricsTtmlSyncPanel({
       ) : null}
 
       {mismatch ? (
-        <p className="rounded border border-amber-500/25 bg-amber-500/[0.08] px-2 py-1 text-[10px] text-amber-100/90">
+        <p className="rounded border border-white/[0.1] bg-white/[0.05] px-2 py-1 text-[10px] text-white/85">
           Текст изменён.{" "}
           <button type="button" onClick={resetAll} className="underline hover:text-white">
             Сбросить
@@ -514,7 +514,7 @@ export function LyricsTtmlSyncPanel({
               type="button"
               disabled={!effectiveUrl}
               onClick={togglePlay}
-              className="grid h-9 w-9 place-items-center rounded border-2 border-teal-500/55 bg-[#1a1f24] text-teal-400 transition-colors hover:bg-teal-500/10 disabled:opacity-35"
+              className="grid h-9 w-9 place-items-center rounded border-2 border-teal-500/55 bg-[#1f1f20] text-teal-400 transition-colors hover:bg-teal-500/10 disabled:opacity-35"
               title={audio?.paused !== false ? "Play" : "Pause"}
             >
               {audio?.paused !== false ? <Play className="h-3.5 w-3.5 fill-current" /> : <Pause className="h-3.5 w-3.5 fill-current" />}
@@ -523,7 +523,7 @@ export function LyricsTtmlSyncPanel({
               type="button"
               disabled={!effectiveUrl}
               onClick={stopTrack}
-              className="grid h-9 w-9 place-items-center rounded border-2 border-teal-500/55 bg-[#1a1f24] text-teal-400 transition-colors hover:bg-teal-500/10 disabled:opacity-35"
+              className="grid h-9 w-9 place-items-center rounded border-2 border-teal-500/55 bg-[#1f1f20] text-teal-400 transition-colors hover:bg-teal-500/10 disabled:opacity-35"
               title="Стоп"
             >
               <Square className="h-3 w-3 fill-current" />
@@ -544,7 +544,7 @@ export function LyricsTtmlSyncPanel({
                 "rounded px-2.5 py-1.5 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35",
                 syncedLyrics.length > 0
                   ? "border border-teal-500/50 text-teal-300/95 hover:bg-teal-500/10"
-                  : "border border-white/[0.08] text-white/45"
+                  : "border border-white/[0.08] text-white/60"
               )}
             >
               Сбросить все
@@ -562,8 +562,8 @@ export function LyricsTtmlSyncPanel({
 
           <div className="max-h-[min(220px,38vh)] overflow-auto rounded border border-white/[0.08]">
             <table className="w-full min-w-[280px] border-collapse text-left text-[11px]">
-              <thead className="sticky top-0 z-[1] bg-[#1c1d24] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
-                <tr className="text-[12px] text-white/40">
+              <thead className="sticky top-0 z-[1] bg-[#1f1f20] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+                <tr className="text-[12px] text-white/50">
                   <th className="px-2 py-1.5 font-medium">Старт</th>
                   <th className="px-2 py-1.5 font-medium">Конец</th>
                   <th className="px-2 py-1.5 font-medium">Текст</th>
@@ -597,7 +597,7 @@ export function LyricsTtmlSyncPanel({
               </tbody>
             </table>
           </div>
-          <p className="text-[10px] text-white/35">
+          <p className="text-[10px] text-white/50">
             {complete ? lyricLines.length : nextIndex + 1}/{lyricLines.length}
             {complete ? " · готово" : !audio?.paused ? " · Пробел" : ""}
           </p>

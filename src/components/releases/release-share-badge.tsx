@@ -12,7 +12,7 @@ const VIEWPORT_GAP = 8;
 const TONES: Record<ReleaseSharePercent, string> = {
   90: "border-white/[0.18] bg-white/[0.08] text-white/80",
   95: "border-white/10 bg-white/[0.05] text-sky-200",
-  100: "border-white/10 bg-white/[0.05] text-amber-200"
+  100: "border-white/10 bg-white/[0.05] text-white/85"
 };
 
 /** Pill colour for a share, for places that show the percent without the tooltip. */
@@ -101,7 +101,7 @@ export function ReleaseShareBadge({
             <span
               role="tooltip"
               style={{ left: position.left, bottom: position.bottom, width: TOOLTIP_WIDTH }}
-              className="pointer-events-none fixed z-[1000] block whitespace-normal rounded-xl border border-white/12 bg-[#1d1f2b] px-3 py-2.5 text-left text-[12px] font-medium leading-[1.45] text-white/75 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.7)]"
+              className="pointer-events-none fixed z-[1000] block whitespace-normal rounded-xl border border-white/[0.12] bg-[#1f1f20] px-3 py-2.5 text-left text-[12px] font-medium leading-[1.45] text-white/75 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.7)]"
             >
               <span className="mb-0.5 block text-[13px] font-bold text-white">{share.title}</span>
               {share.hint}

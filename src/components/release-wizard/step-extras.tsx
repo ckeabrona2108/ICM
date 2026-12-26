@@ -91,7 +91,7 @@ function PreSaveSection({
           <PreSaveDateField date={date} startDate={startDate} platform={platform} onChange={onChange} />
         </div>
       ) : null}
-      <p className="text-[12px] leading-5 text-white/45">{PRE_SAVE_HINT}</p>
+      <p className="text-[12px] leading-5 text-white/60">{PRE_SAVE_HINT}</p>
     </div>
   );
 }
@@ -122,7 +122,7 @@ function PlatformCard({
             {mark}
             <div className="min-w-0">
               <p className="text-[17px] font-semibold tracking-[-0.02em] text-white">{name}</p>
-              <p className="mt-0.5 text-[12.5px] text-white/50">{note}</p>
+              <p className="mt-0.5 text-[12.5px] text-white/60">{note}</p>
             </div>
           </div>
           <Switch checked={preSave} onChange={onPreSaveChange} label="Pre-save" />
@@ -147,7 +147,7 @@ function PreSaveDateField({
 }) {
   if (!startDate) {
     return (
-      <p className="text-[12.5px] leading-5 text-amber-100/80">
+      <p className="text-[12.5px] leading-5 text-white/85">
         Сначала укажите дату старта на шаге «Коды и даты релиза»: дата pre-save считается от неё.
       </p>
     );
@@ -161,7 +161,7 @@ function PreSaveDateField({
       {error ? (
         <p className="mt-2 text-[12px] text-rose-300">{error}</p>
       ) : (
-        <p className="mt-2 text-[11.5px] leading-5 text-white/40">Не позднее {formatRuDate(latest)}</p>
+        <p className="mt-2 text-[11.5px] leading-5 text-white/50">Не позднее {formatRuDate(latest)}</p>
       )}
     </div>
   );
@@ -219,7 +219,7 @@ export function StepExtras() {
   return (
     <div className="space-y-5">
       <div data-wizard-anchor="extras-general">
-      <WizardCard title="Важная информация">
+      <WizardCard title="Доставка">
         <div className="space-y-4">
           <Checkbox
             checked={data.earlyRussiaStart}
@@ -236,11 +236,7 @@ export function StepExtras() {
           />
 
           <div
-            className={`rounded-[22px] p-3 ${
-              canUsePriority
-                ? "border border-emerald-400/30 bg-emerald-500/10"
-                : "border border-[var(--ux-accent)]/18 bg-[var(--ux-accent)]/[0.08]"
-            }`}
+            className="border-t border-white/[0.07] pt-5"
             title={
               canUsePriority
                 ? "Ваш релиз будет обработан быстрее"
@@ -250,16 +246,12 @@ export function StepExtras() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p
-                  className={`text-[13px] font-semibold ${
-                    canUsePriority ? "text-emerald-100" : "text-white"
-                  }`}
+                  className={`text-[13px] font-semibold text-white`}
                 >
                   Приоритетный релиз
                 </p>
                 <p
-                  className={`mt-1 text-[12px] ${
-                    canUsePriority ? "text-emerald-100/80" : "text-white/60"
-                  }`}
+                  className={`mt-1 text-[12px] text-white/60`}
                 >
                   {canUsePriority
                     ? "Ваш релиз будет обработан быстрее."
@@ -273,12 +265,12 @@ export function StepExtras() {
                   if (!canUsePriority) return;
                   set("priorityRelease", !data.priorityRelease);
                 }}
-                className={`rounded-[16px] px-5 py-3.5 text-[12px] font-semibold transition ${
+                className={`h-11 rounded-xl px-5 text-[14px] font-semibold transition-colors ${
                   canUsePriority
                     ? data.priorityRelease
-                      ? "bg-emerald-500 text-[#f8f4ee]"
-                      : "border border-emerald-300/40 bg-transparent text-emerald-100"
-                    : "cursor-not-allowed border border-[var(--ux-accent)]/18 bg-[var(--ux-accent)]/[0.04] text-white/42"
+                      ? "bg-[#7b61ff] text-white"
+                      : "border border-white/[0.14] text-white hover:bg-white/[0.06]"
+                    : "cursor-not-allowed border border-white/[0.08] text-white/50"
                 }`}
                 title={
                   canUsePriority

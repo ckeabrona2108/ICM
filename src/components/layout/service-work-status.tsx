@@ -71,7 +71,7 @@ export function ServiceWorkStatus({
           "font-medium sm:whitespace-nowrap",
           pill
             ? "text-[13px] font-semibold text-white/80"
-            : "text-[13px] text-white/86 sm:text-[14px]"
+            : "text-[13px] text-white/[0.86] sm:text-[14px]"
         )}
       >
         {/*

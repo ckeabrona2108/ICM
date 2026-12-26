@@ -260,7 +260,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-5 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,97,255,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-sm font-bold text-white transition hover:bg-[#8b5cf6] disabled:opacity-55"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           Загрузить готовый фрагмент
@@ -273,7 +273,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
             <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
             <div>
               <p className="text-sm font-semibold text-white">Выбрать фрагмент из загруженного трека</p>
-              <p className="mt-1 text-xs leading-relaxed text-white/45">
+              <p className="mt-1 text-xs leading-relaxed text-white/60">
                 Укажите начало и длительность. На витрину отправится только новый WAV-файл, полный мастер останется закрытым.
               </p>
             </div>
@@ -325,7 +325,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
                   type="button"
                   disabled={busy}
                   onClick={() => void publishSelection()}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-4 text-sm font-bold text-white shadow-[0_12px_30px_-16px_rgba(123,97,255,0.9)] transition hover:bg-[#8b5cf6] disabled:opacity-55"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-sm font-bold text-white transition hover:bg-[#8b5cf6] disabled:opacity-55"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
                   Опубликовать выбранное
@@ -335,7 +335,7 @@ export function ReleaseSceneSettingsClient({ releaseId, tracks, initialState }: 
           ) : null}
         </div>
       ) : (
-        <p className="mt-3 text-xs text-white/40">
+        <p className="mt-3 text-xs text-white/50">
           Исходный трек недоступен для обрезки. Можно загрузить отдельный готовый фрагмент кнопкой выше.
         </p>
       )}

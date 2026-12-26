@@ -89,7 +89,7 @@ export function NamesQuestion({ label, hint, value, onChange, error, placeholder
                 className={cn(INPUT, rows.length > 1 && "pr-12", error && index === 0 && "border-rose-400/60 bg-rose-400/[0.06]")}
               />
               {rows.length > 1 ? (
-                <button type="button" onClick={() => apply(rows.filter((_, i) => i !== index))} aria-label={`Убрать: ${name || `строка ${index + 1}`}`} className="absolute bottom-1.5 right-1.5 grid h-9 w-9 place-items-center rounded-full text-white/35 transition-[background-color,color,transform] duration-150 active:scale-[0.94] [@media(hover:hover)]:hover:bg-white/[0.07] [@media(hover:hover)]:hover:text-white">
+                <button type="button" onClick={() => apply(rows.filter((_, i) => i !== index))} aria-label={`Убрать: ${name || `строка ${index + 1}`}`} className="absolute bottom-1.5 right-1.5 grid h-9 w-9 place-items-center rounded-full text-white/50 transition-[background-color,color,transform] duration-150 active:scale-[0.94] [@media(hover:hover)]:hover:bg-white/[0.07] [@media(hover:hover)]:hover:text-white">
                   <X className="h-4 w-4" />
                 </button>
               ) : null}

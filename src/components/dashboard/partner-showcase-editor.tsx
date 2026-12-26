@@ -159,16 +159,16 @@ export function PartnerShowcaseEditor({
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition ${active ? "bg-white text-[#12131b]" : "text-white/70 hover:text-white"}`}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition ${active ? "bg-white text-[#151516]" : "text-white/70 hover:text-white"}`}
             >
-              {label}{count ? <span className={`text-xs tabular-nums ${active ? "text-[#12131b]/55" : "text-white/45"}`}>{count}</span> : null}
+              {label}{count ? <span className={`text-xs tabular-nums ${active ? "text-[#151516]/55" : "text-white/60"}`}>{count}</span> : null}
             </Link>
           ))}
         </nav>
       </header>
 
       {error || notice || pending ? (
-        <div className="fixed inset-x-4 bottom-[calc(var(--dashboard-mobile-bottom-nav-height,4rem)+env(safe-area-inset-bottom)+12px)] z-40 flex min-h-12 items-center gap-3 rounded-2xl border border-white/15 bg-[#1a1725] px-4 py-2 shadow-lg lg:inset-x-auto lg:bottom-5 lg:right-5 lg:min-w-64 lg:max-w-sm">
+        <div className="fixed inset-x-4 bottom-[calc(var(--dashboard-mobile-bottom-nav-height,4rem)+env(safe-area-inset-bottom)+12px)] z-40 flex min-h-12 items-center gap-3 rounded-2xl border border-white/15 bg-[#1a1a1b] px-4 py-2 shadow-lg lg:inset-x-auto lg:bottom-5 lg:right-5 lg:min-w-64 lg:max-w-sm">
           {error ? <p role="alert" className="flex min-w-0 flex-1 items-center gap-2 break-words text-sm text-rose-200"><AlertCircle className="size-4 shrink-0" aria-hidden />{error}</p> : null}
           {notice ? <p role="status" className="flex min-w-0 flex-1 items-center gap-2 break-words text-sm text-emerald-200"><CheckCircle2 className="size-4 shrink-0" aria-hidden />{notice}</p> : null}
           {pending ? <p role="status" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-white/75"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />Сохраняем изменения</p> : null}
@@ -221,7 +221,7 @@ const STATUS_TONE: Record<string, string> = {
   live: "bg-white/[0.05] text-emerald-200",
   pending: "bg-white/[0.05] text-sky-200",
   ready: "bg-white/[0.05] text-violet-200",
-  warn: "bg-white/[0.05] text-amber-200",
+  warn: "bg-white/[0.05] text-white/85",
   muted: "bg-white/[0.08] text-white/70"
 };
 
@@ -246,10 +246,10 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
   const canSubmit = Boolean(draft) && ["empty", "changes_requested", "rejected"].includes(status);
 
   return (
-    <section aria-label="Публикация" className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-white/[0.03]">
+    <section aria-label="Публикация" className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03]">
       <div className="relative hidden h-24 bg-[#1b1830] lg:block">
         {draft?.coverUrl ? <img src={draft.coverUrl} alt="" className="absolute inset-0 size-full object-cover opacity-80" /> : (
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(123,97,255,0.55),transparent_55%),radial-gradient(circle_at_85%_30%,rgba(82,208,255,0.25),transparent_45%),linear-gradient(135deg,#1b1640,#0f1020)]" />
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(123,97,255,0.55),transparent_55%),radial-gradient(circle_at_85%_30%,rgba(82,208,255,0.25),transparent_45%),linear-gradient(135deg,#1b1640,#151516)]" />
         )}
         <span className={`absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur ${STATUS_TONE[tone]}`}>
           <span className="size-1.5 rounded-full bg-current" aria-hidden /> {label}
@@ -259,23 +259,23 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium lg:hidden ${STATUS_TONE[tone]}`}>
           <span className="size-1.5 rounded-full bg-current" aria-hidden /> Витрина: {label.toLowerCase()}
         </span>
-        <div className="-mt-8 hidden size-16 place-items-center overflow-hidden rounded-[24px] border-4 border-[#14151d] bg-[linear-gradient(135deg,#7b61ff,#3b2a9e)] text-lg font-semibold text-white lg:grid">
+        <div className="-mt-8 hidden size-16 place-items-center overflow-hidden rounded-2xl border-4 border-[#151516] bg-[linear-gradient(135deg,#7b61ff,#3b2a9e)] text-lg font-semibold text-white lg:grid">
           {draft?.logoUrl ? <img src={draft.logoUrl} alt="" className="size-full object-cover" /> : brandInitials(draft?.brandName)}
         </div>
         <p className="mt-2 hidden truncate text-base font-semibold text-white lg:block">{draft?.brandName || "Название не указано"}</p>
         <p className="mt-0.5 line-clamp-2 hidden text-sm text-white/55 lg:block">{draft?.summary || "Пара слов о том, чем вы помогаете артистам."}</p>
 
         <p className="mt-3 text-sm leading-relaxed text-white/65 lg:mt-4">{publicationDescription(status, publicUrl, Boolean(draft), data.canPublish)}</p>
-        {data.reason ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{data.reason}</p> : null}
-        {profileEdited ? <p className="mt-2 text-sm text-amber-200">Сначала сохраните изменения.</p> : null}
+        {data.reason ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-white/[0.05] px-3 py-2 text-sm text-white/85">{data.reason}</p> : null}
+        {profileEdited ? <p className="mt-2 text-sm text-white/85">Сначала сохраните изменения.</p> : null}
 
         <div className="mt-4 space-y-2">
           {data.canPublish ? (
-            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "publish" }, "Витрина опубликована.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "publish" }, "Витрина опубликована.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
               <Globe2 className="size-4" aria-hidden /> Опубликовать
             </button>
           ) : canSubmit ? (
-            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "submit" }, "Витрина отправлена на проверку.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+            <button type="button" disabled={pending || profileEdited} onClick={() => void mutate({ action: "submit" }, "Витрина отправлена на проверку.")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
               <Send className="size-4" aria-hidden /> Отправить на проверку
             </button>
           ) : null}
@@ -288,7 +288,7 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
 
         {publicUrl ? (
           <div className="mt-4 border-t border-white/[0.07] pt-4">
-            <p className="text-xs font-medium text-white/40">Адрес витрины</p>
+            <p className="text-xs font-medium text-white/50">Адрес витрины</p>
             <a href={publicUrl} target="_blank" rel="noopener" className="mt-1.5 block break-all text-sm font-semibold text-white hover:text-[#d6cbff]">
               {publicUrl.replace(/^https?:\/\//u, "").replace(/\/$/u, "")}
             </a>
@@ -306,7 +306,7 @@ function PublishCard({ data, publicUrl, pending, profileEdited, mutate }: {
                   void mutate({ action: "unpublish" }, "Витрина снята с публикации.");
                 }
               }}
-              className="mt-3 text-xs text-white/45 hover:text-rose-200"
+              className="mt-3 text-xs text-white/60 hover:text-rose-200"
             >
               Снять с публикации
             </button>

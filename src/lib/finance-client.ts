@@ -1,3 +1,4 @@
+import type { ExpenseLineView } from "@/lib/artist-expenses-shared";
 import type { FinanceReportStatus } from "@/lib/finance-policy";
 
 export interface FinanceReportClientItem {
@@ -46,7 +47,7 @@ export interface FinanceReportClientItem {
     amount: number;
   }>;
   /** Our expenses withheld from this report (frozen once agreed, expected before): null when none. */
-  withheld?: { amount: number; payable: number } | null;
+  withheld?: { amount: number; payable: number; left: number; lines: ExpenseLineView[]; owed: ExpenseLineView[] } | null;
 }
 
 type ReportRightsLine = Pick<FinanceReportClientItem["items"][number], "amount" | "authorAmount" | "relatedAmount">;
@@ -68,8 +69,12 @@ export function resolveNetReportRightsAmounts(item: ReportRightsLine): {
   const netAmount = toFiniteAmount(item.amount);
   const grossRightsAmount = (authorAmount ?? 0) + (relatedAmount ?? 0);
 
-  if (netAmount === null || grossRightsAmount <= 0) {
+  if (netAmount === null || (authorAmount === null && relatedAmount === null)) {
     return { authorAmount, relatedAmount };
+  }
+  if (grossRightsAmount === 0) {
+    // Both parts were under half a kopeck: the line's own kopeck still has to be in one of them.
+    return relatedAmount === null ? { authorAmount: netAmount, relatedAmount } : { authorAmount, relatedAmount: netAmount };
   }
 
   if (authorAmount !== null && relatedAmount !== null) {

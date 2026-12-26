@@ -97,16 +97,16 @@ export function VideoShotRejectionNotice({
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-amber-500/18 bg-amber-500/[0.05] px-2.5 py-2">
+    <div className="mt-3 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-2">
       <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400/90" strokeWidth={2} />
+        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-white/70" strokeWidth={2} />
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-semibold text-amber-100">
+          <p className="text-[12.5px] font-semibold text-white/85">
             Видеошот к треку «{rejection.trackTitle}» не подошёл
           </p>
-          <p className="mt-0.5 text-[12.5px] text-amber-100/75">{rejection.message}</p>
-          <p className="mt-0.5 text-[12px] text-white/45">Загрузите новый файл — платить ещё раз не нужно.</p>
-          <p className="mt-0.5 text-[12px] text-white/45">MP4 или MOV, вертикальное 9:16, от 720×1280. {VIDEO_SHOT_LENGTH_HINT}.</p>
+          <p className="mt-0.5 text-[12.5px] text-white/85">{rejection.message}</p>
+          <p className="mt-0.5 text-[12px] text-white/60">Загрузите новый файл — платить ещё раз не нужно.</p>
+          <p className="mt-0.5 text-[12px] text-white/60">MP4 или MOV, вертикальное 9:16, от 720×1280. {VIDEO_SHOT_LENGTH_HINT}.</p>
           <input
             ref={inputRef}
             type="file"
@@ -122,7 +122,7 @@ export function VideoShotRejectionNotice({
             type="button"
             disabled={progress !== null}
             onClick={() => inputRef.current?.click()}
-            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-400/90 px-3 text-[12.5px] font-semibold text-black transition hover:bg-amber-300 active:scale-[0.97] disabled:opacity-60"
+            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#7b61ff] px-3 text-[12.5px] font-semibold text-white transition hover:bg-[#8b74ff] active:scale-[0.97] disabled:opacity-60"
           >
             {progress !== null ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
             {progress !== null ? `Загружаем… ${progress}%` : "Загрузить новый видеошот"}

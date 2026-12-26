@@ -63,7 +63,7 @@ export function PlatformChats({ artists, threads: initial, initialArtist }: { ar
         <aside className={`border-white/[0.06] md:border-r ${current ? "hidden md:block" : ""}`}>
           <div className="px-5 pb-3 pt-5">
             <h2 className="text-[18px] font-semibold text-white">Чаты с артистами</h2>
-            <p className="mt-1 text-[12.5px] text-white/45">Артист пишет из своего кабинета, вы отвечаете здесь. Обоим приходит письмо о новом сообщении.</p>
+            <p className="mt-1 text-[12.5px] text-white/60">Артист пишет из своего кабинета, вы отвечаете здесь. Обоим приходит письмо о новом сообщении.</p>
           </div>
           <ul className="grid gap-0.5 px-2 pb-3">
             {rows.map((artist) => {
@@ -75,10 +75,10 @@ export function PlatformChats({ artists, threads: initial, initialArtist }: { ar
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-[13px] font-semibold text-white/80">{artist.name.slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-semibold text-white">{artist.name}</span>
-                      <span className="block truncate text-[12.5px] text-white/45">{thread ? `${thread.lastFrom === "label" ? "Вы: " : ""}${thread.lastText}` : "Сообщений пока нет"}</span>
+                      <span className="block truncate text-[12.5px] text-white/60">{thread ? `${thread.lastFrom === "label" ? "Вы: " : ""}${thread.lastText}` : "Сообщений пока нет"}</span>
                     </span>
                     <span className="grid justify-items-end gap-1">
-                      {thread ? <span className="text-[11px] text-white/35 tabular-nums">{when(thread.lastAt)}</span> : null}
+                      {thread ? <span className="text-[11px] text-white/50 tabular-nums">{when(thread.lastAt)}</span> : null}
                       {thread?.unreadForLabel ? <span className="min-w-[20px] rounded-full bg-[var(--ux-accent)] px-1.5 text-center text-[11px] font-semibold text-white">{thread.unreadForLabel}</span> : null}
                     </span>
                   </button>
@@ -96,7 +96,7 @@ export function PlatformChats({ artists, threads: initial, initialArtist }: { ar
                 </button>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold text-white">{current.name}</span>
-                  <span className="block truncate text-[12px] text-white/45">{current.email}</span>
+                  <span className="block truncate text-[12px] text-white/60">{current.email}</span>
                 </span>
               </div>
               <ChatThread
@@ -111,7 +111,7 @@ export function PlatformChats({ artists, threads: initial, initialArtist }: { ar
               />
             </>
           ) : (
-            <p className="text-[14px] text-white/40">Выберите артиста слева</p>
+            <p className="text-[14px] text-white/50">Выберите артиста слева</p>
           )}
         </div>
       </div>

@@ -15,10 +15,10 @@ export function LabelChatClient({ brandName, logoUrl, accentColor, replyTo }: { 
         )}
         <div className="min-w-0">
           <h1 className="text-[24px] font-semibold text-white">Чат с {brandName}</h1>
-          <p className="text-[13px] text-white/50">Вопросы по релизам, договору и выплатам. Ответ придёт сюда и на почту.</p>
+          <p className="text-[13px] text-white/60">Вопросы по релизам, договору и выплатам. Ответ придёт сюда и на почту.</p>
         </div>
       </div>
-      <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5">
+      <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5">
         <ChatThread
           url="/api/label/chat"
           side="artist"
@@ -28,7 +28,7 @@ export function LabelChatClient({ brandName, logoUrl, accentColor, replyTo }: { 
           emptyText={`Напишите ${brandName} — например, про сроки релиза или выплату.`}
         />
       </section>
-      {replyTo ? <p className="text-[12.5px] text-white/40">Если удобнее почтой: {replyTo}</p> : null}
+      {replyTo ? <p className="text-[12.5px] text-white/50">Если удобнее почтой: {replyTo}</p> : null}
     </div>
   );
 }

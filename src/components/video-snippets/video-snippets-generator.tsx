@@ -151,7 +151,7 @@ function ToggleControl(props: {
             "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
             checked
               ? "border-white/10 bg-white/[0.05] text-cyan-200"
-              : "border-white/10 bg-black/20 text-white/55 hover:border-white/18 hover:bg-white/[0.05]"
+              : "border-white/10 bg-black/20 text-white/55 hover:border-white/[0.18] hover:bg-white/[0.05]"
           )}
         >
           {checked ? "Вкл" : "Выкл"}
@@ -827,25 +827,25 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
     format === "story" ? "aspect-[9/16]" : "aspect-square";
 
   const previewPanel = (
-    <Card className="preview-wrap grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-white/10 bg-[#0f1118]/92 p-0 shadow-[0_28px_90px_-56px_rgba(123,97,255,0.45)] ring-1 ring-white/[0.04]">
-      <div className="flex items-center justify-between border-b border-white/8 px-3 py-2">
+    <Card className="preview-wrap grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-white/10 bg-[#101011]/92 p-0 ring-1 ring-white/[0.04]">
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-3 py-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/48">Предпросмотр</p>
-          <p className="mt-1 text-[12px] text-white/58">{analysisStatus}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/60">Предпросмотр</p>
+          <p className="mt-1 text-[12px] text-white/[0.58]">{analysisStatus}</p>
           {audioMode === "element" ? (
-            <p className="mt-1 text-[11px] text-white/42">Совместимый режим: проигрывание работает, анализ ограничен</p>
+            <p className="mt-1 text-[11px] text-white/50">Совместимый режим: проигрывание работает, анализ ограничен</p>
           ) : null}
-          <p className="mt-1 text-[11px] text-white/42">
+          <p className="mt-1 text-[11px] text-white/50">
             {durationSeconds > 0
               ? `Длительность: ${formatSnippetTime(durationSeconds)} • Выбран участок: ${formatSnippetTime(effectiveSegment.startTime)} — ${formatSnippetTime(segmentEndTime)}`
               : "Загрузи трек, чтобы увидеть волну"}
           </p>
         </div>
         <div className="flex items-center gap-2 self-start">
-          <span className="inline-flex h-8 items-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/72">
+          <span className="inline-flex h-8 items-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/[0.72]">
             {selectedFormatLabel}
           </span>
-          <span className="inline-flex h-8 min-w-[62px] items-center justify-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/72">
+          <span className="inline-flex h-8 min-w-[62px] items-center justify-center rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold leading-none text-white/[0.72]">
             {formatSnippetTime(currentTime)}
           </span>
         </div>
@@ -853,7 +853,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
       <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3 p-3 sm:p-4">
         <div
           className={cn(
-            "relative flex h-full w-full min-h-[480px] sm:min-h-[560px] xl:min-h-[640px] items-center justify-center overflow-hidden rounded-[34px] border border-white/10 bg-black/25 p-3 shadow-[0_30px_80px_-42px_rgba(0,0,0,0.8)]",
+            "relative flex h-full w-full min-h-[480px] sm:min-h-[560px] xl:min-h-[640px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/25 p-3 shadow-[0_30px_80px_-42px_rgba(0,0,0,0.8)]",
             format === "story" ? "max-h-[88vh]" : "max-h-[78vh]"
           )}
         >
@@ -950,7 +950,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/8 bg-[#11131a]/96 px-3 py-2 backdrop-blur-xl">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#151516]/96 px-3 py-2 backdrop-blur-xl">
           <div className="mb-3 grid gap-2">
             <AudioRangeSelector
               audioBuffer={resolvedAudioBuffer}
@@ -1032,7 +1032,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             <Button
               type="button"
               onClick={() => void handleGenerateVideo()}
-              className="h-9 gap-2 px-4 text-[13px] font-semibold shadow-[0_18px_40px_-20px_rgba(123,97,255,0.95)]"
+              className="h-9 gap-2 px-4 text-[13px] font-semibold"
               disabled={recordState.status === "recording" || !isReady}
             >
               <Sparkles className="h-4 w-4" />
@@ -1074,7 +1074,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
         </div>
 
         <div className="space-y-2 xl:h-full xl:overflow-y-auto xl:pr-2">
-          <Card className="media-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="media-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">1. Медиа</CardTitle>
             </CardHeader>
@@ -1082,11 +1082,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               <label
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={onCoverDrop}
-                className="flex min-h-[4rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/14 bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-cyan-400/30 hover:bg-white/[0.05]"
+                className="flex min-h-[4rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.14] bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-cyan-400/30 hover:bg-white/[0.05]"
               >
                 <Upload className="h-4 w-4 text-cyan-200" />
                 <span className="mt-1 text-[12px] font-semibold text-white">Обложка</span>
-                <span className="text-[10px] text-white/52">JPG, PNG, WebP</span>
+                <span className="text-[10px] text-white/[0.52]">JPG, PNG, WebP</span>
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
@@ -1099,11 +1099,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
               <label
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={onAudioDrop}
-                className="flex min-h-[4rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/14 bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-violet-400/30 hover:bg-white/[0.05]"
+                className="flex min-h-[4rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.14] bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-violet-400/30 hover:bg-white/[0.05]"
                 >
                   <Music2 className="h-4 w-4 text-violet-200" />
                   <span className="mt-1 text-[12px] font-semibold text-white">Аудио трек</span>
-                  <span className="text-[10px] text-white/52">MP3, WAV, M4A, AAC</span>
+                  <span className="text-[10px] text-white/[0.52]">MP3, WAV, M4A, AAC</span>
                 <input
                   type="file"
                   accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/aac,audio/mp4,audio/x-m4a,audio/m4a"
@@ -1115,7 +1115,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">2. Информация</CardTitle>
             </CardHeader>
@@ -1195,14 +1195,14 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                       setAccentMode("manual");
                       setAccentColor(event.target.value);
                     }}
-                    className="h-[52px] w-full cursor-pointer rounded-xl border border-white/12 bg-black/25 p-1"
+                    className="h-[52px] w-full cursor-pointer rounded-xl border border-white/[0.12] bg-black/25 p-1"
                   />
                 </div>
               </div>
               <div className="min-w-0 space-y-2 sm:col-span-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="snippet-text-font" className="text-[12px]">Текст</Label>
-                  <span className="text-[11px] text-white/42">Шрифт и анимация</span>
+                  <span className="text-[11px] text-white/50">Шрифт и анимация</span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
@@ -1245,7 +1245,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">3. Визуализация</CardTitle>
             </CardHeader>
@@ -1260,7 +1260,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                       "min-h-[48px] rounded-xl border px-3 py-2 text-left text-[12px] font-semibold leading-[1.2] transition-all",
                       stylePreset === entry.value
                         ? "border-white/10 bg-white/[0.05] text-cyan-200"
-                        : "border-white/10 bg-black/20 text-white/72 hover:border-white/18 hover:bg-white/[0.05]"
+                        : "border-white/10 bg-black/20 text-white/[0.72] hover:border-white/[0.18] hover:bg-white/[0.05]"
                     )}
                   >
                     <span>{entry.label}</span>
@@ -1290,7 +1290,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">4. Дроп и FX</CardTitle>
             </CardHeader>
@@ -1448,7 +1448,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">5. Реакция на бас</CardTitle>
             </CardHeader>
@@ -1464,7 +1464,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">6. Спектр</CardTitle>
             </CardHeader>
@@ -1491,7 +1491,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     type="color"
                     value={spectrumControls.color}
                     onChange={(event) => updateSpectrumControls({ color: event.target.value })}
-                    className="h-8 w-full cursor-pointer rounded-xl border border-white/12 bg-black/25 p-1"
+                    className="h-8 w-full cursor-pointer rounded-xl border border-white/[0.12] bg-black/25 p-1"
                   />
                 </div>
               </div>
@@ -1539,7 +1539,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">7. Обложка</CardTitle>
             </CardHeader>
@@ -1557,7 +1557,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">8. Фон</CardTitle>
             </CardHeader>
@@ -1571,11 +1571,11 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                   if (!isAcceptedImageFile(file)) return;
                   updateFileState(file, "background");
                 }}
-                className="flex min-h-[5rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/14 bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-cyan-400/30 hover:bg-white/[0.05]"
+                className="flex min-h-[5rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.14] bg-white/[0.03] px-3 py-2.5 text-center transition-colors hover:border-cyan-400/30 hover:bg-white/[0.05]"
               >
                 <Upload className="h-4 w-4 text-cyan-200" />
                 <span className="mt-1 text-[12px] font-semibold text-white">Пользовательский фон</span>
-                <span className="text-[10px] text-white/52">JPG, PNG, WebP</span>
+                <span className="text-[10px] text-white/[0.52]">JPG, PNG, WebP</span>
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
@@ -1595,7 +1595,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-semibold text-white/80">Превью</p>
-                    <p className="truncate text-[11px] text-white/42">{backgroundControls.customBackgroundFile?.name ?? "Пользовательское изображение"}</p>
+                    <p className="truncate text-[11px] text-white/50">{backgroundControls.customBackgroundFile?.name ?? "Пользовательское изображение"}</p>
                   </div>
                   <Button type="button" variant="ghost" className="h-8 px-3 text-[12px]" onClick={() => updateFileState(null, "background")}>
                     Убрать
@@ -1626,22 +1626,22 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
             </CardContent>
           </Card>
 
-          <Card className="settings-card border-white/10 bg-[#13151d]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
+          <Card className="settings-card border-white/10 bg-[#151516]/92 p-2 shadow-[0_18px_60px_-42px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.03]">
             <CardHeader className="mb-2 px-0 py-0">
               <CardTitle className="text-[14px] font-semibold tracking-[0.01em]">9. Вотермарка и экспорт</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3 text-[12px] text-white/72">
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3 text-[12px] text-white/[0.72]">
                 Текст вотермарки: <span className="font-semibold text-white">{WATERMARK_TEXT}</span>
               </div>
               <button
                 type="button"
                 onClick={() => handleRemoveWatermarkToggle(!removeWatermark)}
                 className={cn(
-                  "flex min-h-[80px] w-full items-center justify-between rounded-[18px] border px-4 py-3 text-left transition-colors",
+                  "flex min-h-[80px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors",
                   removeWatermark && canRemoveWatermark
                     ? "border-violet-500/60 bg-violet-500/10 shadow-[0_0_0_1px_rgba(123,97,255,0.14)]"
-                    : "border-violet-500/35 bg-[#151022] hover:border-violet-400/60 hover:bg-[#1a132b]"
+                    : "border-violet-500/35 bg-[#151516] hover:border-violet-400/60 hover:bg-[#1a132b]"
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -1650,7 +1650,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                   </div>
                   <div className="space-y-0.5">
                     <div className="text-[15px] font-semibold tracking-[0.01em] text-violet-200">Убрать вотермарку</div>
-                    <div className="text-[11px] text-white/45">Доступно только для PRO и ENTERPRISE</div>
+                    <div className="text-[11px] text-white/60">Доступно только для PRO и ENTERPRISE</div>
                   </div>
                 </div>
                 <div
@@ -1658,7 +1658,7 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                     "grid h-8 w-8 place-items-center rounded-lg border transition-all",
                     removeWatermark && canRemoveWatermark
                       ? "border-violet-300/60 bg-violet-100/80 shadow-[0_0_24px_rgba(167,139,250,0.25)]"
-                      : "border-white/18 bg-white/55"
+                      : "border-white/[0.18] bg-white/55"
                   )}
                 >
                   <div
@@ -1670,14 +1670,14 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
                 </div>
               </button>
               {subscriptionStatus === "error" ? (
-                <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-100">
+                <div className="rounded-2xl border border-white/[0.1] bg-white/[0.05] px-3 py-2 text-[12px] text-white/85">
                   Не удалось проверить подписку, поэтому вотермарка пока остаётся.
                 </div>
               ) : null}
-              <div className="text-[11px] text-white/42">
+              <div className="text-[11px] text-white/50">
                 В просмотре и в готовом видео вотермарка выглядит одинаково.
               </div>
-              <div className="rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-[12px] text-white/62">
+              <div className="rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-[12px] text-white/[0.62]">
                 Видео записывается в реальном времени, пока играет фрагмент: не сворачивай вкладку. Формат — MP4, а если браузер его не умеет, WebM. Быстрее и без записи — в новой студии.
               </div>
             </CardContent>
@@ -1687,17 +1687,17 @@ export function VideoSnippetsGenerator({ initialSeed }: VideoSnippetsGeneratorPr
 
       {proModalOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-[24px] border border-white/10 bg-[#13151d]/96 p-5 shadow-[0_28px_90px_-40px_rgba(123,97,255,0.65)]">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151516]/96 p-5">
             <div className="mb-3 flex items-center gap-3">
               <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#7b61ff]/18 text-[#b996ff]">
                 <Lock className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="text-[18px] font-semibold text-white">Удаление вотермарки</h3>
-                <p className="text-[13px] text-white/58">ICECREAMMUSIC · Видео-сниппеты</p>
+                <p className="text-[13px] text-white/[0.58]">ICECREAMMUSIC · Видео-сниппеты</p>
               </div>
             </div>
-            <p className="text-[14px] leading-6 text-white/72">{proMessage}</p>
+            <p className="text-[14px] leading-6 text-white/[0.72]">{proMessage}</p>
             <div className="mt-5 flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setProModalOpen(false)} className="h-10 px-4">
                 Закрыть

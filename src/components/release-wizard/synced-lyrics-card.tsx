@@ -40,18 +40,18 @@ function SyncedLyricsIllustration({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "relative h-full overflow-hidden rounded-[18px]",
+        "relative h-full overflow-hidden rounded-2xl",
         className
       )}
       style={{
         background:
-          "radial-gradient(120% 120% at 100% 0%, rgba(123,97,255,0.55), rgba(123,97,255,0.12) 45%, rgba(14,14,17,0.9) 75%)"
+          "radial-gradient(120% 120% at 100% 0%, rgba(123,97,255,0.55), rgba(123,97,255,0.12) 45%, rgba(12,12,13,0.9) 75%)"
       }}
     >
       <div className="absolute -left-10 top-6 h-px w-[140%] rotate-[14deg] bg-white/15" />
       <div className="absolute -left-10 top-28 h-px w-[140%] -rotate-[9deg] bg-white/10" />
 
-      <div className="absolute right-4 top-4 w-[292px] max-w-[calc(100%-2rem)] rounded-[16px] border border-white/10 bg-[#151518]/95 p-3 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]">
+      <div className="absolute right-4 top-4 w-[292px] max-w-[calc(100%-2rem)] rounded-xl border border-white/10 bg-[#151516]/95 p-3 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]">
         <div className="flex items-center gap-2.5">
           <Image
             src={DEMO_TRACK.cover}
@@ -62,9 +62,9 @@ function SyncedLyricsIllustration({ className }: { className?: string }) {
           />
           <div className="min-w-0">
             <p className="truncate text-[11.5px] font-semibold text-white">{DEMO_TRACK.title}</p>
-            <p className="truncate text-[10px] text-white/45">{DEMO_TRACK.artist}</p>
+            <p className="truncate text-[10px] text-white/60">{DEMO_TRACK.artist}</p>
           </div>
-          <span className="ml-auto rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/50">Тт</span>
+          <span className="ml-auto rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/60">Тт</span>
         </div>
         <div className="mt-3 space-y-1.5">
           {DEMO_TRACK.lines.map((line, index) => {
@@ -74,7 +74,7 @@ function SyncedLyricsIllustration({ className }: { className?: string }) {
                 key={line}
                 className={cn(
                   "relative truncate text-[11.5px] font-semibold leading-[17px] transition-colors duration-500",
-                  isActive ? (animate ? "text-white/25" : "text-white") : index < active ? "text-white/40" : "text-white/20"
+                  isActive ? (animate ? "text-white/25" : "text-white") : index < active ? "text-white/50" : "text-white/20"
                 )}
               >
                 {line}
@@ -137,14 +137,14 @@ function MoreInfo() {
         <span
           role="dialog"
           aria-label="Что такое синхронизированный текст"
-          className="absolute left-0 top-full z-40 mt-2 block w-[min(340px,calc(100vw-3rem))] rounded-[14px] border border-white/10 bg-[#18181c] p-4 pr-9 text-left text-[12px] font-normal leading-5 text-white/75 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]"
+          className="absolute left-0 top-full z-40 mt-2 block w-[min(340px,calc(100vw-3rem))] rounded-[14px] border border-white/10 bg-[#1a1a1b] p-4 pr-9 text-left text-[12px] font-normal leading-5 text-white/75 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]"
         >
-          <span aria-hidden className="absolute -top-[6px] left-6 h-3 w-3 rotate-45 border-l border-t border-white/10 bg-[#18181c]" />
+          <span aria-hidden className="absolute -top-[6px] left-6 h-3 w-3 rotate-45 border-l border-t border-white/10 bg-[#1a1a1b]" />
           <button
             type="button"
             aria-label="Закрыть"
             onClick={() => setOpen(false)}
-            className="absolute right-3 top-3 text-white/40 transition hover:text-white"
+            className="absolute right-3 top-3 text-white/50 transition hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -206,7 +206,7 @@ export function SyncedLyricsCard({
   const hasLyrics = Boolean(handoff.lyrics?.trim());
 
   return (
-    <div ref={cardRef} className="rounded-[18px] bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <div ref={cardRef} className="rounded-2xl bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className={cn("grid", wide ? "grid-cols-[1.15fr_1fr]" : "grid-cols-1")}>
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -230,7 +230,7 @@ export function SyncedLyricsCard({
                 type="button"
                 onClick={onRemove}
                 disabled={uploading}
-                className="ml-auto shrink-0 text-[11.5px] font-medium text-white/50 transition hover:text-rose-200 disabled:opacity-50"
+                className="ml-auto shrink-0 text-[11.5px] font-medium text-white/60 transition hover:text-rose-200 disabled:opacity-50"
               >
                 Удалить
               </button>
@@ -244,13 +244,13 @@ export function SyncedLyricsCard({
                     target="_blank"
                     rel="noopener"
                     onClick={() => writeKaraokeHandoff(handoff)}
-                    className="group inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#7b61ff] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_14px_40px_-14px_rgba(123,97,255,0.9)] transition hover:bg-[#8b74ff]"
+                    className="group inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#7b61ff] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[#8b74ff]"
                   >
                     Сделать в нашем редакторе
                     <ArrowUpRight className="h-3.5 w-3.5 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </a>
                 ) : (
-                  <span className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-[10px] bg-white/[0.08] px-3.5 text-[12.5px] font-semibold text-white/40">
+                  <span className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-[10px] bg-white/[0.08] px-3.5 text-[12.5px] font-semibold text-white/50">
                     Сделать в нашем редакторе
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
@@ -265,7 +265,7 @@ export function SyncedLyricsCard({
                   {uploading ? "Загружаем..." : "Загрузить .ttml"}
                 </button>
               </div>
-              <p className="mt-2.5 text-[11px] text-white/40">
+              <p className="mt-2.5 text-[11px] text-white/50">
                 {hasLyrics
                   ? "Редактор бесплатный, текст этого трека подставится сам."
                   : "Сначала вставьте текст трека выше: редактор разметит его по времени."}

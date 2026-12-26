@@ -34,7 +34,7 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
 
 function Feature({ icon: Icon, title, text }: { icon: typeof Code2; title: string; text: string }) {
   return (
@@ -96,7 +96,7 @@ export default async function PartnerApiPage({ searchParams }: { searchParams?: 
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-[22px] font-semibold text-white">API для вашего сайта и сервисов</h2>
-            <p className="text-[13.5px] text-white/50">Ваш каталог, статистика и статусы — в ваших системах, без ручного копирования.</p>
+            <p className="text-[13.5px] text-white/60">Ваш каталог, статистика и статусы — в ваших системах, без ручного копирования.</p>
           </div>
         </div>
         <p className="mt-5 max-w-[760px] text-[14.5px] leading-relaxed text-white/70">
@@ -123,7 +123,7 @@ export default async function PartnerApiPage({ searchParams }: { searchParams?: 
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-[22px] font-semibold text-white">White Label — своя платформа дистрибуции</h2>
-            <p className="text-[13.5px] text-white/50">Ваш бренд на всём пути артиста, а дистрибуцию, модерацию и отчёты берём на себя.</p>
+            <p className="text-[13.5px] text-white/60">Ваш бренд на всём пути артиста, а дистрибуцию, модерацию и отчёты берём на себя.</p>
           </div>
         </div>
         <p className="mt-5 max-w-[760px] text-[14.5px] leading-relaxed text-white/70">
@@ -154,7 +154,7 @@ export default async function PartnerApiPage({ searchParams }: { searchParams?: 
       {state === "active" || state === "grace" || state === "frozen" ? (
         <Link
           href="/dashboard/partner/platform"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[26px] border border-emerald-300/25 bg-emerald-300/[0.06] p-5 transition hover:bg-emerald-300/[0.1]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300/25 bg-emerald-300/[0.06] p-5 transition hover:bg-emerald-300/[0.1]"
         >
           <span>
             <span className="block text-[16px] font-semibold text-white">Моя платформа</span>

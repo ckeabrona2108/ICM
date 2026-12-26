@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import * as React from "react";
 import { signOut } from "next-auth/react";
 import { createPortal } from "react-dom";
@@ -38,6 +37,7 @@ import type { ContractStatusPayload } from "@/lib/contract-verification-shared";
 import { VerificationStatusBadge } from "@/components/verification/verification-status-badge";
 import { formatAiTokenAmount } from "@/lib/ai-studio";
 import { formatRubCurrency } from "@/lib/currency-format";
+import { AiTokenIcon } from "@/components/ui/ai-token-icon";
 import { cn } from "@/lib/utils";
 
 function formatRuCount(count: number, one: string, few: string, many: string): string {
@@ -177,7 +177,7 @@ function getNotificationMeta(kind: DashboardNotificationItemResponse["kind"]): {
     case "payout_rejected":
       return {
         icon: CircleDollarSign,
-        toneClassName: "border-white/10 bg-white/[0.05] text-amber-200"
+        toneClassName: "border-white/10 bg-white/[0.05] text-white/85"
       };
     default:
       return {
@@ -440,7 +440,7 @@ export function DashboardTopbar({
       className={cn(
         "perf-fixed-layer fixed inset-x-0 top-0 z-50 mb-4 flex min-h-[var(--dashboard-mobile-header-height)] min-w-0 flex-wrap items-center gap-2 overflow-visible border-b px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] transition-[background-color,border-color,backdrop-filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] sm:px-6 lg:sticky lg:top-0 lg:z-[70] lg:isolate lg:-mx-8 lg:mb-6 lg:min-h-[72px] lg:gap-4 lg:px-8 lg:py-0 lg:pt-0",
         // Clear over the page and the partner's background; a light tint only once content scrolls under it.
-        scrolled ? "border-white/[0.06] bg-[#0b0c12]/70 backdrop-blur-xl" : "border-transparent bg-transparent"
+        scrolled ? "border-white/[0.06] bg-[#0c0c0d]/70 backdrop-blur-xl" : "border-transparent bg-transparent"
       )}
     >
       <button
@@ -448,7 +448,7 @@ export function DashboardTopbar({
         onClick={() => {
           window.dispatchEvent(new CustomEvent("dashboard:toggle-mobile-sidebar"));
         }}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/82 transition-colors hover:bg-white/[0.08] lg:hidden"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/[0.82] transition-colors hover:bg-white/[0.08] lg:hidden"
         aria-label="Открыть меню кабинета"
       >
         <PanelLeft className="h-4.5 w-4.5" />
@@ -466,7 +466,7 @@ export function DashboardTopbar({
           href="/dashboard/finance"
           className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.06] sm:gap-2 sm:px-3 sm:text-[14px]"
         >
-          <Wallet className="h-4 w-4 text-white/50" />
+          <Wallet className="h-4 w-4 text-white/60 max-sm:hidden" />
           <span className="tabular-nums">{effectiveRoyaltyBalance}</span>
         </Link>
         <span aria-hidden className="mx-0.5 h-5 w-px bg-white/[0.08]" />
@@ -480,18 +480,9 @@ export function DashboardTopbar({
               activeMenu === "ai" ? "bg-white/[0.07] text-white" : "text-white/90 hover:bg-white/[0.06]"
             )}
           >
-            <span className="relative h-4 w-4 overflow-hidden rounded-full border border-cyan-300/35 bg-[#0f1a2d] shadow-[0_0_0_1px_rgba(0,0,0,0.2),0_0_12px_rgba(85,203,255,0.18)]">
-              <Image
-                src="/assets/ai-token-logo.png"
-                alt=""
-                fill
-                sizes="16px"
-                className="object-cover object-center"
-                priority
-              />
-            </span>
-            <span>AI: {effectiveAiBalance}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-white/40" />
+            <AiTokenIcon className="h-[18px] w-[18px] shrink-0 text-white/60" />
+            <span><span className="max-sm:hidden">AI: </span>{effectiveAiBalance}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-white/50 max-sm:hidden" />
           </button>
           <Link
             href="/dashboard/ai-studio/image?buyTokens=1"
@@ -537,7 +528,7 @@ export function DashboardTopbar({
           >
             <Bell className="h-4 w-4" />
             {notifications.unreadCount > 0 ? (
-              <span className="absolute right-0.5 top-0.5 inline-flex min-w-[17px] items-center justify-center rounded-full bg-[#ff4f8b] px-1 py-0.5 text-[9.5px] font-bold leading-none text-white shadow-[0_0_0_2px_#12141b]">
+              <span className="absolute right-0.5 top-0.5 inline-flex min-w-[17px] items-center justify-center rounded-full bg-[#ff4f8b] px-1 py-0.5 text-[9.5px] font-bold leading-none text-white shadow-[0_0_0_2px_#151516]">
                 {notifications.unreadCount > 99 ? "99+" : notifications.unreadCount}
               </span>
             ) : null}
@@ -547,7 +538,7 @@ export function DashboardTopbar({
             ? createPortal(
                 <div
                   ref={notificationsMenuRef}
-                  className="fixed left-3 right-3 z-[120] w-auto overflow-hidden rounded-2xl border border-white/[0.09] bg-[#141624]/98 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:left-auto sm:w-[min(390px,calc(100vw-24px))]"
+                  className="fixed left-3 right-3 z-[120] w-auto overflow-hidden rounded-2xl border border-white/[0.09] bg-[#1a1a1b]/98 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:left-auto sm:w-[min(390px,calc(100vw-24px))]"
                   style={{
                     top: menuPosition.notifications.top,
                     ...(isDesktopViewport
@@ -568,7 +559,7 @@ export function DashboardTopbar({
                       type="button"
                       onClick={markAllNotificationsAsRead}
                       disabled={notifications.unreadCount === 0}
-                      className="text-[12px] font-semibold text-[#b9a8ff] transition-colors hover:text-white disabled:cursor-default disabled:text-white/30"
+                      className="text-[12px] font-semibold text-[#b9a8ff] transition-colors hover:text-white disabled:cursor-default disabled:text-white/50"
                     >
                       Прочитать все
                     </button>
@@ -641,7 +632,7 @@ export function DashboardTopbar({
                 <span
                   className={cn(
                     "max-w-[180px] truncate text-[11px] font-medium",
-                    isPartner ? "text-white/45" : hasSubscription && effectivePlan ? "font-semibold text-[#b9a8ff]" : "text-white/45"
+                    isPartner ? "text-white/60" : hasSubscription && effectivePlan ? "font-semibold text-[#b9a8ff]" : "text-white/60"
                   )}
                 >
                   {isPartner ? partnerBrandName : hasSubscription && effectivePlan ? `Тариф ${effectivePlan}` : "Без подписки"}
@@ -654,7 +645,7 @@ export function DashboardTopbar({
                 ) : null}
               </span>
             </span>
-            <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-white/50 sm:block" />
+            <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-white/60 sm:block" />
           </button>
 
           {activeMenu === "user" && menuPosition.user
@@ -662,7 +653,7 @@ export function DashboardTopbar({
                 <div
                   ref={userMenuRef}
                   role="menu"
-                  className="icm-menu-pop fixed z-[120] w-[288px] origin-top-right rounded-[20px] border border-white/10 bg-[#14151c]/95 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+                  className="icm-menu-pop fixed z-[120] w-[288px] origin-top-right rounded-2xl border border-white/10 bg-[#151516]/95 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
                   style={{
                     top: menuPosition.user.top,
                     right: menuPosition.user.right
@@ -672,13 +663,13 @@ export function DashboardTopbar({
                     <UserAvatar name={displayName} avatarUrl={user?.avatarUrl} size="sm" className="border-white/10 bg-white/[0.08]" />
                     <div className="min-w-0">
                       <div className="truncate text-[14px] font-semibold text-white">{displayName}</div>
-                      <div className="truncate text-[12px] text-white/45">{displayEmail}</div>
+                      <div className="truncate text-[12px] text-white/60">{displayEmail}</div>
                     </div>
                   </div>
                   {isPartner ? null : (
                     <div className="px-2.5 pb-2 text-[12px] font-medium text-[#c4b5fd]">
                       {effectivePlan}
-                      {subscriptionExpiresLabel ? <span className="text-white/45"> · {subscriptionExpiresLabel}</span> : null}
+                      {subscriptionExpiresLabel ? <span className="text-white/60"> · {subscriptionExpiresLabel}</span> : null}
                     </div>
                   )}
                   {platformArtist ? null : (
@@ -724,7 +715,7 @@ export function DashboardTopbar({
 function MenuStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[14px] bg-white/[0.04] px-3 py-2.5">
-      <div className="text-[11.5px] text-white/45">{label}</div>
+      <div className="text-[11.5px] text-white/60">{label}</div>
       <div className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-white">{value}</div>
     </div>
   );
@@ -748,7 +739,7 @@ function TopbarMenuLink({
       role="menuitem"
       className="group flex h-10 items-center gap-3 rounded-xl px-2.5 text-[13.5px] font-medium text-white/80 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
     >
-      <Icon className="h-4 w-4 text-white/45 transition-colors group-hover:text-white/80" />
+      <Icon className="h-4 w-4 text-white/60 transition-colors group-hover:text-white/80" />
       <span>{label}</span>
     </Link>
   );
@@ -794,14 +785,14 @@ function NotificationMenuItem({
         <span className="flex items-start justify-between gap-3">
           <span className="block text-[13px] font-semibold text-white">{item.title}</span>
           {item.isUnread ? (
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#7b61ff] shadow-[0_0_8px_rgba(123,97,255,0.9)]" />
+            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#7b61ff]" />
           ) : null}
         </span>
-        <span className="mt-1 line-clamp-2 block text-[12px] leading-5 text-white/58">
+        <span className="mt-1 line-clamp-2 block text-[12px] leading-5 text-white/[0.58]">
           {item.message}
         </span>
         {shouldShowNotificationTimestamp(item.kind) ? (
-          <span className="mt-1.5 block text-[11px] font-medium text-white/36">
+          <span className="mt-1.5 block text-[11px] font-medium text-white/50">
             {formatNotificationTimestamp(item.createdAt)}
           </span>
         ) : null}

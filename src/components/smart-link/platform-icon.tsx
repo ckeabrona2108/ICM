@@ -86,7 +86,7 @@ function ITunesTile({ size = 26 }: { size?: number }) {
 export function SmartLinkPlatformIcon({ code, size = 26 }: { code: string; size?: number }) {
   switch (code) {
     case "spotify":
-      return <ImageTile alt="Spotify" src="/landing/platforms/spotify-smart-link.jpg" size={size} />;
+      return <ImageTile alt="Spotify" bg="#121212" fit="contain" scale={0.8} src="/landing/platforms/spotify-icon.svg" size={size} />;
     case "apple_music":
       return <AppleMusicTile size={size} />;
     case "itunes":
@@ -106,9 +106,9 @@ export function SmartLinkPlatformIcon({ code, size = 26 }: { code: string; size?
     case "mts_music":
       return <ImageTile alt="МТС Музыка" src="/landing/platforms/mts-music.png" size={size} />;
     case "deezer":
-      return <ImageTile alt="Deezer" bg="#000000" src="/landing/platforms/deezer.avif" size={size} />;
+      return <ImageTile alt="Deezer" bg="#000000" scale={1.26} src="/landing/platforms/deezer.avif" size={size} />;
     case "amazon_music":
-      return <ImageTile alt="Amazon Music" bg="#000000" src="/landing/platforms/amazon-music.png" size={size} />;
+      return <ImageTile alt="Amazon Music" bg="#000000" scale={1.26} src="/landing/platforms/amazon-music.png" size={size} />;
     case "zvuk_wink_music":
       return <ImageTile alt="Звук" src="/landing/platforms/zvuk-smart-link.jpg" size={size} />;
     case "odnoklassniki":

@@ -17,6 +17,7 @@ import {
   EXPENSE_CATEGORIES,
   type ArtistExpenseLedger,
   type ExpenseCategory,
+  type ExpenseLine,
   type ExpenseSettlement,
   type PendingExpense
 } from "@/lib/artist-expenses-shared";
@@ -52,15 +53,32 @@ function parseExpense(value: unknown): PendingExpense | null {
     note: typeof raw.note === "string" && raw.note.trim() ? raw.note.trim() : null,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : new Date(0).toISOString(),
     adminId: typeof raw.adminId === "string" ? raw.adminId : null,
-    requestId: typeof raw.requestId === "string" ? raw.requestId : null
+    requestId: typeof raw.requestId === "string" ? raw.requestId : null,
+    ...(positiveInt(raw.requestNumber) ? { requestNumber: positiveInt(raw.requestNumber) } : {}),
+    ...(positiveInt(raw.number) ? { number: positiveInt(raw.number) } : {}),
+    ...(raw.noteForArtist === true ? { noteForArtist: true } : {})
   };
+}
+
+function positiveInt(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function parseLines(value: unknown): ExpenseLine[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((item) => {
+    const raw = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+    if (!raw) return [];
+    return [{ expense: parseExpense(raw.expense), withheld: num(raw.withheld), left: num(raw.left) }];
+  });
 }
 
 function emptyCharges(): Record<ExpenseCategory, number> {
   return { advertising: 0, licenses: 0, production: 0, legal: 0, other: 0 };
 }
 
-function parseSettlement(value: unknown): ExpenseSettlement | null {
+/** `lines` is null for reports agreed before the breakdown was stored: parseLedger works it out. */
+function parseSettlement(value: unknown): (Omit<ExpenseSettlement, "lines"> & { lines: ExpenseLine[] | null }) | null {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
   if (!raw || typeof raw.reportId !== "string") return null;
   const charges = emptyCharges();
@@ -76,11 +94,61 @@ function parseSettlement(value: unknown): ExpenseSettlement | null {
     reward: num(raw.reward),
     payable: num(raw.payable),
     items: Array.isArray(raw.items) ? raw.items.map(parseExpense).filter((item): item is PendingExpense => item !== null) : [],
+    lines: parseLines(raw.lines),
     settledAt: typeof raw.settledAt === "string" ? raw.settledAt : new Date(0).toISOString()
   };
 }
 
-export function parseLedger(value: unknown): ArtistExpenseLedger {
+/** Still owed out of these expenses, given what the listed reports took from each. */
+function leftOf(expenses: PendingExpense[], taken: ExpenseLine[]): ExpenseLine[] {
+  const seen = new Set<string>();
+  return expenses.flatMap((expense) => {
+    if (seen.has(expense.id)) return [];
+    seen.add(expense.id);
+    const withheld = taken.reduce((sum, line) => (line.expense?.id === expense.id ? sum + line.withheld : sum), 0);
+    const left = round(expense.amount - withheld);
+    return left > 0 ? [{ expense, withheld: 0, left }] : [];
+  });
+}
+
+/** Makes the named debts add up to the carried sum: the sum is what the artist really owes. */
+function matchCarried(open: ExpenseLine[], carried: number): ExpenseLine[] {
+  const named = round(open.reduce((sum, line) => sum + line.left, 0));
+  if (named < carried) return [{ expense: null, withheld: 0, left: round(carried - named) }, ...open];
+  let extra = round(named - carried);
+  return open.flatMap((line) => {
+    const cut = Math.min(extra, line.left);
+    extra = round(extra - cut);
+    const left = round(line.left - cut);
+    return left > 0 ? [{ ...line, left }] : [];
+  });
+}
+
+/** Oldest first: spreads the withheld sum over the debts. */
+function spread(open: ExpenseLine[], writtenOff: number): ExpenseLine[] {
+  let rest = writtenOff;
+  return open.map((line) => {
+    const withheld = round(Math.min(rest, line.left));
+    rest = round(rest - withheld);
+    return { expense: line.expense, withheld, left: round(line.left - withheld) };
+  });
+}
+
+const asOpen = (items: PendingExpense[]): ExpenseLine[] => items.map((expense) => ({ expense, withheld: 0, left: expense.amount }));
+
+/** Everything the artist owes now, one by one, oldest first (what is left of each). */
+export function openExpenses(ledger: ArtistExpenseLedger): ExpenseLine[] {
+  return [...carriedExpenses(ledger), ...asOpen(ledger.pending)];
+}
+
+/** The part of the debt left from agreed reports, expense by expense. */
+export function carriedExpenses(ledger: Pick<ArtistExpenseLedger, "carried" | "history" | "restored">): ExpenseLine[] {
+  const known = [...(ledger.restored ?? []), ...ledger.history.flatMap((entry) => entry.items)];
+  return matchCarried(leftOf(known, ledger.history.flatMap((entry) => entry.lines)), ledger.carried);
+}
+
+/** `requestNumbers` names expenses of requests approved before their number was stored with them. */
+export function parseLedger(value: unknown, requestNumbers?: Map<string, number>): ArtistExpenseLedger {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
   if (!raw) return { ...EMPTY, pending: [], history: [] };
   const overrides: Record<string, number> = {};
@@ -89,10 +157,34 @@ export function parseLedger(value: unknown): ArtistExpenseLedger {
     const amount = typeof value === "number" ? value : Number(value);
     if (Number.isFinite(amount) && amount >= 0) overrides[reportId] = round(amount);
   }
+  const list = (items: unknown) => (Array.isArray(items) ? items.map(parseExpense).filter((item): item is PendingExpense => item !== null) : []);
+  const restored = list(raw.restored);
+  const parsedHistory = Array.isArray(raw.history) ? raw.history.map(parseSettlement).filter((item): item is NonNullable<typeof item> => item !== null) : [];
+  const pending = list(raw.pending);
+
+  // Expenses from before numbering get theirs here, in the order they were added; saved with the next change.
+  const all = [...restored, ...parsedHistory.flatMap((entry) => entry.items), ...pending];
+  let lastNumber = Math.max(positiveInt(raw.lastNumber) ?? 0, ...all.map((item) => item.number ?? 0));
+  for (const item of all) {
+    if (item.requestId) {
+      const requestNumber = item.requestNumber ?? requestNumbers?.get(item.requestId);
+      if (requestNumber) item.requestNumber = requestNumber;
+    } else if (!item.number) {
+      item.number = ++lastNumber;
+    }
+  }
+
+  const history: ExpenseSettlement[] = [];
+  for (const entry of parsedHistory) {
+    const lines = entry.lines ?? spread([...carriedExpenses({ carried: entry.opening, history, restored }), ...asOpen(entry.items)], entry.writtenOff);
+    history.push({ ...entry, lines });
+  }
   return {
     carried: Math.max(0, num(raw.carried)),
-    pending: Array.isArray(raw.pending) ? raw.pending.map(parseExpense).filter((item): item is PendingExpense => item !== null) : [],
-    history: Array.isArray(raw.history) ? raw.history.map(parseSettlement).filter((item): item is ExpenseSettlement => item !== null) : [],
+    pending,
+    history,
+    ...(restored.length ? { restored } : {}),
+    ...(lastNumber ? { lastNumber } : {}),
     ...(Object.keys(overrides).length ? { overrides } : {})
   };
 }
@@ -103,6 +195,8 @@ export function settleExpenses(input: {
   reward: number;
   carried: number;
   pending: PendingExpense[];
+  /** The carried sum expense by expense; without it the carried part stays unnamed. */
+  open?: ExpenseLine[];
   /** The admin's sum for this report; undefined → the default share of the reward. */
   override?: number;
   at?: Date;
@@ -125,6 +219,7 @@ export function settleExpenses(input: {
     reward,
     payable: round(reward - writtenOff),
     items: input.pending,
+    lines: spread([...matchCarried(input.open ?? [], opening), ...asOpen(input.pending)], writtenOff),
     settledAt: (input.at ?? new Date()).toISOString()
   };
 }
@@ -137,7 +232,19 @@ function hasSettings(db: Db): boolean {
 export async function readArtistExpenses(db: Db, userId: string): Promise<ArtistExpenseLedger> {
   if (!hasSettings(db)) return parseLedger(null);
   const row = await db.platform_settings.findUnique({ where: { key: key(userId) }, select: { value_json: true } });
-  return parseLedger(row?.value_json);
+  const ledger = parseLedger(row?.value_json);
+  const unnamed = [...ledger.pending, ...(ledger.restored ?? []), ...ledger.history.flatMap((entry) => entry.items)].some((item) => item.requestId && !item.requestNumber);
+  return unnamed ? parseLedger(row?.value_json, await readRequestNumbers(db, userId)) : ledger;
+}
+
+/**
+ * Requests are only ever appended to the artist's list, so a request without a stored number has the
+ * number of its place there (expense-requests.ts numbers them the same way).
+ */
+async function readRequestNumbers(db: Db, userId: string): Promise<Map<string, number>> {
+  const row = await db.platform_settings.findUnique({ where: { key: `expense_requests:${userId}` }, select: { value_json: true } });
+  const list = Array.isArray(row?.value_json) ? (row.value_json as Array<Record<string, unknown> | null>) : [];
+  return new Map(list.flatMap((item, index) => (typeof item?.id === "string" ? [[item.id, positiveInt(item.number) ?? index + 1] as const] : [])));
 }
 
 async function lockLedger(tx: Prisma.TransactionClient, userId: string, actorId: string | null): Promise<ArtistExpenseLedger> {
@@ -166,7 +273,7 @@ export function expensesForReport(ledger: ArtistExpenseLedger, report: { id: str
   const frozen = ledger.history.find((entry) => entry.reportId === report.id);
   if (frozen) return frozen;
   if (report.agreed) return settleExpenses({ reportId: report.id, reward: report.amount, carried: 0, pending: [] });
-  return settleExpenses({ reportId: report.id, reward: report.amount, carried: ledger.carried, pending: ledger.pending, override: ledger.overrides?.[report.id] });
+  return settleExpenses({ reportId: report.id, reward: report.amount, carried: ledger.carried, open: carriedExpenses(ledger), pending: ledger.pending, override: ledger.overrides?.[report.id] });
 }
 
 /** Inside the agree transaction: withholds the expenses from this reward; returns what to credit. */
@@ -178,12 +285,12 @@ export async function settleExpensesOnAgree(tx: Prisma.TransactionClient, params
   const ledger = await lockLedger(tx, params.userId, null);
   const already = ledger.history.find((entry) => entry.reportId === params.reportId);
   if (already) return already;
-  const settlement = settleExpenses({ reportId: params.reportId, reward: params.reward, carried: ledger.carried, pending: ledger.pending, override: ledger.overrides?.[params.reportId] });
+  const settlement = settleExpenses({ reportId: params.reportId, reward: params.reward, carried: ledger.carried, open: carriedExpenses(ledger), pending: ledger.pending, override: ledger.overrides?.[params.reportId] });
   // Nothing to withhold and nothing carried: no entry, the ledger stays as it was.
   if (settlement.charged === 0 && settlement.opening === 0) return settlement;
   const overrides = { ...(ledger.overrides ?? {}) };
   delete overrides[params.reportId];
-  await saveLedger(tx, params.userId, { carried: settlement.closing, pending: [], history: [...ledger.history, settlement], overrides }, null);
+  await saveLedger(tx, params.userId, { ...ledger, carried: settlement.closing, pending: [], history: [...ledger.history, settlement], overrides }, null);
   return settlement;
 }
 
@@ -201,7 +308,12 @@ export async function undoExpensesOnDelete(tx: Prisma.TransactionClient, params:
   await saveLedger(
     tx,
     params.userId,
-    { carried: round(ledger.carried + entry.writtenOff), pending: ledger.pending, history: ledger.history.filter((item) => item.reportId !== params.reportId), overrides: ledger.overrides },
+    {
+      ...ledger,
+      carried: round(ledger.carried + entry.writtenOff),
+      history: ledger.history.filter((item) => item.reportId !== params.reportId),
+      restored: [...(ledger.restored ?? []), ...entry.items]
+    },
     params.adminId
   );
   return entry.writtenOff;
@@ -220,9 +332,10 @@ export function cleanExpenseInput(params: { category: unknown; amount: unknown; 
 /** Inside a caller's transaction (an approved expense request writes its expense with its own state). */
 export async function addArtistExpenseInTx(
   tx: Prisma.TransactionClient,
-  params: { userId: string; adminId: string; category: ExpenseCategory; amount: number; note: string | null; requestId?: string | null }
+  params: { userId: string; adminId: string; category: ExpenseCategory; amount: number; note: string | null; requestId?: string | null; requestNumber?: number | null }
 ): Promise<ArtistExpenseLedger> {
   const ledger = await lockLedger(tx, params.userId, params.adminId);
+  const number = params.requestId ? null : (ledger.lastNumber ?? 0) + 1;
   const item: PendingExpense = {
     id: randomUUID(),
     category: params.category,
@@ -230,9 +343,10 @@ export async function addArtistExpenseInTx(
     note: params.note,
     createdAt: new Date().toISOString(),
     adminId: params.adminId,
-    requestId: params.requestId ?? null
+    requestId: params.requestId ?? null,
+    ...(params.requestId ? { requestNumber: params.requestNumber ?? null } : { number, noteForArtist: true })
   };
-  const next = { ...ledger, pending: [...ledger.pending, item] };
+  const next = { ...ledger, pending: [...ledger.pending, item], ...(number ? { lastNumber: number } : {}) };
   await saveLedger(tx, params.userId, next, params.adminId);
   return next;
 }

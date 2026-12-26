@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 function GuidelinesBody({ className }: { className?: string }) {
   return (
-    <div className={cn("space-y-2.5 text-[10px] leading-snug text-white/50", className)}>
+    <div className={cn("space-y-2.5 text-[10px] leading-snug text-white/60", className)}>
       <section>
         <p className="mb-1 font-medium text-white/70">Точность</p>
         <ul className="list-disc space-y-0.5 pl-3.5">
@@ -35,7 +35,7 @@ function GuidelinesBody({ className }: { className?: string }) {
           <li>Числа до десяти словами, больше 10 и годы — цифрами.</li>
         </ul>
       </section>
-      <p className="border-t border-white/[0.06] pt-1.5 text-[9px] text-white/35">
+      <p className="border-t border-white/[0.06] pt-1.5 text-[9px] text-white/50">
         Исполнитель и название — как в ЛКПО. После выгрузки при доработке укажите модератору про синхронный текст.
       </p>
     </div>

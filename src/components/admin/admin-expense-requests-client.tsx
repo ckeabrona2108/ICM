@@ -115,7 +115,7 @@ export function AdminExpenseRequestsClient({ initialRequests }: { initialRequest
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-white">
-            {EXPENSE_CATEGORY_LABEL[item.category]} · {formatRubCurrency(item.amount)}
+            Заявка № {item.number} · {EXPENSE_CATEGORY_LABEL[item.category]} · {formatRubCurrency(item.amount)}
           </p>
           <p className="mt-1 text-[13.5px] text-white/75">{item.purpose}</p>
           <p className="mt-1 text-[12.5px] text-white/45">

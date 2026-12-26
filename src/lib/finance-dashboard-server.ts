@@ -1,11 +1,12 @@
 // @ts-nocheck
+import { reconcileReportItems } from "@/lib/report-line-amounts";
 import { prisma } from "@/lib/prisma";
 import { artistVisibleReportComment } from "@/lib/report-comment";
 import type { FinanceReportClientItem } from "@/lib/finance-client";
 import { withNetReportRights } from "@/lib/finance-client";
 import { withReportLineShares } from "@/lib/release-share";
 import { getUserBalanceTotals } from "@/lib/finance-service";
-import { expensesForReport, readArtistExpenses } from "@/lib/artist-expenses";
+import { expenseLineView, expensesForReport, readArtistExpenses } from "@/lib/artist-expenses";
 import { listUserReports } from "@/lib/report-service";
 import { getCurrentPayoutWindowState, type PayoutWindowState } from "@/lib/payout-schedule";
 import { listUserPayoutRequests, type PayoutRequestSummary } from "@/lib/payout-request";
@@ -205,11 +206,18 @@ export async function getFinanceDashboardViewData(
     userComment: report.userComment,
     // Shares come from the source amounts, so they are worked out before those are replaced by
     // the net ones. Only reports with an exact 90 / 95 / 100% on every line get them.
-    items: withReportLineShares(report).map(withNetReportRights),
+    items: reconcileReportItems(withReportLineShares(report), decimalToNumber(report.amount)).map(withNetReportRights),
     platformTotals: report.platformTotals,
     withheld: (() => {
       const settlement = expensesForReport(expenseLedger, { id: report.id, amount: decimalToNumber(report.amount), agreed: report.lifecycleState === "agreed" });
-      return settlement.writtenOff > 0 ? { amount: settlement.writtenOff, payable: settlement.payable } : null;
+      if (settlement.writtenOff <= 0) return null;
+      return {
+        amount: settlement.writtenOff,
+        payable: settlement.payable,
+        left: settlement.closing,
+        lines: settlement.lines.filter((line) => line.withheld > 0).map(expenseLineView),
+        owed: settlement.lines.filter((line) => line.left > 0).map(expenseLineView)
+      };
     })()
   }));
 

@@ -26,7 +26,7 @@ function ReleaseCover({ release }: { release: CabinetRelease }) {
       });
 
   return (
-    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(circle_at_30%_20%,rgba(110,231,183,0.18),transparent_42%),#0c0e14]">
+    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(circle_at_30%_20%,rgba(110,231,183,0.18),transparent_42%),#0c0c0d]">
       {src ? (
         <Image
           src={src}
@@ -63,7 +63,7 @@ function ShowcaseReleaseCard({
   return (
     <article
       id={`showcase-release-${release.id}`}
-      className={`scroll-mt-28 rounded-[24px] border bg-[#11131a]/95 p-4 transition sm:p-5 ${
+      className={`scroll-mt-28 rounded-2xl border bg-[#151516]/95 p-4 transition sm:p-5 ${
         highlighted
           ? "border-emerald-300/45 shadow-[0_0_0_1px_rgba(110,231,183,0.08),0_24px_70px_-45px_rgba(110,231,183,0.55)]"
           : "border-white/[0.08]"
@@ -83,7 +83,7 @@ function ShowcaseReleaseCard({
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${
                 enabled
                   ? "border-white/10 bg-white/[0.05] text-emerald-200"
-                  : "border-white/10 bg-white/[0.05] text-amber-200"
+                  : "border-white/10 bg-white/[0.05] text-white/85"
               }`}>
                 {enabled ? <CheckCircle2 className="h-3 w-3" /> : <Upload className="h-3 w-3" />}
                 {enabled ? "На витрине" : "Нужен фрагмент"}
@@ -92,14 +92,14 @@ function ShowcaseReleaseCard({
             <h2 className="mt-2 truncate text-xl font-bold tracking-[-0.02em] text-white">
               {release.title || "Без названия"}
             </h2>
-            <p className="mt-1 truncate text-sm text-white/52">{release.artist || "Исполнитель не указан"}</p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/40">
+            <p className="mt-1 truncate text-sm text-white/[0.52]">{release.artist || "Исполнитель не указан"}</p>
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/50">
               <CalendarDays className="h-3.5 w-3.5" /> Дата выхода: {release.releaseDate}
             </p>
           </div>
         </button>
         <div className="flex flex-col items-end gap-2">
-          <ChevronDown className={`h-5 w-5 text-white/40 transition-transform ${expanded ? "rotate-180" : ""}`} />
+          <ChevronDown className={`h-5 w-5 text-white/50 transition-transform ${expanded ? "rotate-180" : ""}`} />
           <Link
             href={`/dashboard/releases/${encodeURIComponent(release.id)}`}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#7b61ff]/35 bg-[#7b61ff]/10 px-4 text-sm font-semibold text-[#d8ccff] transition hover:border-[#7b61ff]/60 hover:bg-[#7b61ff]/20 hover:text-white"

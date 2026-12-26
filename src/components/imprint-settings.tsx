@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Disc3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { getImprintState } from "@/lib/imprint";
@@ -52,8 +51,8 @@ export function ImprintSettings() {
 
   if (hidden) return null;
   return (
-    <section id="imprint" className="min-w-0 scroll-mt-28 space-y-4 rounded-3xl border border-current/10 bg-current/[0.025] p-5 text-sm sm:p-7">
-      <h2 className="flex items-center gap-2 text-xl font-semibold"><Disc3 className="text-amber-500" />Мой импринт</h2>
+    <section id="imprint" className="min-w-0 scroll-mt-28 space-y-4 ux-surface rounded-2xl p-5 text-sm sm:p-6">
+      <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-white">Мой импринт</h2>
       {error && <p role="alert" className="text-rose-400">{error}</p>}
       {!state && !error && <p>Проверяем доступ…</p>}
       {state?.platformLabel ? (

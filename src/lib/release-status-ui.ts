@@ -21,10 +21,10 @@ interface ReleaseStatusDescriptor {
 }
 
 const releaseStatusDescriptorMap: Record<UiReleaseStatus, ReleaseStatusDescriptor> = {
-  draft: { label: "Черновик", variant: "warning" },
+  draft: { label: "Черновик", variant: "default" },
   pending_verification: { label: "Ожидает верификацию", variant: "warning" },
-  moderation: { label: "На модерации", variant: "warning" },
-  changes_required: { label: "Требуются изменения", variant: "warning" },
+  moderation: { label: "На модерации", variant: "progress" },
+  changes_required: { label: "Требуются изменения", variant: "attention" },
   approved: { label: "Принят", variant: "success" },
   distributed: { label: "На дистрибуции", variant: "success" },
   dsp_confirmed: { label: "Принят", variant: "success" },

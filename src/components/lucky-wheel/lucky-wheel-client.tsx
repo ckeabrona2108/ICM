@@ -14,7 +14,7 @@ import {
 } from "@/lib/lucky-wheel-shared";
 import { cn } from "@/lib/utils";
 
-const TILE = "rounded-[24px] border border-white/[0.09] bg-[#13151d] p-5";
+const TILE = "rounded-2xl border border-white/[0.09] bg-[#151516] p-5";
 export const SPIN_MS = 4800;
 const SECTOR_DEG = 360 / LUCKY_WHEEL_SECTORS.length;
 
@@ -75,7 +75,7 @@ export function Wheel({ rotation, spinning }: { rotation: number; spinning: bool
           transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.8, 0.12, 1)` : "none"
         }}
       >
-        <circle cx="160" cy="160" r="158" fill="#0d0f16" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
+        <circle cx="160" cy="160" r="158" fill="#101011" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
         {LUCKY_WHEEL_SECTORS.map((sector, index) => {
           const start = index * SECTOR_DEG;
           const end = start + SECTOR_DEG;
@@ -102,9 +102,9 @@ export function Wheel({ rotation, spinning }: { rotation: number; spinning: bool
         })}
         {LUCKY_WHEEL_SECTORS.map((_, index) => {
           const [x, y] = point(index * SECTOR_DEG, radius);
-          return <line key={index} x1="160" y1="160" x2={x} y2={y} stroke="rgba(13,15,22,0.6)" strokeWidth="2" />;
+          return <line key={index} x1="160" y1="160" x2={x} y2={y} stroke="rgba(16,16,17,0.6)" strokeWidth="2" />;
         })}
-        <circle cx="160" cy="160" r="30" fill="#0d0f16" stroke="rgba(255,255,255,0.25)" strokeWidth="3" />
+        <circle cx="160" cy="160" r="30" fill="#101011" stroke="rgba(255,255,255,0.25)" strokeWidth="3" />
         <text x="160" y="161" textAnchor="middle" dominantBaseline="middle" fontSize="24">🎄</text>
       </svg>
     </div>
@@ -215,7 +215,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
             {buttonText}
           </button>
           {savingDay && !spinning ? (
-            <button type="button" onClick={() => setSavingDay(null)} className="-mt-3 text-[13px] text-white/50 hover:text-white">
+            <button type="button" onClick={() => setSavingDay(null)} className="-mt-3 text-[13px] text-white/60 hover:text-white">
               Отмена
             </button>
           ) : null}
@@ -246,8 +246,8 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
                       day.state === "spin" && "border-white/10 bg-white/[0.05] text-emerald-200",
                       day.state === "saved" && "border-white/10 bg-white/[0.05] text-cyan-200",
                       day.state === "today" && "border-pink-400/60 bg-pink-500/20 text-white",
-                      day.state === "missed" && "border-white/10 bg-white/[0.03] text-white/35",
-                      day.state === "future" && "border-white/[0.06] bg-transparent text-white/30",
+                      day.state === "missed" && "border-white/10 bg-white/[0.03] text-white/50",
+                      day.state === "future" && "border-white/[0.06] bg-transparent text-white/50",
                       canSave && "cursor-pointer border-cyan-400/40 text-cyan-100/80 hover:bg-cyan-500/10",
                       picked && "ring-2 ring-cyan-300"
                     )}
@@ -261,7 +261,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
               })}
             </div>
             {overview.days.some((day) => day.state === "missed") ? (
-              <p className="mt-3 text-[12px] text-white/45">
+              <p className="mt-3 text-[12px] text-white/60">
                 {overview.freezesLeft > 0
                   ? "Пропущенный день можно спасти: нажми на него и крути — серия не сгорит."
                   : "Пропущенные дни можно спасти заморозкой — их можно выиграть на колесе."}
@@ -272,7 +272,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
           <section className={TILE}>
             <h2 className="text-[16px] font-semibold text-white">Подарки за дни подряд</h2>
             {nextStep ? (
-              <p className="mt-0.5 text-[13px] text-white/50">
+              <p className="mt-0.5 text-[13px] text-white/60">
                 До «{nextStep.label}» — ещё {Math.max(0, nextStep.days - overview.streak)} дн. без пропусков.
               </p>
             ) : null}
@@ -290,19 +290,19 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => act(`claim-${step.days}`, { action: "claim", days: step.days })}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#14121f] disabled:opacity-60"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#151516] disabled:opacity-60"
                     >
                       {busy === `claim-${step.days}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Gift className="h-3.5 w-3.5" />}
                       Забрать
                     </button>
                   ) : (
-                    <Lock className="h-4 w-4 text-white/30" />
+                    <Lock className="h-4 w-4 text-white/50" />
                   )}
                 </li>
               ))}
             </ul>
             {!overview.verified ? (
-              <p className="mt-3 text-[12px] text-amber-200/80">
+              <p className="mt-3 text-[12px] text-white/85">
                 Бесплатные релизы и месяцы подписки выдаются после подписания договора.{" "}
                 <Link href="/dashboard/profile" className="underline">Пройти верификацию</Link>
               </p>
@@ -314,7 +314,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
       <section className={TILE}>
         <h2 className="text-[16px] font-semibold text-white">Мои подарки</h2>
         {overview.gifts.filter((gift) => gift.kind !== "freeze").length === 0 ? (
-          <p className="mt-2 text-[13px] text-white/50">Пока пусто — крути колесо.</p>
+          <p className="mt-2 text-[13px] text-white/60">Пока пусто — крути колесо.</p>
         ) : (
           <ul className="mt-3 divide-y divide-white/[0.06]">
             {overview.gifts
@@ -324,7 +324,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
                   <span className="flex-1 text-[14px] text-white">{gift.label}</span>
                   {gift.kind === "code" && gift.code ? (
                     gift.codeUsed ? (
-                      <span className="text-[13px] text-white/40">код использован</span>
+                      <span className="text-[13px] text-white/50">код использован</span>
                     ) : (
                       <CodeChip code={gift.code} copied={copied === gift.code} onCopy={copy} />
                     )
@@ -338,7 +338,7 @@ export function LuckyWheelClient({ initial }: { initial: LuckyWheelOverview }) {
                         type="button"
                         disabled={busy !== null}
                         onClick={() => act(`activate-${gift.id}`, { action: "activate", giftId: gift.id })}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#14121f] disabled:opacity-60"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-3 text-[13px] font-semibold text-[#151516] disabled:opacity-60"
                       >
                         {busy === `activate-${gift.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                         Активировать
@@ -388,7 +388,7 @@ function WheelGifts({
       type="button"
       disabled={busy !== null}
       onClick={() => void onAct(key, body)}
-      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[14px] bg-white px-4 text-[14px] font-semibold text-[#14121f] transition-[transform,background-color] duration-150 hover:bg-white/90 active:scale-[0.97] disabled:opacity-60"
+      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[14px] bg-white px-4 text-[14px] font-semibold text-[#151516] transition-[transform,background-color] duration-150 hover:bg-white/90 active:scale-[0.97] disabled:opacity-60"
     >
       {busy === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
       {label}
@@ -409,7 +409,7 @@ function WheelGifts({
           <>
             <p className="mt-1 text-[14px] text-white/55">До {formatDay(overview.prizesExpireOn, true)} включительно, потом подарки пропадут.</p>
             {needsContract ? (
-              <p className="mt-3 text-[13px] text-amber-200/80">
+              <p className="mt-3 text-[13px] text-white/85">
                 Бесплатный релиз и месяц подписки доступны после подписания договора.{" "}
                 <Link href="/dashboard/profile" className="underline">Пройти верификацию</Link>
               </p>
@@ -451,12 +451,12 @@ function WheelGifts({
                   <Link href="/dashboard/ai-studio" className="text-[13px] text-pink-300 hover:underline">на балансе AI-студии</Link>
                 ) : gift.kind === "manual" ? (
                   gift.doneAt ? (
-                    <span className="text-[13px] text-white/40">готово</span>
+                    <span className="text-[13px] text-white/50">готово</span>
                   ) : (
                     <Link href="/dashboard/support" className="text-[13px] text-pink-300 hover:underline">открыть чат в поддержке</Link>
                   )
                 ) : (
-                  <span className="text-[13px] text-white/40">
+                  <span className="text-[13px] text-white/50">
                     {gift.kind === "month" ? (gift.doneAt ? "включён" : "срок истёк") : gift.codeUsed ? "код использован" : "срок истёк"}
                   </span>
                 )}
@@ -474,7 +474,7 @@ function GiftRow({ label, hint, children }: { label: string; hint: string; child
     <li className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-[15px] font-medium text-white">{label}</p>
-        <p className="mt-0.5 text-[13px] text-white/50">{hint}</p>
+        <p className="mt-0.5 text-[13px] text-white/60">{hint}</p>
       </div>
       {children}
     </li>
@@ -489,7 +489,7 @@ function CodeChip({ code, copied, onCopy, className }: { code: string; copied: b
       className={cn("mt-2 inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 font-mono text-[14px] text-white", className)}
     >
       {code}
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5 text-white/50" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5 text-white/60" />}
     </button>
   );
 }

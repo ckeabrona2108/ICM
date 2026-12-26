@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CreditCard, Music2 } from "lucide-react";
 
 import { ReleaseShareBadge } from "@/components/releases/release-share-badge";
+import { readableDate } from "@/lib/readable-date";
 import { cn } from "@/lib/utils";
 import type { CabinetRelease, CabinetReleaseStatus } from "@/lib/cabinet-types";
 import { getReleaseStatusDescriptor } from "@/lib/release-status-ui";
@@ -17,7 +18,7 @@ const STATUS_TONE: Partial<Record<CabinetReleaseStatus, string>> = {
   dsp_confirmed: "text-emerald-300",
   moderation: "text-[#c4b5fd]",
   pending_verification: "text-sky-300",
-  changes_required: "text-amber-300",
+  changes_required: "text-white/85",
   rejected: "text-rose-300",
   draft: "text-white/70",
   archived: "text-white/55"
@@ -43,9 +44,9 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
   return (
     <Link
       href={href}
-      className="group block rounded-[18px] border border-white/[0.08] bg-[#13151d] p-2.5 transition hover:-translate-y-0.5 hover:border-[#7b61ff]/40 hover:shadow-[0_30px_70px_-40px_rgba(123,97,255,0.9)]"
+      className="group block rounded-2xl border border-white/[0.08] bg-[#151516] p-2.5 transition hover:-translate-y-0.5 hover:border-[#7b61ff]/40"
     >
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#1a1b26]">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#1f1f20]">
         {coverSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -56,7 +57,7 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,rgba(123,97,255,0.35),transparent_60%),linear-gradient(135deg,#1a1b26,#101118)]">
+          <div className="grid h-full w-full place-items-center bg-[#1f1f20]">
             <Music2 className="h-9 w-9 text-white/25" strokeWidth={1.5} />
           </div>
         )}
@@ -72,7 +73,7 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
           </span>
         ) : null}
         {awaitingPayment ? (
-          <span className="absolute inset-x-2 bottom-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-2 py-1.5 text-[11.5px] font-bold text-[#1a1300]">
+          <span className="absolute inset-x-2 bottom-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#7b61ff] px-2 py-1.5 text-[11.5px] font-bold text-[#1a1300]">
             <CreditCard className="h-3.5 w-3.5" />
             Ждёт оплаты — оплатить
           </span>
@@ -80,9 +81,9 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
       </div>
       <div className="px-1 pb-0.5 pt-2.5">
         <p className="truncate text-[14px] font-semibold text-white">{release.title?.trim() || "Без названия"}</p>
-        <p className="truncate text-[12px] text-white/50">{release.artist?.trim() || "Исполнитель не указан"}</p>
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-white/45">
-          <span className="truncate">{release.releaseDate?.trim() || "Дата не выбрана"}</span>
+        <p className="truncate text-[12px] text-white/60">{release.artist?.trim() || "Исполнитель не указан"}</p>
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-white/60">
+          <span className="truncate">{readableDate(release.releaseDate)}</span>
           {showShare && release.share ? (
             <ReleaseShareBadge share={release.share} />
           ) : release.upc?.trim() ? (

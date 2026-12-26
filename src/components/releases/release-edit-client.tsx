@@ -140,7 +140,7 @@ export function ReleaseEditClient({
   if (!editPermission.allowed) {
     return (
       <div className="pb-12 space-y-3">
-        <div className="mb-5 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-[12.5px] leading-relaxed text-rose-100/95">
+        <div className="mx-auto mb-6 w-full max-w-[960px] rounded-2xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-[12.5px] leading-relaxed text-rose-100/95">
           <p>
             {editPermission.message ??
               "Редактирование релиза сейчас недоступно. Дождитесь завершения модерации."}
@@ -165,7 +165,7 @@ export function ReleaseEditClient({
         </div>
 
         {editPermission.requiresCancellation ? (
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-4 py-3 text-[12.5px] text-amber-100/90">
+          <div className="rounded-xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-[12.5px] text-white/85">
             <p>
               Заявка ещё не взята модератором. Нажмите кнопку ниже, чтобы отменить модерацию и перейти к исправлениям.
             </p>
@@ -176,7 +176,7 @@ export function ReleaseEditClient({
                   void cancelModeration();
                 }}
                 disabled={cancellingModeration}
-                className="rounded-lg bg-amber-500/90 px-3 py-1.5 text-[12px] font-medium text-black transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-70"
+                className="rounded-lg bg-[#7b61ff] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#8b74ff] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {cancellingModeration ? "Отменяем..." : "Отменить модерацию и редактировать"}
               </button>
@@ -191,10 +191,7 @@ export function ReleaseEditClient({
   return (
     <div className="pb-12">
       {showModerationContext ? (
-        <div className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-4 py-3">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.28em] text-amber-100/65">
-            Контекст модерации
-          </p>
+        <div className="mx-auto mb-6 w-full max-w-[960px]">
           <ReleaseChangesNotice
             status={effectiveStatus === "rejected" ? "rejected" : "changes_required"}
             reason={release.rejectionReason || "Причина не указана модератором."}
@@ -203,21 +200,20 @@ export function ReleaseEditClient({
             withdrawn={Boolean(release.moderationWithdrawn)}
           />
           {willResubmitToModeration ? (
-            <p className="mt-3 text-[12.5px] leading-relaxed text-amber-100/82">
-              После правок релиз снова уйдёт на модерацию. Замечания модератора сохранены по
-              секциям, поэтому можно исправлять форму без потери контекста.
+            <p className="mt-2 text-[13px] leading-relaxed text-white/60">
+              После правок релиз снова уйдёт на модерацию.
             </p>
           ) : null}
         </div>
       ) : !isDraftRelease && willResubmitToModeration ? (
-        <div className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-amber-100/90">
+        <div className="mx-auto mb-6 w-full max-w-[960px] rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-[12.5px] leading-relaxed text-white/85">
           <p>
             После редактирования релиз будет повторно отправлен на модерацию. Пока проверка не
             завершена, итоговые изменения в каталоге считаются черновыми.
           </p>
         </div>
       ) : createsModerationCopy ? (
-        <div className="mb-5 rounded-xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-sky-100/90">
+        <div className="mx-auto mb-6 w-full max-w-[960px] rounded-2xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-sky-100/90">
           <p>
             Вы редактируете принятый релиз. Опубликованная версия останется на площадках, пока
             модератор не примет изменения. Повторная оплата не нужна.

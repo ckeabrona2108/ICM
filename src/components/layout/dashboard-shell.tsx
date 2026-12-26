@@ -24,7 +24,7 @@ export function PageSection({
   return (
     <section
       className={cn(
-        "ux-surface perf-content-auto perf-paint-contain rounded-[24px] p-5 sm:p-6",
+        "ux-surface perf-content-auto perf-paint-contain rounded-2xl p-5 sm:p-6",
         className
       )}
     >
@@ -64,12 +64,12 @@ export function DashboardEmptyState({
   compact?: boolean;
 }) {
   const actionClass =
-    "mt-2 inline-flex h-10 items-center justify-center rounded-full bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97]";
+    "mt-2 inline-flex h-10 items-center justify-center rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97]";
   return (
     <div
       className={cn(
         "flex flex-col items-center justify-center gap-2 text-center",
-        compact ? "px-4 py-10" : "rounded-[24px] border border-white/10 bg-white/[0.02] px-6 py-14",
+        compact ? "px-4 py-10" : "rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-14",
         className
       )}
     >

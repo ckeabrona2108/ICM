@@ -211,7 +211,8 @@ export async function GET(
         return new NextResponse(storedObject.body, {
           status: 200,
           headers: {
-            "Cache-Control": "private, max-age=60",
+            // File names carry the upload time, so the same address keeps the same picture.
+            "Cache-Control": resolvedStorageKey === requestedKey ? "private, max-age=3600, stale-while-revalidate=86400" : "private, max-age=60",
             "Content-Type": resolveStreamContentType(resolvedStorageKey, storedObject.contentType),
             ...(storedObject.contentLength !== null
               ? { "Content-Length": String(storedObject.contentLength) }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { needsSubgenre } from "@/lib/genres";
@@ -20,7 +20,8 @@ import {
 } from "./wizard-context";
 import { StepIntro } from "./step-intro";
 import { StepChanges, StepLyrics } from "./change-request";
-import { StepNumberContext } from "./step-number";
+import { PersonAvatar, ReleaseCoverThumb, personPhoto } from "./release-art";
+import { WizardStepsBar } from "./wizard-steps-bar";
 import { PaidTwinNotice, ServerBusyNotice, ServerCheckSummary, type ServerCheckState } from "./server-check";
 import { LegacyImprintNotice, useImprintAccess } from "./imprint-field";
 import { StepInfo } from "./step-info";
@@ -71,23 +72,35 @@ const STEPS: Array<{ id: StepId; label: string }> = [
   { id: "tracks", label: "Загрузка аудио" },
   { id: "extras", label: "Важная информация" },
   { id: "review", label: "Проверка" },
-  { id: "upload", label: "Финал" }
+  { id: "upload", label: "Отправка" }
 ];
 
 const WIZARD_TIMELINE = [
-  { key: "intro", label: "Шаг 1" },
-  { key: "info", label: "Шаг 2" },
-  { key: "persons", label: "Шаг 3" },
-  { key: "codes", label: "Шаг 4" },
-  { key: "stores", label: "Шаг 5" },
-  { key: "tracks", label: "Шаг 6" },
-  { key: "extras", label: "Шаг 7" },
-  { key: "review", label: "Шаг 8" },
-  { key: "final", label: "Финал" }
+  { key: "intro", label: "Формат" },
+  { key: "info", label: "Обложка" },
+  { key: "persons", label: "Персоны" },
+  { key: "codes", label: "Даты" },
+  { key: "stores", label: "Площадки" },
+  { key: "tracks", label: "Треки" },
+  { key: "extras", label: "Настройки" },
+  { key: "review", label: "Проверка" },
+  { key: "final", label: "Отправка" }
 ] as const;
 
-/** Steps whose card already starts with «Шаг N» and the title. */
-const STEPS_WITH_OWN_HEADING: ReadonlySet<StepId> = new Set<StepId>(["intro", "cover", "info", "persons", "codes", "stores"]);
+/** Short names for the steps bar when a published release is being changed. */
+const COPY_STEP_NAMES: Partial<Record<StepId, string>> = {
+  changes: "Изменения",
+  cover: "Обложка",
+  info: "Информация",
+  persons: "Персоны",
+  codes: "Даты",
+  stores: "Площадки",
+  tracks: "Треки",
+  lyrics: "Тексты",
+  extras: "Настройки",
+  review: "Проверка",
+  upload: "Отправка"
+};
 
 const COPY_STEP_LABELS: Partial<Record<StepId, string>> = {
   changes: "Что вы хотите изменить?",
@@ -99,148 +112,68 @@ function stepLabelOf(stepId: StepId): string {
   return STEPS.find((item) => item.id === stepId)?.label ?? COPY_STEP_LABELS[stepId] ?? stepId;
 }
 
-const STEP_CHROME: Record<StepId, { title: string; description: string; section: string; timelineIndex: number }> = {
+const STEP_CHROME: Record<StepId, { title: string; description: string; timelineIndex: number }> = {
   changes: {
     title: "Что вы хотите изменить?",
     description: "Отметьте, что меняете в опубликованном релизе. Дальше откроются только нужные шаги.",
-    section: "Шаг 1",
     timelineIndex: 0
   },
   cover: {
     title: "Новая обложка",
     description: "Загрузите обложку, которая заменит опубликованную.",
-    section: "Шаг 2",
     timelineIndex: 1
   },
   lyrics: {
     title: "Текст песни",
     description: "Добавьте или исправьте тексты треков.",
-    section: "Шаг 6",
     timelineIndex: 5
   },
   intro: {
     title: "Что загружаем?",
-    description: "Выберите формат релиза и проверьте базовые условия перед заполнением карточки.",
-    section: "Шаг 1",
+    description: "Выберите формат — от него зависит, сколько треков войдёт в релиз.",
     timelineIndex: 0
   },
   info: {
     title: "Обложка и информация о релизе",
-    description: "Заполните основные метаданные релиза: обложку, название, жанр, язык и лейбл.",
-    section: "Шаг 2",
+    description: "Обложка, название, жанр и язык — так релиз увидят слушатели.",
     timelineIndex: 1
   },
   persons: {
     title: "Персоны и роли",
-    description: "Добавьте участников релиза и назначьте им роли отдельным шагом.",
-    section: "Шаг 3",
+    description: "Впишите псевдоним артиста — найдём его профиль и фото на площадках.",
     timelineIndex: 2
   },
   codes: {
     title: "Коды и даты релиза",
-    description: "Укажите UPC, партнёрский код и даты релиза в отдельном экране.",
-    section: "Шаг 4",
+    description: "Когда релиз выйдет и под какими кодами.",
     timelineIndex: 3
   },
   stores: {
     title: "Площадки распространения",
-    description: "Настройте сервисы и страны публикации до перехода к загрузке аудио.",
-    section: "Шаг 5",
+    description: "Где и в каких странах выйдет релиз.",
     timelineIndex: 4
   },
   tracks: {
     title: "Загрузка аудио",
-    description: "Загрузите WAV или FLAC, проверьте превью и приведите список треков к финальному виду.",
-    section: "Шаг 6",
+    description: "Загрузите WAV или FLAC, затем заполните данные каждого трека.",
     timelineIndex: 5
   },
   extras: {
-    title: "Важная информация",
-    description: "Дополнительные параметры, настройки доставки и служебные поля, влияющие на релиз.",
-    section: "Шаг 7",
+    title: "Дополнительные настройки",
+    description: "Доставка, pre-save и продажи в iTunes. Всё необязательно.",
     timelineIndex: 6
   },
   review: {
     title: "Проверка",
-    description: "Сверьте карточку релиза, список треков и статус заполнения перед отправкой на модерацию.",
-    section: "Шаг 8",
+    description: "Посмотрите релиз целиком перед отправкой на модерацию.",
     timelineIndex: 7
   },
   upload: {
     title: "Финал",
     description: "Дождитесь окончания загрузки и перехода релиза в очередь модерации.",
-    section: "Финал",
     timelineIndex: 8
   }
 };
-
-function ReleaseWizardTimeline({
-  items,
-  activeIndex
-}: {
-  items: ReadonlyArray<{ key: string; label: string }>;
-  activeIndex: number;
-}) {
-  const gaps = Math.max(items.length - 1, 1);
-  const current = items[activeIndex];
-  const numbered = items.filter((item) => /\d/u.test(item.label)).length;
-  const position = current && /\d/u.test(current.label) ? `${current.label} из ${numbered}` : (current?.label ?? "");
-
-  return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.03] px-4 py-3.5 sm:px-7 sm:py-5">
-      {/* Phones: "Шаг 3 из 8" and a segmented bar — nine labels do not fit in one row. */}
-      <div className="sm:hidden">
-        <p className="text-[13px] font-semibold text-white">{position}</p>
-        <div className="mt-2.5 flex gap-1">
-          {items.map((item, index) => (
-            <span
-              key={item.key}
-              className={cn(
-                "h-1.5 flex-1 rounded-full transition-colors",
-                index < activeIndex ? "bg-[#7b61ff]/60" : index === activeIndex ? "bg-[#7b61ff]" : "bg-white/[0.1]"
-              )}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="relative max-sm:hidden">
-        <div className="absolute left-[18px] right-[18px] top-[18px] h-px bg-white/[0.08]" />
-        <div
-          className="absolute left-[18px] top-[18px] h-px bg-[#7b61ff] transition-all duration-300"
-          style={{ width: `calc(${Math.max(activeIndex, 0)} * ((100% - 36px) / ${gaps}))` }}
-        />
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-          {items.map((item, index) => {
-            const completed = index < activeIndex;
-            const active = index == activeIndex;
-            return (
-              <div key={item.key} className="flex flex-col items-center gap-2 text-center">
-                <span
-                  className={cn(
-                    "text-[12px] font-medium",
-                    active ? "text-white" : completed ? "text-white/60" : "text-white/30"
-                  )}
-                >
-                  {item.label}
-                </span>
-                <span
-                  className={cn(
-                    "relative z-10 grid h-4 w-4 place-items-center rounded-full border transition-colors",
-                    active && "border-[#7b61ff] bg-[#7b61ff] text-[#1a130f]",
-                    completed && "border-[#7b61ff]/75 bg-[#7b61ff]/22 text-[#cfc4ff]",
-                    !active && !completed && "border-white/[0.12] bg-white/[0.03] text-white/30"
-                  )}
-                >
-                  {completed ? <Check className="h-2.5 w-2.5" /> : null}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 type WizardValidatedStep = "intro" | "info" | "persons" | "codes" | "stores" | "tracks" | "extras";
 type WizardErrorSection = "release_info" | "tracks" | "stores" | "pricing";
@@ -1755,17 +1688,11 @@ function WizardInner({
   };
 
   const timelineItems = copyAreas
-    ? steps.map((item, index) => ({ key: item.id, label: item.id === "upload" ? "Финал" : `Шаг ${index + 1}` }))
+    ? steps.map((item) => ({ key: item.id, label: COPY_STEP_NAMES[item.id] ?? stepLabelOf(item.id) }))
     : WIZARD_TIMELINE;
   const timelineIndex = copyAreas ? Math.max(idx, 0) : STEP_CHROME[step].timelineIndex;
-  const currentChrome = copyAreas
-    ? { ...STEP_CHROME[step], section: timelineItems[timelineIndex]?.label ?? STEP_CHROME[step].section }
-    : STEP_CHROME[step];
-  const resolveStepNumber = (stepId: StepId): string | null => {
-    if (!copyAreas) return null;
-    const position = steps.findIndex((item) => item.id === stepId);
-    return position >= 0 ? `Шаг ${position + 1}` : null;
-  };
+  const currentChrome = STEP_CHROME[step];
+  const leadArtist = data.persons.find((person) => person.name.trim());
 
   return (
     <TrackUploadStatusContext.Provider value={trackUploadStatusValue}>
@@ -1793,10 +1720,12 @@ function WizardInner({
         );
       })}
       <div className="mx-auto w-full max-w-[960px] space-y-6">
-        <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1.5">
+        <div className="mx-auto flex w-full max-w-[960px] flex-wrap items-end justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-4">
+            <ReleaseCoverThumb className="size-16 rounded-xl" />
+            <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-white sm:text-[28px]">{pageTitle}</h1>
+              <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-white sm:text-[28px]">{data.title.trim() || pageTitle}</h1>
               {submissionMode === "new" ? (
                 <span
                   className={cn(
@@ -1820,15 +1749,35 @@ function WizardInner({
                 </span>
               ) : null}
             </div>
+            {leadArtist ? (
+              <p className="mt-1.5 flex items-center gap-2 text-[14px] text-white/65">
+                <PersonAvatar src={personPhoto(leadArtist)} className="size-6" />
+                <span className="truncate">{leadArtist.name}</span>
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[14px] text-white/55">Обложка и артист появятся здесь, как только вы их добавите</p>
+            )}
+            </div>
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-[860px] space-y-5">
-          <ReleaseWizardTimeline items={timelineItems} activeIndex={timelineIndex} />
+        <div className="mx-auto w-full max-w-[960px] space-y-5">
+          <WizardStepsBar
+            items={timelineItems}
+            activeIndex={timelineIndex}
+            onOpen={
+              step === "upload" || submitting
+                ? undefined
+                : (index) => {
+                    const target = steps[index];
+                    if (target) setStep(target.id);
+                  }
+            }
+          />
           <LegacyImprintNotice access={imprintAccess} />
 
-          {warningVisible ? (
-            <div className="relative rounded-[20px] border border-white/10 bg-white/[0.03] px-4 py-3.5 pr-12 text-white sm:px-5">
+          {warningVisible && (step === "intro" || step === "tracks") ? (
+            <div className="relative rounded-2xl border border-white/[0.09] bg-[#151516] px-4 py-3.5 pr-12 text-white sm:px-5">
               <div className="flex items-start gap-3">
                 <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-rose-400/10 text-rose-200">
                   <AlertTriangle className="h-4 w-4" />
@@ -1843,7 +1792,7 @@ function WizardInner({
               <button
                 type="button"
                 onClick={() => setWarningVisible(false)}
-                className="absolute right-3 top-3 grid size-8 place-items-center rounded-full text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="absolute right-3 top-3 grid size-8 place-items-center rounded-full text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white"
                 aria-label="Закрыть предупреждение"
               >
                 <X className="h-4 w-4" />
@@ -1851,17 +1800,13 @@ function WizardInner({
             </div>
           ) : null}
 
-          {/* These steps draw their own «Шаг N» heading inside the card; a second one above it doubled the title. */}
-          {!STEPS_WITH_OWN_HEADING.has(step) ? (
-          <div className="space-y-2">
-            <p className="text-[13px] font-medium text-[#c4b5fd]">{currentChrome.section}</p>
-            <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-[34px]">{currentChrome.title}</h2>
-            <p className="max-w-2xl text-[14px] leading-6 text-white/55">{currentChrome.description}</p>
+          <div>
+            <h2 className="text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-white">{currentChrome.title}</h2>
+            <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-white/60">{currentChrome.description}</p>
           </div>
-          ) : null}
 
           {stepNavError ? (
-            <div className="rounded-[16px] border border-rose-300/25 bg-rose-500/[0.06] px-4 py-3 text-[13.5px] text-rose-100">
+            <div className="rounded-xl border border-rose-300/25 bg-rose-500/[0.06] px-4 py-3 text-[13.5px] text-rose-100">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
                 <p>{stepNavError}</p>
@@ -1872,7 +1817,7 @@ function WizardInner({
           <ServerBusyNotice visible={serverCheck.status === "checking" || submitting} />
 
           {validationToast ? (
-            <div className="pointer-events-none fixed bottom-6 right-6 z-[70] max-w-[420px] rounded-[18px] border border-rose-400/45 bg-[linear-gradient(180deg,rgba(127,29,29,0.3),rgba(32,18,20,0.96))] px-4 py-3 text-[13.5px] text-rose-50 shadow-[0_24px_60px_-28px_rgba(251,113,133,0.55)]">
+            <div className="pointer-events-none fixed bottom-6 right-6 z-[70] max-w-[420px] rounded-2xl border border-rose-400/35 bg-[#2a1719] px-4 py-3 text-[13.5px] text-rose-50 shadow-2xl">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
                 <p>{validationToast}</p>
@@ -1887,9 +1832,8 @@ function WizardInner({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto w-full max-w-[860px]"
+              className="mx-auto w-full max-w-[960px]"
             >
-              <StepNumberContext.Provider value={resolveStepNumber}>
               {step === "changes" ? <StepChanges /> : null}
               {step === "intro" ? <StepIntro /> : null}
               {step === "cover" ? <StepInfo section="cover" /> : null}
@@ -1942,7 +1886,6 @@ function WizardInner({
                   submitPhase={submitPhase}
                 />
               ) : null}
-              </StepNumberContext.Provider>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -1979,7 +1922,7 @@ function WizardInner({
             onClick={goPrev}
             disabled={idx === 0}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-2 text-[12.5px] text-white/75 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-white",
+              "inline-flex items-center gap-1.5 h-11 rounded-xl border border-white/[0.1] px-5 text-[14px] font-medium text-white/80 transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-white",
               idx === 0 && "cursor-not-allowed opacity-40 hover:bg-white/[0.02]"
             )}
           >
@@ -1990,7 +1933,7 @@ function WizardInner({
           <button
             type="button"
             onClick={goNext}
-            className="inline-flex items-center gap-1.5 rounded-[14px] bg-[#7b61ff] px-4 py-2.5 text-[12.5px] font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ux-accent-strong)]"
+            className="inline-flex items-center gap-1.5 h-11 rounded-xl bg-[#7b61ff] px-6 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[var(--ux-accent-strong)] active:scale-[0.97]"
           >
             Далее
             <ArrowRight className="h-3.5 w-3.5" />
@@ -2000,7 +1943,7 @@ function WizardInner({
 
         {guardOpen ? (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/[0.16] bg-[#12141c] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.16] bg-[#151516] p-5 shadow-2xl">
             <h3 className="text-[20px] font-semibold text-white">
               Сохранить изменения в черновик?
             </h3>
@@ -2014,7 +1957,7 @@ function WizardInner({
               <button
                 type="button"
                 onClick={onGuardKeepEditing}
-                className="rounded-xl border border-white/[0.14] px-3.5 py-2 text-[14px] font-medium text-white/82 transition-colors hover:bg-white/[0.06]"
+                className="rounded-xl border border-white/[0.14] px-3.5 py-2 text-[14px] font-medium text-white/[0.82] transition-colors hover:bg-white/[0.06]"
               >
                 Отмена
               </button>

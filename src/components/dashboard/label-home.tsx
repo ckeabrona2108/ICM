@@ -44,7 +44,7 @@ export interface LabelExpensesView {
   balance: { total: number; recouped: number; left: number } | null;
 }
 
-const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7";
 const buttonClass =
   "inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]";
 const ghostClass =
@@ -89,12 +89,12 @@ function Timeline({ row }: { row: LabelReleaseRow }) {
         <li key={step.label} className="flex items-center gap-1.5">
           <span
             className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
-              step.done ? "bg-emerald-400 text-black" : step.current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/40"
+              step.done ? "bg-emerald-400 text-black" : step.current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/50"
             }`}
           >
             {step.done ? <Check className="h-3 w-3" strokeWidth={3} /> : index + 1}
           </span>
-          <span className={`text-[12.5px] ${step.done ? "text-white/80" : step.current ? "font-semibold text-white" : "text-white/40"}`}>{step.label}</span>
+          <span className={`text-[12.5px] ${step.done ? "text-white/80" : step.current ? "font-semibold text-white" : "text-white/50"}`}>{step.label}</span>
           {index < steps.length - 1 ? <ChevronRight className="h-3.5 w-3.5 text-white/25" /> : null}
         </li>
       ))}
@@ -105,7 +105,7 @@ function Timeline({ row }: { row: LabelReleaseRow }) {
 function Step({ index, done, current, title, children }: { index: number; done: boolean; current: boolean; title: string; children?: React.ReactNode }) {
   return (
     <li className={`flex gap-3 rounded-2xl p-3 ${current ? "bg-white/[0.05]" : ""}`}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-emerald-400 text-black" : current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/45"}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-emerald-400 text-black" : current ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08] text-white/60"}`}>
         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : index}
       </span>
       <div className="min-w-0 flex-1 pt-1">
@@ -208,7 +208,7 @@ export function LabelHome(props: {
           onChange={(event) => setSignedName(event.target.value)}
           placeholder="Фамилия, имя и отчество"
           autoComplete="name"
-          className="h-12 w-full rounded-2xl border-0 bg-white/[0.06] px-4 text-[14.5px] text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-white/25"
+          className="h-12 w-full rounded-2xl border-0 bg-white/[0.06] px-4 text-[14.5px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-white/25"
         />
         <button type="button" onClick={sign} disabled={busy === "sign" || !agree || signedName.trim().split(/\s+/u).length < 2} className={buttonClass}>
           {busy === "sign" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Подписать
@@ -220,7 +220,7 @@ export function LabelHome(props: {
       </label>
     </div>
   ) : (
-    <p className="mt-1 text-[13px] text-white/50">Лейбл обновляет договор — загляните чуть позже.</p>
+    <p className="mt-1 text-[13px] text-white/60">Лейбл обновляет договор — загляните чуть позже.</p>
   );
 
   return (
@@ -286,7 +286,7 @@ export function LabelHome(props: {
             ["Начислено лейблом", rub(accrued)]
           ].map(([label, value], index) => (
             <div key={label} className={`rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 ${index === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
-              <div className="text-[11px] uppercase tracking-[0.12em] text-white/45 sm:text-[12px]">{label}</div>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-white/60 sm:text-[12px]">{label}</div>
               <div className="mt-1 text-[21px] font-semibold text-white sm:text-[24px]">{value}</div>
             </div>
           ))}
@@ -297,7 +297,7 @@ export function LabelHome(props: {
         <section className={cardClass}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[18px] font-semibold text-white">Мои релизы</h2>
-            <span className="text-[12.5px] text-white/45">{priceLine}</span>
+            <span className="text-[12.5px] text-white/60">{priceLine}</span>
           </div>
           <ul className="mt-4 grid gap-3">
             {props.releases.map((row) => {
@@ -309,11 +309,11 @@ export function LabelHome(props: {
                       // eslint-disable-next-line @next/next/no-img-element -- covers come from our storage
                       <img src={row.coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                     ) : (
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/[0.05]"><Music2 className="h-5 w-5 text-white/40" /></span>
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/[0.05]"><Music2 className="h-5 w-5 text-white/50" /></span>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-semibold text-white">{row.title}</div>
-                      <div className="truncate text-[12.5px] text-white/50">{row.performer ?? ""} · {TYPE[row.type] ?? row.type} · выход {formatDate(row.date)}</div>
+                      <div className="truncate text-[12.5px] text-white/60">{row.performer ?? ""} · {TYPE[row.type] ?? row.type} · выход {formatDate(row.date)}</div>
                     </div>
                     {row.state === "awaiting_payment" && !row.manualClaimAt && props.cashier === "online" ? (
                       <button type="button" onClick={() => pay(row.id)} disabled={busy === row.id} className={buttonClass}>
@@ -328,7 +328,7 @@ export function LabelHome(props: {
                   </div>
                   <Timeline row={row} />
                   {info.note ? (
-                    <p className={`mt-2 text-[12.5px] ${info.tone === "action" ? "text-white/85" : info.tone === "bad" ? "text-rose-200" : "text-white/50"}`}>{info.note}</p>
+                    <p className={`mt-2 text-[12.5px] ${info.tone === "action" ? "text-white/85" : info.tone === "bad" ? "text-rose-200" : "text-white/60"}`}>{info.note}</p>
                   ) : null}
                   {row.state === "awaiting_payment" && !row.manualClaimAt && props.cashier === "manual" ? (
                     <div className="mt-3 grid gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
@@ -359,16 +359,16 @@ export function LabelHome(props: {
         <section className={cardClass}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[18px] font-semibold text-white">Начисления</h2>
-            <span className="text-[12.5px] text-white/45">Выплачено {rub(paidOut)} из {rub(accrued)}</span>
+            <span className="text-[12.5px] text-white/60">Выплачено {rub(paidOut)} из {rub(accrued)}</span>
           </div>
-          <p className="mt-1 text-[13px] text-white/50">Ваша доля дохода по отчётам площадок. Выплачивает лейбл по договору.</p>
+          <p className="mt-1 text-[13px] text-white/60">Ваша доля дохода по отчётам площадок. Выплачивает лейбл по договору.</p>
           <ul className="mt-4 grid gap-2">
             {props.payouts.map((row) => (
               <li key={`${row.reportId}:${row.role}`} className="rounded-2xl border border-white/[0.06] bg-black/15 p-3 text-[13.5px]">
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <span className="min-w-0">
                     <span className="block font-semibold text-white">{row.quarterLabel}</span>
-                    <span className="block break-words text-[12.5px] text-white/45">
+                    <span className="block break-words text-[12.5px] text-white/60">
                       {row.role === "participant" ? "Участие: " : ""}
                       {row.releases.map((release) => (release.percent < 100 ? `${release.title} (${release.percent}%)` : release.title)).join(", ")}
                     </span>
@@ -413,9 +413,9 @@ export function LabelHome(props: {
             <FileText className="h-5 w-5 text-white/60" />
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold text-white">{props.contract.title}</span>
-              <span className="block text-[12.5px] text-white/50">Подписан {formatDate(props.signedAt)}</span>
+              <span className="block text-[12.5px] text-white/60">Подписан {formatDate(props.signedAt)}</span>
             </span>
-            <ChevronRight className="h-4 w-4 text-white/40" />
+            <ChevronRight className="h-4 w-4 text-white/50" />
           </Link>
         ) : null}
         <Link href="/dashboard/label/chat" className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 hover:bg-white/[0.05]">
@@ -425,9 +425,9 @@ export function LabelHome(props: {
               Чат с лейблом
               {props.chatUnread ? <span className="rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{props.chatUnread}</span> : null}
             </span>
-            <span className="block truncate text-[12.5px] text-white/50">{props.chatUnread ? "Новое сообщение от лейбла" : "Вопросы по релизам, договору и выплатам"}</span>
+            <span className="block truncate text-[12.5px] text-white/60">{props.chatUnread ? "Новое сообщение от лейбла" : "Вопросы по релизам, договору и выплатам"}</span>
           </span>
-          <ChevronRight className="h-4 w-4 text-white/40" />
+          <ChevronRight className="h-4 w-4 text-white/50" />
         </Link>
       </div>
     </div>
@@ -472,12 +472,12 @@ function ShareOfferCard({ brandName, offer }: { brandName: string; offer: { shar
       <h2 className="text-[18px] font-semibold text-white">{brandName} предлагает изменить вашу долю</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[15px] tabular-nums">
         <span className="rounded-xl bg-white/[0.05] px-3 py-2 text-white/70">Сейчас {offer.current}%</span>
-        <span className="text-white/40">→</span>
+        <span className="text-white/50">→</span>
         <span className={`rounded-xl px-3 py-2 font-semibold ${next >= offer.current ? "bg-emerald-400/15 text-emerald-200" : "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85"}`}>
           {next}%{offer.share === null ? " — как в договоре" : ""}
         </span>
       </div>
-      <p className="mt-3 text-[13px] text-white/50">
+      <p className="mt-3 text-[13px] text-white/60">
         Это изменение условий договора. Примете — новая доля будет действовать для отчётов, которые придут после этого. Откажетесь — всё останется как сейчас. Предложение от {formatDate(offer.offeredAt)}.
       </p>
       {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
@@ -520,7 +520,7 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
         <h2 className="text-[18px] font-semibold text-white">Расходы лейбла на вас</h2>
         {pending.length ? <span className="rounded-full bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] px-2.5 py-0.5 text-[12px] text-white/85">ждут вашего ответа: {pending.length}</span> : null}
       </div>
-      <p className="mt-1 text-[13px] text-white/50">
+      <p className="mt-1 text-[13px] text-white/60">
         Лейбл удерживает расход из ваших начислений, только если вы его подтвердили. Проверьте сумму и чек. Не согласны — отклоните и напишите почему, тогда ничего не удержат.
       </p>
       <ul className="mt-4 grid gap-2">
@@ -529,7 +529,7 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:items-center">
               <span className="min-w-0 sm:flex-1">
                 <span className="block break-words font-semibold text-white">{item.title}</span>
-                <span className="block text-[12px] text-white/45">
+                <span className="block text-[12px] text-white/60">
                   {formatDate(item.createdAt)} ·{" "}
                   {item.receiptUrl ? (
                     <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="text-white/70 underline underline-offset-4 hover:text-white">открыть чек</a>
@@ -554,10 +554,10 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
                 </span>
               )}
             </div>
-            {item.status === "declined" && item.declineReason ? <p className="mt-1.5 text-[12.5px] text-white/50">Вы написали: «{item.declineReason}»</p> : null}
+            {item.status === "declined" && item.declineReason ? <p className="mt-1.5 text-[12.5px] text-white/60">Вы написали: «{item.declineReason}»</p> : null}
             {declining === item.id ? (
               <div className="mt-2 flex flex-wrap gap-2">
-                <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} placeholder="Почему не согласны — лейбл это увидит" className="h-10 min-w-[220px] flex-1 rounded-xl border border-white/10 bg-black/30 px-3 text-[13px] text-white placeholder:text-white/35" />
+                <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} placeholder="Почему не согласны — лейбл это увидит" className="h-10 min-w-[220px] flex-1 rounded-xl border border-white/10 bg-black/30 px-3 text-[13px] text-white placeholder:text-white/50" />
                 <button type="button" disabled={busy !== null || reason.trim().length < 3} onClick={() => void decide(item.id, "decline")} className="inline-flex h-10 items-center rounded-xl border border-rose-300/30 px-3 text-[12.5px] text-rose-100 hover:bg-rose-400/10 disabled:opacity-40">
                   Отклонить расход
                 </button>
@@ -567,7 +567,7 @@ function ExpensesCard({ expenses }: { expenses: LabelExpensesView }) {
         ))}
       </ul>
       {expenses.balance && expenses.balance.total > 0 ? (
-        <p className="mt-3 text-[12.5px] text-white/50">
+        <p className="mt-3 text-[12.5px] text-white/60">
           Подтверждено {rub(expenses.balance.total)} · вернулось из начислений {rub(expenses.balance.recouped)}
           {expenses.balance.left > 0 ? ` · осталось ${rub(expenses.balance.left)}, это удержат из следующих отчётов.` : " · всё покрыто."}
         </p>
@@ -593,13 +593,13 @@ function LabelBotCard({ brandName, bot }: { brandName: string; bot: { username: 
     router.refresh();
   }
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-[22px] border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5">
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 sm:p-5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#229ED9]/20 text-[#5cc2ff]">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5ZM9 14.2l9.1-5.8c.4-.3.8-.1.5.2l-7.6 6.9-.3 3.2L9 14.2Z" /></svg>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-white">{bot.linked ? "Уведомления в Telegram включены" : "Уведомления в Telegram"}</span>
-        <span className="block text-[12.5px] text-white/50">{bot.linked ? `Приходят от @${bot.username}: релизы, выплаты, сообщения лейбла.` : `Релизы, выплаты и сообщения ${brandName} — сразу в Telegram, от @${bot.username}.`}</span>
+        <span className="block text-[12.5px] text-white/60">{bot.linked ? `Приходят от @${bot.username}: релизы, выплаты, сообщения лейбла.` : `Релизы, выплаты и сообщения ${brandName} — сразу в Telegram, от @${bot.username}.`}</span>
         {error ? <span className="mt-1 block text-[12.5px] text-rose-300">{error}</span> : null}
       </span>
       {bot.linked ? (

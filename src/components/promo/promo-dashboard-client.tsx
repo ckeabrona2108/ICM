@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Clock3, Globe2, Music2, Pencil, Rocket, Send, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Clock3, Globe2, Music2, Pencil, Rocket, Send, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ReleaseDatePicker } from "@/components/release-wizard/release-date-picker";
@@ -27,11 +27,11 @@ function getStatusTone(status: string | null) {
     case "CANCELLED":
       return "border-white/10 bg-white/[0.05] text-rose-200";
     case "IN_REVIEW":
-      return "border-white/10 bg-white/[0.05] text-amber-200";
+      return "border-white/10 bg-white/[0.05] text-white/85";
     case "SUBMITTED":
       return "border-white/10 bg-white/[0.05] text-violet-200";
     default:
-      return "border-white/[0.1] bg-white/[0.04] text-white/72";
+      return "border-white/[0.1] bg-white/[0.04] text-white/[0.72]";
   }
 }
 
@@ -163,7 +163,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
   const [successReleaseTitle, setSuccessReleaseTitle] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<PromoFieldErrors>({});
   const [socialLinks, setSocialLinks] = React.useState(() => parseSocialLinks(""));
-  const formRef = React.useRef<HTMLDivElement | null>(null);
+  const topRef = React.useRef<HTMLDivElement | null>(null);
 
   const selectedRelease = React.useMemo(
     () => releases.find((item) => item.id === selectedReleaseId) ?? null,
@@ -192,18 +192,21 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
     setError(null);
   }, [selectedRelease]);
 
+  // The form takes the place of the list, so going in, back and sending all start from the top.
+  const showsForm = Boolean(selectedReleaseId) && !successReleaseTitle;
+  const firstRender = React.useRef(true);
   React.useEffect(() => {
-    if (!initialReleaseId) return;
-    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }, [initialReleaseId]);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [showsForm]);
 
   const handleSelectRelease = React.useCallback((release: PromoReleaseListItem) => {
     if (!release.isPromoAvailable) return;
     setSelectedReleaseId(release.id);
     setSuccessReleaseTitle(null);
-    requestAnimationFrame(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
   }, []);
 
   const handleDeleteSubmission = React.useCallback(async (release: PromoReleaseListItem) => {
@@ -358,7 +361,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
   );
 
   return (
-    <div className="space-y-6">
+    <div ref={topRef} className="scroll-mt-28 space-y-6">
       {successReleaseTitle ? (
         <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-6">
           <div className="flex items-start gap-3">
@@ -374,17 +377,17 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                 }}
                 className="mt-4 inline-flex text-sm font-semibold text-emerald-200 transition hover:text-white"
               >
-                Вернуться к списку релизов
+                Понятно
               </button>
             </div>
           </div>
         </div>
       ) : null}
 
-      {releaseSections.map((section) => (
+      {showsForm ? null : releaseSections.map((section) => (
         <section key={section.key} className="space-y-3">
           <h2 className="text-[17px] font-semibold text-white">
-            {section.title} <span className="font-normal text-white/35">{section.items.length}</span>
+            {section.title} <span className="font-normal text-white/50">{section.items.length}</span>
           </h2>
           <div className="grid gap-4 xl:grid-cols-2">
         {section.items.map((release) => {
@@ -403,7 +406,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                 }
               }}
               className={cn(
-                "group rounded-[24px] border p-4 transition-[border-color,background-color] duration-200",
+                "group rounded-2xl border p-4 transition-[border-color,background-color] duration-200",
                 blocked
                   ? "border-white/[0.06] bg-white/[0.015]"
                   : active
@@ -417,7 +420,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className={cn("truncate text-[16px] font-semibold", blocked ? "text-white/70" : "text-white")}>{release.title}</h3>
-                      <p className="mt-0.5 truncate text-[13px] text-white/50">{release.artist}</p>
+                      <p className="mt-0.5 truncate text-[13px] text-white/60">{release.artist}</p>
                     </div>
                     {release.promoSubmissionStatus ? (
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-medium ${getStatusTone(release.promoSubmissionStatus)}`}>
@@ -425,7 +428,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-2 text-[13px] text-white/45">
+                  <p className="mt-2 text-[13px] text-white/60">
                     {formatRuDay(release.releaseDate)} · {release.genre}
                     {release.upc ? <> · UPC {release.upc}</> : null}
                   </p>
@@ -434,7 +437,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                       aria-hidden
                       className={cn(
                         "mt-[7px] size-1.5 shrink-0 rounded-full",
-                        release.unavailableReason ? "bg-white/30" : release.pitchingLate ? "bg-amber-300" : "bg-emerald-400"
+                        release.unavailableReason ? "bg-white/30" : release.pitchingLate ? "bg-[#a593ff]" : "bg-emerald-400"
                       )}
                     />
                     <span>
@@ -469,6 +472,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
                     <Button
                       type="button"
                       size="sm"
+                      className="!h-10 !rounded-xl !px-4"
                       onClick={(event) => {
                         event.stopPropagation();
                         handleSelectRelease(release);
@@ -494,17 +498,34 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
       ))}
 
       {selectedRelease && form && !successReleaseTitle ? (
-        <div ref={formRef} className="rounded-2xl border border-white/[0.08] bg-[#13151d]/92 p-5 sm:p-6">
+        <>
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedReleaseId(null);
+            setForm(null);
+          }}
+          className="inline-flex h-10 items-center gap-1 text-[14px] font-medium text-white/65 transition-colors hover:text-white"
+        >
+          <ChevronLeft className="h-4 w-4" /> К релизам
+        </button>
+        <div className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-6">
           <div className="mb-5">
-            <h2 className="text-2xl font-semibold text-white">
-              {selectedRelease.promoEditable ? "Исправление заявки на промо" : "Заявка на промо"}
-            </h2>
+            <div className="flex items-center gap-4">
+              <PromoCover url={selectedRelease.coverUrl} />
+              <div className="min-w-0">
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-white">
+                  {selectedRelease.promoEditable ? "Исправление заявки" : "Заявка на промо"}
+                </h2>
+                <p className="mt-1 truncate text-[14px] text-white/65">{selectedRelease.artist} · {selectedRelease.title}</p>
+              </div>
+            </div>
             {selectedRelease.promoAdminComment ? (
-              <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+              <div className="mt-3 rounded-xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-sm text-white/85">
                 Комментарий администратора: {selectedRelease.promoAdminComment}
               </div>
             ) : null}
-            <p className="mt-2 max-w-3xl text-[14px] text-white/68">
+            <p className="mt-2 max-w-3xl text-[14px] text-white/[0.68]">
               Расскажите о релизе и артисте: по этой заявке мы предложим релиз редакциям площадок и партнёрам. Редакциям нужно около
               двух недель на питчинг, поэтому заявку лучше отправить не позднее чем за 13 дней до выхода.
             </p>
@@ -604,19 +625,19 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-white">Описание релиза и артиста</label>
-              <p className="mb-2 text-xs text-white/46">Опишите релиз: история создания, настроение, идея. Также опишите артиста от третьего лица.</p>
+              <p className="mb-2 text-xs text-white/60">Опишите релиз: история создания, настроение, идея. Также опишите артиста от третьего лица.</p>
               <Textarea className={cn(getFieldErrorClass(fieldErrors.releaseDescription))} value={form.releaseDescription} onChange={(event) => patchField("releaseDescription", event.target.value)} required />
             </div>
 
             <div className="grid gap-4">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">Фотография артиста</label>
-                <p className="mb-2 text-xs text-white/46">Ссылка на облачный сервис. Ссылка должна начинаться с https://. Название файла должно содержать имя артиста. Формат файла jpg.</p>
+                <p className="mb-2 text-xs text-white/60">Ссылка на облачный сервис. Ссылка должна начинаться с https://. Название файла должно содержать имя артиста. Формат файла jpg.</p>
                 <Input type="url" className={cn(getFieldErrorClass(fieldErrors.artistPhotoUrl))} value={form.artistPhotoUrl} onChange={(event) => patchField("artistPhotoUrl", event.target.value)} placeholder="https://" required />
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">Ссылка на прослушивание релиза</label>
-                <p className="mb-2 text-xs text-white/46">Ссылка на облачный сервис. Качества mp3 достаточно. Ссылка должна начинаться с https://.</p>
+                <p className="mb-2 text-xs text-white/60">Ссылка на облачный сервис. Качества mp3 достаточно. Ссылка должна начинаться с https://.</p>
                 <Input type="url" className={cn(getFieldErrorClass(fieldErrors.listeningLink))} value={form.listeningLink} onChange={(event) => patchField("listeningLink", event.target.value)} placeholder="https://" required />
                 {fieldErrors.listeningLink ? <p className="mt-2 text-xs text-rose-300">{fieldErrors.listeningLink}</p> : null}
               </div>
@@ -625,7 +646,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-white">Продвижение</label>
-              <p className="mb-2 text-xs text-white/46">Опишите, как и в какие сроки будет осуществляться продвижение релиза с вашей стороны. Какие ресурсы будут задействованы? Какой бюджет промо-кампании?</p>
+              <p className="mb-2 text-xs text-white/60">Опишите, как и в какие сроки будет осуществляться продвижение релиза с вашей стороны. Какие ресурсы будут задействованы? Какой бюджет промо-кампании?</p>
               <Textarea className={cn(getFieldErrorClass(fieldErrors.promotionPlan))} value={form.promotionPlan} onChange={(event) => patchField("promotionPlan", event.target.value)} required />
             </div>
 
@@ -673,7 +694,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
               </Button>
               <button
                 type="button"
-                className="text-sm font-semibold text-white/62 transition hover:text-white"
+                className="text-sm font-semibold text-white/[0.62] transition hover:text-white"
                 onClick={() => {
                   setSelectedReleaseId(null);
                   setForm(null);
@@ -684,6 +705,7 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
             </div>
           </form>
         </div>
+        </>
       ) : null}
     </div>
   );
@@ -701,7 +723,7 @@ function PitchingDeadlineNotice({ release }: { release: PromoReleaseListItem }) 
   if (release.pitchingLate) {
     return (
       <div className="mt-3 flex items-start gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] leading-5 text-white/70">
-        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-white/70" />
         <p>
           До выхода меньше 13 дней: срок для питчинга в плейлисты прошёл {formatRuDay(release.pitchingDeadline)}.
           Заявку можно отправить до {formatRuDay(release.releaseDate)}, мы рассмотрим её для промо-поддержки, но
@@ -725,12 +747,12 @@ function PitchingDeadlineNotice({ release }: { release: PromoReleaseListItem }) 
 function PromoCover({ url, dimmed }: { url: string | null | undefined; dimmed?: boolean }) {
   const [failed, setFailed] = React.useState(false);
   return (
-    <div className={cn("relative size-[88px] shrink-0 overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#2a2440,#15141d)]", dimmed && "opacity-60")}>
+    <div className={cn("relative size-[88px] shrink-0 overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#2a2440,#151516)]", dimmed && "opacity-60")}>
       {url && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- covers come from the artist's own storage
         <img src={url} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
       ) : (
-        <span className="grid h-full w-full place-items-center text-white/35">
+        <span className="grid h-full w-full place-items-center text-white/50">
           <Music2 className="h-6 w-6" />
         </span>
       )}

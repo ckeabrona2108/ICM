@@ -89,20 +89,16 @@ export function AccountSecurityCard() {
   return (
     <Card id="security" className="scroll-mt-28">
       {securityCode.dialog}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c7bcff]">Безопасность</p>
-          <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.03em] text-white">Email и пароль</h2>
-          <p className="mt-2 text-[14px] leading-6 text-white/58">
-            На email приходят письма о релизах и ссылки для восстановления доступа. Пароль нужен для входа по email.
-          </p>
+          <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-white">Email и пароль</h2>
         </div>
 
         {notice ? (
           <div
             className={cn(
-              notice.tone === "error" ? "ux-error text-rose-100" : "ux-surface-soft border-emerald-400/24 bg-emerald-500/10 text-emerald-100",
-              "rounded-[22px] px-4 py-3 text-sm font-medium"
+              notice.tone === "error" ? "ux-error text-rose-100" : "ux-surface-soft border-emerald-400/[0.24] bg-emerald-500/10 text-emerald-100",
+              "rounded-2xl px-4 py-3 text-sm font-medium"
             )}
             role={notice.tone === "error" ? "alert" : "status"}
             aria-live="polite"
@@ -111,16 +107,16 @@ export function AccountSecurityCard() {
           </div>
         ) : null}
 
-        <section className="ux-surface-soft space-y-4 rounded-[24px] p-4 sm:p-5">
+        <section className="space-y-4 border-t border-white/[0.07] pt-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
-              <h3 className="text-[18px] font-semibold text-white">Email</h3>
+              <h3 className="text-[15px] font-medium text-white">Email</h3>
               <p className="break-all text-[14px] text-white/80">{state.email ?? "Не указан"}</p>
-              <p className={cn("text-[13px]", state.emailVerified ? "text-emerald-300" : "text-amber-200/90")}>
+              <p className={cn("text-[13px]", state.emailVerified ? "text-emerald-300" : "text-white/85")}>
                 {state.email ? (state.emailVerified ? "Подтверждён" : "Не подтверждён") : "Укажите email, чтобы восстанавливать доступ"}
               </p>
               {state.pendingEmail ? (
-                <p className="text-[13px] text-white/56">
+                <p className="text-[13px] text-white/[0.56]">
                   Письмо для подтверждения отправлено на <span className="text-white/80">{state.pendingEmail}</span>
                 </p>
               ) : null}
@@ -130,7 +126,7 @@ export function AccountSecurityCard() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-10 rounded-full px-4 text-[13px] font-semibold"
+                  className="h-10 rounded-xl px-4 text-[13px] font-semibold"
                   disabled={busy !== null}
                   onClick={() =>
                     void run("verify", async () => {
@@ -145,7 +141,7 @@ export function AccountSecurityCard() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-10 rounded-full px-4 text-[13px] font-semibold"
+                className="h-10 rounded-xl px-4 text-[13px] font-semibold"
                 onClick={() => setEmailFormOpen((open) => !open)}
               >
                 {state.email ? "Изменить" : "Указать email"}
@@ -195,7 +191,7 @@ export function AccountSecurityCard() {
               <button
                 type="submit"
                 disabled={busy !== null || !emailForm.email.trim()}
-                className="ux-button-primary inline-flex h-11 items-center justify-center rounded-[18px] px-6 text-[14px] font-semibold text-white disabled:opacity-50"
+                className="ux-button-primary inline-flex h-11 items-center justify-center rounded-xl px-6 text-[14px] font-semibold text-white disabled:opacity-50"
               >
                 {busy === "email" ? "Отправляем..." : "Отправить ссылку"}
               </button>
@@ -203,10 +199,10 @@ export function AccountSecurityCard() {
           ) : null}
         </section>
 
-        <section className="ux-surface-soft space-y-4 rounded-[24px] p-4 sm:p-5">
+        <section className="space-y-4 border-t border-white/[0.07] pt-5">
           <div className="space-y-1">
-            <h3 className="text-[18px] font-semibold text-white">Пароль</h3>
-            <p className="text-[14px] leading-6 text-white/56">
+            <h3 className="text-[15px] font-medium text-white">Пароль</h3>
+            <p className="text-[14px] leading-6 text-white/[0.56]">
               {state.hasPassword
                 ? "После смены пароля мы пришлём уведомление на email."
                 : "Сейчас вы входите только через Яндекс, VK или Telegram. Установите пароль, чтобы входить и по email."}
@@ -256,7 +252,7 @@ export function AccountSecurityCard() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:col-span-3">
                 <button
                   type="button"
-                  className="text-left text-[13px] text-white/56 underline-offset-4 hover:text-white hover:underline disabled:opacity-50"
+                  className="text-left text-[13px] text-white/[0.56] underline-offset-4 hover:text-white hover:underline disabled:opacity-50"
                   disabled={busy !== null || !state.email}
                   onClick={() =>
                     void run("link", async () => {
@@ -270,7 +266,7 @@ export function AccountSecurityCard() {
                 <button
                   type="submit"
                   disabled={busy !== null}
-                  className="ux-button-primary inline-flex h-11 items-center justify-center rounded-[18px] px-6 text-[14px] font-semibold text-white disabled:opacity-50"
+                  className="ux-button-primary inline-flex h-11 items-center justify-center rounded-xl px-6 text-[14px] font-semibold text-white disabled:opacity-50"
                 >
                   {busy === "password" ? "Сохраняем..." : "Сменить пароль"}
                 </button>
@@ -278,7 +274,7 @@ export function AccountSecurityCard() {
             </form>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] text-white/48">
+              <p className="text-[13px] text-white/60">
                 {state.email
                   ? `Пришлём ссылку для установки пароля на ${state.email}.`
                   : "Сначала укажите email — ссылка придёт на него."}
@@ -286,7 +282,7 @@ export function AccountSecurityCard() {
               <button
                 type="button"
                 disabled={busy !== null || !state.email}
-                className="ux-button-primary inline-flex h-11 items-center justify-center rounded-[18px] px-6 text-[14px] font-semibold text-white disabled:opacity-50"
+                className="ux-button-primary inline-flex h-11 items-center justify-center rounded-xl px-6 text-[14px] font-semibold text-white disabled:opacity-50"
                 onClick={() =>
                   void run("link", async () => {
                     await postJson("/api/user/security/password-link");
@@ -307,7 +303,7 @@ export function AccountSecurityCard() {
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={htmlFor} className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/44">
+      <Label htmlFor={htmlFor} className="block text-[13px] font-medium text-white/65">
         {label}
       </Label>
       {children}

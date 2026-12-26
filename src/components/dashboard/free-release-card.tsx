@@ -167,7 +167,7 @@ export function FreeReleaseCard() {
           </button>
         </span>
       ) : (
-        <span className="text-[12px] text-white/40">Сначала привяжите ВКонтакте</span>
+        <span className="text-[12px] text-white/50">Сначала привяжите ВКонтакте</span>
       )
     },
     {
@@ -194,7 +194,7 @@ export function FreeReleaseCard() {
           </button>
         </span>
       ) : (
-        <span className="text-[12px] text-white/40">Сначала привяжите ВКонтакте</span>
+        <span className="text-[12px] text-white/50">Сначала привяжите ВКонтакте</span>
       )
     }
   ];
@@ -203,9 +203,7 @@ export function FreeReleaseCard() {
   const available = status.state === "available";
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-[#7b61ff]/30 bg-[linear-gradient(100deg,rgba(123,97,255,0.20),rgba(167,139,250,0.08)_55%,rgba(19,21,29,0.6))]">
-      <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-[#7b61ff]/30 blur-3xl" />
-
+    <section className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516]">
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5">
         <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#7b61ff]/20 text-[#c4b5fd] ring-1 ring-[#a78bfa]/25">
           <Gift className="h-[18px] w-[18px]" />
@@ -270,7 +268,7 @@ export function FreeReleaseCard() {
             "relative mx-4 mb-3 rounded-[12px] border px-3 py-2 text-[12.5px] sm:mx-5",
             vkResult.tone === "ok"
               ? "border-[#a78bfa]/30 bg-[#7b61ff]/12 text-[#e4dcff]"
-              : "border-white/10 bg-white/[0.05] text-amber-200"
+              : "border-white/10 bg-white/[0.05] text-white/85"
           )}
         >
           {vkResult.text}
@@ -300,22 +298,22 @@ export function FreeReleaseCard() {
                   <p className="text-[13.5px] font-semibold text-white">{item.title}</p>
                   {item.done ? <span className="ml-auto text-[11.5px] text-[#c4b5fd]">Готово</span> : null}
                   {item.pending ? (
-                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-400/12 px-2 py-0.5 text-[11.5px] font-medium text-amber-200">
+                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2 py-0.5 text-[11.5px] font-medium text-white/85">
                       <Clock3 className="h-3 w-3" /> На проверке
                     </span>
                   ) : null}
                 </div>
                 {!item.done ? (
                   <>
-                    <p className="text-[12.5px] leading-5 text-white/50">{item.hint}</p>
+                    <p className="text-[12.5px] leading-5 text-white/60">{item.hint}</p>
                     {!item.pending ? <div>{item.action}</div> : null}
                   </>
                 ) : null}
               </li>
             ))}
           </ol>
-          {checkError ? <p className="mt-2.5 text-[12.5px] text-amber-200">{checkError}</p> : null}
-          {status.reason ? <p className="mt-2.5 text-[12.5px] text-amber-200">{status.reason}</p> : null}
+          {checkError ? <p className="mt-2.5 text-[12.5px] text-white/85">{checkError}</p> : null}
+          {status.reason ? <p className="mt-2.5 text-[12.5px] text-white/85">{status.reason}</p> : null}
         </div>
       ) : null}
 
@@ -336,7 +334,7 @@ export function FreeReleaseCard() {
 }
 
 const PRIMARY =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] bg-[var(--ux-accent)] px-3.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(123,97,255,0.8)] transition-colors hover:bg-[var(--ux-accent-strong)]";
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] bg-[var(--ux-accent)] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--ux-accent-strong)]";
 
 const ACTION =
   "inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-white/[0.12] bg-white/[0.06] px-3 text-[12.5px] font-semibold text-white transition-colors hover:border-white/[0.24] hover:bg-white/[0.1] disabled:opacity-60";

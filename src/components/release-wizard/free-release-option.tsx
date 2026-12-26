@@ -56,7 +56,7 @@ export function FreeReleaseOption({
   if (!status || (status.state !== "available" && status.state !== "locked")) return null;
 
   return (
-    <section className="rounded-[26px] border border-[#7b61ff]/30 bg-[linear-gradient(180deg,rgba(60,40,140,0.45),rgba(14,14,17,0.98))] p-5 sm:p-6">
+    <section className="rounded-2xl border border-[#7b61ff]/30 bg-[#7b61ff]/[0.08] p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#7b61ff]/20 text-[#c4b5fd]">
           <Gift className="h-4.5 w-4.5" />
@@ -73,7 +73,7 @@ export function FreeReleaseOption({
         <>
           <label
             className={cn(
-              "mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-[18px] border px-4 py-3 transition-colors",
+              "mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-2xl border px-4 py-3 transition-colors",
               enabled ? "border-[#a78bfa]/40 bg-[#7b61ff]/[0.12]" : "border-white/[0.08] bg-black/20"
             )}
           >
@@ -90,12 +90,12 @@ export function FreeReleaseOption({
             />
           </label>
           {status.movableFrom ? (
-            <p className="mt-3 rounded-[16px] border border-white/[0.08] bg-black/20 px-3 py-2.5 text-[12.5px] leading-6 text-white/65">
+            <p className="mt-3 rounded-xl border border-white/[0.08] bg-black/20 px-3 py-2.5 text-[12.5px] leading-6 text-white/65">
               Бесплатный статус перейдёт с релиза «{status.movableFrom.title}», который вернулся на исправление. Тот релиз закроется.
             </p>
           ) : null}
           {!shape.ok ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[16px] border border-amber-400/20 bg-amber-500/[0.06] px-3 py-2.5 text-[12.5px] text-amber-100/90">
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.05] px-3 py-2.5 text-[12.5px] text-white/85">
               <span>{shape.message}</span>
               <button
                 type="button"
@@ -108,7 +108,7 @@ export function FreeReleaseOption({
           ) : null}
         </>
       ) : (
-        <p className="mt-4 rounded-[16px] border border-white/[0.08] bg-black/20 px-4 py-3 text-[12.5px] leading-6 text-white/70">
+        <p className="mt-4 rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3 text-[12.5px] leading-6 text-white/70">
           {status.reason ?? "Подпишите договор, привяжите ВКонтакте, подпишитесь на нашу группу и включите уведомления от сообщества."}{" "}
           <Link href="/dashboard" className="font-medium text-[#b8a8ff] transition hover:text-white">
             Что осталось сделать

@@ -44,7 +44,7 @@ export function PartnerInterestButton({ feature, initialOn }: { feature: Partner
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : on ? <Check className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
         {on ? "Вы в списке — сообщим первыми" : "Хочу подключить первым"}
       </button>
-      {on ? <p className="mt-1.5 text-[12px] text-white/45">Нажмите ещё раз, если передумаете.</p> : null}
+      {on ? <p className="mt-1.5 text-[12px] text-white/60">Нажмите ещё раз, если передумаете.</p> : null}
       {error ? <p className="mt-1.5 text-[12.5px] text-rose-300">{error}</p> : null}
     </div>
   );

@@ -132,12 +132,12 @@ export function PartnerProjectUpload({
           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 px-4 py-4 text-sm font-medium text-white/70 transition hover:border-white/30 hover:bg-white/[0.03] hover:text-white"
         >
           <Upload className="size-4" aria-hidden /> {versionOnly ? "Загрузить версию" : "Загрузить файл"}
-          <span className="hidden text-white/40 sm:inline">· до 200 МБ</span>
+          <span className="hidden text-white/50 sm:inline">· до 200 МБ</span>
         </button>
       ) : (
         <fieldset disabled={phase !== "idle"} className="space-y-3 rounded-2xl bg-white/[0.04] p-3">
           <div className="flex items-center gap-2">
-            <FileUp className="size-4 shrink-0 text-white/50" aria-hidden />
+            <FileUp className="size-4 shrink-0 text-white/60" aria-hidden />
             <Input
               value={label}
               onChange={(event) => setLabel(event.target.value)}
@@ -146,7 +146,7 @@ export function PartnerProjectUpload({
               placeholder="Например, Mix V2"
               className={`${inputClass} h-9`}
             />
-            <button type="button" onClick={reset} className="grid size-9 shrink-0 place-items-center rounded-lg text-white/50 hover:bg-white/[0.08] hover:text-white" aria-label="Убрать файл">
+            <button type="button" onClick={reset} className="grid size-9 shrink-0 place-items-center rounded-lg text-white/60 hover:bg-white/[0.08] hover:text-white" aria-label="Убрать файл">
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -159,7 +159,7 @@ export function PartnerProjectUpload({
                   role="radio"
                   aria-checked={kind === option.value}
                   onClick={() => setKind(option.value as ProjectFileKind)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${kind === option.value ? "bg-white text-[#12131b]" : "bg-white/[0.06] text-white/70 hover:bg-white/[0.1]"}`}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${kind === option.value ? "bg-white text-[#151516]" : "bg-white/[0.06] text-white/70 hover:bg-white/[0.1]"}`}
                 >
                   {option.label}
                 </button>

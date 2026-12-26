@@ -5,6 +5,8 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,7 +16,7 @@ import {
 import type { AnalyticsOverviewChartPointResponse } from "@/lib/api/contracts";
 
 const ANALYTICS_PURPLE = "#7b61ff";
-const ANALYTICS_GREEN = "#4fffd2";
+const ANALYTICS_GREEN = "#2fc4a2";
 
 export interface AnalyticsLineChartProps {
   data: AnalyticsOverviewChartPointResponse[];
@@ -74,7 +76,7 @@ function formatYAxisValue(value: number): string {
     const formatted = Number.isInteger(compact)
       ? compact.toString()
       : compact.toFixed(1).replace(".", ",");
-    return `${formatted} тыс.`;
+    return `${formatted}\u00a0тыс.`;
   }
   return value.toLocaleString("ru-RU");
 }
@@ -87,7 +89,7 @@ function AnalyticsTooltip({ active, payload, label }: TooltipContentInput) {
 
   return (
     <div
-      className="rounded-xl border border-white/20 bg-[#0a1120]/80 px-3 py-2.5 text-white shadow-[0_10px_30px_rgba(5,15,30,0.55)] backdrop-blur-[10px]"
+      className="rounded-xl border border-white/20 bg-[#1f1f20] px-3 py-2.5 text-white shadow-[0_10px_30px_rgba(5,15,30,0.55)] backdrop-blur-[10px]"
       style={{ transition: "opacity 180ms ease, transform 180ms ease" }}
     >
       <div className="text-[12px] text-white/60">
@@ -160,11 +162,11 @@ function AnalyticsLineChartBase({ data, primaryColor = ANALYTICS_PURPLE }: Analy
               <feGaussianBlur stdDeviation="3.4" />
             </filter>
             <linearGradient id={streamsFillId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={primaryColor} stopOpacity={0.42} />
+              <stop offset="0%" stopColor={primaryColor} stopOpacity={0.28} />
               <stop offset="100%" stopColor={primaryColor} stopOpacity={0} />
             </linearGradient>
             <linearGradient id={payFillId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={ANALYTICS_GREEN} stopOpacity={0.26} />
+              <stop offset="0%" stopColor={ANALYTICS_GREEN} stopOpacity={0.18} />
               <stop offset="100%" stopColor={ANALYTICS_GREEN} stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -172,21 +174,21 @@ function AnalyticsLineChartBase({ data, primaryColor = ANALYTICS_PURPLE }: Analy
           <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
           <XAxis
             dataKey="date"
-            stroke="rgba(255,255,255,0.4)"
+            stroke="rgba(255,255,255,0.65)"
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 12.5 }}
             tickFormatter={formatAxisDate}
             minTickGap={28}
             tickMargin={10}
           />
           <YAxis
-            stroke="rgba(255,255,255,0.4)"
+            stroke="rgba(255,255,255,0.65)"
             tickLine={false}
             axisLine={false}
-            width={44}
+            width={62}
             allowDecimals={false}
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 12.5 }}
             tickFormatter={formatYAxisValue}
           />
 
@@ -228,3 +230,40 @@ function AnalyticsLineChartBase({ data, primaryColor = ANALYTICS_PURPLE }: Analy
 
 export const AnalyticsLineChart = React.memo(AnalyticsLineChartBase);
 AnalyticsLineChart.displayName = "AnalyticsLineChart";
+
+export interface PlatformSeries {
+  platform: string;
+  color: string;
+}
+
+/** One line per platform, in the platform's own colour. */
+export function AnalyticsPlatformsChart({
+  data,
+  series
+}: {
+  data: Array<Record<string, number | string>>;
+  series: PlatformSeries[];
+}) {
+  return (
+    <div className="h-[260px] w-full sm:h-[300px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <XAxis dataKey="date" stroke="rgba(255,255,255,0.65)" tickLine={false} axisLine={false} tick={{ fontSize: 12.5 }} tickFormatter={formatAxisDate} minTickGap={28} tickMargin={10} />
+          <YAxis stroke="rgba(255,255,255,0.65)" tickLine={false} axisLine={false} width={62} allowDecimals={false} tick={{ fontSize: 12.5 }} tickFormatter={formatYAxisValue} />
+          <Tooltip
+            cursor={{ stroke: "rgba(255,255,255,0.2)" }}
+            labelFormatter={(label) => formatDateToDayMonthYear(String(label))}
+            formatter={(value) => formatMetricValue(typeof value === "number" ? value : undefined)}
+            contentStyle={{ background: "#1f1f20", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 12, fontSize: 13 }}
+            labelStyle={{ color: "rgba(255,255,255,0.7)" }}
+            itemStyle={{ color: "#fff" }}
+          />
+          {series.map((item) => (
+            <Line key={item.platform} type="linear" dataKey={item.platform} stroke={item.color} strokeWidth={2.2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

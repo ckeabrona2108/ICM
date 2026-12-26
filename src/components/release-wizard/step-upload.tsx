@@ -69,7 +69,7 @@ export function StepUpload({
           <h3 className="text-[18px] font-semibold text-[#f8f4ee]">{title}</h3>
           <p className="max-w-md text-[13px] text-[#948575]">{description}</p>
           {submitResult?.freeReleaseFallback ? (
-            <p className="max-w-md rounded-[14px] border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-left text-[12.5px] leading-5 text-amber-100">
+            <p className="max-w-md rounded-[14px] border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-left text-[12.5px] leading-5 text-white/85">
               Бесплатный релиз не применился, поэтому релиз отправлен как обычный. Если вы считаете, что
               это ошибка, напишите в поддержку — мы разберёмся.
             </p>
@@ -81,7 +81,7 @@ export function StepUpload({
                   ? "/dashboard/moderation"
                   : "/dashboard/releases"
               }
-              className="rounded-[16px] bg-[#221b17] px-5 py-3 text-[12.5px] text-[#f5eee5] transition-colors hover:bg-[#241d19] hover:text-[#f8f4ee]"
+              className="rounded-xl bg-[#221b17] px-5 py-3 text-[12.5px] text-[#f5eee5] transition-colors hover:bg-[#241d19] hover:text-[#f8f4ee]"
             >
               {submitResult?.nextStatus === "pending_verification"
                 ? "К ожидающим релизам"
@@ -91,7 +91,7 @@ export function StepUpload({
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-[16px] bg-[var(--ux-accent)] px-5 py-3 text-[12.5px] font-medium text-white transition-colors hover:bg-[var(--ux-accent-strong)]"
+                className="rounded-xl bg-[var(--ux-accent)] px-5 py-3 text-[12.5px] font-medium text-white transition-colors hover:bg-[var(--ux-accent-strong)]"
               >
                 Создать ещё
               </button>
@@ -111,7 +111,7 @@ export function StepUpload({
 
           <div className="relative h-2 w-full max-w-md overflow-hidden rounded-full bg-[#1f1815]">
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[var(--ux-accent)] to-[#9b8cff]"
+              className="absolute inset-y-0 left-0 rounded-full bg-[var(--ux-accent)]"
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.4, ease: "easeOut" }}
             />

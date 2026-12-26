@@ -22,8 +22,7 @@ import {
   Video,
   Plus,
   Wand2,
-  X,
-  Zap
+  X
 } from "lucide-react";
 import {
   CHAT_MAX_PROMPT_CHARS,
@@ -64,6 +63,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { getAiStudioVideoDurationTokenCost, resolveAiStudioGenerationCostTokens } from "@/lib/ai-studio";
+import { AiTokenIcon } from "@/components/ui/ai-token-icon";
 import { cn } from "@/lib/utils";
 import { ChipMenu, FormatChips, ModelPicker, type ModelPickerOption } from "@/components/ai/ai-studio-menus";
 import {
@@ -1713,10 +1713,10 @@ export function AiStudioPage({
       {/* Desktop: the studio fits the viewport and only its inner areas scroll, so nothing jumps. */}
       <div className="flex flex-col gap-4 pb-28 motion-safe:animate-[aiStudioEnter_160ms_cubic-bezier(0.22,1,0.36,1)] xl:h-[calc(100dvh-136px)] xl:pb-0">
         <div className="flex min-h-0 flex-1 flex-col gap-4 xl:overflow-y-auto">
-          <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 rounded-[24px] border border-white/[0.08] bg-[#11131b] px-4 py-3">
+          <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl border border-white/[0.08] bg-[#151516] px-4 py-3">
             <div className="min-w-0">
               <h1 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-white">AI Студия</h1>
-              <p className="text-[12px] font-medium text-white/50">Обложки, клипы и музыка для релиза</p>
+              <p className="text-[12px] font-medium text-white/60">Обложки, клипы и музыка для релиза</p>
             </div>
             <nav
               aria-label="Инструменты AI Студии"
@@ -1735,7 +1735,7 @@ export function AiStudioPage({
                     className={cn(
                       "inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13.5px] font-semibold transition-colors sm:flex-none sm:px-3.5",
                       isActive
-                        ? "bg-[#7b61ff] text-white shadow-[0_8px_20px_-10px_rgba(123,97,255,0.95)]"
+                        ? "bg-[#7b61ff] text-white"
                         : "text-white/60 hover:bg-white/[0.05] hover:text-white"
                     )}
                   >
@@ -1768,11 +1768,11 @@ export function AiStudioPage({
                 }
                 className="flex h-10 items-center gap-2 rounded-xl border border-[#7b61ff]/35 bg-[#7b61ff]/[0.12] pl-3 pr-1"
               >
-                <Zap className="h-4 w-4 text-[#b9abff]" aria-hidden="true" />
+                <AiTokenIcon className="h-4 w-4 text-[#b9abff]" />
                 <span className="text-[15px] font-bold tabular-nums text-white">{formatAiTokenAmount(aiTokenBalanceValue)}</span>
                 <span className="hidden text-[12.5px] text-[#c9c2f5] sm:inline">токенов</span>
                 {pendingAiTokenBalanceValue > 0 ? (
-                  <span className="text-[12.5px] text-amber-200">
+                  <span className="text-[12.5px] text-white/85">
                     +{formatAiTokenAmount(pendingAiTokenBalanceValue)} ожидают
                   </span>
                 ) : null}
@@ -1796,7 +1796,7 @@ export function AiStudioPage({
           ) : null}
 
           {isLibraryTab ? (
-            <nav aria-label="Мои работы" className="flex gap-1 self-start rounded-2xl border border-white/[0.08] bg-[#11131b] p-1">
+            <nav aria-label="Мои работы" className="flex gap-1 self-start rounded-2xl border border-white/[0.08] bg-[#151516] p-1">
               {LIBRARY_TABS.map((tab) => (
                 <Link
                   key={tab.id}
@@ -1867,7 +1867,7 @@ export function AiStudioPage({
           ) : null}
 
           {showModelWorkspace && shouldShowPreparingState ? (
-            <section className="flex-1 overflow-y-auto rounded-[24px] border border-white/[0.06] bg-[#15161d] p-4 sm:p-6">
+            <section className="flex-1 overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#151516] p-4 sm:p-6">
               <AiStudioPreparingState
                 pendingTokens={pendingAiTokenBalanceValue}
                 onRefresh={() => router.refresh()}
@@ -1877,7 +1877,7 @@ export function AiStudioPage({
           ) : null}
 
           {showModelWorkspace && !shouldShowPreparingState && modelWorkspaceSection === "audio" ? (
-            <section className="grid min-h-[640px] flex-1 overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] lg:grid-cols-[400px_minmax(0,1fr)] xl:min-h-0">
+            <section className="grid min-h-[640px] flex-1 overflow-hidden rounded-2xl border border-white/[0.06] bg-[#151516] lg:grid-cols-[400px_minmax(0,1fr)] xl:min-h-0">
               <MusicCreatePanel
                 prompt={currentPrompt}
                 onPromptChange={repeatPrompt}
@@ -1926,7 +1926,7 @@ export function AiStudioPage({
           ) : null}
 
           {showModelWorkspace && !shouldShowPreparingState && modelWorkspaceSection !== "audio" ? (
-            <section className="flex min-h-[72vh] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] xl:min-h-0">
+            <section className="flex min-h-[72vh] flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#151516] xl:min-h-0">
               {mediaResultRows.length > 0 ? (
                 <>
                   <MediaChatFeed items={mediaResultRows} onRepeat={repeatPrompt} onEdit={editImageResult} onAnimate={animateImageResult} />
@@ -2079,35 +2079,35 @@ function AiStudioPreparingState({
   compact?: boolean;
 }) {
   return (
-    <div className={cn("grid place-items-center rounded-[24px] border border-dashed border-white/[0.08] bg-white/[0.02] px-6 text-center", compact ? "min-h-[420px]" : "min-h-[520px]")}>
+    <div className={cn("grid place-items-center px-6 py-10 text-center", compact ? "min-h-[420px]" : "min-h-[520px]")}>
       <div className="max-w-2xl space-y-4">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/60">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
         <div className="space-y-2">
           <div className="text-[24px] font-semibold text-white">Подготавливаем вашу AI Studio</div>
-          <p className="text-[15px] leading-7 text-white/62">
+          <p className="text-[15px] leading-7 text-white/[0.62]">
             Мы уже получили ваш заказ. Сейчас автоматически выполняется подключение вычислительной инфраструктуры и
             подготовка вашей персональной AI-среды.
           </p>
         </div>
-        <div className="grid gap-2 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
+        <div className="grid gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/[0.72]">
           <div>✓ AI-токены будут автоматически начислены</div>
           <div>✓ Все AI-инструменты станут доступны</div>
           <div>✓ Генерация начнёт работать без дополнительных действий</div>
         </div>
-        <div className="grid gap-2 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/72">
+        <div className="grid gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-left text-[14px] text-white/[0.72]">
           <div className="flex items-center justify-between gap-3">
             <span>Статус AI Studio</span>
-            <span className="text-amber-200">Подготовка</span>
+            <span className="text-white/85">Подготовка</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span>Ожидающие AI-токены</span>
             <span className="font-semibold text-white">{formatAiTokenAmount(pendingTokens)}</span>
           </div>
         </div>
-        <p className="text-[13px] font-medium text-white/48">Мы автоматически уведомим вас сразу после завершения подготовки.</p>
-        <Button onClick={onRefresh} className="h-11 px-5">
+        <p className="text-[13px] font-medium text-white/60">Мы автоматически уведомим вас сразу после завершения подготовки.</p>
+        <Button onClick={onRefresh} className="h-11 rounded-xl px-5">
           Проверить статус
         </Button>
       </div>
@@ -2135,9 +2135,9 @@ function AiStudioActivationBanner({
   return (
     <section
       aria-label="Нет AI-токенов"
-      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#8f7bff]/30 bg-[#151327] px-4 py-2.5"
+      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#8f7bff]/30 bg-[#1a1a1b] px-4 py-2.5"
     >
-      <span className="inline-flex shrink-0 rounded-full bg-amber-300/[0.14] px-2.5 py-1 text-[12px] font-semibold text-amber-200">
+      <span className="inline-flex shrink-0 rounded-full bg-white/[0.05] px-2.5 py-1 text-[12px] font-semibold text-white/85">
         Нет токенов
       </span>
       <p className="min-w-0 flex-[1_1_260px] text-[13.5px] leading-5 text-white/75">
@@ -2154,7 +2154,7 @@ function AiStudioActivationBanner({
         <button
           type="button"
           onClick={onOpenSubscription}
-          className="inline-flex h-9 items-center rounded-full bg-[#7b61ff] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#7b61ff]"
+          className="inline-flex h-9 items-center rounded-xl bg-[#7b61ff] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#7b61ff]"
         >
           Оформить подписку
         </button>
@@ -2175,17 +2175,17 @@ function ActivationRequiredModal({
   return (
     <div className="fixed inset-0 z-[60] bg-black/70 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
-        className="mx-auto mt-20 w-full max-w-2xl rounded-[24px] border border-white/[0.10] bg-[#10131a]/98 p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
+        className="mx-auto mt-20 w-full max-w-2xl rounded-2xl border border-white/[0.10] bg-[#151516]/98 p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/40">AI Studio</div>
+            <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/50">AI Studio</div>
             <h3 className="mt-1 text-[28px] font-semibold text-white">Начните создавать с AI Studio</h3>
-            <p className="mt-3 max-w-xl text-[15px] leading-7 text-white/62">
+            <p className="mt-3 max-w-xl text-[15px] leading-7 text-white/[0.62]">
               Для запуска генерации необходимо активировать доступ к AI Studio.
             </p>
-            <p className="mt-2 max-w-xl text-[15px] leading-7 text-white/62">
+            <p className="mt-2 max-w-xl text-[15px] leading-7 text-white/[0.62]">
               Вы можете оформить подписку или приобрести пакет AI-токенов. После активации будут доступны все
               AI-инструменты без дополнительных настроек.
             </p>
@@ -2193,7 +2193,7 @@ function ActivationRequiredModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-white/72 transition-[background-color,border-color,transform,color] duration-150 ease-out hover:-translate-y-0.5 hover:bg-white/[0.06] motion-reduce:transition-none"
+            className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-white/[0.72] transition-[background-color,border-color,transform,color] duration-150 ease-out hover:-translate-y-0.5 hover:bg-white/[0.06] motion-reduce:transition-none"
           >
             Закрыть
           </button>
@@ -2203,17 +2203,17 @@ function ActivationRequiredModal({
           <button
             type="button"
             onClick={onOpenSubscription}
-            className="rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.05]"
+            className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.05]"
           >
             <div className="text-[18px] font-semibold text-white">Оформить подписку</div>
-            <div className="mt-2 text-[14px] leading-6 text-white/56">
+            <div className="mt-2 text-[14px] leading-6 text-white/[0.56]">
               Перейти к тарифам и активировать доступ к AI Studio через подписку.
             </div>
           </button>
           <button
             type="button"
             onClick={onOpenTokenPurchase}
-            className="rounded-[24px] border border-[#7b61ff]/28 bg-[#7b61ff]/10 p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#7b61ff]/42 hover:bg-[#7b61ff]/14"
+            className="rounded-2xl border border-[#7b61ff]/28 bg-[#7b61ff]/10 p-5 text-left transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#7b61ff]/42 hover:bg-[#7b61ff]/14"
           >
             <div className="text-[18px] font-semibold text-white">Купить AI-токены</div>
             <div className="mt-2 text-[14px] leading-6 text-white/60">
@@ -2222,7 +2222,7 @@ function ActivationRequiredModal({
           </button>
         </div>
 
-        <div className="mt-5 text-[13px] font-medium text-white/44">
+        <div className="mt-5 text-[13px] font-medium text-white/50">
           После оформления заказа активация выполняется автоматически.
         </div>
       </div>
@@ -2236,26 +2236,26 @@ function AiStudioNotificationsSection({
   notifications: NonNullable<AiStudioPageProps["notifications"]>;
 }) {
   return (
-    <section className="rounded-[24px] border border-white/[0.08] bg-[#10131a]/95 px-5 py-5">
+    <section className="rounded-2xl border border-white/[0.08] bg-[#151516]/95 px-5 py-5">
       <div className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
         <Sparkles className="h-4 w-4 text-[#7b61ff]" />
         Обновления AI Studio
       </div>
       <div className="grid gap-3">
         {notifications.map((notification) => (
-          <div key={notification.id} className="rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4">
+          <div key={notification.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[15px] font-semibold text-white">{notification.title}</div>
-                <div className="mt-1 whitespace-pre-line text-[14px] leading-6 text-white/62">{notification.message}</div>
+                <div className="mt-1 whitespace-pre-line text-[14px] leading-6 text-white/[0.62]">{notification.message}</div>
               </div>
-              <div className="text-[12px] text-white/38">{formatDate(notification.createdAt)}</div>
+              <div className="text-[12px] text-white/50">{formatDate(notification.createdAt)}</div>
             </div>
             {notification.ctaLabel && notification.ctaHref ? (
               <div className="mt-3">
                 <Link
                   href={notification.ctaHref}
-                  className="inline-flex items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
+                  className="inline-flex items-center justify-center rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
                 >
                   {notification.ctaLabel}
                 </Link>
@@ -2300,7 +2300,7 @@ function PaymentStatusBanner({
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-4 rounded-[24px] border px-5 py-4 shadow-[0_14px_36px_-26px_rgba(11,14,24,0.76)]",
+        "flex items-start justify-between gap-4 rounded-2xl border px-5 py-4 shadow-[0_14px_36px_-26px_rgba(16,16,17,0.76)]",
         isSuccess
           ? "border-white/10 bg-white/[0.05]"
           : isPreparing
@@ -2317,7 +2317,7 @@ function PaymentStatusBanner({
             isSuccess
               ? "border-white/10 bg-white/[0.05] text-emerald-200"
               : isPreparing
-                ? "border-white/10 bg-white/[0.05] text-amber-200"
+                ? "border-white/10 bg-white/[0.05] text-white/85"
               : isPending
                 ? "border-white/10 bg-white/[0.05] text-sky-200"
                 : "border-white/10 bg-white/[0.05] text-rose-200"
@@ -2327,9 +2327,9 @@ function PaymentStatusBanner({
         </div>
         <div className="min-w-0">
           <div className="text-[15px] font-semibold text-white">{title}</div>
-          <p className="mt-1 max-w-3xl text-[14px] leading-6 text-white/68">{description}</p>
+          <p className="mt-1 max-w-3xl text-[14px] leading-6 text-white/[0.68]">{description}</p>
           {isPreparing ? (
-            <div className="mt-3 grid gap-2 text-[13px] text-white/78">
+            <div className="mt-3 grid gap-2 text-[13px] text-white/[0.78]">
               <div>✓ Оплата подтверждена</div>
               <div>⏳ Подготавливаем AI-инфраструктуру</div>
               <div>○ Начисление AI-токенов</div>
@@ -2356,7 +2356,7 @@ function PaymentStatusBanner({
       <button
         type="button"
         onClick={onClose}
-        className="shrink-0 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-[13px] font-medium text-white/72 transition-[background-color,border-color,color] duration-150 ease-out hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white"
+        className="shrink-0 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-[13px] font-medium text-white/[0.72] transition-[background-color,border-color,color] duration-150 ease-out hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white"
       >
         Скрыть
       </button>
@@ -2450,11 +2450,11 @@ function GptComposer({
       onClick={blockedAction.onClick}
       aria-label={blockedAction.label}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white text-[13.5px] font-semibold text-[#111218] transition hover:bg-white/85",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white text-[13.5px] font-semibold text-[#151516] transition hover:bg-white/85",
         expanded ? "px-4" : "px-2.5 sm:px-4"
       )}
     >
-      <Zap className="h-4 w-4" aria-hidden="true" />
+      <AiTokenIcon className="h-4 w-4" />
       <span className={expanded ? undefined : "hidden sm:inline"}>{blockedAction.label}</span>
     </button>
   ) : (
@@ -2463,7 +2463,7 @@ function GptComposer({
       onClick={onSubmit}
       disabled={!canSubmit || busy}
       aria-label="Отправить"
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7b61ff] text-white transition hover:bg-[#8b55ff] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7b61ff] text-white transition hover:bg-[#8b55ff] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/60"
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} />}
     </button>
@@ -2476,10 +2476,10 @@ function GptComposer({
         onFocusCapture={() => setActive(true)}
         onMouseDown={() => setActive(true)}
         className={cn(
-          "bg-[#1c1e28] px-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_12px_40px_-20px_rgba(0,0,0,0.8)] transition-[border-radius,padding,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+          "bg-[#1f1f20] px-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_12px_40px_-20px_rgba(0,0,0,0.8)] transition-[border-radius,padding,box-shadow] duration-200 ease-out motion-reduce:transition-none",
           expanded
-            ? "rounded-[22px] pb-2.5 pt-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_12px_40px_-20px_rgba(0,0,0,0.8)]"
-            : "rounded-[26px] py-1.5"
+            ? "rounded-2xl pb-2.5 pt-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_12px_40px_-20px_rgba(0,0,0,0.8)]"
+            : "rounded-2xl py-1.5"
         )}
         onDragOver={onAttach ? (event) => event.preventDefault() : undefined}
         onDrop={
@@ -2524,7 +2524,7 @@ function GptComposer({
                   <button
                     type="button"
                     onClick={() => onRemoveReference(file.id)}
-                    className="text-white/45 transition-colors hover:text-white"
+                    className="text-white/60 transition-colors hover:text-white"
                     aria-label={`Удалить ${file.name}`}
                   >
                     ×
@@ -2538,7 +2538,7 @@ function GptComposer({
           <div
             role="listbox"
             aria-label="Референсы"
-            className="mb-1.5 max-h-[220px] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#232532] p-1"
+            className="mb-1.5 max-h-[220px] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#272728] p-1"
           >
             {mentionOptions.map(({ file, tag }) => (
               <button
@@ -2554,13 +2554,13 @@ function GptComposer({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={file.url} alt="" className="h-9 w-9 rounded-lg object-cover" />
                 ) : (
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-[11px] text-white/50">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.06] text-[11px] text-white/60">
                     {file.kind === "audio" ? "аудио" : "фото"}
                   </span>
                 )}
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-semibold text-white">{tag}</span>
-                  <span className="block truncate text-[12px] text-white/50">{file.name}</span>
+                  <span className="block truncate text-[12px] text-white/60">{file.name}</span>
                 </span>
               </button>
             ))}
@@ -2581,7 +2581,7 @@ function GptComposer({
             }}
             placeholder={placeholder}
             className={cn(
-              "max-h-[220px] flex-1 resize-none border-0 bg-transparent px-2.5 text-[15.5px] leading-6 text-white shadow-none transition-[min-height] duration-200 ease-out placeholder:text-white/40 focus-visible:ring-0 motion-reduce:transition-none",
+              "max-h-[220px] flex-1 resize-none border-0 bg-transparent px-2.5 text-[15.5px] leading-6 text-white shadow-none transition-[min-height] duration-200 ease-out placeholder:text-white/50 focus-visible:ring-0 motion-reduce:transition-none",
               expanded ? "min-h-[64px] py-1.5" : "min-h-[40px] py-2"
             )}
           />
@@ -2628,7 +2628,7 @@ function GptComposer({
           </div>
         ) : null}
       </div>
-      {hint ? <p className="mt-2 text-center text-[12px] font-medium text-amber-200/80">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-center text-[12px] font-medium text-white/85">{hint}</p> : null}
     </div>
   );
 }
@@ -2651,7 +2651,7 @@ function GeneratingCard({ section }: { section: string }) {
     <div className="flex flex-col gap-2">
       <div
         className={cn(
-          "relative w-full overflow-hidden rounded-[18px] border border-white/[0.06] bg-[#15171f]",
+          "relative w-full overflow-hidden rounded-2xl border border-white/[0.06] bg-[#1a1a1b]",
           isVideo ? "aspect-video max-w-[640px]" : "aspect-square max-w-[420px]"
         )}
         style={{
@@ -2671,7 +2671,7 @@ function GeneratingCard({ section }: { section: string }) {
         {isVideo ? "Создаём видео… обычно 1–5 минут" : "Создаём изображение…"}
       </div>
       {isVideo ? (
-        <div className="text-[13px] text-white/50">Можно уйти со страницы: видео появится здесь и в «Моих работах».</div>
+        <div className="text-[13px] text-white/60">Можно уйти со страницы: видео появится здесь и в «Моих работах».</div>
       ) : null}
     </div>
   );
@@ -2708,7 +2708,7 @@ function MediaChatFeed({
             <div key={item.id} className="flex flex-col gap-3">
               {item.prompt ? (
                 <div className="flex justify-end">
-                  <div className="max-w-[80%] whitespace-pre-wrap rounded-[20px] rounded-br-md bg-white/[0.08] px-4 py-2.5 text-[15px] leading-6 text-white">
+                  <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-white/[0.08] px-4 py-2.5 text-[15px] leading-6 text-white">
                     {item.prompt}
                   </div>
                 </div>
@@ -2723,7 +2723,7 @@ function MediaChatFeed({
                         src={item.resultUrl}
                         alt={getResultKindLabel(item.section)}
                         loading="lazy"
-                        className="w-full rounded-[18px] border border-white/[0.06] object-cover"
+                        className="w-full rounded-2xl border border-white/[0.06] object-cover"
                       />
                     </a>
                   ) : kind === "video" && item.resultUrl ? (
@@ -2732,10 +2732,10 @@ function MediaChatFeed({
                       controls
                       playsInline
                       preload="metadata"
-                      className="aspect-video w-full max-w-[640px] rounded-[18px] bg-black object-contain"
+                      className="aspect-video w-full max-w-[640px] rounded-2xl bg-black object-contain"
                     />
                   ) : (
-                    <div className="grid aspect-square w-full max-w-[260px] place-items-center rounded-[18px] bg-white/[0.04] text-[12px] text-white/45">
+                    <div className="grid aspect-square w-full max-w-[260px] place-items-center rounded-2xl bg-white/[0.04] text-[12px] text-white/60">
                       Нет предпросмотра
                     </div>
                   )}
@@ -2908,7 +2908,7 @@ function MusicCreatePanel({
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-b border-white/[0.06] bg-[#0e0f14] p-3 lg:border-b-0 lg:border-r [&>*]:shrink-0">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-b border-white/[0.06] bg-[#101011] p-3 lg:border-b-0 lg:border-r [&>*]:shrink-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -2921,7 +2921,7 @@ function MusicCreatePanel({
         }}
       />
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-2 py-1.5">
-        <span className="px-2 text-[12px] font-semibold text-white/50">Модель</span>
+        <span className="px-2 text-[12px] font-semibold text-white/60">Модель</span>
         {modelChip}
       </div>
 
@@ -2942,7 +2942,7 @@ function MusicCreatePanel({
             )}
           >
             <span className="block text-[13.5px] font-semibold">{option.label}</span>
-            <span className="block text-[11.5px] text-white/45">{option.hint}</span>
+            <span className="block text-[11.5px] text-white/60">{option.hint}</span>
           </button>
         ))}
       </div>
@@ -2978,12 +2978,12 @@ function MusicCreatePanel({
               : "О чём трек, настроение, история."
           }
           className={cn(
-            "mt-2 flex-1 resize-none rounded-xl border-0 bg-black/25 px-3 py-2.5 text-[14.5px] leading-6 text-white shadow-none placeholder:text-white/35 focus-visible:ring-1 focus-visible:ring-white/15",
+            "mt-2 flex-1 resize-none rounded-xl border-0 bg-black/25 px-3 py-2.5 text-[14.5px] leading-6 text-white shadow-none placeholder:text-white/50 focus-visible:ring-1 focus-visible:ring-white/15",
             lyricsMode ? "min-h-[200px]" : "min-h-[90px]"
           )}
         />
-        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-white/35">
-          <span className={lyricsMode && !lyricsSupported ? "text-amber-200/85" : undefined}>
+        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-white/50">
+          <span className={lyricsMode && !lyricsSupported ? "text-white/85" : undefined}>
             {lyricsMode
               ? lyricsSupported
                 ? instrumental
@@ -3008,7 +3008,7 @@ function MusicCreatePanel({
           maxLength={200}
           onChange={(event) => onStyleChange(event.target.value)}
           placeholder="phonk, мрачный, 808, мужской вокал, 140 bpm"
-          className="mt-2 min-h-[56px] resize-none rounded-xl border-0 bg-black/25 px-3 py-2 text-[14px] leading-6 text-white shadow-none placeholder:text-white/30 focus-visible:ring-1 focus-visible:ring-white/15"
+          className="mt-2 min-h-[56px] resize-none rounded-xl border-0 bg-black/25 px-3 py-2 text-[14px] leading-6 text-white shadow-none placeholder:text-white/50 focus-visible:ring-1 focus-visible:ring-white/15"
         />
         <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
           <button
@@ -3069,7 +3069,7 @@ function MusicCreatePanel({
                   onClick={() => row.onChange(option.id)}
                   className={cn(
                     "h-8 rounded-lg px-2.5 text-[12.5px] transition",
-                    row.value === option.id ? "bg-white/[0.14] font-semibold text-white" : "text-white/50 hover:text-white"
+                    row.value === option.id ? "bg-white/[0.14] font-semibold text-white" : "text-white/60 hover:text-white"
                   )}
                 >
                   {option.label}
@@ -3087,8 +3087,8 @@ function MusicCreatePanel({
           aria-checked={instrumental}
           onClick={() => onInstrumentalChange(!instrumental)}
           className={cn(
-            "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition",
-            instrumental ? "bg-white text-[#111218]" : "bg-white/[0.06] text-white/75 hover:bg-white/[0.1] hover:text-white"
+            "inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-[13px] font-medium transition",
+            instrumental ? "bg-white text-[#151516]" : "bg-white/[0.06] text-white/75 hover:bg-white/[0.1] hover:text-white"
           )}
         >
           Без слов
@@ -3098,7 +3098,7 @@ function MusicCreatePanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.1] hover:text-white"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.1] hover:text-white"
           >
             {attachBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             Свой трек как референс
@@ -3106,7 +3106,7 @@ function MusicCreatePanel({
         ) : null}
       </div>
       {referenceFiles.length > 0 ? (
-        <p className="text-[12px] leading-5 text-white/50">
+        <p className="text-[12px] leading-5 text-white/60">
           Звучание и подача — как в вашем треке, слова — из «Свой текст» (до {REFERENCE_SONG_MAX_LYRICS} символов).
         </p>
       ) : null}
@@ -3118,7 +3118,7 @@ function MusicCreatePanel({
               <button
                 type="button"
                 onClick={() => onRemoveReference(file.id)}
-                className="text-white/45 hover:text-white"
+                className="text-white/60 hover:text-white"
                 aria-label={`Удалить ${file.name}`}
               >
                 ×
@@ -3135,7 +3135,7 @@ function MusicCreatePanel({
             onClick={blockedAction.onClick}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#5b45e0] text-[15px] font-semibold text-white transition hover:bg-[#6b55f0]"
           >
-            <Zap className="h-4 w-4" aria-hidden="true" />
+            <AiTokenIcon className="h-4 w-4" />
             {blockedAction.label}
           </button>
         ) : (
@@ -3143,9 +3143,9 @@ function MusicCreatePanel({
             type="button"
             onClick={onGenerate}
             disabled={!canGenerate || generationBusy}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#5b45e0] text-[15px] font-semibold text-white transition hover:bg-[#6b55f0] disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/45"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#5b45e0] text-[15px] font-semibold text-white transition hover:bg-[#6b55f0] disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/60"
           >
-            {generationBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" aria-hidden="true" />}
+            {generationBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <AiTokenIcon className="h-4 w-4" />}
             {price > 0 ? (
               <span className="tabular-nums opacity-80">
                 {formatAiTokenAmount(price)} ток. {formatTokenRub(price)}
@@ -3159,7 +3159,7 @@ function MusicCreatePanel({
             <div className="h-full rounded-full bg-white/70 transition-[width] duration-200" style={{ width: `${generationProgress}%` }} />
           </div>
         ) : null}
-        {hint ? <p className="text-center text-[12px] font-medium text-amber-200/80">{hint}</p> : null}
+        {hint ? <p className="text-center text-[12px] font-medium text-white/85">{hint}</p> : null}
       </div>
     </div>
   );
@@ -3185,7 +3185,7 @@ function ToolbarDropdown({
       )}
     >
       <span>{label}</span>
-      <ChevronDown className="h-3.5 w-3.5 text-white/44" />
+      <ChevronDown className="h-3.5 w-3.5 text-white/50" />
     </button>
   );
 }
@@ -3207,7 +3207,7 @@ function ToolbarToggle({
         "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[13px] font-medium transition-[background-color,border-color,transform,color] duration-150 ease-out motion-reduce:transition-none",
         checked
           ? "border-[#7b61ff]/35 bg-[#7b61ff]/12 text-white"
-          : "border-white/[0.10] bg-white/[0.03] text-white/72 hover:border-white/[0.16] hover:bg-white/[0.05]"
+          : "border-white/[0.10] bg-white/[0.03] text-white/[0.72] hover:border-white/[0.16] hover:bg-white/[0.05]"
       )}
     >
       {label}
@@ -3287,7 +3287,7 @@ function SelectionPopover({
   return (
     <div className="fixed inset-0 z-50 bg-black/40 p-4 backdrop-blur-[1px]" onClick={onClose}>
       <div
-        className="mx-auto mt-24 w-full max-w-2xl rounded-[24px] border border-white/[0.10] bg-[#131722] p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
+        className="mx-auto mt-24 w-full max-w-2xl rounded-2xl border border-white/[0.10] bg-[#1a1a1b] p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.84)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -3308,7 +3308,7 @@ function SelectionPopover({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-white/72"
+            className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-white/[0.72]"
           >
             Закрыть
           </button>
@@ -3324,7 +3324,7 @@ function SelectionPopover({
                   className={cn(
                     "rounded-2xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-out motion-reduce:transition-none",
                     currentModelId === model.id
-                      ? "border-[#7b61ff]/45 bg-[#171b26]"
+                      ? "border-[#7b61ff]/45 bg-[#1a1a1b]"
                       : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.05]"
                   )}
                   >
@@ -3357,7 +3357,7 @@ function SelectionPopover({
                     className={cn(
                       "rounded-2xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-out motion-reduce:transition-none",
                       currentParamValue === item.id
-                        ? "border-[#7b61ff]/45 bg-[#171b26]"
+                        ? "border-[#7b61ff]/45 bg-[#1a1a1b]"
                         : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14] hover:bg-white/[0.05]"
                     )}
                   >
@@ -3464,13 +3464,9 @@ function TokenPurchaseModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="token-purchase-title"
-        className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#11131b] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
+        className="relative w-full max-w-[440px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(123,97,255,0.28),transparent_70%)]"
-        />
         <div className="relative px-5 pb-5 pt-5 sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -3498,7 +3494,7 @@ function TokenPurchaseModal({
             </button>
           </div>
 
-          <label htmlFor="token-topup-amount" className="mt-5 block text-center text-[12.5px] font-medium text-white/50">
+          <label htmlFor="token-topup-amount" className="mt-5 block text-center text-[12.5px] font-medium text-white/60">
             Сумма пополнения
           </label>
           <div className="mt-1 flex items-baseline justify-center gap-2">
@@ -3510,7 +3506,7 @@ function TokenPurchaseModal({
               onChange={(event) => setAmountText(event.target.value.replace(/\D/gu, "").slice(0, 6))}
               className="w-[180px] border-b border-white/15 bg-transparent pb-1 text-center text-[44px] font-bold tabular-nums tracking-[-0.02em] text-white outline-none focus:border-[#8f7bff]"
             />
-            <span className="text-[30px] font-bold text-white/40">₽</span>
+            <span className="text-[30px] font-bold text-white/50">₽</span>
           </div>
 
           <div className="mt-4 flex flex-wrap justify-center gap-1.5">
@@ -3542,7 +3538,7 @@ function TokenPurchaseModal({
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[13px] text-white/55">Вы получите</span>
                   <span className="text-[22px] font-bold tabular-nums text-white">
-                    {formatAiTokenAmount(topup.totalTokens)} <span className="text-[13px] font-medium text-white/50">токенов</span>
+                    {formatAiTokenAmount(topup.totalTokens)} <span className="text-[13px] font-medium text-white/60">токенов</span>
                   </span>
                 </div>
                 {topup.bonusTokens > 0 ? (
@@ -3563,14 +3559,14 @@ function TokenPurchaseModal({
                 </div>
               </>
             ) : (
-              <div className="text-[13px] text-amber-200/90">
+              <div className="text-[13px] text-white/85">
                 Пополнение — от {formatRubCurrency(AI_TOKEN_TOPUP_MIN_RUB)} до {formatRubCurrency(AI_TOKEN_TOPUP_MAX_RUB)}.
               </div>
             )}
           </div>
 
           {nextTier && topup ? (
-            <p className="mt-2 text-center text-[12px] text-white/45">
+            <p className="mt-2 text-center text-[12px] text-white/60">
               От {formatRubCurrency(nextTier.fromRub)} — бонус +{nextTier.percent}% токенов
             </p>
           ) : null}
@@ -3607,9 +3603,9 @@ function ExpensiveVideoModal({
   const mounted = useMounted();
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[210] overflow-y-auto bg-black/72 p-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[4px] sm:grid sm:place-items-center">
+    <div className="fixed inset-0 z-[210] overflow-y-auto bg-black/[0.72] p-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[4px] sm:grid sm:place-items-center">
       <div className="flex min-h-full items-end sm:min-h-0 sm:items-center sm:justify-center">
-        <div className="relative w-full max-w-md rounded-[24px] border border-white/[0.10] bg-[#10131a] p-5 shadow-[0_16px_42px_-28px_rgba(0,0,0,0.82)]">
+        <div className="relative w-full max-w-md rounded-2xl border border-white/[0.10] bg-[#151516] p-5 shadow-[0_16px_42px_-28px_rgba(0,0,0,0.82)]">
           <h4 className="text-[18px] font-semibold text-white">Это видео стоит {formatTokenCost(tokens)}</h4>
           <p className="mt-3 text-[14px] leading-6 text-white/60">
             Сначала попробуйте идею черновиком
@@ -3620,7 +3616,7 @@ function ExpensiveVideoModal({
             <button
               type="button"
               onClick={onDraft}
-              className="w-full rounded-xl bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111218] transition hover:bg-white/90"
+              className="w-full rounded-xl bg-white px-4 py-2.5 text-[14px] font-semibold text-[#151516] transition hover:bg-white/90"
             >
               Сначала черновик
             </button>
@@ -3631,7 +3627,7 @@ function ExpensiveVideoModal({
             >
               Создать за {formatTokenRub(tokens).replace(/^≈\s*/u, "")}
             </button>
-            <button type="button" onClick={onCancel} className="mt-1 text-[13px] text-white/45 transition hover:text-white/75">
+            <button type="button" onClick={onCancel} className="mt-1 text-[13px] text-white/60 transition hover:text-white/75">
               Отмена
             </button>
           </div>
@@ -3663,9 +3659,9 @@ function PurchaseConfirmModal({
   // Portal + higher layer: it opens on top of the token packages modal.
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[210] overflow-y-auto bg-black/72 p-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[4px] sm:grid sm:place-items-center">
+    <div className="fixed inset-0 z-[210] overflow-y-auto bg-black/[0.72] p-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[4px] sm:grid sm:place-items-center">
       <div className="flex min-h-full items-end sm:min-h-0 sm:items-center sm:justify-center">
-        <div className="relative w-full max-w-md rounded-[24px] border border-white/[0.10] bg-[#10131a] p-5 shadow-[0_16px_42px_-28px_rgba(0,0,0,0.82)]">
+        <div className="relative w-full max-w-md rounded-2xl border border-white/[0.10] bg-[#151516] p-5 shadow-[0_16px_42px_-28px_rgba(0,0,0,0.82)]">
         <div className="flex items-center gap-2 text-white">
           <CheckCircle2 className="h-5 w-5 text-emerald-300" />
           <h4 className="text-[18px] font-semibold">Подтвердить покупку?</h4>
@@ -3691,7 +3687,7 @@ function PurchaseConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-[#8b4ff7] disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-[#8b4ff7] disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Подтвердить
@@ -3755,16 +3751,16 @@ function ChatHistoryPanel({
     >
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-white">{thread.title}</span>
-        {loadingThreadId === thread.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white/50" /> : null}
+        {loadingThreadId === thread.id ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white/60" /> : null}
       </div>
-      <div className="mt-0.5 truncate text-[11px] text-white/40">
+      <div className="mt-0.5 truncate text-[11px] text-white/50">
         {formatDate(thread.lastMessageAt ?? thread.createdAt)}
       </div>
     </button>
   );
 
   return (
-    <aside className="flex max-h-[300px] min-h-0 flex-col border-b border-white/[0.06] bg-[#0e0f14] p-2.5 lg:max-h-none lg:border-b-0 lg:border-r">
+    <aside className="flex max-h-[300px] min-h-0 flex-col border-b border-white/[0.06] bg-[#101011] p-2.5 lg:max-h-none lg:border-b-0 lg:border-r">
       <button
         type="button"
         onClick={onNewChat}
@@ -3781,22 +3777,22 @@ function ChatHistoryPanel({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Поиск…"
-        className="mb-2 mt-2 h-10 w-full shrink-0 rounded-xl bg-white/[0.04] px-3 text-[13.5px] text-white outline-none placeholder:text-white/35 focus:bg-white/[0.06]"
+        className="mb-2 mt-2 h-10 w-full shrink-0 rounded-xl bg-white/[0.04] px-3 text-[13.5px] text-white outline-none placeholder:text-white/50 focus:bg-white/[0.06]"
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {filteredThreads.length === 0 ? (
-          <p className="px-3 py-3 text-[12px] leading-5 text-white/45">Здесь появится история диалогов.</p>
+          <p className="px-3 py-3 text-[12px] leading-5 text-white/60">Здесь появится история диалогов.</p>
         ) : (
           <>
             {today.length > 0 ? (
               <>
-                <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-white/35">Сегодня</div>
+                <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-white/50">Сегодня</div>
                 {today.map(renderThread)}
               </>
             ) : null}
             {earlier.length > 0 ? (
               <>
-                <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-white/35">Ранее</div>
+                <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-white/50">Ранее</div>
                 {earlier.map(renderThread)}
               </>
             ) : null}
@@ -3911,7 +3907,7 @@ function ChatWorkspace({
   );
 
   return (
-    <section className="grid min-h-[72vh] flex-1 overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#15161d] lg:grid-cols-[240px_minmax(0,1fr)] xl:min-h-0">
+    <section className="grid min-h-[72vh] flex-1 overflow-hidden rounded-2xl border border-white/[0.06] bg-[#151516] lg:grid-cols-[240px_minmax(0,1fr)] xl:min-h-0">
       <ChatHistoryPanel
         chatThreads={chatThreads}
         loadingThreadId={loadingThreadId}
@@ -3934,7 +3930,7 @@ function ChatWorkspace({
                   key={example}
                   type="button"
                   onClick={() => onPromptChange(example)}
-                  className="rounded-full border border-white/[0.1] px-3.5 py-2 text-[13px] font-medium text-white/70 transition hover:bg-white/[0.06] hover:text-white"
+                  className="rounded-xl border border-white/[0.1] px-3.5 py-2 text-[13px] font-medium text-white/70 transition hover:bg-white/[0.06] hover:text-white"
                 >
                   {example}
                 </button>
@@ -3949,7 +3945,7 @@ function ChatWorkspace({
                 {messages.map((message) =>
                   message.role === "user" ? (
                     <div key={message.id} className="flex justify-end">
-                      <div className="max-w-[80%] whitespace-pre-wrap rounded-[20px] rounded-br-md bg-[#2a2c38] px-4 py-3 text-[15.5px] leading-7 text-white">
+                      <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#272728] px-4 py-3 text-[15.5px] leading-7 text-white">
                         {message.content}
                       </div>
                     </div>
@@ -3974,7 +3970,7 @@ function ChatWorkspace({
                   )
                 )}
                 {sending ? (
-                  <div className="flex items-center gap-3 text-[13px] text-white/50">
+                  <div className="flex items-center gap-3 text-[13px] text-white/60">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Думаю над ответом…
                   </div>
@@ -4057,7 +4053,7 @@ function GenerationPreviewCard({
   if (compact) {
     return (
       <div className="space-y-3">
-        <div className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-black/20 shadow-[0_20px_50px_-38px_rgba(0,0,0,0.85)]">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20 shadow-[0_20px_50px_-38px_rgba(0,0,0,0.85)]">
           {kind === "image" ? (
             <img src={generation.resultUrl ?? undefined} alt={generation.prompt} className="h-full w-full object-cover" />
           ) : kind === "audio" ? (
@@ -4079,7 +4075,7 @@ function GenerationPreviewCard({
             />
           ) : kind === "text" ? (
             <div className="p-4">
-              <pre className="whitespace-pre-wrap rounded-[18px] border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/82">
+              <pre className="whitespace-pre-wrap rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/[0.82]">
                 {decodeDataTextUrl(generation.resultUrl)}
               </pre>
             </div>
@@ -4096,14 +4092,14 @@ function GenerationPreviewCard({
               href={generation.resultUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
+              className="rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
             >
               Открыть
             </a>
             <a
               href={getResultDownloadHref(generation.id, generation.resultUrl)}
               download={getResultDownloadName(generation, generation.resultUrl)}
-              className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
+              className="rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
             >
               Скачать
             </a>
@@ -4115,7 +4111,7 @@ function GenerationPreviewCard({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
-      <div className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-black/20">
+      <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20">
         {kind === "image" ? (
           <img src={generation.resultUrl ?? undefined} alt={generation.prompt} className="h-full w-full object-cover" />
         ) : kind === "audio" ? (
@@ -4137,7 +4133,7 @@ function GenerationPreviewCard({
           />
         ) : kind === "text" ? (
           <div className="min-h-[420px] p-5">
-            <pre className="whitespace-pre-wrap rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/82">
+            <pre className="whitespace-pre-wrap rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-[14px] leading-6 text-white/[0.82]">
               {decodeDataTextUrl(generation.resultUrl)}
             </pre>
           </div>
@@ -4147,13 +4143,13 @@ function GenerationPreviewCard({
           </div>
         )}
       </div>
-      <div className="space-y-4 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-5">
+      <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5">
         <div>
-          <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/40">Результат</div>
+          <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/50">Результат</div>
           <div className="mt-2 text-[22px] font-semibold text-white">{generation.modelCode}</div>
-          <p className="mt-2 text-[14px] leading-6 text-white/62">{generation.prompt}</p>
+          <p className="mt-2 text-[14px] leading-6 text-white/[0.62]">{generation.prompt}</p>
         </div>
-        <div className="grid gap-2 text-[13px] text-white/56">
+        <div className="grid gap-2 text-[13px] text-white/[0.56]">
           <div>Статус: готово</div>
           <div>Дата: {formatDate(generation.createdAt)}</div>
         </div>
@@ -4164,14 +4160,14 @@ function GenerationPreviewCard({
                 href={generation.resultUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
+                className="rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
               >
                 Открыть
               </a>
               <a
                 href={getResultDownloadHref(generation.id, generation.resultUrl)}
                 download={getResultDownloadName(generation, generation.resultUrl)}
-                className="rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
+                className="rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05] motion-reduce:transition-none"
               >
                 Скачать
               </a>
@@ -4203,7 +4199,7 @@ function UploadsSection({
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {uploads.map((upload) => (
         <Card key={upload.id} className="overflow-hidden p-0">
-          <div className="flex aspect-[16/9] items-center justify-center bg-[linear-gradient(135deg,rgba(123,97,255,0.14),rgba(34,211,238,0.08))]">
+          <div className="flex aspect-[16/9] items-center justify-center bg-white/[0.04]">
             {upload.url && upload.mimeType.startsWith("image/") ? (
               <img src={upload.url} alt={upload.fileName} className="h-full w-full object-cover" />
             ) : upload.url && upload.mimeType.startsWith("audio/") ? (
@@ -4223,11 +4219,11 @@ function UploadsSection({
           <CardContent className="space-y-4 p-5">
             <div>
               <div className="text-[16px] font-semibold text-white">{upload.fileName}</div>
-              <div className="mt-1 text-[13px] font-medium text-white/52">
+              <div className="mt-1 text-[13px] font-medium text-white/[0.52]">
                 {upload.section} · {formatSize(upload.sizeBytes)}
               </div>
             </div>
-            <div className="flex items-center justify-between text-[13px] font-medium text-white/50">
+            <div className="flex items-center justify-between text-[13px] font-medium text-white/60">
               <span>{formatDate(upload.createdAt)}</span>
               <button
                 type="button"
@@ -4275,14 +4271,14 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
               aria-selected={selected}
               onClick={() => setKind(tab.id)}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold transition-colors",
+                "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-4 text-[13.5px] font-semibold transition-colors",
                 selected
-                  ? "border-white bg-white text-[#111218]"
+                  ? "border-white bg-white text-[#151516]"
                   : "border-white/[0.1] bg-white/[0.03] text-white/75 hover:bg-white/[0.06] hover:text-white"
               )}
             >
               {tab.label}
-              <span className={cn("text-[12px] tabular-nums", selected ? "text-[#111218]/60" : "text-white/40")}>
+              <span className={cn("text-[12px] tabular-nums", selected ? "text-[#151516]/60" : "text-white/50")}>
                 {counts[tab.id] ?? 0}
               </span>
             </button>
@@ -4333,7 +4329,7 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
               </Badge>
             </div>
             {item.resultUrl ? (
-              <div className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-black/20">
+              <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20">
               {getResultPreviewKind(item.resultUrl, item.section) === "image" ? (
                   <img src={item.resultUrl} alt={item.prompt} className="aspect-[16/10] w-full object-cover" />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "audio" ? (
@@ -4346,14 +4342,14 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
                   <iframe src={item.resultUrl} className="aspect-[16/10] w-full border-0" title={getResultKindLabel(item.section)} />
                 ) : getResultPreviewKind(item.resultUrl, item.section) === "text" ? (
                   <div className="p-4">
-                    <pre className="line-clamp-8 whitespace-pre-wrap rounded-[18px] border border-white/[0.08] bg-white/[0.03] p-4 text-[13px] leading-6 text-white/78">
+                    <pre className="line-clamp-8 whitespace-pre-wrap rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-[13px] leading-6 text-white/[0.78]">
                       {decodeDataTextUrl(item.resultUrl)}
                     </pre>
                   </div>
                 ) : null}
               </div>
             ) : null}
-            <div className="grid gap-2 text-[14px] font-medium text-white/66">
+            <div className="grid gap-2 text-[14px] font-medium text-white/[0.66]">
               <div>{item.costTokens} токенов</div>
               <div>{formatDate(item.createdAt)}</div>
             </div>
@@ -4363,7 +4359,7 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
                   href={item.resultUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
+                  className="inline-flex items-center justify-center rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
                 >
                   Открыть
                 </a>
@@ -4372,14 +4368,14 @@ function ArchiveSection({ history: allHistory }: { history: AiStudioHistoryItem[
                 <a
                   href={getResultDownloadHref(item.id, item.resultUrl)}
                   download={getResultDownloadName({ modelCode: item.modelCode, section: item.section }, item.resultUrl)}
-                  className="inline-flex items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
+                  className="inline-flex items-center justify-center rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
                 >
                   Скачать
                 </a>
               ) : null}
               <Link
                 href={`/dashboard/ai-studio/${item.section}?repeat=${item.id}`}
-                className="inline-flex items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
+                className="inline-flex items-center justify-center rounded-xl border border-white/[0.10] bg-white/[0.03] px-4 py-2 text-[13px] font-medium text-white/80 transition-[background-color,border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-white/[0.05]"
               >
                 Повторить
               </Link>

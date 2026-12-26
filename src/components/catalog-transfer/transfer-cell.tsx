@@ -126,7 +126,7 @@ export function TransferCell({ field, value, onChange, id, describedBy, error, p
                 >
                   <span className="min-w-0 flex-1 truncate">{item}</span>
                   {field === "type" ? <span className="text-[12.5px] text-white/40">{TYPE_NOTES[item]}</span> : null}
-                  {item === value ? <Check className="h-3.5 w-3.5 text-[#a99bff]" /> : null}
+                  {item === value ? <Check className="h-3.5 w-3.5 text-[#b7aaff]" /> : null}
                 </li>
               ))}
             </ul>
@@ -167,7 +167,7 @@ function CellPopover({ anchor, children }: { anchor: React.RefObject<HTMLElement
   return createPortal(
     <div
       ref={ref}
-      className="icm-cell-popover fixed z-[300] overflow-hidden rounded-[16px] border border-white/[0.09] bg-[#191a23] shadow-[0_20px_50px_-18px_rgba(0,0,0,0.85)]"
+      className="icm-cell-popover fixed z-[300] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1f1f20] shadow-[0_20px_50px_-18px_rgba(0,0,0,0.85)]"
     >
       {children}
     </div>,

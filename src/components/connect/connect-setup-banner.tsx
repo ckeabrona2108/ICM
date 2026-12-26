@@ -23,8 +23,8 @@ export function ConnectSetupBanner() {
   }, []);
   if (!show) return null;
   return (
-    <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-violet-300/20 bg-violet-400/[0.07] p-4 sm:p-5">
-      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-400/15 text-violet-200">
+    <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.09] bg-[#151516] p-4 sm:p-5">
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white/80">
         <Send className="size-5" />
       </span>
       <div className="min-w-0 flex-[1_1_14rem]">
@@ -35,7 +35,7 @@ export function ConnectSetupBanner() {
       </div>
       <Link
         href="/dashboard/partner/settings#connect"
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ad99ff] px-4 text-sm font-semibold text-[#19142d] transition hover:bg-[#c3b4ff] active:scale-[0.97]"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-sm font-semibold text-white transition hover:bg-[#8b72ff] active:scale-[0.97]"
       >
         Подключить <ArrowRight aria-hidden className="size-4" />
       </Link>

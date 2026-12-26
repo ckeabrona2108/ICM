@@ -21,9 +21,9 @@ interface TransferSheetViewProps {
 /** The transfer sheet on the screen: the Excel file's columns in the same order, without «ПО КОД». */
 export function TransferSheetView({ releases, mark, releaseHref }: TransferSheetViewProps) {
   return (
-    <div className="max-h-[560px] overflow-auto rounded-[14px] border border-white/[0.08]" tabIndex={0} role="region" aria-label="Таблица переноса">
+    <div className="max-h-[560px] overflow-auto rounded-xl border border-white/[0.08]" tabIndex={0} role="region" aria-label="Таблица переноса">
       <table className="w-max border-separate border-spacing-0 text-left text-[12.5px]">
-        <thead className="sticky top-0 z-20 bg-[#1b1c24]">
+        <thead className="sticky top-0 z-20 bg-[#1a1a1b]">
           <tr className="text-[13px] font-semibold text-white">
             <th colSpan={TRACK_PART} className="px-3 pb-1 pt-3">
               <span className="sticky left-3">I. Релиз</span>
@@ -66,7 +66,7 @@ export function TransferSheetView({ releases, mark, releaseHref }: TransferSheet
                           {shown}
                         </Link>
                       ) : (
-                        shown || <span className="text-white/20">пусто</span>
+                        shown || <span className="text-white/40">пусто</span>
                       )}
                     </td>
                   );

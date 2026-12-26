@@ -29,7 +29,7 @@ const STATUS: Record<CalendarReleaseStatus, { label: string; dot: string; chip: 
   approved: { label: "Принят", dot: "bg-emerald-400", chip: "bg-white/[0.05] text-emerald-200" },
   moderation: { label: "На модерации", dot: "bg-sky-400", chip: "bg-white/[0.05] text-sky-200" },
   verification: { label: "Проверка договора", dot: "bg-violet-400", chip: "bg-white/[0.05] text-violet-200" },
-  changes: { label: "Нужны правки", dot: "bg-amber-400", chip: "bg-white/[0.05] text-amber-200" },
+  changes: { label: "Нужны правки", dot: "bg-amber-400", chip: "bg-white/[0.05] text-white/85" },
   draft: { label: "Черновик", dot: "bg-white/40", chip: "bg-white/[0.07] text-white/60" }
 };
 
@@ -39,7 +39,7 @@ const FIT = {
   late: { label: "поздно", className: "bg-rose-400/70" }
 } as const;
 
-const cardClass = "rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
 
 function plural(count: number, one: string, few: string, many: string): string {
   const mod10 = count % 10;
@@ -56,7 +56,7 @@ function ReleaseLine({ release, now }: { release: CalendarRelease; now: Date }) 
       <PartnerCoverImage url={release.coverUrl} className="h-11 w-11 shrink-0 rounded-xl" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-white">{release.title}</span>
-        <span className="block truncate text-[12px] text-white/45">
+        <span className="block truncate text-[12px] text-white/60">
           {release.artist} · выход {relativeDayLabel(release.date, now)}
         </span>
         {release.queue ? <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ux-accent)]">{queueLine(release.queue, now)}</span> : null}
@@ -100,17 +100,14 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
       <PageHeader title="Календарь релизов" description="План выхода на месяц, очередь модерации и сроки, к которым нужно успеть отправить релизы." />
 
       <section className={cn(cardClass, "relative z-10")}>
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full opacity-40 blur-3xl" style={{ background: "var(--ux-accent)" }} />
-        </div>
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-white/45">План на {MONTHS[Number(view.planMonth.slice(5, 7)) - 1].toLowerCase()}</p>
+            <p className="text-[13px] font-semibold text-white/60">План на {MONTHS[Number(view.planMonth.slice(5, 7)) - 1].toLowerCase()}</p>
             <p className="mt-1 text-[34px] font-semibold leading-none text-white sm:text-[40px]">
               {view.paused ? "Каникулы" : (
                 <>
                   {view.accepted}
-                  <span className="text-white/35"> / {view.minimum}</span>
+                  <span className="text-white/50"> / {view.minimum}</span>
                   <span className="ml-2 text-[16px] font-medium text-white/55">{plural(view.accepted, "принят", "принято", "принято")}</span>
                 </>
               )}
@@ -122,7 +119,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
             <p className="mt-3 max-w-[620px] text-[14px] leading-relaxed text-white/70">{advice}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[12.5px] font-semibold">
               <span className="rounded-full bg-sky-400/10 px-3 py-1 text-sky-300">На модерации: {view.onModeration}</span>
-              {view.changes > 0 ? <span className="rounded-full bg-amber-400/10 px-3 py-1 text-amber-200">Нужны правки: {view.changes}</span> : null}
+              {view.changes > 0 ? <span className="rounded-full bg-white/[0.05] px-3 py-1 text-white/85">Нужны правки: {view.changes}</span> : null}
               {view.drafts > 0 ? <span className="rounded-full bg-white/[0.07] px-3 py-1 text-white/60">Черновики: {view.drafts}</span> : null}
             </div>
           </div>
@@ -158,7 +155,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[12px] font-semibold text-white/35 sm:gap-1.5">
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[12px] font-semibold text-white/50 sm:gap-1.5">
             {WEEKDAYS.map((weekday) => (
               <span key={weekday}>{weekday}</span>
             ))}
@@ -180,7 +177,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={cn("text-[12px] font-semibold tabular-nums", isToday ? "text-white" : day.dayOff ? "text-white/30" : "text-white/65")}>
+                    <span className={cn("text-[12px] font-semibold tabular-nums", isToday ? "text-white" : day.dayOff ? "text-white/50" : "text-white/65")}>
                       {Number(day.date.slice(8))}
                     </span>
                     {day.fit && items.length === 0 ? (
@@ -191,17 +188,17 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
                     {items.slice(0, 3).map((item) => (
                       <Link key={item.id} href={`/dashboard/releases/${item.id}`} title={`${item.title} — ${item.artist} · ${STATUS[item.status].label}`} className="relative">
                         <PartnerCoverImage url={item.coverUrl} className="h-6 w-6 rounded-md sm:h-9 sm:w-9 sm:rounded-lg" />
-                        <span className={cn("absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#11131c]", STATUS[item.status].dot)} />
+                        <span className={cn("absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#151516]", STATUS[item.status].dot)} />
                       </Link>
                     ))}
-                    {items.length > 3 ? <span className="self-center text-[11px] font-semibold text-white/50">+{items.length - 3}</span> : null}
+                    {items.length > 3 ? <span className="self-center text-[11px] font-semibold text-white/60">+{items.length - 3}</span> : null}
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-white/50">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-white/60">
             {(["approved", "moderation", "changes", "draft"] as const).map((key) => (
               <span key={key} className="inline-flex items-center gap-1.5">
                 <span className={cn("h-2 w-2 rounded-full", STATUS[key].dot)} />
@@ -218,7 +215,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
               ))}
             </span>
           </div>
-          <p className="mt-2 text-[12px] leading-relaxed text-white/40">
+          <p className="mt-2 text-[12px] leading-relaxed text-white/50">
             Модерации нужно 1–2 рабочих дня, в выходные и праздники релизы не проверяются. Релизы партнёров идут в очереди первыми.
           </p>
         </section>
@@ -230,7 +227,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
               Очередь модерации
             </h2>
             {view.queue.length === 0 ? (
-              <p className="mt-3 text-[13.5px] text-white/50">Сейчас на модерации ничего нет.</p>
+              <p className="mt-3 text-[13.5px] text-white/60">Сейчас на модерации ничего нет.</p>
             ) : (
               <div className="mt-2 space-y-0.5">
                 {view.queue.map((release) => (
@@ -246,7 +243,7 @@ export default async function PartnerCalendarPage({ searchParams }: { searchPara
               Выходят в {MONTHS_IN[monthIndex - 1]}
             </h2>
             {view.releases.length === 0 ? (
-              <p className="mt-3 text-[13.5px] text-white/50">На этот месяц релизов пока нет.</p>
+              <p className="mt-3 text-[13.5px] text-white/60">На этот месяц релизов пока нет.</p>
             ) : (
               <div className="mt-2 space-y-0.5">
                 {view.releases.map((release) => (

@@ -119,13 +119,13 @@ function pickTickStep(pxPerSec: number): number {
 }
 
 const fieldClass =
-  "block w-full rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-[15px] text-white placeholder:text-white/30 transition-colors hover:border-white/[0.16] focus:border-[#7b61ff]/70 focus:bg-white/[0.05] focus:outline-none focus:ring-4 focus:ring-[#7b61ff]/15";
+  "block w-full rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-[15px] text-white placeholder:text-white/50 transition-colors hover:border-white/[0.16] focus:border-[#7b61ff]/70 focus:bg-white/[0.05] focus:outline-none focus:ring-4 focus:ring-[#7b61ff]/15";
 
 function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "relative rounded-3xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] backdrop-blur-xl",
+        "relative rounded-2xl border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] backdrop-blur-xl",
         "before:pointer-events-none before:absolute before:inset-x-10 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[#a78bfa]/50 before:to-transparent",
         className
       )}
@@ -154,12 +154,12 @@ function Steps({ step }: { step: 1 | 2 | 3 }) {
                   "grid h-7 w-7 place-items-center rounded-full text-[12px] font-semibold transition-colors",
                   active && "bg-[#7b61ff] text-white shadow-[0_0_0_4px_rgba(123,97,255,0.18)]",
                   done && "bg-[#7b61ff]/20 text-[#c4b5fd]",
-                  !active && !done && "bg-white/[0.06] text-white/40"
+                  !active && !done && "bg-white/[0.06] text-white/50"
                 )}
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : n}
               </span>
-              <span className={cn("text-[13px] font-medium", active ? "text-white" : "hidden text-white/45 sm:inline")}>{label}</span>
+              <span className={cn("text-[13px] font-medium", active ? "text-white" : "hidden text-white/60 sm:inline")}>{label}</span>
             </span>
           </React.Fragment>
         );
@@ -200,17 +200,17 @@ function AudioDropzone({
   if (file) {
     return (
       <div className="flex items-center gap-4 rounded-2xl border border-[#7b61ff]/25 bg-[#7b61ff]/[0.07] px-4 py-3.5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7b61ff] to-[#3b82f6] text-white shadow-[0_8px_24px_-8px_rgba(123,97,255,0.8)]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7b61ff] to-[#3b82f6] text-white">
           <FileAudio className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-white">{file.name}</p>
-          <p className="text-[12px] text-white/45">{formatBytes(file.size)} · готов к синхронизации</p>
+          <p className="text-[12px] text-white/60">{formatBytes(file.size)} · готов к синхронизации</p>
         </div>
         <button
           type="button"
           onClick={onClear}
-          className="grid h-9 w-9 place-items-center rounded-xl text-white/45 transition-colors hover:bg-white/[0.08] hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-xl text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
           aria-label="Убрать файл"
         >
           <X className="h-4 w-4" />
@@ -247,9 +247,9 @@ function AudioDropzone({
         </span>
         <span className="relative">
           <span className="block text-[15px] font-semibold text-white">Перетащите трек сюда или нажмите, чтобы выбрать</span>
-          <span className="mt-1 block text-[12px] text-white/40">WAV, MP3, FLAC · до 150 МБ</span>
+          <span className="mt-1 block text-[12px] text-white/50">WAV, MP3, FLAC · до 150 МБ</span>
           {restoredName ? (
-            <span className="mt-3 inline-block rounded-full bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200/90">
+            <span className="mt-3 inline-block rounded-full bg-white/[0.05] px-3 py-1 text-[12px] text-white/85">
               Прикрепите «{restoredName}» снова — аудио не хранится между визитами
             </span>
           ) : null}
@@ -358,7 +358,7 @@ function Waveform({
           {ticks.map((t) => (
             <span
               key={t}
-              className="absolute top-0 h-full border-l border-white/[0.08] pl-1.5 pt-1.5 text-[10px] tabular-nums text-white/35"
+              className="absolute top-0 h-full border-l border-white/[0.08] pl-1.5 pt-1.5 text-[10px] tabular-nums text-white/50"
               style={{ left: t * pxPerSec }}
             >
               {formatClock(t)}
@@ -376,7 +376,7 @@ function Waveform({
           {peaks ? (
             <canvas ref={canvasRef} className="relative block" style={{ width: innerW, height: WAVE_HEIGHT }} />
           ) : (
-            <div className="flex h-full items-center justify-center gap-2 text-[12px] text-white/35">
+            <div className="flex h-full items-center justify-center gap-2 text-[12px] text-white/50">
               <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/20 border-t-[#a78bfa]" />
               Строим волну…
             </div>
@@ -572,7 +572,7 @@ function SyncWorkspace({
             <ArrowLeft className="h-4 w-4" />
           </span>
           <span>
-            <span className="block text-[12px] text-white/40">Назад к тексту</span>
+            <span className="block text-[12px] text-white/50">Назад к тексту</span>
             <span className="block max-w-[60vw] truncate text-[16px] font-semibold text-white sm:max-w-md">{heading}</span>
           </span>
         </button>
@@ -612,9 +612,9 @@ function SyncWorkspace({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[22px] font-semibold tabular-nums tracking-tight text-white">
             {formatClock(time)}
-            <span className="text-white/30"> / {formatClock(duration)}</span>
+            <span className="text-white/50"> / {formatClock(duration)}</span>
           </p>
-          <div className="flex items-center gap-2 text-white/50">
+          <div className="flex items-center gap-2 text-white/60">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))}
@@ -677,7 +677,7 @@ function SyncWorkspace({
               type="button"
               onClick={download}
               disabled={synced.length === 0}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-[13.5px] font-semibold text-[#0b0b12] transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-white/90 active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-[13.5px] font-semibold text-[#0c0c0d] transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-white/90 active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/50"
             >
               <Download className="h-4 w-4" />
               Скачать TTML
@@ -689,7 +689,7 @@ function SyncWorkspace({
                 onMakeVideo();
               }}
               disabled={synced.length === 0}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#7b61ff] px-5 text-[13.5px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[13.5px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/50"
             >
               <Video className="h-4 w-4" />
               Сделать видео
@@ -715,7 +715,7 @@ function SyncWorkspace({
                   "Нажмите Play, чтобы начать разметку"
                 )}
               </span>
-              <span className="tabular-nums text-white/40">
+              <span className="tabular-nums text-white/50">
                 {Math.min(nextIndex, lines.length)}/{lines.length}
               </span>
             </div>
@@ -737,7 +737,7 @@ function SyncWorkspace({
             onPointerUp={endHold}
             onPointerCancel={endHold}
             className={cn(
-              "h-10 select-none rounded-full px-4 text-[13px] font-semibold transition-all disabled:opacity-35 sm:hidden",
+              "h-10 select-none rounded-xl px-4 text-[13px] font-semibold transition-all disabled:opacity-35 sm:hidden",
               holdBegin != null ? "bg-[#7b61ff] text-white" : "bg-white/[0.08] text-white/80"
             )}
           >
@@ -747,8 +747,8 @@ function SyncWorkspace({
 
         <div ref={tableRef} className="mt-5 max-h-[420px] overflow-y-auto rounded-2xl border border-white/[0.06]">
           <table className="w-full border-collapse text-left text-[14px]">
-            <thead className="sticky top-0 z-[1] bg-[#12131c]/95 backdrop-blur">
-              <tr className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/35">
+            <thead className="sticky top-0 z-[1] bg-[#151516]/95 backdrop-blur">
+              <tr className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/50">
                 <th className="w-[84px] px-3 py-3 font-medium sm:w-[110px] sm:px-4">Старт</th>
                 <th className="w-[84px] px-3 py-3 font-medium sm:w-[110px] sm:px-4">Конец</th>
                 <th className="px-3 py-3 font-medium sm:px-4">Текст</th>
@@ -769,7 +769,7 @@ function SyncWorkspace({
                       s && "cursor-pointer text-white/55 hover:bg-white/[0.03]",
                       current && !recording && "bg-white/[0.04] text-white",
                       recording && "bg-[#7b61ff]/[0.16] text-white",
-                      !s && !current && "text-white/35"
+                      !s && !current && "text-white/50"
                     )}
                   >
                     <td className="px-3 py-3 text-[12px] tabular-nums sm:px-4 sm:text-[14px]">
@@ -933,7 +933,7 @@ export function KaraokeStudio() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[18px] font-semibold text-white">Данные проекта</h2>
-            <p className="mt-0.5 text-[13px] text-white/40">Сохраняется автоматически в этом браузере</p>
+            <p className="mt-0.5 text-[13px] text-white/50">Сохраняется автоматически в этом браузере</p>
           </div>
           <button
             type="button"
@@ -984,12 +984,12 @@ export function KaraokeStudio() {
                   className={cn(fieldClass, "h-12 cursor-pointer appearance-none pr-11")}
                 >
                   {RELEASE_LANGUAGES.map((item) => (
-                    <option key={item.value} value={item.value} className="bg-[#14151a]">
+                    <option key={item.value} value={item.value} className="bg-[#151516]">
                       {item.label}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" />
               </span>
             </label>
           </div>
@@ -998,7 +998,7 @@ export function KaraokeStudio() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px] font-medium text-white/60">
               <label htmlFor="karaoke-lyrics">Текст трека — по одной фразе на строку</label>
               <span className="flex items-center gap-3">
-                {lineCount > 0 ? <span className="text-white/35">{lineCount} строк</span> : null}
+                {lineCount > 0 ? <span className="text-white/50">{lineCount} строк</span> : null}
                 {project.lyrics.trim() ? (
                   <button
                     type="button"
@@ -1012,12 +1012,12 @@ export function KaraokeStudio() {
               </span>
             </div>
             {needsTidy ? (
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-[13px] text-amber-100/90">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-[13px] text-white/85">
                 <span>Похоже, текст вставлен абзацем. Для караоке нужна одна короткая фраза на строку.</span>
                 <button
                   type="button"
                   onClick={tidy}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-200 px-3 text-[13px] font-semibold text-[#1a1406] transition-colors hover:bg-amber-100"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#7b61ff] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#8b74ff]"
                 >
                   <WandSparkles className="h-4 w-4" />
                   Разбить на строки
@@ -1056,7 +1056,7 @@ export function KaraokeStudio() {
               type="button"
               disabled={!canSync}
               onClick={() => setStep(2)}
-              className="group inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#7b61ff] px-7 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/35"
+              className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b61ff] px-6 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 [@media(hover:hover)]:hover:bg-[#6a4ff0] active:scale-[0.97] disabled:pointer-events-none disabled:bg-white/10 disabled:text-white/50"
             >
               Открыть синхронизацию
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

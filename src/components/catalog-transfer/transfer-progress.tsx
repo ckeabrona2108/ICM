@@ -24,9 +24,9 @@ export function TransferProgress({ request }: { request: CatalogTransferRequest 
         const at = index === 0 ? request.createdAt : index <= current ? [...request.history].reverse().find((event) => event.status === step.status)?.at : undefined;
         return (
           <li key={step.status} aria-current={active ? "step" : undefined} className="min-w-0">
-            <span className={cn("block h-1.5 rounded-full", passed ? "bg-[#7b61ff]" : active ? (fixing ? "bg-amber-400" : "bg-[#b9a8ff]") : "bg-white/[0.09]")} />
-            <span className={cn("mt-2.5 flex items-center gap-1.5 text-[12px] font-medium leading-tight sm:text-[14px]", active ? "text-white" : passed ? "text-white/75" : "text-white/35")}>
-              {passed ? <Check aria-hidden className="hidden h-3.5 w-3.5 shrink-0 text-[#a99bff] sm:block" strokeWidth={2.5} /> : null}
+            <span className={cn("block h-1.5 rounded-full", passed ? "bg-[#7b61ff]" : active ? (fixing ? "bg-[#e8776b]" : "bg-[#b9a8ff]") : "bg-white/[0.09]")} />
+            <span className={cn("mt-2.5 flex items-center gap-1.5 text-[12px] font-medium leading-tight sm:text-[14px]", active ? "text-white" : passed ? "text-white/75" : "text-white/50")}>
+              {passed ? <Check aria-hidden className="hidden h-3.5 w-3.5 shrink-0 text-[#b7aaff] sm:block" strokeWidth={2.5} /> : null}
               {step.label}
             </span>
             {at ? <span className="mt-0.5 block text-[12px] text-white/45">{dayFormat.format(new Date(at)).replace(".", "")}</span> : null}
@@ -48,7 +48,7 @@ const QUESTIONS = [
 export function TransferQuestions() {
   const [open, setOpen] = React.useState<number | null>(null);
   return (
-    <div className="mt-4 divide-y divide-white/[0.08] rounded-[24px] border border-white/[0.09] bg-[#13151d] px-5 sm:px-6">
+    <div className="mt-4 divide-y divide-white/[0.08] rounded-2xl border border-white/[0.09] bg-[#151516] px-5 sm:px-6">
       {QUESTIONS.map((item, index) => {
         const shown = open === index;
         return (

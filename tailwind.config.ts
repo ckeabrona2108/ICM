@@ -44,8 +44,10 @@ const config: Config = {
         }
       },
       borderRadius: {
-        xl: "1rem",
-        "2xl": "1.5rem"
+        // The cabinet uses tighter corners than the public site (globals.css, «Cabinet: graphite»).
+        xl: "var(--icm-radius-xl, 1rem)",
+        "2xl": "var(--icm-radius-2xl, 1.5rem)",
+        "3xl": "var(--icm-radius-2xl, 1.5rem)"
       },
       boxShadow: {
         glow: "0 0 80px rgba(76, 130, 255, 0.22)",

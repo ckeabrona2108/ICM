@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_USER_AVATAR_URL } from "@/lib/avatar";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowDownRight, ArrowUpRight, Award, BookOpen, Check, ChevronRight, Clock3, Share2, Gauge, Layers3, LoaderCircle, LockKeyhole, Settings2, Star, X } from "lucide-react";
 
@@ -31,8 +32,8 @@ const fmt = new Intl.NumberFormat("ru-RU");
 const date = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long", timeZone: "UTC" });
 const action = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.045] px-4 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const muted = "text-[#bbb6ca]";
-const cardClass = "rounded-[20px] border border-white/10 bg-[#15131c] p-4 sm:p-5";
-const selectClass = "min-h-11 w-full rounded-xl border border-white/15 bg-[#1d1928] px-3 text-sm text-white";
+const cardClass = "rounded-2xl border border-white/10 bg-[#151516] p-4 sm:p-5";
+const selectClass = "min-h-11 w-full rounded-xl border border-white/15 bg-[#1f1f20] px-3 text-sm text-white";
 
 function day(value: string) { return date.format(new Date(value)); }
 function progressText(card: AchievementCard) {
@@ -50,11 +51,10 @@ function Meter({ value, label }: { value: number; label: string }) {
 }
 
 function Avatar({ owner }: { owner: ResolvedOwner }) {
-  const initial = owner.name.trim().slice(0, 1).toUpperCase();
   const [errored, setErrored] = useState(false);
   return <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/15 bg-white/10 text-xs font-semibold" aria-hidden>
     {/* eslint-disable-next-line @next/next/no-img-element -- legacy avatars are stored on different configured hosts. */}
-    {owner.avatar && !errored ? <img src={owner.avatar} alt="" className="size-full object-cover" onError={() => setErrored(true)} /> : initial}
+    <img src={owner.avatar && !errored ? owner.avatar : DEFAULT_USER_AVATAR_URL} alt="" className="size-full object-cover" onError={() => setErrored(true)} />
   </div>;
 }
 
@@ -75,7 +75,7 @@ function BadgeCard({ card, open, compact = false }: { card: AchievementCard; ope
         <LegacyEmblem size={compact ? 50 : 90} rarity={card.rarity} icon={card.icon} locked={!earned && !compact} still />
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-start">
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.08em] text-[var(--rarity)]">{card.rarityLabel}</p>
+        <p className="mb-1 text-[12px] font-medium text-white/60">{card.rarityLabel}</p>
         <p className="w-full break-words text-sm font-semibold leading-snug text-white sm:text-base">{card.title}</p>
         <p className={`mt-1 text-[11px] leading-relaxed ${muted}`}>{STATUS[card.status]} · {fmt.format(card.xp)} XP</p>
         {earned && card.achievedAt ? <time className={`mt-1 text-[11px] ${muted}`} dateTime={card.achievedAt}>{day(card.achievedAt)}</time> : null}
@@ -458,7 +458,7 @@ export function LegacyCareerPage({ ownerType }: { ownerType: OwnerType }) {
     } finally { setFinding(false); }
   }
 
-  if (!data) return <div className={`${styles.page} min-h-48 p-4 sm:p-6`}>
+  if (!data) return <div className={`${styles.page} min-h-48`}>
     <h1 className="text-3xl font-semibold">{title}</h1>
     {error ? <div className="mt-4 space-y-3"><p role="alert" className="text-sm text-rose-200">{error}</p><button type="button" className={action} onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Повторить</button></div>
       : <p role="status" className={`mt-4 flex items-center gap-2 text-sm ${muted}`}><LoaderCircle size={16} className="motion-safe:animate-spin" aria-hidden />Загружаем карьеру…</p>}

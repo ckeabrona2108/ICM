@@ -44,7 +44,7 @@ export function ReferralBonusOption({
   if (!available || !status) return null;
 
   return (
-    <section className="rounded-[26px] border border-emerald-400/25 bg-[linear-gradient(180deg,rgba(16,120,90,0.30),rgba(14,14,17,0.98))] p-5 sm:p-6">
+    <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-emerald-400/15 text-emerald-200">
           <Users className="h-4.5 w-4.5" />
@@ -61,7 +61,7 @@ export function ReferralBonusOption({
       </div>
       <label
         className={cn(
-          "mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-[18px] border px-4 py-3 transition-colors",
+          "mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-2xl border px-4 py-3 transition-colors",
           enabled ? "border-emerald-300/40 bg-emerald-400/[0.10]" : "border-white/[0.08] bg-black/20"
         )}
       >

@@ -21,6 +21,7 @@ export type FinanceFileMeta = {
   preamble?: Array<{ label: string; value: string }>;
   footerTotals?: Record<string, number>;
   skippedFooterRows?: number;
+  notes?: string[];
 };
 
 export type FinanceBreakdownItem = { name: string; amount: number; quantity: number; rows: number };

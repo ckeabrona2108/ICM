@@ -48,7 +48,7 @@ async function logoAsJpeg(source: string | Blob) {
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Браузер не смог подготовить картинку.");
-  context.fillStyle = "#101322";
+  context.fillStyle = "#151516";
   context.fillRect(0, 0, size, size);
   // The picture fills the whole circle, like an avatar set by hand: cropped to a square from the
   // middle, with no frame around it.
@@ -63,15 +63,15 @@ async function logoAsJpeg(source: string | Blob) {
 }
 const tones: Record<keyof typeof statuses, string> = {
   not_connected: "bg-white/[0.06] text-white/70",
-  verifying: "bg-white/[0.05] text-amber-200",
+  verifying: "bg-white/[0.05] text-white/85",
   connected: "bg-white/[0.05] text-emerald-200",
   error: "bg-white/[0.05] text-rose-200",
   reauth: "bg-white/[0.05] text-rose-200",
   disconnected: "bg-white/[0.06] text-white/60",
   development: "bg-white/[0.06] text-white/60"
 };
-const field = "mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 py-2.5 text-base font-normal text-white placeholder:text-white/40 focus:border-violet-300";
-const button = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#ad99ff] px-4 py-2 text-sm font-semibold text-[#19142d] hover:bg-[#c3b4ff] disabled:opacity-50";
+const field = "mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 py-2.5 text-base font-normal text-white placeholder:text-white/50 focus:border-violet-300";
+const button = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7b61ff] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8b72ff] disabled:opacity-50";
 const secondary = "min-h-11 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:border-white/40 disabled:opacity-50";
 
 async function requestChannels(body?: Record<string, unknown>, signal?: AbortSignal): Promise<Channel[] | null> {
@@ -226,8 +226,8 @@ function Sheet({ open, onClose, title, icon, status, children }: {
       // Escape closes only this window, never the setup wizard underneath.
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/80 sm:!m-auto sm:h-fit sm:max-h-[min(860px,calc(100dvh-48px))] sm:max-w-[600px] sm:rounded-3xl">
-      {open && <div className="flex h-full max-h-[inherit] flex-col bg-[#12131b] sm:h-auto sm:rounded-3xl sm:border sm:border-white/10">
+      className="!m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-black/80 sm:!m-auto sm:h-fit sm:max-h-[min(860px,calc(100dvh-48px))] sm:max-w-[600px] sm:rounded-2xl">
+      {open && <div className="flex h-full max-h-[inherit] flex-col bg-[#151516] sm:h-auto sm:rounded-2xl sm:border sm:border-white/10">
         <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
           {icon}
           <div className="min-w-0 flex-1">
@@ -358,7 +358,7 @@ function ChannelCard({ initial, onboarding, onStarted }: {
   }
 
   return (
-    <article className="min-w-0 space-y-4 rounded-2xl border border-white/[0.12] bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-4 text-sm leading-6 text-white [overflow-wrap:anywhere] sm:p-5">
+    <article className="min-w-0 space-y-4 rounded-2xl border border-white/[0.12] bg-white/[0.04] p-4 text-sm leading-6 text-white [overflow-wrap:anywhere] sm:p-5">
       <div className="flex items-start gap-3">
         <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${telegram ? "bg-[#2aabee]/15 text-[#6fcaf6]" : "bg-[#0077ff]/15 text-[#7fb4ff]"}`}>
           {telegram ? <Send className="size-5" /> : <span className="text-[13px] font-bold tracking-tight">VK</span>}
@@ -466,7 +466,7 @@ function ChannelCard({ initial, onboarding, onStarted }: {
               ) : channel.logoUrl && failedLogo !== channel.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the partner's own uploaded logo
                 <img src={channel.logoUrl} alt="Предпросмотр аватара с логотипом студии" onError={() => setFailedLogo(channel.logoUrl ?? undefined)}
-                  className="size-12 shrink-0 rounded-full border border-white/10 bg-[#101322] object-contain p-[5px]" />
+                  className="size-12 shrink-0 rounded-full border border-white/10 bg-[#151516] object-contain p-[5px]" />
               ) : null}
               <p className="min-w-0 flex-[1_1_10rem] text-white/75">
                 {channel.avatarAt

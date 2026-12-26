@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, ChevronDown, ExternalLink, Link2, Loader2, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ExternalLink, Link2, Loader2, Plus, Music2, Search, UserRound, X } from "lucide-react";
 
 import { SmartLinkPlatformIcon } from "@/components/smart-link/platform-icon";
 import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
@@ -91,10 +91,6 @@ function formatDate(value: string | null): string {
   return day && month ? `${day}.${month}.${year}` : value;
 }
 
-function initials(name: string): string {
-  return name.replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 2).toUpperCase() || "♪";
-}
-
 async function postJson(url: string, body?: unknown): Promise<Overview> {
   const response = await fetch(url, {
     method: "POST",
@@ -121,7 +117,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-[18px] border border-white/10 bg-[#14151c] p-5 sm:max-w-[640px] sm:rounded-[18px]"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-white/10 bg-[#151516] p-5 sm:max-w-[640px] sm:rounded-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h3 className="text-[17px] font-semibold text-white">{title}</h3>
@@ -139,9 +135,20 @@ function Cover({ src, label, size = 64 }: { src: string | null; label: string; s
   return src ? (
     <img src={src} alt="" className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />
   ) : (
-    <div className="grid shrink-0 place-items-center rounded-lg bg-white/[0.07] text-sm font-semibold text-white/70" style={{ width: size, height: size }}>
-      {initials(label)}
+    <div className="grid shrink-0 place-items-center rounded-lg bg-white/[0.07] text-sm font-semibold text-white/40" title={label} style={{ width: size, height: size }}>
+      <Music2 className="h-[38%] w-[38%]" />
     </div>
+  );
+}
+
+/** The artist's own photo from a linked platform profile; a plain figure until one is linked. */
+function ArtistPhoto({ src }: { src: string | null }) {
+  return src ? (
+    <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+  ) : (
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/45">
+      <UserRound className="h-5 w-5" />
+    </span>
   );
 }
 
@@ -150,7 +157,7 @@ function CheckPill({ check }: { check: MatchCheck }) {
     ? "bg-white/[0.05] text-emerald-200"
     : check.ok === false
       ? "bg-white/[0.05] text-rose-200"
-      : "bg-white/[0.05] text-amber-200";
+      : "bg-white/[0.05] text-white/85";
   return (
     <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs ${tone}`}>
       {check.ok === true ? <Check className="h-3 w-3" /> : check.ok === false ? <X className="h-3 w-3" /> : null}
@@ -195,7 +202,7 @@ function ManualLinkForm({
             setError(null);
           }}
           placeholder={placeholder}
-          className="h-9 min-w-0 flex-1 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 text-[13.5px] text-white/90 outline-none placeholder:text-white/40 focus:border-zinc-600"
+          className="h-9 min-w-0 flex-1 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 text-[13.5px] text-white/90 outline-none placeholder:text-white/40 focus:border-[#7b61ff]/70"
         />
         <button type="submit" disabled={busy} className="h-9 shrink-0 rounded-[10px] border border-white/10 px-3 text-[13px] text-white/90 hover:bg-white/[0.07] disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}
@@ -241,7 +248,7 @@ function ProfileDialog({
       {confirmed.length > 0 ? (
         <div className="mb-4 space-y-2">
           {confirmed.map((profile) => (
-            <div key={profile.id} className="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3">
+            <div key={profile.id} className="flex items-center gap-3 rounded-xl border border-white/[0.09] p-3">
               <Cover src={profile.imageUrl} label={profile.name} size={44} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-white">{profile.name}</p>
@@ -289,7 +296,7 @@ function ProfileDialog({
                   type="button"
                   disabled={busyId !== null}
                   onClick={() => decide(profile.id, "confirm")}
-                  className="h-8 rounded-lg bg-white px-3 text-[13px] font-medium text-black hover:bg-zinc-200 disabled:opacity-60"
+                  className="h-8 rounded-lg bg-[#7b61ff] px-3 text-[13px] font-medium text-white hover:bg-[#8a73ff] disabled:opacity-60"
                 >
                   {busyId === profile.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Это я"}
                 </button>
@@ -386,7 +393,7 @@ function MatchDialog({
             </div>
           </div>
 
-          <dl className="mt-4 divide-y divide-white/[0.06]/80 border-t border-white/10 text-[13px]">
+          <dl className="mt-4 divide-y divide-white/[0.06] border-t border-white/10 text-[13px]">
             {candidate.checks.map((check) => (
               <div key={check.field} className="flex items-center justify-between gap-3 py-2">
                 <dt className="text-white/55">{CHECK_LABELS[check.field]}</dt>
@@ -405,7 +412,7 @@ function MatchDialog({
               type="button"
               disabled={busy !== null}
               onClick={() => act({ kind: "confirm", url: candidate.url }, "confirm")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#7b61ff] px-3.5 text-[13px] font-medium text-white hover:bg-[#8b72ff] disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7b61ff] px-3.5 text-[13px] font-medium text-white hover:bg-[#8b72ff] disabled:opacity-60"
             >
               {busy === "confirm" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               Да, это мой релиз
@@ -485,7 +492,7 @@ function ProfileChip({ card, platform, onOpen }: { card: Card; platform: string;
   const [text, tone] = confirmed
     ? ["Привязан", "text-emerald-300"]
     : suggested
-      ? ["Проверьте", "text-amber-300"]
+      ? ["Проверьте", "text-white/85"]
       : SEARCHABLE.has(platform)
         ? ["Не найден", "text-white/40"]
         : ["Вставить ссылку", "text-white/40"];
@@ -516,7 +523,7 @@ function CellButton({ cell, onOpen }: { cell: Cell; onOpen: () => void }) {
     );
   }
   const styles: Record<Exclude<CellState, "found">, [string, string]> = {
-    review: ["Это он?", "bg-white/[0.05] text-amber-200"],
+    review: ["Это он?", "bg-white/[0.05] text-white/85"],
     broken: ["Не открывается", "bg-white/[0.05] text-rose-200"],
     upcoming: ["Ждём выхода", "text-white/40"],
     waiting: ["Ждём", "text-white/40 hover:text-white/70"],
@@ -560,7 +567,7 @@ export function ReleaseLinksFinder() {
   if (loadError) return <p className="text-sm text-rose-300">{loadError}</p>;
   if (!overview) {
     return (
-      <div className="flex items-center gap-2 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-white/40">
+      <div className="flex items-center gap-2 rounded-2xl border border-white/[0.09] bg-[#151516] px-4 py-5 text-sm text-white/40">
         <Loader2 className="h-4 w-4 animate-spin" /> Загружаем ссылки на площадки…
       </div>
     );
@@ -600,7 +607,7 @@ export function ReleaseLinksFinder() {
   };
 
   return (
-    <section id="release-links" className="scroll-mt-24 rounded-[16px] border border-white/10 bg-white/[0.03]">
+    <section id="release-links" className="scroll-mt-24 rounded-2xl border border-white/[0.09] bg-[#151516]">
       <div className="flex flex-wrap items-center gap-3 p-4">
         <button
           type="button"
@@ -608,14 +615,16 @@ export function ReleaseLinksFinder() {
           aria-expanded={open}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-white/70">
-            <Link2 className="h-5 w-5" />
+          <span className="flex shrink-0 gap-1" aria-hidden>
+            {["yandex_music", "vk_music", "spotify"].map((code) => (
+              <SmartLinkPlatformIcon key={code} code={code} size={26} />
+            ))}
           </span>
           <span className="min-w-0">
-            <span className="block text-[15px] font-medium text-white">Ссылки на площадки</span>
+            <span className="block text-[15px] font-medium text-white">Где найдены ваши релизы</span>
             <span className="block text-[13px] text-white/55">
               {overview.rows.length > 0 ? `Найдены у ${foundRows} из ${overview.rows.length} релизов` : "Ищем сами каждый день"}
-              {reviewCount > 0 ? <span className="text-amber-300"> · проверьте {reviewCount}</span> : null}
+              {reviewCount > 0 ? <span className="text-white/85"> · проверьте {reviewCount}</span> : null}
             </span>
           </span>
           <ChevronDown className={`ml-auto h-5 w-5 shrink-0 text-white/40 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -624,10 +633,10 @@ export function ReleaseLinksFinder() {
           type="button"
           onClick={findReleases}
           disabled={searching}
-          className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-white/10 px-4 text-[14px] font-medium text-white/90 transition hover:bg-white/[0.04] disabled:opacity-70"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-[14px] font-medium text-white/90 transition hover:bg-white/[0.04] disabled:opacity-70"
         >
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          {searching ? "Ищем на площадках…" : "Найти мои релизы"}
+          {searching ? "Ищем на площадках…" : "Найти сейчас"}
         </button>
       </div>
 
@@ -639,11 +648,9 @@ export function ReleaseLinksFinder() {
 
           <div className="grid gap-3 lg:grid-cols-2">
             {overview.cards.map((card) => (
-              <div key={card.profileKey} className="rounded-[14px] border border-white/10 bg-white/[0.03] p-4">
+              <div key={card.profileKey} className="rounded-xl border border-white/[0.08] p-4">
                 <div className="mb-3 flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-200">
-                    {initials(card.name)}
-                  </div>
+                  <ArtistPhoto src={card.profiles.find((profile) => profile.status === "confirmed" && profile.imageUrl)?.imageUrl ?? null} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-medium text-white">{card.name}</p>
                     <p className="text-xs text-white/40">{card.releaseCount} релизов в кабинете</p>
@@ -673,7 +680,7 @@ export function ReleaseLinksFinder() {
           </div>
 
           {overview.rows.length > 0 ? (
-            <div className="overflow-x-auto rounded-[14px] border border-white/10 bg-white/[0.03]">
+            <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
               <table className="w-full min-w-[860px] table-fixed text-left">
                 <colgroup>
                   <col />
@@ -692,7 +699,7 @@ export function ReleaseLinksFinder() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06]/80">
+                <tbody className="divide-y divide-white/[0.06]">
                   {overview.rows.map((row) => (
                     <tr key={row.releaseId} className="hover:bg-white/[0.04]">
                       <td className="px-4 py-2.5">

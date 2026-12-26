@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { IceCharacter } from "@/components/dashboard/ice-character";
 import { PageSection } from "@/components/layout/dashboard-shell";
 import type { AnalyticsAiAnalyzeResponse, AnalyticsAiInsightResponse } from "@/lib/api/contracts";
 import type { AnalyticsFilterState } from "@/components/analytics/analytics-filters";
@@ -26,7 +27,7 @@ function priorityLabel(priority: "high" | "medium" | "low"): string {
 
 function priorityTone(priority: "high" | "medium" | "low"): string {
   if (priority === "high") return "border-rose-300/35 bg-rose-300/10 text-rose-100";
-  if (priority === "medium") return "border-amber-300/35 bg-amber-300/10 text-amber-100";
+  if (priority === "medium") return "border-white/[0.1] bg-white/[0.05] text-white/85";
   return "border-white/10 bg-white/[0.05] text-sky-200";
 }
 
@@ -144,11 +145,14 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
   return (
     <PageSection>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[18px] font-semibold text-white">AI Monitoring</h3>
+        <div className="flex items-center gap-3.5">
+          <IceCharacter mood={runningAnalyze || isProcessing ? "think" : isSuccess ? "happy" : "calm"} className="h-12 w-12" />
+          <div>
+          <h3 className="text-[18px] font-semibold text-white">Разбор от AI</h3>
           <p className="mt-1 text-[13px] text-white/65">
-            Анализ запускается вручную только по вашим агрегированным данным.
+            Что растёт, где слабо и что сделать дальше. Считаем только по вашим данным.
           </p>
+          </div>
         </div>
 
         <button
@@ -157,17 +161,17 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
             void runAnalyze();
           }}
           disabled={runningAnalyze || isProcessing}
-          className="h-10 rounded-xl border border-white/15 bg-white/5 px-4 text-[14px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-55"
+          className="h-10 rounded-xl bg-[#7b61ff] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#8a73ff] disabled:cursor-not-allowed disabled:opacity-55"
         >
           {runningAnalyze ? "Запуск..." : isSuccess ? "Обновить анализ" : "Проанализировать с AI"}
         </button>
       </div>
 
       <div className="mt-3">
-        <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/60">
+        <label className="text-[14px] text-white/75">
           Вопрос к AI
           <textarea
-            className="mt-1.5 min-h-[88px] w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2.5 text-[14px] font-medium text-white outline-none transition-colors placeholder:text-white/45 focus:border-[#7b61ff]/60"
+            className="mt-1.5 min-h-[64px] w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2.5 text-[14px] font-medium text-white outline-none transition-colors placeholder:text-white/60 focus:border-[#7b61ff]/60"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder="Например: Почему упали прослушивания и какой релиз лучше продвигать?"
@@ -203,24 +207,24 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
       {!loadingInitial && isSuccess && insight?.response ? (
         <div className="mt-4 space-y-4">
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Summary</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-white/90">{insight.response.summary}</p>
+            <p className="text-[16px] font-semibold text-white">Главное</p>
+            <p className="mt-2 text-[17px] leading-relaxed text-white">{insight.response.summary}</p>
           </div>
 
           <div>
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Key findings</p>
-            <div className="mt-2 space-y-2">
+            <p className="text-[16px] font-semibold text-white">Что видно в цифрах</p>
+            <div className="mt-2 grid gap-2 md:grid-cols-2">
               {insight.response.key_findings.map((item, index) => (
                 <div key={`${item.title}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
                   <p className="text-[14px] font-semibold text-white">{item.title}</p>
-                  <p className="mt-1 text-[13px] text-white/80">{item.details}</p>
+                  <p className="mt-1 text-[14px] leading-6 text-white/80">{item.details}</p>
                 </div>
               ))}
             </div>
           </div>
 
           <div>
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Recommendations</p>
+            <p className="text-[16px] font-semibold text-white">Что сделать</p>
             <div className="mt-2 space-y-2">
               {insight.response.recommendations.map((item, index) => (
                 <div key={`${item.title}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
@@ -230,14 +234,14 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
                       Приоритет: {priorityLabel(item.priority)}
                     </span>
                   </div>
-                  <p className="mt-1 text-[13px] text-white/80">{item.details}</p>
+                  <p className="mt-1 text-[14px] leading-6 text-white/80">{item.details}</p>
                 </div>
               ))}
             </div>
           </div>
 
           <div>
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Risks</p>
+            <p className="text-[16px] font-semibold text-white">На что обратить внимание</p>
             <div className="mt-2 space-y-2">
               {insight.response.risks.length === 0 ? (
                 <p className="text-[13px] text-white/65">Критичные риски не выявлены.</p>
@@ -245,7 +249,7 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
                 insight.response.risks.map((item, index) => (
                   <div key={`${item.title}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
                     <p className="text-[14px] font-semibold text-white">{item.title}</p>
-                    <p className="mt-1 text-[13px] text-white/80">{item.details}</p>
+                    <p className="mt-1 text-[14px] leading-6 text-white/80">{item.details}</p>
                   </div>
                 ))
               )}
@@ -253,11 +257,11 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
           </div>
 
           <div>
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Next steps</p>
+            <p className="text-[16px] font-semibold text-white">Следующие шаги</p>
             {insight.response.next_steps.length === 0 ? (
               <p className="mt-2 text-[13px] text-white/65">Следующие шаги не предложены.</p>
             ) : (
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-white/80">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-6 text-white/80">
                 {insight.response.next_steps.map((step, index) => (
                   <li key={`${step}-${index}`}>{step}</li>
                 ))}
@@ -266,7 +270,7 @@ export function AnalyticsAiInsights({ filters }: AnalyticsAiInsightsProps) {
           </div>
 
           <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
-            <p className="text-[13px] uppercase tracking-[0.08em] text-white/55">Best performing</p>
+            <p className="text-[16px] font-semibold text-white">Лучше всего идёт</p>
             <div className="mt-2 grid gap-2 text-[13px] text-white/85 sm:grid-cols-2">
               <p>Релиз: {insight.response.best_performing.release ?? "—"}</p>
               <p>Трек: {insight.response.best_performing.track ?? "—"}</p>

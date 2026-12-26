@@ -11,7 +11,7 @@ import { formatDuration, sendJson, slotMinutes, slotTimeRange, splitBookingConta
 type Filter = "new" | "upcoming" | "past" | "all";
 
 const STATUS: Record<Exclude<StudioSlot["status"], "free">, { label: string; className: string }> = {
-  booked: { label: "Ждёт ответа", className: "bg-white/[0.05] text-amber-200" },
+  booked: { label: "Ждёт ответа", className: "bg-white/[0.05] text-white/85" },
   confirmed: { label: "Подтверждена", className: "bg-white/[0.05] text-emerald-200" },
   done: { label: "Сессия прошла", className: "bg-white/[0.05] text-sky-200" },
   no_show: { label: "Не пришли", className: "bg-white/[0.05] text-rose-200" }
@@ -102,7 +102,7 @@ export function StudioBookings({
 
         <div className="mt-3 space-y-2.5">
           {list.length === 0 ? (
-            <p className="rounded-[24px] border border-white/[0.07] bg-white/[0.03] px-5 py-8 text-center text-[13.5px] text-white/50">
+            <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-5 py-8 text-center text-[13.5px] text-white/60">
               {filter === "new"
                 ? "Новых записей нет. Как только артист запишется, придёт уведомление в кабинет, на почту и в Telegram."
                 : filter === "upcoming"
@@ -117,13 +117,13 @@ export function StudioBookings({
         </div>
       </div>
 
-      <aside className="h-fit rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-4">
+      <aside className="h-fit rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
         <h3 className="flex items-center gap-2 text-[14.5px] font-semibold text-white">
-          <Users className="h-4 w-4 text-white/50" />
+          <Users className="h-4 w-4 text-white/60" />
           Постоянные артисты
         </h3>
         {regulars.length === 0 ? (
-          <p className="mt-2 text-[12.5px] leading-relaxed text-white/45">Кто придёт больше одного раза, появится здесь — с числом сессий.</p>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-white/60">Кто придёт больше одного раза, появится здесь — с числом сессий.</p>
         ) : (
           <div className="mt-3 space-y-2">
             {regulars.map((item) => (
@@ -133,7 +133,7 @@ export function StudioBookings({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-semibold text-white">{item.name}</p>
-                  <p className="truncate text-[11.5px] text-white/45">{item.contact}</p>
+                  <p className="truncate text-[11.5px] text-white/60">{item.contact}</p>
                 </div>
                 <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-white/75">×{item.visits}</span>
               </div>
@@ -190,12 +190,12 @@ function BookingCard({
   return (
     <article
       id={`booking-${slot.id}`}
-      className={cn("rounded-[22px] border bg-white/[0.03] p-4 transition sm:p-5", focused ? "border-transparent" : "border-white/[0.07]")}
+      className={cn("rounded-2xl border bg-white/[0.03] p-4 transition sm:p-5", focused ? "border-transparent" : "border-white/[0.07]")}
       style={focused ? { boxShadow: `inset 0 0 0 1.5px ${accent}` } : undefined}
     >
       <div className="flex flex-wrap items-start gap-4">
         <div className="w-[92px] shrink-0 rounded-2xl border border-white/[0.08] bg-black/25 px-2 py-2.5 text-center">
-          <p className="text-[12px] font-semibold text-white/45">
+          <p className="text-[12px] font-semibold text-white/60">
             {new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "Europe/Moscow" }).format(new Date(slot.startsAt))}
           </p>
           <p className="text-[26px] font-bold leading-none text-white">
@@ -218,7 +218,7 @@ function BookingCard({
           </p>
           {contacts.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5 text-white/45" />
+              <Phone className="h-3.5 w-3.5 text-white/60" />
               {contacts.map((contact) =>
                 contact.href ? (
                   <a
@@ -250,11 +250,11 @@ function BookingCard({
           ) : null}
           {slot.clientComment ? (
             <p className="mt-2 flex gap-1.5 text-[13px] text-white/60">
-              <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/35" />«{slot.clientComment}»
+              <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/50" />«{slot.clientComment}»
             </p>
           ) : null}
           {slot.partnerNote && !noteOpen ? (
-            <p className="mt-2 flex gap-1.5 rounded-xl bg-amber-300/[0.07] px-3 py-2 text-[12.5px] text-amber-100/85">
+            <p className="mt-2 flex gap-1.5 rounded-xl bg-white/[0.05] px-3 py-2 text-[12.5px] text-white/85">
               <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {slot.partnerNote}
             </p>

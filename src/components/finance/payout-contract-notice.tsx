@@ -74,9 +74,9 @@ export function PayoutContractNotice({ status }: { status: ContractStatusPayload
     <>
       <div
         role="status"
-        className="flex flex-wrap items-center gap-4 rounded-2xl border border-amber-300/25 bg-amber-400/[0.08] px-4 py-4 sm:px-5"
+        className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-4 sm:px-5"
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-300/15 text-amber-200">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-white/85">
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">

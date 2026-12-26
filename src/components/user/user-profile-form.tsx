@@ -44,11 +44,6 @@ export function UserProfileForm({
   const canViewContract = Boolean(effectiveVerification.verificationId) &&
     effectiveVerification.status !== "not_signed" &&
     effectiveVerification.status !== "unavailable";
-  const subscriptionActive = Boolean(user?.hasActiveSubscription);
-  const subscriptionLabel = subscriptionActive ? "Подписка активна" : "Активной подписки нет";
-  const subscriptionClassName = subscriptionActive
-    ? "border-white/10 bg-white/[0.04] text-emerald-200"
-    : "border-white/10 bg-white/[0.04] text-white/65";
 
   React.useEffect(() => {
     if (!user) return;
@@ -131,46 +126,42 @@ export function UserProfileForm({
   return (
     <Card>
       <CardContent className="space-y-6">
-        <section className="ux-surface-soft rounded-[24px] p-4 sm:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-4">
-              <UserAvatar name={user?.name} avatarUrl={user?.avatarUrl} size="lg" />
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c7bcff]">Профиль</p>
-                <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.03em] text-white">Публичные данные аккаунта</h2>
-                <p className="mt-2 max-w-[44ch] text-[14px] leading-6 text-white/58">
-                  Изменения сразу применяются к профилю, сообщениям, ленте и внутренним разделам кабинета.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className={cn("inline-flex h-10 items-center rounded-full border px-4 text-[12.5px] font-semibold", subscriptionClassName)}>
-                {subscriptionLabel}
-              </div>
-              <VerificationStatusBadge
-                status={effectiveVerification.status}
-                className="h-10 items-center rounded-full px-4 py-0 text-[12.5px] font-semibold leading-none"
-              />
-              {canViewContract ? (
-                <Button
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <UserAvatar name={user?.name} avatarUrl={user?.avatarUrl} size="lg" className="!h-[72px] !w-[72px]" />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[20px] font-semibold tracking-[-0.01em] text-white">{user?.name ?? "Профиль"}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-white/[0.12] px-3 text-[13px] font-medium text-white/85 transition-colors hover:border-white/25 hover:text-white">
+                {avatarLoading ? "Загрузка..." : "Сменить фото"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/jpg"
+                  className="hidden"
+                  onChange={onAvatarChange}
+                  disabled={avatarLoading}
+                />
+              </label>
+              {user?.avatarUrl ? (
+                <button
                   type="button"
-                  variant="outline"
-                  className="h-10 rounded-full px-4 py-0 text-[12.5px] font-semibold leading-none text-white/85"
-                  onClick={() => setContractViewerOpen(true)}
+                  onClick={() => void onDeleteAvatar()}
+                  disabled={avatarLoading}
+                  className="h-9 rounded-lg px-2.5 text-[13px] font-medium text-white/55 transition-colors hover:text-white disabled:opacity-50"
                 >
-                  Договор
-                </Button>
+                  Удалить
+                </button>
               ) : null}
+              <span className="text-[12.5px] text-white/45">JPG, PNG или WEBP до 2 МБ</span>
             </div>
+            {fieldErrors.avatar ? <p className="mt-1.5 text-[13px] text-rose-300">{fieldErrors.avatar}</p> : null}
           </div>
-        </section>
+        </div>
 
         {(error || success) ? (
           <div
             className={cn(
-              error ? "ux-error text-rose-100" : "ux-surface-soft text-emerald-100 border-emerald-400/24 bg-emerald-500/10",
-              "rounded-[22px] px-4 py-3 text-sm font-medium"
+              error ? "ux-error text-rose-100" : "ux-surface-soft text-emerald-100 border-emerald-400/[0.24] bg-emerald-500/10",
+              "rounded-2xl px-4 py-3 text-sm font-medium"
             )}
             role={error ? "alert" : "status"}
             aria-live="polite"
@@ -179,48 +170,10 @@ export function UserProfileForm({
           </div>
         ) : null}
 
-        <form className="grid gap-6" onSubmit={onSaveProfile}>
-          <section className="ux-surface-soft rounded-[24px] p-4 sm:p-5">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-              <div className="space-y-2">
-                <h3 className="text-[18px] font-semibold text-white">Аватар и идентификация</h3>
-                <p className="max-w-[42ch] text-[14px] leading-6 text-white/56">
-                  Загрузите аватар, который будет отображаться в кабинете и публичных карточках.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-3 lg:min-w-[360px]">
-                <label className="ux-control-compact inline-flex h-11 cursor-pointer items-center justify-center rounded-[18px] px-4 text-[14px] font-semibold text-white/88 transition hover:text-white">
-                  {avatarLoading ? "Загрузка..." : "Загрузить аватар"}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/jpg"
-                    className="hidden"
-                    onChange={onAvatarChange}
-                    disabled={avatarLoading}
-                  />
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-11 rounded-[18px] text-[14px] font-semibold text-white/88"
-                  onClick={() => {
-                    void onDeleteAvatar();
-                  }}
-                  disabled={avatarLoading || !user?.avatarUrl}
-                >
-                  Удалить аватар
-                </Button>
-                <p className="text-[13px] leading-5 text-white/48">JPG/PNG/WEBP, до 2 МБ.</p>
-                {fieldErrors.avatar ? <p className="text-sm font-medium text-rose-300">{fieldErrors.avatar}</p> : null}
-              </div>
-            </div>
-          </section>
-
-          <section className="ux-surface-soft rounded-[24px] p-4 sm:p-5">
+        <form className="grid gap-5" onSubmit={onSaveProfile}>
+          <section className="border-t border-white/[0.07] pt-5">
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Имя пользователя" error={fieldErrors.name} htmlFor="profile-name">
+              <Field label="Имя" error={fieldErrors.name} htmlFor="profile-name">
                 <Input
                   id="profile-name"
                   value={name}
@@ -233,22 +186,35 @@ export function UserProfileForm({
 
               <Field label="Email" htmlFor="profile-email">
                 <Input id="profile-email" type="email" value={email} placeholder="Не указан" readOnly disabled />
-                <p className="text-[13px] text-white/48">Меняется в разделе «Безопасность» с подтверждением по ссылке.</p>
+                <p className="text-[13px] text-white/60"><a href="#security" className="underline underline-offset-2 hover:text-white">Изменить</a> можно на вкладке «Вход и пароль».</p>
               </Field>
             </div>
           </section>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[14px] leading-6 text-white/58">Изменения сохраняются и остаются после обновления страницы.</p>
+          <div>
             <button
               type="submit"
               disabled={loading || saving}
-              className="ux-button-primary inline-flex h-11 w-full items-center justify-center rounded-[18px] px-7 text-[15px] font-semibold text-white sm:w-auto sm:min-w-[250px] disabled:opacity-50"
+              className="ux-button-primary inline-flex h-11 w-full items-center justify-center rounded-xl px-6 text-[14px] font-semibold text-white sm:w-auto disabled:opacity-50"
             >
-              {saving ? "Сохранение..." : "Сохранить изменения"}
+              {saving ? "Сохранение..." : "Сохранить"}
             </button>
           </div>
         </form>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-5">
+          <div>
+            <p className="text-[15px] font-medium text-white">Договор</p>
+            <p className="mt-0.5 text-[13px] text-white/55">Лицензионный договор с ICECREAMMUSIC</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <VerificationStatusBadge status={effectiveVerification.status} />
+            {canViewContract ? (
+              <Button type="button" variant="outline" className="h-10 rounded-xl px-4 text-[13px] font-medium" onClick={() => setContractViewerOpen(true)}>
+                Открыть
+              </Button>
+            ) : null}
+          </div>
+        </div>
       </CardContent>
       <ContractReadOnlyModal
         open={contractViewerOpen}
@@ -276,7 +242,7 @@ function Field({
   return (
     <div className="space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <Label htmlFor={htmlFor} className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/44">{label}</Label>
+        <Label htmlFor={htmlFor} className="block text-[13px] font-medium text-white/65">{label}</Label>
         {suffix}
       </div>
       {children}

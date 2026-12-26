@@ -18,12 +18,12 @@ export function ServerBusyNotice({ visible }: { visible: boolean }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed left-1/2 top-6 z-[80] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#161722]/95 px-5 py-4 text-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur"
+      className="fixed left-1/2 top-6 z-[80] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#1a1a1b]/95 px-5 py-4 text-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur"
     >
       <div className="flex items-center gap-4">
         <span
           aria-hidden="true"
-          className="h-10 w-10 shrink-0 animate-spin rounded-full border-[5px] border-[#fbbf24]/25 border-t-[#fbbf24]"
+          className="h-10 w-10 shrink-0 animate-spin rounded-full border-[5px] border-white/15 border-t-[#7b61ff]"
         />
         <div>
           <p className="text-[15px] font-semibold">Внимание!</p>
@@ -44,12 +44,12 @@ export function ServerCheckSummary({ state, onRetry }: { state: ServerCheckState
 
   if (state.status === "error") {
     return (
-      <div className="rounded-[20px] border border-amber-400/35 bg-amber-500/[0.08] px-4 py-3.5 text-[13.5px] text-amber-50">
+      <div className="rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-[13.5px] text-white/85">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-white/70" />
           <div>
             <p>{state.message}</p>
-            <button type="button" onClick={onRetry} className="mt-1 font-semibold text-amber-200 underline-offset-2 hover:underline">
+            <button type="button" onClick={onRetry} className="mt-1 font-semibold text-white/85 underline-offset-2 hover:underline">
               Проверить ещё раз
             </button>
           </div>
@@ -61,7 +61,7 @@ export function ServerCheckSummary({ state, onRetry }: { state: ServerCheckState
   const { result } = state;
   if (!result.ok) {
     return (
-      <div className="rounded-[20px] border border-rose-400/45 bg-[linear-gradient(180deg,rgba(127,29,29,0.22),rgba(32,18,20,0.92))] px-4 py-3.5 text-[13.5px] text-rose-50">
+      <div className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.07] px-4 py-3.5 text-[13.5px] text-rose-50">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
           <div className="min-w-0">
@@ -81,7 +81,7 @@ export function ServerCheckSummary({ state, onRetry }: { state: ServerCheckState
   }
 
   return (
-    <div className="rounded-[20px] border border-emerald-400/35 bg-[linear-gradient(180deg,rgba(6,78,59,0.24),rgba(14,22,24,0.92))] px-4 py-3.5 text-[13.5px] text-emerald-50">
+    <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3.5 text-[13.5px] text-emerald-50">
       <div className="flex items-start gap-3">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
         <div className="min-w-0">
@@ -104,19 +104,19 @@ export function ServerCheckSummary({ state, onRetry }: { state: ServerCheckState
 export function PaidTwinNotice({ twin }: { twin: { id: string; title: string; match: "upc" | "title" } | null }) {
   if (!twin) return null;
   return (
-    <div className="rounded-[20px] border border-amber-400/40 bg-amber-500/[0.08] px-4 py-3.5 text-[13.5px] text-amber-50">
+    <div className="rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-[13.5px] text-white/85">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-white/70" />
         <div className="min-w-0">
           <p className="font-semibold">У вас уже есть оплаченный релиз «{twin.title}», он ждёт исправлений</p>
-          <p className="mt-1 leading-5 text-amber-100/85">
+          <p className="mt-1 leading-5 text-white/85">
             {twin.match === "upc"
               ? "Если отправите этот релиз, оплата перенесётся с него, а старый релиз закроется. Но проще исправить оплаченный релиз: там уже есть замечание модератора."
               : "Платить второй раз не нужно: откройте оплаченный релиз и исправьте то, что отметил модератор. Новый релиз с другим UPC будет оплачиваться отдельно."}
           </p>
           <a
             href={`/dashboard/releases/${encodeURIComponent(twin.id)}/edit`}
-            className="mt-2 inline-flex font-semibold text-amber-200 underline-offset-2 hover:underline"
+            className="mt-2 inline-flex font-semibold text-white/85 underline-offset-2 hover:underline"
           >
             Исправить «{twin.title}»
           </a>

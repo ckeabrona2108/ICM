@@ -103,19 +103,19 @@ export function ChatThread({
     <div className={`flex min-h-0 flex-col ${heightClass}`}>
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2">
         {messages === null ? (
-          <div className="grid h-full place-items-center text-white/40"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          <div className="grid h-full place-items-center text-white/50"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : messages.length === 0 ? (
-          <div className="grid h-full place-items-center px-6 text-center text-[13.5px] text-white/45">{emptyText}</div>
+          <div className="grid h-full place-items-center px-6 text-center text-[13.5px] text-white/60">{emptyText}</div>
         ) : (
           <ul className="grid gap-2">
             {messages.map((message) => {
               const mine = message.from === side;
               return (
                 <li key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${mine ? "rounded-br-md bg-[color-mix(in_srgb,var(--ux-accent)_32%,#16161e)] text-white shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ux-accent)_40%,transparent)]" : "rounded-bl-md bg-white/[0.07] text-white/90"}`}>
-                    {!mine ? <div className="mb-0.5 text-[11.5px] font-semibold text-white/50">{otherName}</div> : null}
+                  <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${mine ? "rounded-br-md bg-[color-mix(in_srgb,var(--ux-accent)_32%,#151516)] text-white shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ux-accent)_40%,transparent)]" : "rounded-bl-md bg-white/[0.07] text-white/90"}`}>
+                    {!mine ? <div className="mb-0.5 text-[11.5px] font-semibold text-white/60">{otherName}</div> : null}
                     <div className="whitespace-pre-wrap break-words"><Linkified text={message.text} /></div>
-                    <div className={`mt-0.5 text-right text-[11px] tabular-nums ${mine ? "text-black/45" : "text-white/35"}`}>{timeText(message.at)}</div>
+                    <div className={`mt-0.5 text-right text-[11px] tabular-nums ${mine ? "text-black/45" : "text-white/50"}`}>{timeText(message.at)}</div>
                   </div>
                 </li>
               );
@@ -139,7 +139,7 @@ export function ChatThread({
           placeholder="Сообщение…"
           title="Enter — отправить, Shift+Enter — новая строка"
           aria-label="Сообщение"
-          className="max-h-40 min-h-[44px] flex-1 resize-none rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14.5px] text-white outline-none [field-sizing:content] placeholder:text-white/30 focus:ring-2 focus:ring-white/25"
+          className="max-h-40 min-h-[44px] flex-1 resize-none rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14.5px] text-white outline-none [field-sizing:content] placeholder:text-white/50 focus:ring-2 focus:ring-white/25"
         />
         <button
           type="button"

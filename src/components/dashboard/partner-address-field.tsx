@@ -45,7 +45,7 @@ export function PartnerAddressField({ name = "requestedAddress", current, value,
     <div className="grid gap-2 sm:col-span-2">
       <label htmlFor={`partner-address-${name}`} className="text-sm font-medium text-white">Адрес вашей страницы</label>
       <div className="flex min-h-11 min-w-0 items-center overflow-hidden rounded-xl border border-white/15 bg-white/[0.04] focus-within:border-[var(--ux-accent)]">
-        <Globe2 className="ml-3 size-4 shrink-0 text-white/45" aria-hidden />
+        <Globe2 className="ml-3 size-4 shrink-0 text-white/60" aria-hidden />
         <input
           id={`partner-address-${name}`}
           name={name}
@@ -61,14 +61,14 @@ export function PartnerAddressField({ name = "requestedAddress", current, value,
           autoComplete="off"
           spellCheck={false}
           aria-describedby={`partner-address-${name}-hint`}
-          className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-right text-white outline-none placeholder:text-white/35"
+          className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-right text-white outline-none placeholder:text-white/50"
           placeholder="studio-name"
         />
         <span className="shrink-0 pr-3 text-sm text-white/55">{ROOT}</span>
       </div>
       <p id={`partner-address-${name}-hint`} className="flex items-start gap-1.5 text-sm leading-5" aria-live="polite">
-        {check.state === "checking" ? <><Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-white/50" aria-hidden /><span className="text-white/60">Проверяем адрес…</span></>
-          : check.state === "error" ? <><TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden /><span className="text-amber-200">{check.message}</span></>
+        {check.state === "checking" ? <><Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-white/60" aria-hidden /><span className="text-white/60">Проверяем адрес…</span></>
+          : check.state === "error" ? <><TriangleAlert className="mt-0.5 size-4 shrink-0 text-white/70" aria-hidden /><span className="text-white/85">{check.message}</span></>
           : check.state === "ok" ? <><Check className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden /><span className="text-white/70">Адрес свободен. Он заработает после проверки витрины модератором, до этого остаётся {current}{ROOT}.</span></>
           : <span className="text-white/55">
               {pendingAddress && pendingAddress !== current

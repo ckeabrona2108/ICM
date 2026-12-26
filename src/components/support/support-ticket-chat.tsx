@@ -428,7 +428,7 @@ export function SupportTicketChat() {
           <button
             type="button"
             onClick={() => startNewTicket()}
-            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-white"
+            className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold text-white"
           >
             <MessageSquarePlus className="h-4 w-4" />
             Новое обращение
@@ -444,14 +444,14 @@ export function SupportTicketChat() {
               key={topic.title}
               type="button"
               onClick={() => startNewTicket(topic.title)}
-              className="flex min-w-0 flex-col items-start gap-2.5 rounded-[24px] border border-white/[0.09] bg-[#13151d] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
+              className="flex min-w-0 flex-col items-start gap-2.5 rounded-2xl border border-white/[0.09] bg-[#151516] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-2xl sm:h-11 sm:w-11", topic.tone)}>
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0">
                 <span className="block text-[14px] font-semibold leading-5 text-white sm:text-[14.5px]">{topic.title}</span>
-                <span className="mt-0.5 block text-[12px] leading-4 text-white/45 sm:text-[12.5px]">{topic.hint}</span>
+                <span className="mt-0.5 block text-[12px] leading-4 text-white/60 sm:text-[12.5px]">{topic.hint}</span>
               </span>
             </button>
           );
@@ -460,7 +460,7 @@ export function SupportTicketChat() {
       </div>
 
       {error ? (
-        <div className="ux-error flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3 text-sm text-rose-100" role="alert" aria-live="assertive">
+        <div className="ux-error flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm text-rose-100" role="alert" aria-live="assertive">
           <span>{error}</span>
           {retryMode ? (
             <button
@@ -478,18 +478,18 @@ export function SupportTicketChat() {
       <section className="grid grid-cols-1 gap-4 lg:h-[clamp(560px,calc(100dvh-140px),820px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:items-stretch">
         <aside
           className={cn(
-            "ux-surface flex min-h-[260px] min-w-0 flex-col rounded-[28px] p-4 sm:p-5 lg:min-h-0",
+            "ux-surface flex min-h-[260px] min-w-0 flex-col rounded-2xl p-4 sm:p-5 lg:min-h-0",
             mobileChat && "max-lg:hidden"
           )}
         >
           <div className="flex items-center gap-2">
-            <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-white/45 focus-within:border-[#7b61ff]/50">
+            <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-white/60 focus-within:border-[#7b61ff]/50">
               <Search className="h-4 w-4 shrink-0" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Поиск по обращениям"
-                className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/40"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/50"
               />
             </label>
             <button
@@ -513,19 +513,19 @@ export function SupportTicketChat() {
                   filter === item.id ? "bg-white/10 text-white" : "text-white/55 hover:text-white"
                 )}
               >
-                {item.label} <span className="text-white/45">{filterCounts[item.id]}</span>
+                {item.label} <span className="text-white/60">{filterCounts[item.id]}</span>
               </button>
             ))}
           </div>
 
           <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
             {loading ? (
-              <div className="ux-loading flex items-center gap-2 rounded-[22px] px-4 py-4 text-[14px] font-medium text-white/65">
+              <div className="ux-loading flex items-center gap-2 rounded-2xl px-4 py-4 text-[14px] font-medium text-white/65">
                 <Loader2 className="h-4 w-4 animate-spin text-[#a78bfa]" />
                 Загружаем тикеты...
               </div>
             ) : visibleTickets.length === 0 ? (
-              <p className="px-2 py-6 text-center text-[13px] leading-5 text-white/45">
+              <p className="px-2 py-6 text-center text-[13px] leading-5 text-white/60">
                 {tickets.length === 0 ? "Обращений пока нет." : "Ничего не нашлось. Попробуйте другой запрос или фильтр."}
               </p>
             ) : (
@@ -542,15 +542,15 @@ export function SupportTicketChat() {
                         void loadTicketDetails(ticket.id);
                       }}
                       className={cn(
-                        "w-full rounded-[22px] border p-3 text-left transition-colors duration-150",
+                        "w-full rounded-2xl border p-3 text-left transition-colors duration-150",
                         activeTicket
                           ? "ux-pill-active border-[#7b61ff]/40 text-white"
-                          : "ux-surface-soft text-white/74 hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
+                          : "ux-surface-soft text-white/[0.74] hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <p className="min-w-0 truncate text-[14.5px] font-semibold text-white">{ticket.subject}</p>
-                        <span className="shrink-0 text-[12px] text-white/45">{formatSupportDate(ticket.updatedAt)}</span>
+                        <span className="shrink-0 text-[12px] text-white/60">{formatSupportDate(ticket.updatedAt)}</span>
                       </div>
                       {ticket.lastMessage ? (
                         <p className="mt-1 truncate text-[13px] text-white/55">{ticket.lastMessage}</p>
@@ -577,7 +577,7 @@ export function SupportTicketChat() {
 
         <section
           className={cn(
-            "ux-surface flex min-w-0 flex-col overflow-hidden rounded-[28px] lg:h-auto lg:min-h-0",
+            "ux-surface flex min-w-0 flex-col overflow-hidden rounded-2xl lg:h-auto lg:min-h-0",
             // On a phone the open conversation fills the screen between the top bar and the bottom menu.
             "h-[calc(100dvh-var(--dashboard-mobile-header-offset)-var(--dashboard-mobile-bottom-nav-height)-env(safe-area-inset-bottom)-24px)] min-h-[420px]",
             !mobileChat && "max-lg:hidden"
@@ -606,7 +606,7 @@ export function SupportTicketChat() {
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c7bcff]">Новое обращение</p>
                 <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.03em] text-white">Опишите вопрос</h2>
-                <p className="mt-2 text-[15px] leading-6 text-white/62">
+                <p className="mt-2 text-[15px] leading-6 text-white/[0.62]">
                   {plainNote ?? "После отправки обращение сразу появится в панели поддержки администратора."}
                 </p>
               </div>
@@ -617,7 +617,7 @@ export function SupportTicketChat() {
                     value={newSubject}
                     onChange={(event) => setNewSubject(event.target.value)}
                     placeholder="Кратко о проблеме"
-                    className="ux-control h-12 w-full rounded-[18px] px-4 text-[15px] font-medium text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
+                    className="ux-control h-12 w-full rounded-2xl px-4 text-[15px] font-medium text-white placeholder:text-white/50 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
                   />
                 </Field>
 
@@ -629,13 +629,13 @@ export function SupportTicketChat() {
                     onPaste={newImages.onPaste}
                     placeholder="Опишите вопрос максимально подробно"
                     rows={7}
-                    className="ux-control min-h-[176px] w-full resize-none rounded-[24px] px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
+                    className="ux-control min-h-[176px] w-full resize-none rounded-2xl px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/50 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]"
                   />
                 </Field>
                 <div>
                   <div className="flex items-center gap-2">
                     <SupportImageButton images={newImages} disabled={saving} className="ux-control-compact" />
-                    <span className="text-[13px] text-white/50">Прикрепите скриншот, если так проще показать проблему</span>
+                    <span className="text-[13px] text-white/60">Прикрепите скриншот, если так проще показать проблему</span>
                   </div>
                   <SupportImagePreviews images={newImages} className="mt-3" />
                 </div>
@@ -648,7 +648,7 @@ export function SupportTicketChat() {
                     void openNewTicket();
                   }}
                   disabled={!newSubject.trim() || (!newBody.trim() && !newImages.items.length) || saving || newImages.busy}
-                  className="ux-button-primary inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
+                  className="ux-button-primary inline-flex h-11 items-center rounded-xl px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {saving ? "Создаём..." : "Отправить обращение"}
                 </button>
@@ -661,7 +661,7 @@ export function SupportTicketChat() {
                     setError(null);
                     setRetryMode(null);
                   }}
-                  className="ux-control-compact inline-flex h-11 items-center rounded-[18px] px-5 text-[15px] font-semibold text-white/78 transition hover:text-white"
+                  className="ux-control-compact inline-flex h-11 items-center rounded-2xl px-5 text-[15px] font-semibold text-white/[0.78] transition hover:text-white"
                 >
                   Отмена
                 </button>
@@ -681,7 +681,7 @@ export function SupportTicketChat() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="truncate text-[18px] font-semibold tracking-[-0.02em] text-white sm:text-[22px]">{active.subject}</h2>
-                    <p className="mt-1 text-[13px] text-white/50">
+                    <p className="mt-1 text-[13px] text-white/60">
                       Обращение №{active.id.slice(0, 8)} · обновлено {formatSupportDate(active.updatedAt)}
                     </p>
                   </div>
@@ -704,24 +704,24 @@ export function SupportTicketChat() {
                         )}
                       >
                         {message.senderType === "USER" ? null : (
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-[#1d1f2a]">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-[#1f1f20]">
                             <Image src="/brand/logo.png" alt="" width={317} height={400} className="h-5 w-auto" />
                           </span>
                         )}
                         <div className="min-w-0 max-w-[min(85%,620px)]">
                           <div
                             className={cn(
-                              "rounded-[20px] px-4 py-3 text-[15px] leading-6",
+                              "rounded-2xl px-4 py-3 text-[15px] leading-6",
                               message.senderType === "USER"
                                 ? "rounded-br-[6px] bg-[#7b61ff] text-white"
-                                : "rounded-bl-[6px] border border-white/[0.07] bg-[#1c1e29] text-white/88"
+                                : "rounded-bl-[6px] border border-white/[0.07] bg-[#1f1f20] text-white/[0.88]"
                             )}
                           >
                             <SupportMessageBody body={message.body} />
                           </div>
                           <p
                             className={cn(
-                              "mt-1.5 text-[11.5px] font-medium text-white/42",
+                              "mt-1.5 text-[11.5px] font-medium text-white/50",
                               message.senderType === "USER" && "text-right"
                             )}
                           >
@@ -731,7 +731,7 @@ export function SupportTicketChat() {
                       </article>
                     ))
                   ) : (
-                    <div className="ux-empty rounded-[24px] border-dashed px-4 py-5 text-[14px] leading-6 text-white/50">
+                    <div className="ux-empty rounded-2xl border-dashed px-4 py-5 text-[14px] leading-6 text-white/60">
                       Сообщений пока нет. Первым сообщением станет ваше описание проблемы.
                     </div>
                   )}
@@ -739,7 +739,7 @@ export function SupportTicketChat() {
 
                 <div className="border-t border-white/[0.08] px-4 py-4 sm:px-6">
                   {active.status === "CLOSED" ? (
-                    <div className="ux-empty rounded-[22px] px-4 py-4 text-center text-[14px] font-medium text-white/54">
+                    <div className="ux-empty rounded-2xl px-4 py-4 text-center text-[14px] font-medium text-white/[0.54]">
                       Тикет закрыт. Если вопрос остался, создайте новый.
                     </div>
                   ) : (
@@ -748,7 +748,7 @@ export function SupportTicketChat() {
                         event.preventDefault();
                         void sendMessage();
                       }}
-                      className="ux-control rounded-[20px] p-2"
+                      className="ux-control rounded-2xl p-2"
                     >
                       <SupportImagePreviews images={chatImages} className="px-1 pb-2 pt-1 empty:hidden" />
                       <div className="flex items-end gap-1">
@@ -767,7 +767,7 @@ export function SupportTicketChat() {
                         onPaste={chatImages.onPaste}
                         rows={1}
                         placeholder="Напишите сообщение…"
-                        className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-[15px] leading-6 text-white outline-none placeholder:text-white/30"
+                        className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-[15px] leading-6 text-white outline-none placeholder:text-white/50"
                       />
                       <button
                         type="submit"
@@ -781,7 +781,7 @@ export function SupportTicketChat() {
                     </form>
                   )}
                   {active.status === "CLOSED" ? null : (
-                    <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/45">
+                    <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/60">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       Команда на связи<span className="max-lg:hidden"> · Enter — отправить, Shift+Enter — новая строка</span>
                     </p>
@@ -815,7 +815,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/44">{label}</span>
+      <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{label}</span>
       {children}
     </label>
   );
@@ -826,9 +826,9 @@ function SupportStatusPill({ status }: { status: SupportTicketResponse["status"]
     <span
       className={cn(
         "inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[11.5px] font-semibold",
-        status === "OPEN" && "border border-amber-400/24 bg-amber-500/10 text-amber-100",
-        status === "IN_PROGRESS" && "border border-sky-400/24 bg-sky-500/10 text-sky-100",
-        status === "WAITING_USER" && "border border-violet-400/24 bg-violet-500/10 text-violet-100",
+        status === "OPEN" && "border border-white/[0.1] bg-white/[0.05] text-white/85",
+        status === "IN_PROGRESS" && "border border-sky-400/[0.24] bg-sky-500/10 text-sky-100",
+        status === "WAITING_USER" && "border border-violet-400/[0.24] bg-violet-500/10 text-violet-100",
         status === "CLOSED" && "ux-pill text-white/55"
       )}
     >
@@ -852,7 +852,7 @@ function TicketDeleteControl({
 }) {
   if (confirming || busy) {
     return (
-      <div className="icm-menu-pop absolute bottom-2.5 right-2.5 flex origin-right items-center gap-1 rounded-full border border-white/10 bg-[#14151c] p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.8)]">
+      <div className="icm-menu-pop absolute bottom-2.5 right-2.5 flex origin-right items-center gap-1 rounded-full border border-white/10 bg-[#151516] p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.8)]">
         <button
           type="button"
           onClick={onConfirm}
@@ -879,7 +879,7 @@ function TicketDeleteControl({
       onClick={onAsk}
       aria-label="Удалить обращение"
       title="Удалить из списка"
-      className="absolute bottom-2.5 right-2.5 grid size-8 place-items-center rounded-full text-white/35 transition-[opacity,color,background-color] duration-150 hover:bg-white/[0.06] hover:text-rose-200 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+      className="absolute bottom-2.5 right-2.5 grid size-8 place-items-center rounded-full text-white/50 transition-[opacity,color,background-color] duration-150 hover:bg-white/[0.06] hover:text-rose-200 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
     >
       <Trash2 className="h-4 w-4" />
     </button>

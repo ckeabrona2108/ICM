@@ -59,8 +59,8 @@ export function LabelContractDocument(props: {
         </div>
       </div>
 
-      <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7 print:border-0 print:p-0">
-        <div className="text-[12px] uppercase tracking-[0.14em] text-white/45">{props.brandName} · редакция от {formatDate(props.updatedAt)}</div>
+      <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7 print:border-0 print:p-0">
+        <div className="text-[12px] uppercase tracking-[0.14em] text-white/60">{props.brandName} · редакция от {formatDate(props.updatedAt)}</div>
         <h1 className="mt-1 text-[24px] font-semibold tracking-tight text-white sm:text-[28px]">{props.title}</h1>
         <h2 className="mt-5 text-[14px] font-semibold text-white">Главное простыми словами</h2>
         <ul className="mt-2 grid gap-1.5">
@@ -73,14 +73,14 @@ export function LabelContractDocument(props: {
       </section>
 
       {props.fileUrl ? (
-        <iframe src={props.fileUrl} title={props.title} className="h-[78vh] w-full rounded-[22px] border border-white/[0.07] bg-white print:hidden" />
+        <iframe src={props.fileUrl} title={props.title} className="h-[78vh] w-full rounded-2xl border border-white/[0.07] bg-white print:hidden" />
       ) : (
-        <article className="rounded-[26px] bg-[#fbfaf7] px-6 py-8 text-[#1d1d22] shadow-[0_30px_80px_-50px_rgba(0,0,0,0.8)] sm:px-12 sm:py-12 print:shadow-none">
+        <article className="rounded-2xl bg-[#fbfaf7] px-6 py-8 text-[#1f1f20] shadow-[0_30px_80px_-50px_rgba(0,0,0,0.8)] sm:px-12 sm:py-12 print:shadow-none">
           <div className="whitespace-pre-wrap font-serif text-[15px] leading-[1.75]">{props.text}</div>
         </article>
       )}
 
-      <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7 print:border-0 print:p-0">
+      <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7 print:border-0 print:p-0">
         {props.signed ? (
           <div className="flex items-center gap-3 text-[14px] text-white/85">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-400 text-black"><Check className="h-5 w-5" strokeWidth={3} /></span>
@@ -98,7 +98,7 @@ export function LabelContractDocument(props: {
                 onChange={(event) => setSignedName(event.target.value)}
                 placeholder="Фамилия, имя и отчество"
                 autoComplete="name"
-                className="h-12 w-full rounded-2xl border-0 bg-white/[0.06] px-4 text-[14.5px] text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-white/25"
+                className="h-12 w-full rounded-2xl border-0 bg-white/[0.06] px-4 text-[14.5px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-white/25"
               />
               <button
                 type="button"

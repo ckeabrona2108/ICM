@@ -41,14 +41,14 @@ export default async function EventTicketsPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {tickets.map((ticket) => (
             <PageSection key={ticket.id}>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/40">{ticket.statusLabel}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">{ticket.statusLabel}</p>
               <p className="mt-3 text-2xl font-semibold text-white">{ticket.eventTitle}</p>
-              <p className="mt-1 text-sm text-white/58">{ticket.ticketTypeName}</p>
+              <p className="mt-1 text-sm text-white/[0.58]">{ticket.ticketTypeName}</p>
               <div className="mt-4 rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">Ticket code</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50">Ticket code</p>
                 <p className="mt-2 font-mono text-base text-white">{ticket.ticketCode}</p>
               </div>
-              <div className="mt-4 text-sm text-white/58">
+              <div className="mt-4 text-sm text-white/[0.58]">
                 <p>Покупка: {formatEventDate(ticket.purchaseAt)}</p>
                 {ticket.usedAt ? <p className="mt-1">Использован: {formatEventDate(ticket.usedAt)}</p> : null}
               </div>

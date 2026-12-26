@@ -121,15 +121,15 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map(({ href, icon: Icon, title, text }) => {
             const internal = href.startsWith("#");
-            const tileClass = "group flex min-h-[104px] flex-col rounded-[20px] border border-white/10 bg-white/[0.03] p-4 transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-white/20 hover:bg-white/[0.05] active:scale-[0.98]";
+            const tileClass = "group flex min-h-[104px] flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-white/20 hover:bg-white/[0.05] active:scale-[0.98]";
             const inner = (
               <>
                 <span className="flex items-center justify-between">
                   <span className="grid size-9 place-items-center rounded-full bg-white/[0.06] text-white/70 transition-colors group-hover:text-white"><Icon className="size-4" aria-hidden /></span>
-                  {internal ? <ChevronDown className="size-4 text-white/30" aria-hidden /> : <ArrowUpRight className="size-4 text-white/30 transition-colors group-hover:text-white/70" aria-hidden />}
+                  {internal ? <ChevronDown className="size-4 text-white/50" aria-hidden /> : <ArrowUpRight className="size-4 text-white/50 transition-colors group-hover:text-white/70" aria-hidden />}
                 </span>
                 <span className="mt-3 text-[14px] font-semibold text-white">{title}</span>
-                <span className="mt-0.5 text-[12.5px] leading-5 text-white/50">{text}</span>
+                <span className="mt-0.5 text-[12.5px] leading-5 text-white/60">{text}</span>
               </>
             );
             return internal
@@ -174,7 +174,7 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
           title="Дистрибуция"
           text="Как вы выпускаете музыку. От этого зависит, какие разделы открыты в кабинете."
           action={releaseMode && releaseMode !== "none" ? (
-            <Link href={releasesHref} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
+            <Link href={releasesHref} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
               {releaseMode === "planning" ? "Создать черновик" : "Перейти к релизам"} <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           ) : null}
@@ -240,7 +240,7 @@ export function PartnerSettings({ brandName, setup, initialSpecialties, initialS
         title="Связь с клиентами"
         text="Подключите Telegram или VK: клиенты пишут туда, а вы отвечаете в «Чатах с клиентами». Это необязательно — без канала заявки приходят с витрины."
         action={
-          <Link href="/dashboard/partner/connect" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/12 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
+          <Link href="/dashboard/partner/connect" className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.05] hover:text-white">
             Открыть чаты <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
         }

@@ -280,7 +280,7 @@ export function StudioExport(props: {
           type="button"
           onClick={() => void start()}
           disabled={isRendering || Boolean(props.disabledReason) || selectedCount === 0}
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white shadow-[0_10px_40px_-10px_rgba(123,97,255,0.8)] transition-colors hover:bg-[#8b72ff] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#8b72ff] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isRendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {selectedCount > 1 ? `Собрать ${selectedCount} видео` : "Собрать MP4"}
@@ -293,7 +293,7 @@ export function StudioExport(props: {
         {props.disabledReason ? <span className="text-[13px] text-white/60">{props.disabledReason}</span> : null}
       </div>
       {!props.disabledReason && props.notice ? (
-        <p className="-mt-2 text-[13px] text-amber-100/80">
+        <p className="-mt-2 text-[13px] text-white/85">
           {props.notice.text}{" "}
           <button type="button" onClick={props.notice.onFix} className="font-semibold text-[#b3a6ff] hover:text-[#d6ceff]">
             Заполнить

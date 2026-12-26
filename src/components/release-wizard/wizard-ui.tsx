@@ -8,7 +8,7 @@ import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const CONTROL_BASE =
-  "w-full rounded-[16px] border border-white/10 bg-white/[0.03] text-[15px] font-medium text-[var(--ux-text)] placeholder:text-white/35 outline-none transition-[border-color,background-color,box-shadow,color,transform] hover:border-white/20 focus:border-[#7b61ff]/60 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(123,97,255,0.14)]";
+  "w-full rounded-xl border border-white/10 bg-white/[0.03] text-[15px] font-medium text-[var(--ux-text)] placeholder:text-white/50 outline-none transition-[border-color,background-color,box-shadow,color,transform] hover:border-white/20 focus:border-[#7b61ff]/60 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(123,97,255,0.14)]";
 
 export function WizardCard({
   title,
@@ -24,13 +24,13 @@ export function WizardCard({
   return (
     <div
       className={cn(
-        "rounded-[24px] border border-white/10 bg-white/[0.03] p-5 sm:p-7",
+        "rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-6",
         className
       )}
     >
       {title ? (
         <div className="mb-5 space-y-1.5">
-          <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-white">{title}</h3>
+          <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-white">{title}</h3>
           {description ? (
             <p className="max-w-2xl text-[13.5px] leading-6 text-white/55">{description}</p>
           ) : null}
@@ -67,7 +67,7 @@ export function FieldLabel({
           className="mb-[1px]"
         />
       ) : hint ? (
-        <span title={hint} className="cursor-help text-white/28">
+        <span title={hint} className="cursor-help text-white/[0.28]">
           <Info className="h-3.5 w-3.5" />
         </span>
       ) : null}
@@ -164,7 +164,7 @@ export function InfoTooltip({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-white/28 transition-colors hover:text-white/62 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ux-accent)]/45",
+          "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-white/[0.28] transition-colors hover:text-white/[0.62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ux-accent)]/45",
           className
         )}
       >
@@ -175,12 +175,12 @@ export function InfoTooltip({
             <div
               id={panelId}
               role="tooltip"
-              className="pointer-events-none fixed z-[120] max-w-[min(380px,calc(100vw-24px))] rounded-[14px] border border-white/[0.1] bg-[#1c1c21] px-4 py-3 text-[12px] font-medium leading-5 text-white shadow-[0_18px_48px_-24px_rgba(0,0,0,0.85)]"
+              className="pointer-events-none fixed z-[120] max-w-[min(380px,calc(100vw-24px))] rounded-[14px] border border-white/[0.1] bg-[#1a1a1b] px-4 py-3 text-[12px] font-medium leading-5 text-white shadow-[0_18px_48px_-24px_rgba(0,0,0,0.85)]"
               style={{ top: position.top, left: position.left }}
             >
               <span
                 aria-hidden
-                className="absolute h-3 w-3 rotate-45 border-white/[0.1] bg-[#1c1c21]"
+                className="absolute h-3 w-3 rotate-45 border-white/[0.1] bg-[#1a1a1b]"
                 style={{
                   left: position.arrowLeft - 6,
                   top: placement === "top" ? "100%" : -6,
@@ -205,7 +205,7 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
       {...props}
       className={cn(
         CONTROL_BASE,
-        "h-[52px] px-4",
+        "h-12 px-4",
         props.className
       )}
     />
@@ -277,7 +277,7 @@ export function DateInput({
         onClick={openPicker}
         className={cn(
           CONTROL_BASE,
-          "flex h-[52px] w-full min-w-0 items-center justify-center overflow-hidden px-4 text-[14px] tabular-nums",
+          "flex h-12 w-full min-w-0 items-center justify-center overflow-hidden px-4 text-[14px] tabular-nums",
           className
         )}
       >
@@ -286,9 +286,9 @@ export function DateInput({
             {formatDateDisplay(normalizedValue)}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/40">
-            <span className="text-white/38">Выбрать дату</span>
-            <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/40" />
+          <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/50">
+            <span className="text-white/50">Выбрать дату</span>
+            <CalendarDays className="h-[18px] w-[18px] shrink-0 text-white/50" />
           </span>
         )}
       </button>
@@ -329,7 +329,7 @@ function groupOptions(options: (SelectOption | string)[]) {
 }
 
 const renderOption = (option: SelectOption) => (
-  <option key={option.value} value={option.value} disabled={option.disabled} className="bg-[#13141a] text-white">
+  <option key={option.value} value={option.value} disabled={option.disabled} className="bg-[#151516] text-white">
     {option.label}
   </option>
 );
@@ -352,8 +352,8 @@ export function Select({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           CONTROL_BASE,
-          "h-[52px] appearance-none px-4 pr-11",
-          !value && "text-[#8e8377]"
+          "h-12 appearance-none px-4 pr-11",
+          !value && "text-white/50"
         )}
       >
         <option value="" disabled>
@@ -361,7 +361,7 @@ export function Select({
         </option>
         {groupOptions(options).map((part) =>
           part.group ? (
-            <optgroup key={part.group} label={part.group} className="bg-[#13141a] text-white">
+            <optgroup key={part.group} label={part.group} className="bg-[#151516] text-white">
               {part.options.map(renderOption)}
             </optgroup>
           ) : (
@@ -370,7 +370,7 @@ export function Select({
         )}
       </select>
       <svg
-        className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e8377]"
+        className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
         viewBox="0 0 16 16"
         fill="none"
       >
@@ -418,9 +418,9 @@ export function Checkbox({
         ) : null}
       </span>
       <span className="leading-tight">
-        <span className="block text-[13px] text-white/88">{label}</span>
+        <span className="block text-[13px] text-white/[0.88]">{label}</span>
         {description ? (
-          <span className="mt-1 block text-[12px] leading-5 text-white/52">{description}</span>
+          <span className="mt-1 block text-[12px] leading-5 text-white/[0.52]">{description}</span>
         ) : null}
       </span>
     </label>
@@ -454,7 +454,7 @@ export function RadioPill({
           "inline-flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 py-2 text-left text-[12.5px] font-medium transition-colors",
           checked
             ? "border-[var(--ux-accent)]/55 bg-[var(--ux-accent)]/12 text-white"
-            : "border-white/[0.1] bg-white/[0.03] text-white/68 hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05] hover:text-white"
+            : "border-white/[0.1] bg-white/[0.03] text-white/[0.68] hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05] hover:text-white"
         )}
       >
         <span

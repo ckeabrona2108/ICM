@@ -78,7 +78,7 @@ export function StudioPreview(props: {
   }, [props.format]);
 
   return (
-    <div className={cn("relative mx-auto overflow-hidden rounded-[22px] shadow-[0_40px_120px_-40px_rgba(123,97,255,0.55)] ring-1 ring-white/10", props.className)} style={{ aspectRatio: `${width} / ${height}` }}>
+    <div className={cn("relative mx-auto overflow-hidden rounded-2xl ring-1 ring-white/10", props.className)} style={{ aspectRatio: `${width} / ${height}` }}>
       <canvas ref={canvasRef} width={Math.round(width * scale)} height={Math.round(height * scale)} className="block h-full w-full" aria-label={props.label ?? "Превью сниппета"} />
       {props.showSafeZones && props.format === "story" ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">

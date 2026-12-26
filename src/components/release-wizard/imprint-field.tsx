@@ -93,7 +93,7 @@ export function LegacyImprintNotice({ access }: { access: Access }) {
   if (access === undefined || data.label === DEFAULT_IMPRINT || data.label === access?.approvedName) return null;
   const request = data.changeRequest;
   return (
-    <div role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm text-amber-100">
+    <div role="status" className="rounded-2xl border border-white/[0.1] bg-white/[0.05] p-4 text-sm text-white/85">
       Не удалось подтвердить прежний импринт «{data.label}». Чтобы сохранить изменения, выберите доступное название.
       <button type="button" className="mt-2 block font-semibold underline" onClick={() => patch({
         label: DEFAULT_IMPRINT,

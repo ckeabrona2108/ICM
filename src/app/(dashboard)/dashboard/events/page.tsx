@@ -55,7 +55,7 @@ export default async function EventsDashboardPage() {
                     <p className="mt-1 text-sm text-white/60">
                       {event.eventTypeLabel} · {event.city || "Город не указан"}
                     </p>
-                    <p className="mt-2 inline-flex rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-white/62">
+                    <p className="mt-2 inline-flex rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-white/[0.62]">
                       {event.statusLabel}
                     </p>
                   </div>
@@ -64,25 +64,25 @@ export default async function EventsDashboardPage() {
                     <img
                       src={event.coverImageUrl}
                       alt={event.title}
-                      className="h-20 w-20 rounded-[24px] border border-white/[0.08] object-cover"
+                      className="h-20 w-20 rounded-2xl border border-white/[0.08] object-cover"
                     />
                   ) : null}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/42">Старт</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">Старт</p>
                     <p className="mt-2 text-sm font-semibold text-white">{formatEventDate(event.startsAt)}</p>
                   </div>
                   <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/42">Билеты</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">Билеты</p>
                     <p className="mt-2 text-sm font-semibold text-white">
                       {event.soldTickets} / {event.totalTickets}
                     </p>
-                    <p className="mt-1 text-xs text-white/54">Осталось {event.remainingTickets}</p>
+                    <p className="mt-1 text-xs text-white/[0.54]">Осталось {event.remainingTickets}</p>
                   </div>
                   <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/42">Выручка</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">Выручка</p>
                     <p className="mt-2 text-sm font-semibold text-white">{formatMoney(event.grossRevenue)}</p>
                   </div>
                 </div>
@@ -116,7 +116,7 @@ export default async function EventsDashboardPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-xl font-semibold text-white">Мои билеты</p>
-            <p className="mt-1 text-sm text-white/58">
+            <p className="mt-1 text-sm text-white/[0.58]">
               Билеты, купленные из публичных страниц мероприятий, сохраняются здесь и доступны после оплаты.
             </p>
           </div>
@@ -138,12 +138,12 @@ export default async function EventsDashboardPage() {
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {tickets.slice(0, 6).map((ticket) => (
               <div key={ticket.id} className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/42">{ticket.statusLabel}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">{ticket.statusLabel}</p>
                 <p className="mt-2 text-lg font-semibold text-white">{ticket.eventTitle}</p>
-                <p className="mt-1 text-sm text-white/62">{ticket.ticketTypeName}</p>
-                <p className="mt-3 text-xs text-white/46">Код билета</p>
+                <p className="mt-1 text-sm text-white/[0.62]">{ticket.ticketTypeName}</p>
+                <p className="mt-3 text-xs text-white/60">Код билета</p>
                 <p className="mt-1 font-mono text-sm text-white">{ticket.ticketCode}</p>
-                <div className="mt-4 flex items-center justify-between gap-3 text-xs text-white/52">
+                <div className="mt-4 flex items-center justify-between gap-3 text-xs text-white/[0.52]">
                   <span>{formatEventDate(ticket.purchaseAt)}</span>
                   <a
                     href={`/events/${ticket.eventSlug}`}

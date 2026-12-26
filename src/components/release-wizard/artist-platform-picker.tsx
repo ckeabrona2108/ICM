@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Check, Loader2, X } from "lucide-react";
 
+import { PersonAvatar } from "./release-art";
 import type { PersonPlatformProfile, PersonRole } from "./wizard-context";
 
 const PERFORMER_ROLES = new Set(["исполнитель", "feat.", "remixer", "соисполнитель"]);
@@ -33,17 +34,23 @@ export function isPerformerRole(role: string): boolean {
   return PERFORMER_ROLES.has(role.trim().toLowerCase());
 }
 
-function Avatar({ src, name, size = 36 }: { src: string | null; name: string; size?: number }) {
-  return src ? (
-    <img src={src} alt="" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
-  ) : (
-    <div
-      className="grid shrink-0 place-items-center rounded-full bg-white/[0.08] text-[12px] font-semibold text-white/70"
-      style={{ width: size, height: size }}
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </div>
-  );
+const PLATFORM_NAMES: Record<string, string> = {
+  yandex: "Яндекс Музыка",
+  yandex_music: "Яндекс Музыка",
+  vk: "VK Музыка",
+  vk_music: "VK Музыка",
+  apple: "Apple Music",
+  apple_music: "Apple Music",
+  itunes: "Apple Music",
+  spotify: "Spotify",
+  deezer: "Deezer",
+  tidal: "TIDAL",
+  youtube_music: "YouTube Music",
+  zvuk: "Звук"
+};
+
+function platformNames(profiles: PersonPlatformProfile[]): string {
+  return [...new Set(profiles.map((profile) => PLATFORM_NAMES[profile.platform.toLowerCase()] ?? profile.platform))].join(", ");
 }
 
 function toPicked(profile: PlatformProfile): PersonPlatformProfile {
@@ -111,9 +118,9 @@ export function ArtistPlatformPicker({
 
   if (person.isNewArtist) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[13px] text-white/70">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[13px] text-white/70">
         <span>{name} — новый артист. Профили на площадках привяжутся сами после выхода релиза.</span>
-        <button type="button" onClick={() => onChange({ platformProfiles: [], isNewArtist: false })} className="text-white/50 hover:text-white">
+        <button type="button" onClick={() => onChange({ platformProfiles: [], isNewArtist: false })} className="text-white/60 hover:text-white">
           Отменить
         </button>
       </div>
@@ -124,21 +131,15 @@ export function ArtistPlatformPicker({
     const fromCabinet = Boolean(result?.known.length) &&
       picked.every((profile) => result!.known.some((known) => known.externalId === profile.externalId));
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-[16px] border border-emerald-400/20 bg-emerald-400/[0.05] px-4 py-3">
-        <Avatar src={picked.find((profile) => profile.imageUrl)?.imageUrl ?? null} name={picked[0].name} />
-        <div className="min-w-0 flex-1">
-          <p className="inline-flex items-center gap-1.5 text-[13.5px] text-white">
-            <Check className="h-3.5 w-3.5 text-emerald-300" />
-            {picked[0].name}
-          </p>
-          <p className="text-[12px] text-white/50">
-            {fromCabinet ? "Ваш артист из прошлых релизов" : "Это он"} — ссылки найдём по этим профилям
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[13px]">
+        <p className="flex min-w-0 items-center gap-1.5 text-white/60">
+          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+          {fromCabinet ? "Ваш артист из прошлых релизов" : "Профиль найден"}: {platformNames(picked)}
+        </p>
         <button
           type="button"
           onClick={() => setShowOthers(true)}
-          className="text-[12.5px] text-white/50 transition hover:text-white"
+          className="text-[#c4b5fd] transition-colors hover:text-white"
         >
           Это другой артист
         </button>
@@ -148,7 +149,7 @@ export function ArtistPlatformPicker({
 
   const artists = result?.artists ?? [];
   return (
-    <div className="overflow-hidden rounded-[16px] border border-white/[0.06] bg-white/[0.02]">
+    <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
       {loading ? (
         <p className="flex items-center gap-2 px-4 py-3 text-[13px] text-white/60">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Ищем «{name}» на площадках…
@@ -159,7 +160,7 @@ export function ArtistPlatformPicker({
         <p className="px-4 py-3 text-[13px] text-white/60">На площадках не нашли артиста «{name}».</p>
       ) : artists.length > 0 ? (
         <>
-          <p className="px-4 pb-1 pt-3 text-[12px] text-white/45">Это он? Выберите артиста — по нему найдём ссылки после выхода</p>
+          <p className="px-4 pb-1 pt-3 text-[12px] text-white/60">Это он? Выберите артиста — по нему найдём ссылки после выхода</p>
           <ul className="divide-y divide-white/[0.05]">
             {artists.map((artist) => (
               <li key={artist.key}>
@@ -171,14 +172,14 @@ export function ArtistPlatformPicker({
                   }}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.04]"
                 >
-                  <Avatar src={artist.imageUrl} name={artist.name} />
+                  <PersonAvatar src={artist.imageUrl} className="size-11" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] text-white">{artist.name}</span>
-                    <span className="block truncate text-[12px] text-white/45">
+                    <span className="block truncate text-[12px] text-white/60">
                       {[artist.hint, artist.latestRelease ? `последний: ${artist.latestRelease}` : null].filter(Boolean).join(" · ") || " "}
                     </span>
                   </span>
-                  <span className="hidden h-8 shrink-0 items-center gap-1 rounded-[10px] bg-white px-3 text-[12.5px] font-medium text-black sm:inline-flex">
+                  <span className="hidden h-8 shrink-0 items-center gap-1 rounded-[10px] bg-white/[0.1] px-3 text-[13px] font-medium text-white sm:inline-flex">
                     <Check className="h-3.5 w-3.5" /> Это он
                   </span>
                 </button>
@@ -200,7 +201,7 @@ export function ArtistPlatformPicker({
           Новый артист, первый релиз
         </button>
         {showOthers ? (
-          <button type="button" onClick={() => setShowOthers(false)} className="inline-flex items-center gap-1 text-[12.5px] text-white/45 hover:text-white">
+          <button type="button" onClick={() => setShowOthers(false)} className="inline-flex items-center gap-1 text-[12.5px] text-white/60 hover:text-white">
             <X className="h-3 w-3" /> Оставить выбранного
           </button>
         ) : null}

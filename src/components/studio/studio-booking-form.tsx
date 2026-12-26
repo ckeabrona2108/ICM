@@ -11,7 +11,7 @@ import { dateTitle, formatDuration, groupByDay, monthGrid, monthTitle, moscowTod
 type Slot = { id: string; startsAt: string; endsAt: string };
 
 const fieldClass =
-  "h-12 w-full rounded-xl border border-white/[0.12] bg-black/30 px-4 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-white/30";
+  "h-12 w-full rounded-xl border border-white/[0.12] bg-black/30 px-4 text-[15px] text-white outline-none placeholder:text-white/50 focus:border-white/30";
 
 const CONTACT_FIELDS = [
   { key: "telegram", label: "Telegram", placeholder: "@username", inputMode: "text" },
@@ -105,7 +105,7 @@ export function StudioBookingForm({
 
   if (done) {
     return (
-      <div className="rounded-[24px] border border-emerald-300/20 bg-emerald-400/[0.07] px-6 py-10 text-center">
+      <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/[0.07] px-6 py-10 text-center">
         <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-300" />
         <p className="mt-4 text-[20px] font-semibold">Заявка отправлена</p>
         <p className="mt-1 text-[15px] text-white/80">{done.when}</p>
@@ -124,14 +124,14 @@ export function StudioBookingForm({
 
   if (slots.length === 0) {
     return (
-      <p className="rounded-[24px] border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-[14.5px] text-white/65">
+      <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-[14.5px] text-white/65">
         Свободных окон пока нет. Загляните позже или напишите студии напрямую.
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-[24px] border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
       <div>
         <div className="flex items-center justify-between gap-2">
           <p className="whitespace-nowrap text-[16px] font-semibold sm:text-[17px]">
@@ -160,7 +160,7 @@ export function StudioBookingForm({
             </button>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase text-white/35">
+        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase text-white/50">
           {WEEKDAYS.map((label) => (
             <span key={label}>{label}</span>
           ))}
@@ -216,7 +216,7 @@ export function StudioBookingForm({
                   style={active ? { background: accent } : undefined}
                 >
                   <span className="block text-[15px] font-semibold tabular-nums">{slotTimeRange(item)}</span>
-                  <span className={cn("block text-[12px]", active ? "text-white/85" : "text-white/50")}>
+                  <span className={cn("block text-[12px]", active ? "text-white/85" : "text-white/60")}>
                     {formatDuration(slotMinutes(item))}
                     {itemPrice ? ` · ${formatRubles(itemPrice.total)}` : ""}
                   </span>
@@ -250,7 +250,7 @@ export function StudioBookingForm({
           />
           <div className="rounded-2xl border border-white/[0.08] bg-black/15 p-3">
             <p className="text-[13.5px] font-semibold text-white/85">Как с вами связаться</p>
-            <p className="mb-2.5 text-[12.5px] text-white/50">Заполните хотя бы одно поле — можно все.</p>
+            <p className="mb-2.5 text-[12.5px] text-white/60">Заполните хотя бы одно поле — можно все.</p>
             <div className="space-y-2">
               {CONTACT_FIELDS.map((field) => (
                 <label key={field.key} className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export function StudioBookingForm({
                     >
                       {on ? <Check className="h-3.5 w-3.5" /> : null}
                       {service.title}
-                      {service.price ? <span className="text-white/45">· {service.price}</span> : null}
+                      {service.price ? <span className="text-white/60">· {service.price}</span> : null}
                     </button>
                   );
                 })}
@@ -313,11 +313,11 @@ export function StudioBookingForm({
           {price ? (
             <div className="flex items-end justify-between rounded-2xl border border-white/[0.08] bg-black/25 px-4 py-3">
               <div>
-                <p className="text-[12.5px] text-white/50">Студия, {formatDuration(slotMinutes(slot))}</p>
+                <p className="text-[12.5px] text-white/60">Студия, {formatDuration(slotMinutes(slot))}</p>
                 {price.discount ? <p className="text-[12.5px] text-emerald-300">Скидка «{price.discount.title}» −{price.discount.percent}%</p> : null}
               </div>
               <div className="text-right">
-                {price.discount ? <p className="text-[13px] text-white/40 line-through">{formatRubles(price.full)}</p> : null}
+                {price.discount ? <p className="text-[13px] text-white/50 line-through">{formatRubles(price.full)}</p> : null}
                 <p className="text-[22px] font-bold leading-none">{formatRubles(price.total)}</p>
               </div>
             </div>
@@ -333,10 +333,10 @@ export function StudioBookingForm({
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Записаться · {slotTimeRange(slot)}
           </button>
-          <p className="text-center text-[12px] text-white/40">Оплата и детали — напрямую со студией после подтверждения.</p>
+          <p className="text-center text-[12px] text-white/50">Оплата и детали — напрямую со студией после подтверждения.</p>
         </div>
       ) : day ? (
-        <p className="text-center text-[13px] text-white/45">Выберите время — и останется оставить контакт.</p>
+        <p className="text-center text-[13px] text-white/60">Выберите время — и останется оставить контакт.</p>
       ) : null}
     </form>
   );

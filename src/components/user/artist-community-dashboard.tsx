@@ -475,15 +475,15 @@ export function ArtistCommunityDashboard({
     return candidate && candidate.likes > 1 ? candidate : null;
   }, [payload?.popularPosts]);
 
-  if (loading && !payload) return <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 text-sm text-white/55">Загружаем сообщество...</div>;
+  if (loading && !payload) return <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-sm text-white/55">Загружаем сообщество...</div>;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       <div className="grid gap-6">
-        <section className="rounded-[30px] border border-white/10 bg-[linear-gradient(135deg,rgba(123,97,255,0.18),rgba(10,10,16,0.92))] p-6 sm:p-7">
+        <section className="rounded-2xl border border-white/10 bg-[linear-gradient(135deg,rgba(123,97,255,0.18),rgba(12,12,13,0.92))] p-6 sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#c9beff]">Сообщество</p>
           <h2 className="mt-3 text-3xl font-bold tracking-[-0.04em] text-white sm:text-4xl">Общая музыкальная лента</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/68">Публикации артистов, групп и лейблов, новые релизы и контент подписок в одном месте.</p>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/[0.68]">Публикации артистов, групп и лейблов, новые релизы и контент подписок в одном месте.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <ScopeButton active={scope === "all"} onClick={() => handleScopeChange("all")}>Все</ScopeButton>
             <ScopeButton active={scope === "following"} disabled={!viewerAuthenticated} onClick={() => handleScopeChange("following")}>Подписки</ScopeButton>
@@ -496,22 +496,22 @@ export function ArtistCommunityDashboard({
         </section>
 
         {authPromptVisible ? (
-          <section className="rounded-[28px] border border-[#7b61ff]/20 bg-[#100f19] p-5 sm:p-6">
+          <section className="rounded-2xl border border-[#7b61ff]/20 bg-[#101011] p-5 sm:p-6">
             <h3 className="text-xl font-bold text-white">Публичная лента открыта для всех</h3>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/60">Читать посты, релизы и комментарии можно без входа. Чтобы лайкать, комментировать, подписываться и публиковать записи, нужен аккаунт.</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href={loginHref} className="inline-flex h-11 items-center justify-center rounded-full bg-[#7b61ff] px-6 text-sm font-bold text-white transition hover:bg-[#6a4ff0]">Войти</Link>
-              <Link href="/register" className="inline-flex h-11 items-center justify-center rounded-full border border-white/10 px-6 text-sm font-bold text-white/80 transition hover:border-white/20 hover:text-white">Создать аккаунт</Link>
+              <Link href={loginHref} className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7b61ff] px-6 text-sm font-bold text-white transition hover:bg-[#6a4ff0]">Войти</Link>
+              <Link href="/register" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/10 px-6 text-sm font-bold text-white/80 transition hover:border-white/20 hover:text-white">Создать аккаунт</Link>
             </div>
           </section>
         ) : null}
 
         {canPublish && !hideComposer ? (
-          <section className="rounded-[28px] border border-[#7b61ff]/20 bg-[#100f19] p-5 sm:p-6">
+          <section className="rounded-2xl border border-[#7b61ff]/20 bg-[#101011] p-5 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-xl font-bold text-white">Что нового?</h3>
-                <p className="mt-1 text-sm text-white/48">Пост можно опубликовать с текстом, медиа и привязанным релизом.</p>
+                <p className="mt-1 text-sm text-white/60">Пост можно опубликовать с текстом, медиа и привязанным релизом.</p>
               </div>
               <select value={artistKey} onChange={(event) => setArtistKey(event.target.value)} className="h-11 rounded-xl border border-white/10 bg-black/30 px-4 text-sm font-semibold text-white outline-none">
                 {payload?.ownedProfiles.map((profile) => <option key={profile.artistKey} value={profile.artistKey}>{`${profile.settings.displayName} · ${profileTypeLabel(profile.profileType)}`}</option>)}
@@ -569,7 +569,7 @@ export function ArtistCommunityDashboard({
 }
 
 function ScopeButton({ active, disabled = false, onClick, children }: { active: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${active ? "bg-white text-[#120f1d]" : "border border-white/10 bg-white/5 text-white/65 hover:text-white"} ${disabled ? "cursor-not-allowed opacity-55" : ""}`}>{children}</button>;
+  return <button type="button" disabled={disabled} onClick={onClick} className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${active ? "bg-white text-[#151516]" : "border border-white/10 bg-white/5 text-white/65 hover:text-white"} ${disabled ? "cursor-not-allowed opacity-55" : ""}`}>{children}</button>;
 }
 
 function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -577,7 +577,7 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
 }
 
 function ActionChip({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white/78 hover:text-white">{children}</button>;
+  return <button type="button" onClick={onClick} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white/[0.78] hover:text-white">{children}</button>;
 }
 
 function MediaPreview({ media, onRemove }: { media: Media; onRemove: () => void }) {
@@ -611,7 +611,7 @@ function PostMediaItems({ item }: { item: FeedPost }) {
 
 function PostCard({ item, canInteract, canDelete, draft, expandedComments, onDraftChange, onLike, onComment, onDeleteComment, onToggleComments, onDelete, onRequireAuth }: { item: FeedPost; canInteract: boolean; canDelete: boolean; draft: string; expandedComments: boolean; onDraftChange: (value: string) => void; onLike: () => void; onComment: () => void; onDeleteComment: (commentId: string) => void; onToggleComments: () => void; onDelete: () => void; onRequireAuth: () => void }) {
   return (
-    <article className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.03]">
+    <article className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
       <div className="p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -623,20 +623,20 @@ function PostCard({ item, canInteract, canDelete, draft, expandedComments, onDra
             </button>
           ) : null}
         </div>
-        {item.content ? <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-white/78 sm:text-base">{item.content}</p> : null}
+        {item.content ? <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-white/[0.78] sm:text-base">{item.content}</p> : null}
         {item.linkedRelease ? <LinkedReleaseCard release={item.linkedRelease} /> : null}
       </div>
       <PostMediaItems item={item} />
       <div className="flex items-center gap-2 border-t border-white/10 px-5 py-3">
         <button type="button" onClick={canInteract ? onLike : onRequireAuth} className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold ${item.liked ? "bg-rose-400/10 text-rose-200" : "text-white/60 hover:bg-white/5 hover:text-white"}`}><Heart className={`h-4 w-4 ${item.liked ? "fill-current" : ""}`} /> {item.likes}</button>
-        <button type="button" onClick={canInteract ? onToggleComments : onRequireAuth} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-white/45 hover:text-white"><MessageCircle className="h-4 w-4" /> {item.commentsCount}</button>
+        <button type="button" onClick={canInteract ? onToggleComments : onRequireAuth} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-white/60 hover:text-white"><MessageCircle className="h-4 w-4" /> {item.commentsCount}</button>
         <ShareButton href={`/feed/post_${item.id}`} />
       </div>
       {expandedComments ? (
         <div className="grid gap-3 border-t border-white/10 p-5">
           {item.comments.map((comment) => <CommentRow key={comment.id} comment={comment} onDelete={comment.ownedByViewer ? () => onDeleteComment(comment.id) : undefined} />)}
           <form onSubmit={(event) => { event.preventDefault(); if (canInteract) onComment(); else onRequireAuth(); }} className="flex gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-[#7b61ff]/55">
-            <input value={draft} onChange={(event) => canInteract ? onDraftChange(event.target.value) : onRequireAuth()} onFocus={() => { if (!canInteract) onRequireAuth(); }} readOnly={!canInteract} maxLength={800} placeholder="Напишите комментарий" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/30" />
+            <input value={draft} onChange={(event) => canInteract ? onDraftChange(event.target.value) : onRequireAuth()} onFocus={() => { if (!canInteract) onRequireAuth(); }} readOnly={!canInteract} maxLength={800} placeholder="Напишите комментарий" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/50" />
             <button type="submit" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7b61ff] text-white"><Send className="h-4 w-4" /></button>
           </form>
         </div>
@@ -647,15 +647,15 @@ function PostCard({ item, canInteract, canDelete, draft, expandedComments, onDra
 
 function ReleaseCard({ item, canInteract, draft, expandedComments, onDraftChange, onLike, onPlayCountChange, onComment, onDeleteComment, onToggleComments, onRequireAuth }: { item: FeedRelease; canInteract: boolean; draft: string; expandedComments: boolean; onDraftChange: (value: string) => void; onLike: () => void; onPlayCountChange: (count: number) => void; onComment: () => void; onDeleteComment: (commentId: string) => void; onToggleComments: () => void; onRequireAuth: () => void }) {
   return (
-    <article className="overflow-hidden rounded-[28px] border border-[#8cebc7]/15 bg-[linear-gradient(180deg,rgba(18,19,27,0.95),rgba(10,11,18,0.98))]">
+    <article className="overflow-hidden rounded-2xl border border-[#8cebc7]/15 bg-[linear-gradient(180deg,rgba(21,21,22,0.95),rgba(12,12,13,0.98))]">
       <div className="grid gap-0 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="relative aspect-square bg-black/40">
-          {item.coverUrl ? <Image src={item.coverUrl} alt={item.title} fill unoptimized className="object-cover" /> : <div className="flex h-full items-center justify-center text-white/35"><Music2 className="h-10 w-10" /></div>}
+          {item.coverUrl ? <Image src={item.coverUrl} alt={item.title} fill unoptimized className="object-cover" /> : <div className="flex h-full items-center justify-center text-white/50"><Music2 className="h-10 w-10" /></div>}
         </div>
         <div className="flex flex-col p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-full border border-[#8cebc7]/30 bg-[#8cebc7]/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#8cebc7]">Новый релиз</span>
-            <span className="text-xs text-white/38">{formatReleaseDate(item.createdAt)}</span>
+            <span className="text-xs text-white/50">{formatReleaseDate(item.createdAt)}</span>
           </div>
           <div className="mt-4"><AuthorHeader author={item.author} date={item.createdAt} compact releaseDateOnly /></div>
           <h3 className="mt-4 text-2xl font-bold text-white">{item.title}</h3>
@@ -664,14 +664,14 @@ function ReleaseCard({ item, canInteract, draft, expandedComments, onDraftChange
             <span className="rounded-full border border-white/10 px-3 py-2">Прослушивания · {item.playCount}</span>
             <button type="button" onClick={canInteract ? onLike : onRequireAuth} className={`inline-flex items-center gap-2 rounded-full px-3 py-2 ${item.liked ? "bg-rose-400/10 text-rose-200" : "border border-white/10 text-white/70"}`}><Heart className={`h-4 w-4 ${item.liked ? "fill-current" : ""}`} /> {item.likes}</button>
             <button type="button" onClick={canInteract ? onToggleComments : onRequireAuth} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2"><MessageCircle className="h-4 w-4" /> {item.commentsCount}</button>
-            {item.sceneHref ? <Link href={item.sceneHref} className="inline-flex items-center gap-2 rounded-full bg-[#7b61ff] px-4 py-2 font-semibold text-white"><Music2 className="h-4 w-4" /> Слушать фрагмент</Link> : null}
+            {item.sceneHref ? <Link href={item.sceneHref} className="inline-flex items-center gap-2 rounded-xl bg-[#7b61ff] px-4 py-2 font-semibold text-white"><Music2 className="h-4 w-4" /> Слушать фрагмент</Link> : null}
             <ShareButton href={`/feed/release_${item.releaseId}`} />
           </div>
           {expandedComments ? (
             <div className="mt-5 grid gap-3">
               {item.comments.length ? item.comments.slice(0, 3).map((comment) => <CommentRow key={comment.id} comment={comment} onDelete={comment.ownedByViewer ? () => onDeleteComment(comment.id) : undefined} />) : <Muted>Комментариев пока нет.</Muted>}
               <form onSubmit={(event) => { event.preventDefault(); if (canInteract) onComment(); else onRequireAuth(); }} className="flex gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-[#7b61ff]/55">
-                <input value={draft} onChange={(event) => canInteract ? onDraftChange(event.target.value) : onRequireAuth()} onFocus={() => { if (!canInteract) onRequireAuth(); }} readOnly={!canInteract} maxLength={800} placeholder="Напишите комментарий к релизу" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/30" />
+                <input value={draft} onChange={(event) => canInteract ? onDraftChange(event.target.value) : onRequireAuth()} onFocus={() => { if (!canInteract) onRequireAuth(); }} readOnly={!canInteract} maxLength={800} placeholder="Напишите комментарий к релизу" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/50" />
                 <button type="submit" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7b61ff] text-white"><Send className="h-4 w-4" /></button>
               </form>
             </div>
@@ -700,30 +700,30 @@ function AuthorHeader({ author, date, compact = false, releaseDateOnly = false }
       <Avatar name={author.displayName} avatarUrl={author.avatarUrl} compact={compact} />
       <div className="min-w-0">
         <Link href={`/dashboard/community?author=${encodeURIComponent(author.slug)}`} className="block truncate text-sm font-semibold text-white hover:text-[#c9beff]">{author.displayName}</Link>
-        <p className="text-xs text-white/35">{releaseDateOnly ? formatReleaseDate(date) : formatDate(date)}</p>
+        <p className="text-xs text-white/50">{releaseDateOnly ? formatReleaseDate(date) : formatDate(date)}</p>
       </div>
-      <span className="ml-auto rounded-full border border-white/10 px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-white/40">{profileTypeLabel(author.profileType)}</span>
+      <span className="ml-auto rounded-full border border-white/10 px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-white/50">{profileTypeLabel(author.profileType)}</span>
     </div>
   );
 }
 
 function CommentRow({ comment, onDelete }: { comment: FeedComment | (FeedComment & { mediaUrl?: string | null; mediaName?: string | null }); onDelete?: () => void }) {
   return (
-    <article className="overflow-hidden rounded-2xl border border-white/8 bg-black/20 p-4">
+    <article className="overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20 p-4">
       <div className="flex items-center gap-3">
         <Avatar name={comment.author.name} avatarUrl={comment.author.avatarUrl} compact />
         <div>
-          <p className="text-sm font-semibold text-white/78">{comment.author.name}</p>
-          <p className="text-xs text-white/35">{formatDate(comment.createdAt)}</p>
+          <p className="text-sm font-semibold text-white/[0.78]">{comment.author.name}</p>
+          <p className="text-xs text-white/50">{formatDate(comment.createdAt)}</p>
         </div>
         {comment.author.isVerified ? <Star className="ml-auto h-4 w-4 fill-current text-[#7b61ff]" /> : null}
         {onDelete ? (
-          <button type="button" onClick={onDelete} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/20 text-white/45 transition hover:text-rose-200" aria-label="Удалить комментарий">
+          <button type="button" onClick={onDelete} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/20 text-white/60 transition hover:text-rose-200" aria-label="Удалить комментарий">
             <Trash2 className="h-4 w-4" />
           </button>
         ) : null}
       </div>
-      {comment.content ? <p className="mt-2 text-sm leading-relaxed text-white/68">{comment.content}</p> : null}
+      {comment.content ? <p className="mt-2 text-sm leading-relaxed text-white/[0.68]">{comment.content}</p> : null}
       {"mediaUrl" in comment && comment.mediaUrl ? <div className="relative mt-3 h-40 overflow-hidden rounded-xl bg-black/20"><Image src={comment.mediaUrl} alt={comment.mediaName ?? "Комментарий"} fill unoptimized className="object-contain" /></div> : null}
     </article>
   );
@@ -734,29 +734,29 @@ function ShareButton({ href }: { href: string }) {
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5"><h3 className="text-lg font-bold text-white">{title}</h3><div className="mt-4 grid gap-3">{children}</div></section>;
+  return <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"><h3 className="text-lg font-bold text-white">{title}</h3><div className="mt-4 grid gap-3">{children}</div></section>;
 }
 
 function MiniReleaseRow({ item, large = false }: { item: FeedRelease; large?: boolean }) {
   return (
     <Link href={item.sceneHref ?? `/dashboard/community?author=${encodeURIComponent(item.author.slug)}`} className={`grid gap-3 ${large ? "" : "grid-cols-[52px_minmax(0,1fr)] items-center"}`}>
       <div className={`relative overflow-hidden rounded-2xl border border-white/10 ${large ? "aspect-[4/3]" : "h-[52px] w-[52px]"}`}>
-        {item.coverUrl ? <Image src={item.coverUrl} alt={item.title} fill unoptimized className="object-cover" /> : <div className="flex h-full items-center justify-center bg-black/20 text-white/35"><Music2 className="h-5 w-5" /></div>}
+        {item.coverUrl ? <Image src={item.coverUrl} alt={item.title} fill unoptimized className="object-cover" /> : <div className="flex h-full items-center justify-center bg-black/20 text-white/50"><Music2 className="h-5 w-5" /></div>}
       </div>
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-white">{item.title}</p>
-        <p className="mt-1 truncate text-xs text-white/45">{item.author.displayName}</p>
+        <p className="mt-1 truncate text-xs text-white/60">{item.author.displayName}</p>
       </div>
     </Link>
   );
 }
 
 function MiniPostRow({ item, featured = false }: { item: FeedPost; featured?: boolean }) {
-  return <Link href={`/feed/post_${item.id}`} className={`rounded-2xl border p-3 ${featured ? "border-[#8cebc7]/28 bg-[#8cebc7]/8" : "border-white/8 bg-black/20"}`}><div className="flex items-center gap-2">{featured ? <span className="rounded-full border border-[#8cebc7]/30 bg-[#8cebc7]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8cebc7]">Пост недели</span> : null}</div><p className="mt-2 text-sm font-semibold text-white">{item.author.displayName}</p><p className="mt-2 line-clamp-3 text-sm text-white/58">{item.content || item.linkedRelease?.title || "Медиа-публикация"}</p><p className="mt-2 text-xs text-white/35">{item.likes} лайков · {item.commentsCount} комментариев</p></Link>;
+  return <Link href={`/feed/post_${item.id}`} className={`rounded-2xl border p-3 ${featured ? "border-[#8cebc7]/28 bg-[#8cebc7]/8" : "border-white/[0.08] bg-black/20"}`}><div className="flex items-center gap-2">{featured ? <span className="rounded-full border border-[#8cebc7]/30 bg-[#8cebc7]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8cebc7]">Пост недели</span> : null}</div><p className="mt-2 text-sm font-semibold text-white">{item.author.displayName}</p><p className="mt-2 line-clamp-3 text-sm text-white/[0.58]">{item.content || item.linkedRelease?.title || "Медиа-публикация"}</p><p className="mt-2 text-xs text-white/50">{item.likes} лайков · {item.commentsCount} комментариев</p></Link>;
 }
 
 function EmptyState({ scope }: { scope: "all" | "following" }) {
-  return <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.02] p-8 text-sm text-white/45">{scope === "following" ? "Подписки пока пусты. Подпишитесь на артистов из публичных профилей, и здесь появится их контент." : "Пока нет публикаций для выбранного фильтра."}</div>;
+  return <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-sm text-white/60">{scope === "following" ? "Подписки пока пусты. Подпишитесь на артистов из публичных профилей, и здесь появится их контент." : "Пока нет публикаций для выбранного фильтра."}</div>;
 }
 
 function Avatar({ name, avatarUrl, compact = false }: { name: string; avatarUrl: string | null; compact?: boolean }) {
@@ -766,7 +766,7 @@ function Avatar({ name, avatarUrl, compact = false }: { name: string; avatarUrl:
 }
 
 function Muted({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-white/42">{children}</p>;
+  return <p className="text-sm text-white/50">{children}</p>;
 }
 
 function formatDate(value: string) {

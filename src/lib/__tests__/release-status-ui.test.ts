@@ -21,7 +21,7 @@ test("draft release has dedicated badge", () => {
   const badge = getReleaseStatusDescriptor("draft");
   assert.ok(badge);
   assert.equal(badge?.label, "Черновик");
-  assert.equal(badge?.variant, "warning");
+  assert.equal(badge?.variant, "default");
 });
 
 test("delivery status does not claim publication without a DSP receipt", () => {

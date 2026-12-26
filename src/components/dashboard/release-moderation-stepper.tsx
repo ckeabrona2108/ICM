@@ -78,7 +78,7 @@ export function ReleaseModerationStepper({
               className={cn("flex min-w-0 items-start", !isLast && "flex-1")}
               aria-current={active ? "step" : undefined}
             >
-              <div className="flex w-[72px] shrink-0 flex-col items-center text-center sm:w-[96px]">
+              <div className="flex w-11 shrink-0 flex-col items-center text-center sm:w-[96px]">
                 <span
                   className={cn(
                     "relative grid h-8 w-8 place-items-center rounded-full transition-colors",
@@ -102,7 +102,7 @@ export function ReleaseModerationStepper({
                     active && "text-white",
                     !completed && !active && "text-white/40",
                     // На телефоне подпись остаётся только у текущего шага.
-                    !active && "hidden md:block"
+                    active ? "w-[92px] sm:w-auto" : "hidden md:block"
                   )}
                 >
                   {step.label}

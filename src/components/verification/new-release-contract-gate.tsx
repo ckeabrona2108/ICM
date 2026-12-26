@@ -23,9 +23,9 @@ export function NewReleaseContractGate({
   if (!effectiveStatus.canCreateRelease) {
     return (
       <>
-        <div className="rounded-3xl border border-rose-300/18 bg-rose-500/8 p-6 text-white">
+        <div className="rounded-2xl border border-rose-300/[0.18] bg-rose-500/[0.08] p-6 text-white">
           <h1 className="text-[24px] font-semibold">Новый релиз недоступен</h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/72">
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/[0.72]">
             {effectiveStatus.reason}
           </p>
         </div>

@@ -9,7 +9,7 @@
     "dev:clean": "npm run predev && npm run clean && npm run dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test src/lib/__tests__/*.test.ts",
+    "test": "tsx --import ./scripts/test-db/no-live-services.mjs --test src/lib/__tests__/*.test.ts",
     "test:social-db-policy": "node --test scripts/test-db/social-test-db-policy.test.mjs",
     "test:social-db-gate": "node scripts/test-db/verify-social-test-db.mjs",
     "test:e2e:community": "node scripts/e2e/run-community-e2e.mjs",

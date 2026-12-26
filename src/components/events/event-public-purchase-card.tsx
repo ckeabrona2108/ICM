@@ -101,22 +101,22 @@ export function EventPublicPurchaseCard(props: {
   }
 
   return (
-    <div className="rounded-[32px] border border-white/[0.08] bg-[#0c1018]/88 p-5 shadow-[0_24px_72px_-44px_rgba(0,0,0,0.88)] sm:p-6">
+    <div className="rounded-2xl border border-white/[0.08] bg-[#101011]/88 p-5 shadow-[0_24px_72px_-44px_rgba(0,0,0,0.88)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-2xl font-semibold text-white">Купить билет</p>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/62">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/[0.62]">
             Покупатель платит ровно ту цену, которую видит в карточке. В стоимость уже включены все сборы.
           </p>
         </div>
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-right">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/42">Осталось</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Осталось</p>
           <p className="mt-1 text-xl font-semibold text-white">{props.totalRemaining}</p>
         </div>
       </div>
 
       {!canBuy ? (
-        <div className="mt-5 rounded-2xl border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-100">
+        <div className="mt-5 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3 text-sm font-medium text-white/85">
           Продажа билетов сейчас недоступна. Событие ещё не опубликовано, распродано или продажи отключены организатором.
         </div>
       ) : null}
@@ -124,7 +124,7 @@ export function EventPublicPurchaseCard(props: {
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div className="grid gap-4 md:grid-cols-[1.6fr,0.7fr]">
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
               Тип билета
             </label>
             <Select
@@ -137,7 +137,7 @@ export function EventPublicPurchaseCard(props: {
             />
           </div>
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
               Количество
             </label>
             <Input
@@ -152,7 +152,7 @@ export function EventPublicPurchaseCard(props: {
 
         <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
               Email
             </label>
             <Input
@@ -163,13 +163,13 @@ export function EventPublicPurchaseCard(props: {
             />
           </div>
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
               Имя
             </label>
             <Input value={buyerName} onChange={(event) => setBuyerName(event.target.value)} placeholder="Имя гостя" />
           </div>
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/44">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
               Телефон
             </label>
             <Input value={buyerPhone} onChange={(event) => setBuyerPhone(event.target.value)} placeholder="+7 ..." />
@@ -177,7 +177,7 @@ export function EventPublicPurchaseCard(props: {
         </div>
 
         {selectedTicketType ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white/64">
+          <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white/[0.64]">
             <p className="font-semibold text-white">
               {selectedTicketType.name}: {formatMoney(selectedTicketType.price, selectedTicketType.currency)}
             </p>

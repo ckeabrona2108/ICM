@@ -36,12 +36,12 @@ const fmt = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)) : "�
 
 const boxClass = "rounded-2xl border border-white/[0.06] bg-black/20 p-4 sm:p-5";
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/35 focus:border-[var(--ux-accent)] focus:outline-none";
+  "w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-[14px] text-white placeholder:text-white/50 focus:border-[var(--ux-accent)] focus:outline-none";
 
 function Banner({ tone, icon: Icon, title, text }: { tone: "ok" | "warn" | "bad" | "info"; icon: typeof Clock3; title: string; text?: string }) {
   const tones = {
     ok: "border-emerald-300/25 bg-emerald-400/10 text-emerald-100",
-    warn: "border-amber-300/25 bg-amber-400/10 text-amber-100",
+    warn: "border-white/[0.1] bg-white/[0.05] text-white/85",
     bad: "border-red-300/25 bg-red-400/10 text-red-100",
     info: "border-white/10 bg-white/[0.04] text-white"
   } as const;
@@ -172,19 +172,19 @@ function ApplicationForm({ again, plans, initialPlanId }: { again: boolean; plan
                 </span>
                 <span className="mt-1.5 text-[19px] font-semibold tracking-tight text-white">{plan.priceLabel}</span>
                 <span className="mt-0.5 text-[13px] font-semibold text-emerald-200">{plan.royaltyPercent}% дохода вам</span>
-                <span className="mt-0.5 text-[12.5px] text-white/50">{plan.note}</span>
+                <span className="mt-0.5 text-[12.5px] text-white/60">{plan.note}</span>
               </label>
             );
           })}
         </div>
-        <span className="text-[12.5px] text-white/45">Оплата — после одобрения заявки. Тариф можно будет поменять перед оплатой.</span>
+        <span className="text-[12.5px] text-white/60">Оплата — после одобрения заявки. Тариф можно будет поменять перед оплатой.</span>
       </fieldset>
       <div className="grid gap-1.5">
         <label className="grid gap-1.5">
           <span className="text-[13px] font-semibold text-white/80">Импринт — название лейбла на площадках</span>
           <input value={imprint} onChange={(event) => setImprint(event.target.value)} maxLength={80} required placeholder="Например: Northline Records" className={inputClass} />
         </label>
-        <span className="text-[12.5px] text-white/45">Одобрим вместе с заявкой — и все релизы ваших артистов выйдут под ним (℗ на площадках).</span>
+        <span className="text-[12.5px] text-white/60">Одобрим вместе с заявкой — и все релизы ваших артистов выйдут под ним (℗ на площадках).</span>
         <label className="flex items-start gap-2 text-[12.5px] text-white/65">
           <input type="checkbox" checked={imprintRights} onChange={(event) => { setImprintRights(event.target.checked); setError(""); }} className="mt-0.5" />
           <span>Название принадлежит нам, мы вправе выпускать под ним музыку.</span>
@@ -229,7 +229,7 @@ function ApplicationForm({ again, plans, initialPlanId }: { again: boolean; plan
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
           {again ? "Подать заявку ещё раз" : "Подать заявку"}
         </button>
-        <span className="text-[12.5px] text-white/45">Ответим в кабинете, в Telegram и на почту.</span>
+        <span className="text-[12.5px] text-white/60">Ответим в кабинете, в Telegram и на почту.</span>
       </div>
     </form>
   );
@@ -272,7 +272,7 @@ function PlanCards({ plans, lifetime, actionLabel, chosenPlanId = null }: { plan
             </p>
             <p className="mt-2 text-[24px] font-semibold tracking-tight text-white">{plan.priceLabel}</p>
             <p className="mt-1 text-[13.5px] font-semibold text-emerald-200">{plan.royaltyPercent}% дохода вам</p>
-            <p className="mb-4 mt-1 text-[13px] text-white/50">{plan.note}</p>
+            <p className="mb-4 mt-1 text-[13px] text-white/60">{plan.note}</p>
             <button
               type="button"
               disabled={busy !== null}
@@ -286,7 +286,7 @@ function PlanCards({ plans, lifetime, actionLabel, chosenPlanId = null }: { plan
         ))}
       </div>
       {error ? <p role="alert" className="text-[13.5px] text-red-300">{error}</p> : null}
-      <p className="text-[12.5px] leading-relaxed text-white/45">
+      <p className="text-[12.5px] leading-relaxed text-white/60">
         Если продление не оплачено, 3 дня всё работает как обычно, потом приём новых релизов останавливается. Каталог, отчёты и статистика остаются у вас.
       </p>
     </div>

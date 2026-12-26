@@ -20,9 +20,9 @@ import { SupportReleaseCover } from "@/components/support/support-release-card";
 const LINK_RE = /^https?:\/\/\S+$/iu;
 
 const inputClass =
-  "ux-control h-12 w-full rounded-[18px] px-4 text-[15px] font-medium text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]";
+  "ux-control h-12 w-full rounded-2xl px-4 text-[15px] font-medium text-white placeholder:text-white/50 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]";
 const textareaClass =
-  "ux-control w-full resize-none rounded-[22px] px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/35 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]";
+  "ux-control w-full resize-none rounded-2xl px-4 py-3 text-[15px] leading-6 text-white placeholder:text-white/50 outline-none focus:border-[#7b61ff]/60 focus:bg-white/[0.055]";
 
 const STEPS = ["Релиз", "Что сделать", "Детали"] as const;
 type Step = 0 | 1 | 2;
@@ -160,7 +160,7 @@ export function SupportReleaseRequestForm({
             <SummaryChip onClick={() => goTo(0)}>
               <SupportReleaseCover src={selected.coverUrl} className="h-6 w-6 rounded-md" />
               <span className="max-w-[220px] truncate">{selected.title}</span>
-              <span className="font-mono text-white/45">{selected.upc ?? "без UPC"}</span>
+              <span className="font-mono text-white/60">{selected.upc ?? "без UPC"}</span>
             </SummaryChip>
           </div>
         ) : null}
@@ -168,13 +168,13 @@ export function SupportReleaseRequestForm({
         <div className="mt-5 flex-1">
           {step === 0 ? (
             <div>
-              <label className="flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-white/45 focus-within:border-[#7b61ff]/50">
+              <label className="flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-white/60 focus-within:border-[#7b61ff]/50">
                 <Search className="h-4 w-4 shrink-0" />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Название или UPC"
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/40"
+                  className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/50"
                 />
               </label>
 
@@ -182,16 +182,16 @@ export function SupportReleaseRequestForm({
                 <button
                   type="button"
                   onClick={onPlainTicket}
-                  className="ux-surface-soft flex w-full items-center gap-3 rounded-[18px] border border-dashed px-4 py-3 text-left transition hover:border-white/[0.2] hover:bg-white/[0.04]"
+                  className="ux-surface-soft flex w-full items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-left transition hover:border-white/[0.2] hover:bg-white/[0.04]"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold text-white">Общий вопрос, без релиза</span>
-                    <span className="block text-[12.5px] text-white/45">Как пройти модерацию, сроки, требования</span>
+                    <span className="block text-[12.5px] text-white/60">Как пройти модерацию, сроки, требования</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-white/50" />
                 </button>
                 {releasesError ? (
-                  <div className="ux-error flex items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-sm text-rose-100">
+                  <div className="ux-error flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm text-rose-100">
                     <span>{releasesError}</span>
                     <button
                       type="button"
@@ -203,12 +203,12 @@ export function SupportReleaseRequestForm({
                     </button>
                   </div>
                 ) : releases === null ? (
-                  <div className="ux-loading flex items-center gap-2 rounded-[18px] px-4 py-4 text-[14px] text-white/65">
+                  <div className="ux-loading flex items-center gap-2 rounded-2xl px-4 py-4 text-[14px] text-white/65">
                     <Loader2 className="h-4 w-4 animate-spin text-[#a78bfa]" />
                     Загружаем релизы...
                   </div>
                 ) : releases.length === 0 ? (
-                  <div className="ux-empty rounded-[18px] border-dashed px-4 py-4 text-[14px] leading-6 text-white/52">
+                  <div className="ux-empty rounded-2xl border-dashed px-4 py-4 text-[14px] leading-6 text-white/[0.52]">
                     Принятых релизов пока нет.{" "}
                     <button
                       type="button"
@@ -241,7 +241,7 @@ export function SupportReleaseRequestForm({
                   ))
                 )}
                 {releases && releases.length > 0 && query && visible.length === 0 ? (
-                  <div className="ux-empty rounded-[18px] border-dashed px-4 py-4 text-[14px] text-white/52">
+                  <div className="ux-empty rounded-2xl border-dashed px-4 py-4 text-[14px] text-white/[0.52]">
                     Ничего не нашлось.
                   </div>
                 ) : null}
@@ -258,17 +258,17 @@ export function SupportReleaseRequestForm({
                     goTo(2);
                   }}
                   className={cn(
-                    "flex items-center gap-3 rounded-[18px] border px-4 py-3.5 text-left transition",
+                    "flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition",
                     requestType === item.id
                       ? "ux-pill-active border-[#7b61ff]/50 text-white"
-                      : "ux-surface-soft text-white/74 hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
+                      : "ux-surface-soft text-white/[0.74] hover:border-white/[0.14] hover:bg-white/[0.055] hover:text-white"
                   )}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold text-white">{item.title}</span>
-                    <span className="block text-[13px] text-white/45">{item.hint}</span>
+                    <span className="block text-[13px] text-white/60">{item.hint}</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-white/50" />
                 </button>
               ))}
             </div>
@@ -291,7 +291,7 @@ export function SupportReleaseRequestForm({
                             if (!on) setJustAdded(platform);
                           }}
                           className={cn(
-                            "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition",
+                            "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-[13px] font-semibold transition",
                             on
                               ? "border-[#7b61ff] bg-[#7b61ff] text-white"
                               : "border-white/[0.1] bg-white/[0.03] text-white/70 hover:border-white/[0.2] hover:text-white"
@@ -304,7 +304,7 @@ export function SupportReleaseRequestForm({
                     })}
                   </div>
                   {needsLinks && platforms.length === 0 ? (
-                    <p className="mt-2 text-[12.5px] text-white/45">
+                    <p className="mt-2 text-[12.5px] text-white/60">
                       Отметьте площадки — для каждой появятся поля для ссылок.
                     </p>
                   ) : null}
@@ -324,7 +324,7 @@ export function SupportReleaseRequestForm({
                           if (node) blockRefs.current.set(platform, node);
                           else blockRefs.current.delete(platform);
                         }}
-                        className="ux-surface-soft scroll-mb-4 rounded-[24px] border p-4"
+                        className="ux-surface-soft scroll-mb-4 rounded-2xl border p-4"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-[14.5px] font-semibold text-white">{platform}</p>
@@ -340,7 +340,7 @@ export function SupportReleaseRequestForm({
                         <div className="mt-3 grid gap-3">
                           {type.needsCardUrl ? (
                             <label className="block">
-                              <span className="mb-1.5 block text-[12.5px] text-white/50">
+                              <span className="mb-1.5 block text-[12.5px] text-white/60">
                                 {type.id === "remove_from_card"
                                   ? "Карточка, где лишний релиз"
                                   : "Нужная карточка артиста"}
@@ -355,7 +355,7 @@ export function SupportReleaseRequestForm({
                           ) : null}
                           {type.needsReleaseUrls ? (
                             <label className="block">
-                              <span className="mb-1.5 block text-[12.5px] text-white/50">
+                              <span className="mb-1.5 block text-[12.5px] text-white/60">
                                 {type.id === "remove_from_card"
                                   ? "Релизы, которые нужно убрать"
                                   : "Ссылка на релиз (если есть)"}
@@ -405,7 +405,7 @@ export function SupportReleaseRequestForm({
               type="button"
               onClick={submit}
               disabled={saving}
-              className="ux-button-primary inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
+              className="ux-button-primary inline-flex h-11 items-center rounded-xl px-5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
             >
               {saving ? "Создаём..." : "Отправить заявку"}
             </button>
@@ -414,7 +414,7 @@ export function SupportReleaseRequestForm({
             <button
               type="button"
               onClick={() => goTo((step - 1) as Step)}
-              className="ux-control-compact inline-flex h-11 items-center gap-1.5 rounded-[18px] px-4 text-[15px] font-semibold text-white/78 transition hover:text-white"
+              className="ux-control-compact inline-flex h-11 items-center gap-1.5 rounded-2xl px-4 text-[15px] font-semibold text-white/[0.78] transition hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
               Назад
@@ -423,12 +423,12 @@ export function SupportReleaseRequestForm({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-11 items-center rounded-[18px] px-3 text-[15px] font-semibold text-white/55 transition hover:text-white"
+            className="inline-flex h-11 items-center rounded-2xl px-3 text-[15px] font-semibold text-white/55 transition hover:text-white"
           >
             Отмена
           </button>
           {step > 0 ? (
-            <span className="ml-auto text-[13px] text-white/45">
+            <span className="ml-auto text-[13px] text-white/60">
               Вопрос не про релиз?{" "}
               <button type="button" onClick={onPlainTicket} className="font-semibold text-[#c4b5fd] hover:text-white">
                 Обычное обращение
@@ -466,7 +466,7 @@ function Stepper({
                 "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold transition",
                 current && "bg-[#7b61ff]/18 text-[#d8ccff]",
                 done && "text-white/70 hover:text-white",
-                !current && !done && "text-white/35"
+                !current && !done && "text-white/50"
               )}
             >
               <span
@@ -502,7 +502,7 @@ function SummaryChip({ children, onClick }: { children: React.ReactNode; onClick
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/44">{children}</span>
+    <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{children}</span>
   );
 }
 
@@ -523,7 +523,7 @@ function ReleaseGroup({
 }) {
   if (releases.length === 0) return null;
   return (
-    <div className="ux-surface-soft overflow-hidden rounded-[18px] border">
+    <div className="ux-surface-soft overflow-hidden rounded-2xl border">
       <button
         type="button"
         onClick={onToggle}
@@ -531,9 +531,9 @@ function ReleaseGroup({
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.03]"
       >
         <span className="text-[14.5px] font-semibold text-white">
-          {title} <span className="text-white/40">{releases.length}</span>
+          {title} <span className="text-white/50">{releases.length}</span>
         </span>
-        <ChevronDown className={cn("h-4 w-4 text-white/45 transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("h-4 w-4 text-white/60 transition-transform", open && "rotate-180")} />
       </button>
       {open ? (
         <ul className="max-h-[320px] divide-y divide-white/[0.06] overflow-y-auto border-t border-white/[0.06]">
@@ -552,7 +552,7 @@ function ReleaseGroup({
                   <SupportReleaseCover src={release.coverUrl} className="h-10 w-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold text-white">{release.title}</span>
-                    <span className="block truncate text-[12px] text-white/50">
+                    <span className="block truncate text-[12px] text-white/60">
                       {release.artist ? `${release.artist} · ` : ""}
                       {release.upc ? `UPC ${release.upc}` : "UPC ещё не присвоен"}
                     </span>
@@ -562,7 +562,7 @@ function ReleaseGroup({
                       <Check className="h-3.5 w-3.5" />
                     </span>
                   ) : (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/50" />
                   )}
                 </button>
               </li>

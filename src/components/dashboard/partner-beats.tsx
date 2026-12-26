@@ -60,7 +60,7 @@ function Modal({ label, title, onClose, children, footer }: { label: string; tit
   return createPortal(
     <div className="dashboard-ui fixed inset-0 z-[140] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={label} onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[24px]">
+        className="flex max-h-[92vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-2xl border border-white/[0.09] bg-[#1a1a1b] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">{title}</div>
           <button type="button" onClick={onClose} aria-label="Закрыть" className="grid size-9 shrink-0 place-items-center rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white">
@@ -77,7 +77,7 @@ function Modal({ label, title, onClose, children, footer }: { label: string; tit
 
 function Steps({ step }: { step: "info" | "files" }) {
   const item = (index: number, label: string, active: boolean, done: boolean) => (
-    <span className={`flex items-center gap-2 text-sm ${active ? "text-white" : "text-white/45"}`}>
+    <span className={`flex items-center gap-2 text-sm ${active ? "text-white" : "text-white/60"}`}>
       <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${done ? "bg-white/[0.05] text-emerald-200" : active ? "bg-[var(--ux-accent)] text-white" : "bg-white/[0.08]"}`}>
         {done ? <Check className="size-3.5" aria-hidden /> : index}
       </span>
@@ -189,7 +189,7 @@ function BeatDialog({ initial, kinds, defaultAuthor, onSaved, onDeleted, onClose
     </>
   ) : (
     <>
-      <p className={`mr-auto text-xs ${hasPreview ? "text-white/50" : "text-amber-200"}`}>
+      <p className={`mr-auto text-xs ${hasPreview ? "text-white/60" : "text-white/85"}`}>
         {hasPreview ? "Бит на витрине. Файлы для покупателей можно добавить позже." : "Загрузите превью с тегом — без него бит не виден на витрине."}
       </p>
       <Button type="button" className="ux-button-primary" disabled={uploading} onClick={close}>Готово</Button>
@@ -253,7 +253,7 @@ function BeatCard({ beat, fromPrice, playing, onPlay, onOpen }: {
   const tags = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.musicalKey].filter(Boolean).join(" · ");
   const status = beat.soldOut ? { text: "Продан", tone: "bg-black/60 text-white" }
     : visible ? { text: "На витрине", tone: "bg-white/[0.05] text-emerald-200" }
-    : { text: "Нет превью", tone: "bg-white/[0.05] text-amber-200" };
+    : { text: "Нет превью", tone: "bg-white/[0.05] text-white/85" };
   return (
     <li className="group min-w-0">
       <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.04]">
@@ -273,7 +273,7 @@ function BeatCard({ beat, fromPrice, playing, onPlay, onOpen }: {
       </div>
       <button type="button" onClick={onOpen} className="mt-2.5 block w-full min-w-0 text-left">
         <span className="block truncate font-semibold text-white">{beat.title}</span>
-        <span className="block truncate text-xs text-white/50">{tags || beat.author}</span>
+        <span className="block truncate text-xs text-white/60">{tags || beat.author}</span>
       </button>
       <button type="button" onClick={onOpen}
         className="mt-2 flex h-10 w-full items-center justify-center rounded-xl border border-[var(--ux-accent)]/60 text-sm font-semibold text-white transition hover:bg-[var(--ux-accent)]/15">
@@ -367,7 +367,7 @@ export function PartnerBeats({ siteUrl }: { siteUrl: string }) {
       <PageSection className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-white">Мои биты <span className="text-white/40">{data.beats.length} / {MAX_BEATS}</span></h1>
+            <h1 className="text-2xl font-semibold text-white">Мои биты <span className="text-white/50">{data.beats.length} / {MAX_BEATS}</span></h1>
             <p className="mt-1 text-sm text-white/60">Добавили бит — он сразу на витрине. Нажмите на бит, чтобы изменить данные или файлы.</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -380,7 +380,7 @@ export function PartnerBeats({ siteUrl }: { siteUrl: string }) {
           </div>
         </div>
         {!data.showcase.exists ? (
-          <p className="rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-sm text-amber-100">
+          <p className="rounded-xl border border-white/[0.1] bg-white/[0.05] p-3 text-sm text-white/85">
             Биты показываются на вашей витрине. <Link href="/dashboard/partner/showcase" className="font-semibold underline underline-offset-4">Создайте витрину</Link>, чтобы загружать биты.
           </p>
         ) : !data.showcase.published ? (
@@ -406,7 +406,7 @@ export function PartnerBeats({ siteUrl }: { siteUrl: string }) {
             {canAdd ? (
               <li>
                 <button type="button" onClick={() => setOpen("new")}
-                  className="grid aspect-square w-full place-items-center rounded-2xl border border-dashed border-white/15 text-white/50 transition hover:border-[var(--ux-accent)]/60 hover:text-white">
+                  className="grid aspect-square w-full place-items-center rounded-2xl border border-dashed border-white/15 text-white/60 transition hover:border-[var(--ux-accent)]/60 hover:text-white">
                   <span className="grid justify-items-center gap-2 text-sm font-medium"><Plus className="size-7" aria-hidden /> Добавить бит</span>
                 </button>
               </li>

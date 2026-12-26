@@ -232,7 +232,7 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
           ((target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && target.name)) onEdit();
       }} aria-label="Профиль витрины">
         <fieldset className={formGrid} disabled={pending}>
-          <div id="photos" className="min-w-0 scroll-mt-24 space-y-6 rounded-3xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
+          <div id="photos" className="min-w-0 scroll-mt-24 space-y-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
             <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
               <PartnerShowcasePhotoField name="logoUrl" label="Аватар или логотип" hint="Квадрат, видно в шапке и в ссылках" shape="square" value={draft?.logoUrl} onEdit={onEdit} />
               <PartnerShowcasePhotoField name="coverUrl" label="Обложка" hint="Широкое фото студии или с сессии" value={draft?.coverUrl} onEdit={onEdit} />
@@ -243,7 +243,7 @@ export function ShowcaseProfileForm({ draft, suggestedName, suggestedSpecialties
           <TextField label="Имя или название бренда" name="brandName" value={brandName} onChange={(event) => setBrandName(event.target.value)} required maxLength={100} wide placeholder="Например, Northline Studio" />
           {accountSlug ? <PartnerAddressField current={accountSlug} value={draft?.requestedAddress || accountSlug} pendingAddress={draft?.requestedAddress} /> : null}
           <TextField label="Чем вы помогаете артистам?" name="summary" defaultValue={draft?.summary} required maxLength={200} wide placeholder="Например, свожу вокал для независимых артистов" />
-          <div id="about" className="min-w-0 scroll-mt-24 space-y-4 rounded-3xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
+          <div id="about" className="min-w-0 scroll-mt-24 space-y-4 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:col-span-2 sm:p-5">
             <div>
               <h3 className="font-semibold text-white">Блок «О нас»</h3>
               <p className="mt-1 text-sm leading-6 text-white/60">Его видят клиенты справа на витрине: пара абзацев о вас, опыт и жанры. Пустые поля на витрине не показываются.</p>
@@ -445,7 +445,7 @@ export function ShowcaseServicesEditor({ services, pending, mutate, publicUrl, p
               <li key={service.id} className={`flex min-w-0 items-center gap-3 bg-white/[0.02] px-4 py-3.5 sm:gap-4 ${service.archived ? "opacity-60" : ""}`}>
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-[15px] font-semibold text-white">{service.title}</h3>
-                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-white/50">
+                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-white/60">
                     <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
                     <span className="shrink-0">{status}</span>
                     {service.summary ? <span className="hidden truncate sm:inline">· {service.summary}</span> : null}
@@ -453,7 +453,7 @@ export function ShowcaseServicesEditor({ services, pending, mutate, publicUrl, p
                 </div>
                 <div className="hidden shrink-0 text-right sm:block">
                   <p className="text-sm font-semibold tabular-nums text-white">{formatPrice(service)}</p>
-                  {service.turnaround ? <p className="text-xs text-white/45">{service.turnaround}</p> : null}
+                  {service.turnaround ? <p className="text-xs text-white/60">{service.turnaround}</p> : null}
                 </div>
                 {!service.archived ? (
                   <button type="button" disabled={pending || Boolean(editing)} onClick={() => openEditor({ id: service.id, value: service })} className="inline-flex min-h-9 shrink-0 items-center rounded-lg bg-white/[0.07] px-3 text-sm font-medium text-white hover:bg-white/[0.12] disabled:opacity-40">
@@ -464,7 +464,7 @@ export function ShowcaseServicesEditor({ services, pending, mutate, publicUrl, p
                   <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg text-white/55 hover:bg-white/[0.08] hover:text-white" aria-label={`Действия с услугой «${service.title}»`}>
                     <MoreHorizontal className="size-4" aria-hidden />
                   </summary>
-                  <div className="absolute right-0 z-20 mt-1 w-56 rounded-2xl border border-white/10 bg-[#1a1b24] p-1.5 shadow-2xl">
+                  <div className="absolute right-0 z-20 mt-1 w-56 rounded-2xl border border-white/10 bg-[#1a1a1b] p-1.5 shadow-2xl">
                     {url ? (
                       <button type="button" className={menuItem} onClick={(event) => { void navigator.clipboard?.writeText(url); closeMenu(event); }}>
                         <Copy className="size-4" aria-hidden /> Скопировать ссылку

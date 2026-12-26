@@ -20,7 +20,6 @@ import { allReleasePlatformCodes, getReleasePlatformLabel, RELEASE_PLATFORM_GROU
 import { cn } from "@/lib/utils";
 
 import { ReleaseDatePicker } from "./release-date-picker";
-import { useStepNumber } from "./step-number";
 import { SaveStoreTemplate, StoreTemplateList, useStoreTemplates } from "./store-templates";
 import { useWizard } from "./wizard-context";
 import { FieldLabel, Select, TextInput, WizardCard } from "./wizard-ui";
@@ -44,7 +43,6 @@ export function StoresStep() {
 }
 
 function PlatformsSection({ templates }: { templates: React.ReactNode }) {
-  const stepLabel = useStepNumber("stores", "Шаг 5");
   const { data, patch, set } = useWizard();
   const [query, setQuery] = React.useState("");
   const some = data.platformMode === "selected";
@@ -60,11 +58,6 @@ function PlatformsSection({ templates }: { templates: React.ReactNode }) {
 
   return (
     <section className="space-y-6" data-wizard-anchor="info-platforms">
-      <div className="space-y-2">
-        <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
-        <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Площадки распространения</h3>
-        <p className="text-[15px] text-[var(--ux-text-secondary)]">Выберите сервисы и страны доставки релиза.</p>
-      </div>
       {templates}
       <WizardCard className="!p-0">
         <CardHead title="Площадки" count={`${some ? platforms.count : platforms.total} из ${platforms.total}`} />
@@ -107,15 +100,15 @@ function PlatformsSection({ templates }: { templates: React.ReactNode }) {
                         onChange={(on) => setCodes(group.codes, on)}
                       >
                         <span className="text-[14px] font-semibold text-white">{group.label}</span>{" "}
-                        <span className="text-[12.5px] tabular-nums text-white/50">
+                        <span className="text-[12.5px] tabular-nums text-white/60">
                           {count} из {group.codes.length}
                         </span>
                       </Tick>
-                      {group.hint ? <p className="pl-8 text-[12.5px] leading-5 text-white/50">{group.hint}</p> : null}
+                      {group.hint ? <p className="pl-8 text-[12.5px] leading-5 text-white/60">{group.hint}</p> : null}
                       <div className="mt-1 grid gap-x-4 pl-8 sm:grid-cols-2 lg:grid-cols-3">
                         {group.shown.map((code) => (
                           <Tick key={code} checked={chosen.has(code)} onChange={(on) => setCodes([code], on)}>
-                            <span className={cn("text-[13.5px]", chosen.has(code) ? "text-white/85" : "text-white/45 line-through")}>
+                            <span className={cn("text-[13.5px]", chosen.has(code) ? "text-white/85" : "text-white/60 line-through")}>
                               {getReleasePlatformLabel(code)}
                             </span>
                           </Tick>
@@ -255,7 +248,7 @@ export function ItunesCard() {
                     <Tick checked={settings.blockPreview} onChange={(blockPreview) => change({ blockPreview })}>
                       <span className="text-[14px] text-white">Закрыть отрывки до выхода</span>
                     </Tick>
-                    <p className="pl-8 text-[12.5px] leading-5 text-white/50">Во время предзаказа треки нельзя будет послушать бесплатно.</p>
+                    <p className="pl-8 text-[12.5px] leading-5 text-white/60">Во время предзаказа треки нельзя будет послушать бесплатно.</p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -283,7 +276,7 @@ export function ItunesCard() {
                           ]}
                         />
                         {max !== null ? (
-                          <p className="mt-2 text-[12.5px] leading-5 text-white/50">
+                          <p className="mt-2 text-[12.5px] leading-5 text-white/60">
                             Не выше {max} ₽: столько стоят {trackCount} {plural(trackCount, "трек", "трека", "треков")} по отдельности.
                           </p>
                         ) : null}
@@ -292,7 +285,7 @@ export function ItunesCard() {
                     <div>
                       <FieldLabel>Дата старта в iTunes</FieldLabel>
                       <ReleaseDatePicker value={settings.startDate} onChange={(startDate) => change({ startDate })} promo={false} label="Дата старта в iTunes" />
-                      <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[12.5px] leading-5 text-white/50">
+                      <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[12.5px] leading-5 text-white/60">
                         {settings.startDate ? (
                           <button type="button" onClick={() => change({ startDate: "" })} className={cn("min-h-8 font-medium text-[#b8a8ff] hover:text-white", FOCUS)}>
                             Вернуть общую дату старта
@@ -310,7 +303,7 @@ export function ItunesCard() {
                     >
                       <span className="text-[14px] text-white">Сниженная цена трека для стран СНГ</span>
                     </Tick>
-                    <p className="pl-8 text-[12.5px] leading-5 text-white/50">Там, где iTunes считает в долларах: {ITUNES_LOW_PRICE_COUNTRIES}.</p>
+                    <p className="pl-8 text-[12.5px] leading-5 text-white/60">Там, где iTunes считает в долларах: {ITUNES_LOW_PRICE_COUNTRIES}.</p>
                     {settings.lowPrice ? (
                       <div className="mt-2 max-w-[280px] pl-8">
                         <Select
@@ -328,7 +321,7 @@ export function ItunesCard() {
                     >
                       <span className="text-[14px] text-white">Apple Digital Masters (ADM)</span>
                     </Tick>
-                    <p className="pl-8 text-[12.5px] leading-5 text-white/50">Только если мастер делала студия с сертификатом Apple.</p>
+                    <p className="pl-8 text-[12.5px] leading-5 text-white/60">Только если мастер делала студия с сертификатом Apple.</p>
                     {settings.adm ? (
                       <div className="mt-3 grid gap-3 pl-8 sm:grid-cols-2">
                         {(
@@ -375,7 +368,7 @@ function CardHead({ title, count }: { title: string; count: string }) {
   return (
     <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:p-6">
       <h3 className="text-[15px] font-semibold text-white">{title}</h3>
-      <span className="rounded-md border border-[#7b61ff]/18 bg-[#7b61ff]/[0.10] px-2 py-1 text-[12px] tabular-nums text-white/72">{count}</span>
+      <span className="text-[13px] tabular-nums text-white/55">{count}</span>
     </div>
   );
 }
@@ -428,7 +421,7 @@ function Note({ tone, children }: { tone: "plain" | "warn"; children: React.Reac
       role="status"
       className={cn(
         "rounded-xl border px-4 py-3 text-[13.5px] leading-6",
-        tone === "warn" ? "border-amber-300/30 bg-amber-300/[0.08] text-amber-100" : "border-white/[0.09] bg-white/[0.03] text-white/75"
+        tone === "warn" ? "border-white/[0.1] bg-white/[0.05] text-white/85" : "border-white/[0.09] bg-white/[0.03] text-white/75"
       )}
     >
       {children}
@@ -439,7 +432,7 @@ function Note({ tone, children }: { tone: "plain" | "warn"; children: React.Reac
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-4 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden />
+      <Search className="pointer-events-none absolute left-4 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-white/60" aria-hidden />
       <TextInput className="pl-11" value={value} placeholder={placeholder} aria-label={placeholder} onChange={(event) => onChange(event.target.value)} />
     </div>
   );

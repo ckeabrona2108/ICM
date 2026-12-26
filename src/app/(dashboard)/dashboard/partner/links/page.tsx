@@ -15,7 +15,7 @@ import { getSmartLinksByUser } from "@/lib/smart-link-service";
 
 export const dynamic = "force-dynamic";
 
-const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
 
 /** The label's short smart links and what its pages show: logo and links. */
 export default async function PartnerLinksPage() {
@@ -59,7 +59,7 @@ export default async function PartnerLinksPage() {
 
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Ссылки релизов</h2>
-        <p className="mt-1 text-[13.5px] text-white/50">Появляются, когда модерация принимает релиз.</p>
+        <p className="mt-1 text-[13.5px] text-white/60">Появляются, когда модерация принимает релиз.</p>
         {smartLinks.length === 0 ? (
           <p className="mt-5 rounded-2xl border border-white/[0.06] bg-black/15 px-4 py-5 text-[14px] text-white/55">
             Пока нет принятых релизов: ссылка появится здесь сразу после модерации.
@@ -73,7 +73,7 @@ export default async function PartnerLinksPage() {
                   <PartnerCoverImage url={item.coverUrl} className="h-12 w-12 shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14.5px] font-semibold text-white">{item.title}</p>
-                    <p className="truncate text-[12.5px] text-white/50">{item.artist}</p>
+                    <p className="truncate text-[12.5px] text-white/60">{item.artist}</p>
                   </div>
                   <span className="max-w-full truncate rounded-xl border border-white/[0.08] bg-black/25 px-3 py-2 font-mono text-[12.5px] text-white/80">
                     {url.replace(/^https:\/\//u, "")}

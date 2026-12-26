@@ -20,13 +20,14 @@ import { cn } from "@/lib/utils";
 import { plural } from "./transfer-draft";
 import { TransferProgress, TransferQuestions, arrivedText } from "./transfer-progress";
 import { TransferSheetView } from "./transfer-sheet-view";
+import { ReleaseCover, ReleaseCoversProvider } from "@/components/releases/release-covers";
 import { Card, HeroCard, LINK, Reveal } from "./transfer-ui";
 import { TransferWizard, hasTransferDraft } from "./transfer-wizard";
 
 /** The dot of the status pill, as on the release cards. */
 const STATUS_DOT: Record<CatalogTransferStatus, string> = {
   review: "bg-sky-400",
-  changes: "bg-amber-400",
+  changes: "bg-[#e8776b]",
   sent: "bg-[#a78bfa]",
   transferring: "bg-[#a78bfa]",
   done: "bg-emerald-400",
@@ -63,6 +64,26 @@ export function CatalogTransferClient() {
     void load();
   }, [load]);
 
+  // Releases on their way are not in the cabinet yet: their covers come from the platforms by UPC.
+  const [covers, setCovers] = React.useState<Record<string, string>>({});
+  const waitingUpcs = requests?.flatMap((item) => item.releases.filter((release) => !release.boundReleaseId && release.upc).map((release) => release.upc)).join() ?? "";
+  React.useEffect(() => {
+    if (!waitingUpcs) return;
+    let alive = true;
+    fetch("/api/catalog-transfers/covers")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { covers?: Record<string, string> } | null) => {
+        if (alive && payload?.covers) setCovers(payload.covers);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [waitingUpcs]);
+
+  const [showWithdrawn, setShowWithdrawn] = React.useState(false);
+  const active = requests?.filter((item) => item.status !== "withdrawn") ?? [];
+  const withdrawn = requests?.filter((item) => item.status === "withdrawn") ?? [];
   const unfinished = allowed && !editing && hasTransferDraft(producer);
   const open = Boolean(requests?.some((item) => TRANSFER_OPEN.includes(item.status)));
   const editingRequest = editing?.requestId ? requests?.find((item) => item.id === editing.requestId) ?? null : null;
@@ -77,13 +98,14 @@ export function CatalogTransferClient() {
   }
 
   return (
+    <ReleaseCoversProvider>
     <div key={editing ? "form" : "list"} className="icm-step-list space-y-4">
       {!allowed ? (
         <HeroCard
           title="Сначала подпишите договор"
           text="Без него мы не можем принять ваш каталог. Договор подписывается онлайн в профиле."
           action={
-            <Link href="/dashboard/profile" className={ctaClass("white")}>
+            <Link href="/dashboard/profile" className={ctaClass("primary", "md", "!h-11 !rounded-xl")}>
               Подписать договор
             </Link>
           }
@@ -111,7 +133,7 @@ export function CatalogTransferClient() {
                 : `Ответьте на несколько вопросов или загрузите таблицу. До ${TRANSFER_MAX_RELEASES} релизов в одной заявке.`
           }
           action={
-            <button type="button" onClick={() => setEditing({ requestId: null })} className={ctaClass("white")}>
+            <button type="button" onClick={() => setEditing({ requestId: null })} className={ctaClass("primary", "md", "!h-11 !rounded-xl")}>
               {unfinished ? "Продолжить" : open ? "Новая заявка" : "Начать перенос"}
             </button>
           }
@@ -124,18 +146,18 @@ export function CatalogTransferClient() {
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {STEPS.map((step) => (
               <Card key={step.title}>
-                <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-[#7b61ff]/30 bg-[#7b61ff]/[0.16] text-[#c4b5fd]">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-white/75">
                   <step.icon className="h-5 w-5" />
                 </span>
-                <p className="mt-5 text-[17px] font-semibold tracking-[-0.01em] text-white">{step.title}</p>
+                <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-white">{step.title}</p>
                 <p className="mt-1.5 text-[14px] leading-[1.55] text-white/60">{step.text}</p>
               </Card>
             ))}
           </div>
-          <div className="mt-4 flex gap-3 rounded-[20px] border border-amber-400/25 bg-amber-400/[0.07] px-5 py-4 text-[14px] leading-[1.55] text-white/65">
-            <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-300" />
+          <div className="mt-4 flex gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.05] px-5 py-4 text-[14px] leading-[1.55] text-white/65">
+            <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-white/70" />
             <p>
-              <span className="font-semibold text-amber-100">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Порядок расторжения договора и взаиморасчёты с прежним дистрибьютором определяются вашим соглашением с ним, ICECREAMMUSIC не является его стороной.
+              <span className="font-semibold text-white/85">Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен:</span> иначе треки на время пропадут с площадок. Порядок расторжения договора и взаиморасчёты с прежним дистрибьютором определяются вашим соглашением с ним, ICECREAMMUSIC не является его стороной.
             </p>
           </div>
         </section>
@@ -143,12 +165,17 @@ export function CatalogTransferClient() {
 
       {requests.length > 0 && !editing ? (
         <section className="pt-4">
-          <SectionTitle title="Мои заявки" note={String(requests.length)} />
+          <SectionTitle title="Мои заявки" note={active.length ? String(active.length) : undefined} />
           <div className="mt-4 space-y-4">
-            {requests.map((item) => (
-              <RequestCard key={item.id} request={item} canEdit={allowed} onEdit={() => setEditing({ requestId: item.id })} onChanged={load} />
+            {(showWithdrawn ? [...active, ...withdrawn] : active).map((item) => (
+              <RequestCard key={item.id} covers={covers} request={item} canEdit={allowed} onEdit={() => setEditing({ requestId: item.id })} onChanged={load} />
             ))}
           </div>
+          {withdrawn.length > 0 ? (
+            <button type="button" onClick={() => setShowWithdrawn((value) => !value)} aria-expanded={showWithdrawn} className={cn(LINK, "mt-4")}>
+              {showWithdrawn ? "Скрыть отозванные" : `Показать отозванные (${withdrawn.length})`}
+            </button>
+          ) : null}
         </section>
       ) : null}
 
@@ -165,12 +192,13 @@ export function CatalogTransferClient() {
         </section>
       )}
     </div>
+    </ReleaseCoversProvider>
   );
 }
 
 function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
-    <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-white">
+    <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-white">
       {title} {note ? <span className="font-normal text-white/40">{note}</span> : null}
     </h2>
   );
@@ -182,7 +210,7 @@ const STEPS = [
   { icon: Disc3, title: "Релизы в вашем кабинете", text: "С теми же кодами UPC и ISRC, что и раньше." }
 ];
 
-function RequestCard({ request, canEdit, onEdit, onChanged }: { request: CatalogTransferRequest; canEdit: boolean; onEdit: () => void; onChanged: () => Promise<void> }) {
+function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: Record<string, string>; request: CatalogTransferRequest; canEdit: boolean; onEdit: () => void; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState(false);
@@ -225,19 +253,19 @@ function RequestCard({ request, canEdit, onEdit, onChanged }: { request: Catalog
           <div className="flex gap-2">
             {asking ? (
               <>
-                <button type="button" onClick={() => void withdraw()} disabled={busy} className={ctaClass("white", "sm")}>
+                <button type="button" onClick={() => void withdraw()} disabled={busy} className={ctaClass("primary", "sm", "!h-9 !rounded-xl")}>
                   Да, отозвать
                 </button>
-                <button type="button" onClick={() => setAsking(false)} className={ctaClass("outline", "sm")}>
+                <button type="button" onClick={() => setAsking(false)} className={ctaClass("outline", "sm", "!h-9 !rounded-xl")}>
                   Оставить
                 </button>
               </>
             ) : (
               <>
-                <button type="button" onClick={onEdit} className={ctaClass(request.status === "changes" ? "white" : "outline", "sm")}>
+                <button type="button" onClick={onEdit} className={ctaClass(request.status === "changes" ? "primary" : "outline", "sm", "!h-9 !rounded-xl")}>
                   {request.status === "changes" ? "Исправить" : "Изменить"}
                 </button>
-                <button type="button" onClick={() => setAsking(true)} className={ctaClass("outline", "sm")}>
+                <button type="button" onClick={() => setAsking(true)} className={ctaClass("outline", "sm", "!h-9 !rounded-xl")}>
                   Отозвать
                 </button>
               </>
@@ -253,12 +281,24 @@ function RequestCard({ request, canEdit, onEdit, onChanged }: { request: Catalog
         </p>
       ) : null}
       {request.comment && (request.status === "changes" || request.status === "rejected") ? (
-        <p className={cn("mt-3 max-w-2xl whitespace-pre-line text-[14px] leading-[1.55]", request.status === "changes" ? "text-amber-100" : "text-rose-100")}>{request.comment}</p>
+        <p className={cn("mt-3 max-w-2xl whitespace-pre-line text-[14px] leading-[1.55]", request.status === "changes" ? "text-white/85" : "text-rose-100")}>{request.comment}</p>
       ) : null}
       {error ? <p className="mt-2 text-[13.5px] text-rose-300">{error}</p> : null}
 
+      <ul className="mt-4 divide-y divide-white/[0.07] border-t border-white/[0.07]">
+        {request.releases.slice(0, 4).map((release, index) => (
+          <li key={index} className="flex items-center gap-3 py-3">
+            <ReleaseCover id={release.boundReleaseId} upc={release.upc} fallback={covers[release.upc.trim()]} className="size-11 rounded-lg" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-medium text-white">{release.title || `Релиз ${index + 1}`}</span>
+              <span className="block truncate text-[12.5px] text-white/55">{release.upc ? `UPC ${release.upc}` : `${release.tracks.length} ${plural(release.tracks.length, "трек", "трека", "треков")}`}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
       <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} className={cn(LINK, "mt-3")}>
-        {expanded ? "Скрыть таблицу" : "Показать таблицу"}
+        {expanded ? "Скрыть таблицу" : request.releases.length > 4 ? "Показать все релизы таблицей" : "Показать таблицей"}
       </button>
       {expanded ? (
         <Reveal className="mt-3">

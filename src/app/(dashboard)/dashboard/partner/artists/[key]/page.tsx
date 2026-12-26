@@ -21,20 +21,20 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
 const STATUS: Record<ArtistReleaseStatus, { label: string; className: string }> = {
   approved: { label: "Вышел", className: "bg-emerald-400/10 text-emerald-300" },
   moderation: { label: "На модерации", className: "bg-white/[0.05] text-sky-200" },
-  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-amber-200" },
+  changes: { label: "Нужны правки", className: "bg-white/[0.05] text-white/85" },
   draft: { label: "Черновик", className: "bg-white/[0.07] text-white/55" }
 };
 
 /** Streams per day as a light line; nothing when there is no data yet. */
 function StreamsChart({ daily }: { daily: Array<{ date: string; streams: number }> }) {
   if (daily.length < 2 || daily.every((point) => point.streams === 0)) {
-    return <p className="rounded-2xl border border-white/[0.06] bg-black/15 px-4 py-5 text-[13.5px] text-white/50">Данных по дням пока нет.</p>;
+    return <p className="rounded-2xl border border-white/[0.06] bg-black/15 px-4 py-5 text-[13.5px] text-white/60">Данных по дням пока нет.</p>;
   }
   const max = Math.max(...daily.map((point) => point.streams), 1);
   const width = 600;
@@ -64,7 +64,7 @@ export default async function PartnerArtistPage({ params }: { params: { key: str
 
   return (
     <DashboardShell>
-      <Link href="/dashboard/partner/artists" className="inline-flex items-center gap-1 text-[13px] text-white/50 hover:text-white">
+      <Link href="/dashboard/partner/artists" className="inline-flex items-center gap-1 text-[13px] text-white/60 hover:text-white">
         <ChevronLeft className="h-4 w-4" />
         Артисты
       </Link>
@@ -74,12 +74,12 @@ export default async function PartnerArtistPage({ params }: { params: { key: str
           <PartnerCoverImage url={artist.photoUrl} className="h-20 w-20 rounded-full" />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[28px] font-semibold leading-tight text-white">{artist.name}</h1>
-            <p className="mt-1 text-[13.5px] text-white/50">
+            <p className="mt-1 text-[13.5px] text-white/60">
               {artist.released} на площадках
               {artist.onModeration > 0 ? ` · ${artist.onModeration} на модерации` : ""}
             </p>
             {artist.spellings.length > 1 ? (
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[12.5px] text-white/40">
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[12.5px] text-white/50">
                 <span>В релизах записан как: {artist.spellings.join(", ")}</span>
                 <UnmergeButton artistKey={artist.key} />
               </p>
@@ -104,11 +104,11 @@ export default async function PartnerArtistPage({ params }: { params: { key: str
             { label: "90 дней", value: details.streams90d, change: null }
           ].map((tile) => (
             <div key={tile.label} className="rounded-2xl bg-black/20 px-4 py-3">
-              <p className="text-[12.5px] text-white/45">{tile.label}</p>
+              <p className="text-[12.5px] text-white/60">{tile.label}</p>
               <p className="mt-0.5 text-[24px] font-semibold text-white">{numberFormat.format(tile.value)}</p>
               {tile.change !== null ? (
                 <p className="text-[12.5px]">
-                  <ChangeBadge value={tile.change} /> <span className="text-white/40">к прошлым 30 дням</span>
+                  <ChangeBadge value={tile.change} /> <span className="text-white/50">к прошлым 30 дням</span>
                 </p>
               ) : null}
             </div>
@@ -138,7 +138,7 @@ export default async function PartnerArtistPage({ params }: { params: { key: str
                 <Link href={`/dashboard/releases/${release.id}`} className="block truncate text-[14.5px] font-semibold text-white hover:underline">
                   {release.title}
                 </Link>
-                <p className="truncate text-[12.5px] text-white/45">
+                <p className="truncate text-[12.5px] text-white/60">
                   {release.date.split("-").reverse().join(".")}
                   {release.status === "approved" ? ` · ${numberFormat.format(release.streams30d)} за 30 дней` : ""}
                 </p>

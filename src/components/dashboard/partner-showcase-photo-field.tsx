@@ -101,7 +101,7 @@ export function PartnerShowcasePhotoField({ name, label, hint, shape = "wide", v
   return (
     <fieldset data-uploading={busy || undefined} className="m-0 min-w-0 border-0 p-0">
       <legend className="p-0 text-sm font-semibold text-white">{label}</legend>
-      {hint ? <p className="mt-0.5 text-xs text-white/50">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs text-white/60">{hint}</p> : null}
       <input type="hidden" name={name} value={images.join("\n")} />
       <div className={multiple ? "mt-3 grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 lg:grid-cols-4" : "mt-3"}>
         {images.map((url, index) => (
@@ -142,14 +142,14 @@ export function PartnerShowcasePhotoField({ name, label, hint, shape = "wide", v
       </div>
       {canAdd ? (
         <details className="mt-2">
-          <summary className="cursor-pointer list-none text-xs text-white/45 hover:text-white/80">или вставить ссылку на фото</summary>
+          <summary className="cursor-pointer list-none text-xs text-white/60 hover:text-white/80">или вставить ссылку на фото</summary>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Input value={link} aria-label={`Ссылка на изображение: ${label}`} className="ux-control min-w-0 flex-1" placeholder="https://" inputMode="url" onChange={(event) => setLink(event.target.value)} />
             <Button type="button" size="sm" variant="outline" disabled={busy || !link.trim()} onClick={addLink}>Добавить</Button>
           </div>
         </details>
       ) : null}
-      {multiple ? <p className="mt-2 text-xs text-white/45">{images.length} из {limit}</p> : null}
+      {multiple ? <p className="mt-2 text-xs text-white/60">{images.length} из {limit}</p> : null}
       {busy ? <p role="status" className="sr-only">Дождитесь загрузки файла перед сохранением.</p> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p> : null}
     </fieldset>

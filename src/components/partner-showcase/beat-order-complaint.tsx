@@ -14,7 +14,7 @@ export function BeatOrderComplaint({ endpoint, available, after }: { endpoint: s
 
   if (sent) {
     return (
-      <p role="status" className="mt-4 rounded-xl bg-amber-300/[0.08] p-3 text-sm leading-relaxed text-amber-100">
+      <p role="status" className="mt-4 rounded-xl bg-white/[0.05] p-3 text-sm leading-relaxed text-white/85">
         Сообщение отправлено. Мы напомнили партнёру; если он не ответит в течение 3 дней, ICECREAMMUSIC разберётся сам.
       </p>
     );
@@ -28,7 +28,7 @@ export function BeatOrderComplaint({ endpoint, available, after }: { endpoint: s
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-4 text-sm font-semibold text-amber-200 underline underline-offset-4">
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 text-sm font-semibold text-white/85 underline underline-offset-4">
         Оплатил, но не получил файлы
       </button>
     );

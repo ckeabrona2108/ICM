@@ -53,7 +53,7 @@ export function ReportsToConfirmBanner({
       type="button"
       aria-label="Скрыть"
       onClick={dismiss}
-      className="grid size-8 shrink-0 place-items-center rounded-full text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+      className="grid size-8 shrink-0 place-items-center rounded-full text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white"
     >
       <X className="h-4 w-4" />
     </button>
@@ -63,7 +63,7 @@ export function ReportsToConfirmBanner({
   if (pathname !== "/dashboard") {
     return (
       <div className="mb-5 mt-1 flex min-h-11 items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-4 pr-1.5 text-[13px]">
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#a593ff]" />
         <p className="min-w-0 flex-1 truncate text-white/75">
           {title} · <span className="tabular-nums text-white">{formatRubCurrency(amount)}</span>
         </p>
@@ -76,13 +76,13 @@ export function ReportsToConfirmBanner({
   }
 
   return (
-    <div className="mb-5 mt-1 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:flex-nowrap sm:p-5">
+    <div className="mb-5 mt-1 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-nowrap sm:p-5">
       <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/70 sm:grid">
         <FileSpreadsheet className="h-5 w-5" />
       </span>
       <div className="min-w-[12rem] flex-1">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-white">
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#a593ff]" />
           {title} · <span className="tabular-nums">{formatRubCurrency(amount)}</span>
         </p>
         <p className="mt-1 hidden text-[13px] leading-5 text-white/55 sm:block">
@@ -92,7 +92,7 @@ export function ReportsToConfirmBanner({
       <div className="flex items-center gap-2">
         <Link
           href="/dashboard/finance"
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#7b61ff] px-5 sm:h-11 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97]"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#7b61ff] px-5 sm:h-11 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#8b72ff] active:scale-[0.97]"
         >
           Подтвердить
         </Link>

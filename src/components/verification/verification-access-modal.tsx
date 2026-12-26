@@ -88,10 +88,10 @@ export function VerificationAccessModal({
   return (
     <>
       {open && !contractOpen ? (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#04050b]/82 p-4 backdrop-blur-md">
-          <div className="w-full max-w-xl rounded-2xl border border-white/12 bg-[#11131b] p-6 shadow-[0_40px_120px_-60px_rgba(0,0,0,0.95)]">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#0c0c0d]/82 p-4 backdrop-blur-md">
+          <div className="w-full max-w-xl rounded-2xl border border-white/[0.12] bg-[#151516] p-6 shadow-[0_40px_120px_-60px_rgba(0,0,0,0.95)]">
             <h2 className="text-[24px] font-semibold text-white">{copy.title}</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-white/72">{copy.text}</p>
+            <p className="mt-3 text-[15px] leading-relaxed text-white/[0.72]">{copy.text}</p>
             {status.rejectionReason ? (
               <div className="mt-4 rounded-2xl border border-rose-300/20 bg-rose-500/10 p-4 text-[14px] text-rose-100">
                 Причина: {status.rejectionReason}

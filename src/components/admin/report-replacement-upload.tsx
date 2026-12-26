@@ -116,7 +116,7 @@ export function ReportReplacementUpload({
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,.tsv,.xlsx,.xls"
+          accept=".csv,.tsv,.xlsx,.xls,.ods,.pdf"
           className="hidden"
           onChange={(event) => {
             void handleFileChange(event);

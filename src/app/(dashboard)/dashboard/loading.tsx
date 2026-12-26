@@ -9,9 +9,9 @@ export default function DashboardLoading() {
       </div>
 
       <div className="space-y-4">
-        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#13151d]/92" />
-        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#13151d]/92" />
-        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#13151d]/92" />
+        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#151516]/92" />
+        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#151516]/92" />
+        <div className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#151516]/92" />
       </div>
     </DashboardShell>
   );

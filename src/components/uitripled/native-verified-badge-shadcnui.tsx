@@ -163,7 +163,7 @@ export function VerifiedBadgeOutline({
     },
     gold: {
       stroke: "stroke-amber-500",
-      text: "text-amber-500",
+      text: "text-white/85",
     },
     green: {
       stroke: "stroke-emerald-500",

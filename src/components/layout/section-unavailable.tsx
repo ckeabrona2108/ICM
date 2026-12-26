@@ -17,7 +17,7 @@ export function DashboardSectionUnavailable({
           <h1 className="mt-3 text-[30px] font-bold leading-tight text-white sm:text-[34px]">
             Раздел временно недоступен
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-[16px] font-medium text-white/72">
+          <p className="mx-auto mt-3 max-w-xl text-[16px] font-medium text-white/[0.72]">
             Мы работаем над этим разделом.
           </p>
           <div className="mt-7 flex justify-center">
@@ -41,7 +41,7 @@ export function PublicSectionUnavailable() {
         <h1 className="text-[30px] font-bold leading-tight text-white sm:text-[34px]">
           Раздел временно недоступен
         </h1>
-        <p className="mt-3 text-[16px] font-medium text-white/72">
+        <p className="mt-3 text-[16px] font-medium text-white/[0.72]">
           Мы работаем над этим разделом.
         </p>
         <div className="mt-6">

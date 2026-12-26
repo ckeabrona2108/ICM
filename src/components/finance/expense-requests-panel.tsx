@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 import { PageSection } from "@/components/layout/dashboard-shell";
 import { useSecurityCode } from "@/components/security/security-code-dialog";
-import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ExpenseCategory } from "@/lib/artist-expenses-shared";
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ExpenseCategory, type ExpenseLineView } from "@/lib/artist-expenses-shared";
 import { formatRubCurrency } from "@/lib/currency-format";
 import {
   EXPENSE_RECEIPT_LABEL,
@@ -22,20 +22,28 @@ type View = {
   requests: ExpenseRequest[];
   allowance: ExpenseAllowance;
   owed: number;
-  waiting: Array<{ id: string; category: ExpenseCategory; amount: number; createdAt: string }>;
+  /** What is still to be withheld, expense by expense. */
+  waiting: ExpenseLineView[];
+  leftByRequest: Record<string, number>;
 };
+
+const STEPS = [
+  { title: "Вы подаёте заявку", text: "Пишете, на что нужны деньги и сколько. Мы смотрим её и отвечаем." },
+  { title: "Мы переводим деньги", text: "По СБП на ваш счёт. Чек появится в «Моих заявках»." },
+  { title: "Сумма удерживается", text: "Из ближайшего отчёта. Если начислений не хватит, остаток перейдёт на следующий квартал." }
+];
 
 const BANKS = ["Сбербанк", "Т-Банк", "Альфа-Банк", "ВТБ", "Озон Банк", "Райффайзенбанк", "Газпромбанк"];
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
 const statusTone: Record<ExpenseRequest["status"], string> = {
-  pending: "bg-amber-400/12 text-amber-200",
-  approved: "bg-emerald-400/12 text-emerald-200",
-  rejected: "bg-rose-400/12 text-rose-200",
-  withdrawn: "bg-white/[0.06] text-white/50"
+  pending: "bg-white/[0.05] text-white/85",
+  approved: "bg-emerald-400/[0.12] text-emerald-200",
+  rejected: "bg-rose-400/[0.12] text-rose-200",
+  withdrawn: "bg-white/[0.06] text-white/60"
 };
 
-const field = "h-11 w-full rounded-xl border border-white/[0.1] bg-black/30 px-3.5 text-[14px] text-white outline-none transition-colors placeholder:text-white/35 focus:border-[#7b61ff]/70";
+const field = "h-11 w-full rounded-xl border border-white/[0.1] bg-black/30 px-3.5 text-[14px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#7b61ff]/70";
 
 /**
  * «Расходы» in the wallet: the artist asks us to pay for a beat, a mix, an ad…; once we pay it by
@@ -122,19 +130,35 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
     <PageSection className="mt-4">
       {securityCode.dialog}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-[620px]">
+        <div className="max-w-[560px]">
           <h2 className="text-[20px] font-semibold text-white">Оплата расходов</h2>
           <p className="mt-1.5 text-[14px] leading-relaxed text-white/60">
-            Нужны деньги на бит, сведение, клип или рекламу? Оставьте заявку. Если мы её одобрим, переведём деньги на вашу карту, а потом удержим эту сумму из ваших следующих начислений по отчётам. В акте к отчёту это будет видно отдельной строкой.
+            Оплатим бит, сведение, клип или рекламу сейчас, а потом удержим ровно ту же сумму из ваших следующих начислений.
           </p>
         </div>
-        <div className="rounded-2xl border border-white/[0.08] bg-black/20 px-4 py-3 text-right">
-          <p className="text-[12.5px] text-white/50">Будет удержано из начислений</p>
-          <p className="mt-0.5 text-[20px] font-semibold text-white tabular-nums">{formatRubCurrency(view?.owed ?? 0)}</p>
-        </div>
+        {view && view.owed > 0 ? (
+          <div className="sm:text-right">
+            <p className="text-[13px] text-white/60">Осталось удержать</p>
+            <p className="mt-0.5 text-[20px] font-semibold text-white tabular-nums">{formatRubCurrency(view.owed)}</p>
+          </div>
+        ) : null}
       </div>
 
-      {notice ? <p className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-[13.5px] text-emerald-100">{notice}</p> : null}
+      {!formOpen ? (
+        <ol className="icm-step-list mt-5 grid gap-4 border-y border-white/[0.07] py-4 sm:grid-cols-3 sm:gap-6">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="flex gap-3">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/[0.08] text-[13px] font-semibold text-white/85 tabular-nums">{index + 1}</span>
+              <span>
+                <span className="block text-[14px] font-medium leading-7 text-white">{step.title}</span>
+                <span className="block text-[13px] leading-[1.45] text-white/60">{step.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {notice ? <p className="mt-4 rounded-xl bg-white/[0.05] px-4 py-3 text-[14px] text-white/85">{notice}</p> : null}
 
       {!formOpen ? (
         <div className="mt-5 flex flex-wrap gap-2">
@@ -144,39 +168,41 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
               setFormOpen(true);
               setNotice(null);
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#11131b] transition-[transform,filter] duration-150 ease-out hover:brightness-95 active:scale-[0.97]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#8a73ff] active:scale-[0.97]"
           >
             <Plus className="h-4 w-4" /> Новая заявка
           </button>
           <MyRequestsButton requests={view?.requests ?? null} onOpen={() => setRequestsOpen(true)} />
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 sm:p-5">
+        <form onSubmit={submit} className="icm-step-list mt-5 border-t border-white/[0.07] pt-5">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[16px] font-semibold text-white">Заявка на оплату расхода</h3>
-            <button type="button" onClick={() => setFormOpen(false)} aria-label="Закрыть" className="rounded-lg p-1.5 text-white/50 hover:bg-white/[0.06] hover:text-white">
+            <h3 className="text-[16px] font-semibold text-white">Новая заявка</h3>
+            <button type="button" onClick={() => setFormOpen(false)} aria-label="Закрыть" className="rounded-lg p-1.5 text-white/60 hover:bg-white/[0.06] hover:text-white">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <p className="mt-4 text-[13px] font-medium text-white/60">На что</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <StepTitle number={1} title="На что нужны деньги" />
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {EXPENSE_CATEGORIES.map((item) => (
               <button
                 key={item}
                 type="button"
+                aria-pressed={category === item}
                 onClick={() => setCategory(item)}
                 className={cn(
                   "rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                  category === item ? "border-[#7b61ff]/70 bg-[#7b61ff]/12" : "border-white/[0.08] bg-black/20 hover:border-white/20"
+                  category === item ? "border-[#7b61ff]/70 bg-[#7b61ff]/12" : "border-white/[0.09] hover:border-white/20"
                 )}
               >
                 <span className="block text-[13.5px] font-semibold text-white">{EXPENSE_CATEGORY_LABEL[item].replace(/^Расходы (на )?/u, "").replace(/^./u, (c) => c.toUpperCase())}</span>
-                <span className="mt-0.5 block text-[12px] text-white/50">{EXPENSE_REQUEST_HINT[item]}</span>
+                <span className="mt-0.5 block text-[12px] text-white/60">{EXPENSE_REQUEST_HINT[item]}</span>
               </button>
             ))}
           </div>
 
+          <StepTitle number={2} title="Сколько и за что" />
           {view ? <AllowanceNote allowance={view.allowance} amount={amount} onPick={(value) => setAmount(String(value))} /> : null}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
@@ -190,11 +216,11 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
             </label>
           </div>
 
-          <p className="mt-5 text-[13px] font-medium text-white/60">Куда перевести (СБП)</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-white/45">
-            Переводим только вам — на номер и банк, где счёт открыт на ваше имя по договору. Перед отправкой мы сверяем имя получателя, которое показывает банк; на чужое имя перевод не делаем.
+          <StepTitle number={3} title="Куда перевести по СБП" />
+          <p className="mt-1.5 text-[13px] leading-relaxed text-white/60">
+            Только на счёт, открытый на ваше имя по договору. Перед переводом сверяем имя, которое показывает банк.
           </p>
-          <div className="mt-1.5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div className={cn(field, "flex items-center text-white/75")} title="Имя из лицензионного договора">
               {recipientName || "ФИО из договора"}
             </div>
@@ -209,7 +235,9 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
           </div>
           {bank === "Другой" ? <input value={otherBank} onChange={(event) => setOtherBank(event.target.value)} placeholder="Название банка" className={cn(field, "mt-3 sm:max-w-[360px]")} /> : null}
 
-          <label className="mt-5 flex cursor-pointer items-start gap-3 text-[13.5px] leading-relaxed text-white/70">
+          {view ? <WithholdingSummary amount={amount} owed={view.owed} average={view.allowance.average} /> : null}
+
+          <label className="mt-4 flex cursor-pointer items-start gap-3 text-[13.5px] leading-relaxed text-white/70">
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-[#7b61ff]" />
             <span>Согласен, что после оплаты эта сумма будет удержана из моих будущих начислений по отчётам. Если начислений не хватит, остаток перейдёт на следующие кварталы.</span>
           </label>
@@ -218,7 +246,7 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
           <button
             type="submit"
             disabled={busy || !consent}
-            className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-[#11131b] transition-[transform,filter] duration-150 ease-out hover:brightness-95 active:scale-[0.97] disabled:opacity-50"
+            className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#8a73ff] active:scale-[0.97] disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Отправить заявку
           </button>
@@ -227,14 +255,22 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
 
       {view && view.waiting.length > 0 ? (
         <div className="mt-6">
-          <h3 className="text-[15px] font-semibold text-white">Ждут удержания</h3>
-          <div className="mt-2 space-y-1.5">
+          <h3 className="text-[15px] font-semibold text-white">Удержим из следующих отчётов</h3>
+          <div className="mt-2 divide-y divide-white/[0.07] border-t border-white/[0.07]">
             {view.waiting.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-4 py-2.5 text-[13.5px]">
-                <span className="text-white/75">
-                  {EXPENSE_CATEGORY_LABEL[item.category]} · <span className="text-white/45">{dateFormat.format(new Date(item.createdAt))}</span>
-                </span>
-                <span className="font-semibold text-white tabular-nums">{formatRubCurrency(item.amount)}</span>
+              <div key={item.id} className="flex items-start justify-between gap-3 py-3 text-[14px]">
+                <div className="min-w-0">
+                  <p className="font-medium text-white">
+                    {item.title}
+                    {item.kind ? ` · ${item.kind}` : ""}
+                  </p>
+                  {item.note ? <p className="mt-0.5 break-words text-[13px] text-white/70">{item.note}</p> : null}
+                  {item.date ? <p className="mt-0.5 text-[12.5px] text-white/55">от {dateFormat.format(new Date(item.date))}</p> : null}
+                </div>
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className="font-semibold text-white">{formatRubCurrency(item.left)}</p>
+                  {item.left < item.amount ? <p className="mt-0.5 text-[12.5px] text-white/55">из {formatRubCurrency(item.amount)}</p> : null}
+                </div>
               </div>
             ))}
           </div>
@@ -242,15 +278,54 @@ export function ExpenseRequestsPanel({ defaultRecipientName }: { defaultRecipien
       ) : null}
 
       {requestsOpen && view ? (
-        <RequestsDialog requests={view.requests} owed={view.owed} busy={busy} onWithdraw={(id) => void withdraw(id)} onAnswer={answer} onClose={() => setRequestsOpen(false)} />
+        <RequestsDialog requests={view.requests} leftByRequest={view.leftByRequest} busy={busy} onWithdraw={(id) => void withdraw(id)} onAnswer={answer} onClose={() => setRequestsOpen(false)} />
       ) : null}
     </PageSection>
   );
 }
 
+function StepTitle({ number, title }: { number: number; title: string }) {
+  return (
+    <p className="mt-6 flex items-center gap-2.5 text-[15px] font-medium text-white">
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-white/[0.08] text-[12.5px] font-semibold text-white/85 tabular-nums">{number}</span>
+      {title}
+    </p>
+  );
+}
+
+const parseAmount = (value: string) => Number(value.replace(/\s/gu, "").replace(",", "."));
+
+/** What exactly comes back and from where, with the artist's own numbers, before he agrees. */
+function WithholdingSummary({ amount, owed, average }: { amount: string; owed: number; average: number }) {
+  const asked = parseAmount(amount);
+  if (!Number.isFinite(asked) || asked <= 0) return null;
+  const total = asked + owed;
+  const quarters = average > 0 ? Math.ceil(total / average) : null;
+  return (
+    <div className="mt-6 rounded-xl bg-white/[0.04] px-4 py-3.5">
+      <p className="text-[15px] font-medium text-white">Как это удержится</p>
+      <dl className="mt-2.5 grid gap-x-8 gap-y-2 text-[13.5px] sm:grid-cols-3">
+        <div>
+          <dt className="text-white/55">Получите на счёт</dt>
+          <dd className="mt-0.5 font-semibold text-white tabular-nums">{formatRubCurrency(asked)}</dd>
+        </div>
+        <div>
+          <dt className="text-white/55">{owed > 0 ? "Всего удержим вместе с прошлыми" : "Удержим из начислений"}</dt>
+          <dd className="mt-0.5 font-semibold text-white tabular-nums">{formatRubCurrency(total)}</dd>
+        </div>
+        <div>
+          <dt className="text-white/55">Примерный срок</dt>
+          <dd className="mt-0.5 font-semibold text-white">{quarters === null ? "Когда появятся начисления" : quarters === 1 ? "Один квартал" : `Кварталов: ${quarters}`}</dd>
+        </div>
+      </dl>
+      <p className="mt-2.5 text-[13px] leading-relaxed text-white/55">Пока сумма не удержана полностью, начисления сначала идут на неё. В акте к отчёту это отдельная строка.</p>
+    </div>
+  );
+}
+
 /** The sum we would likely pay, from the artist's last two quarters, and how his request compares. */
 function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowance; amount: string; onPick: (value: number) => void }) {
-  const asked = Number(amount.replace(/\s/gu, "").replace(",", "."));
+  const asked = parseAmount(amount);
   const over = Number.isFinite(asked) && asked > 0 && asked > allowance.recommended;
   const basis = allowance.quarters.length
     ? `Средний доход за ${allowance.quarters.length === 1 ? "последний квартал" : "последние два квартала"}: ${formatRubCurrency(allowance.average)}${allowance.owed > 0 ? `, уже к удержанию ${formatRubCurrency(allowance.owed)}` : ""}.`
@@ -258,9 +333,9 @@ function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowa
 
   if (allowance.level === "none") {
     return (
-      <div className="mt-4 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] px-4 py-3">
-        <p className="text-[14px] font-semibold text-rose-100">Рекомендованную сумму посчитать не из чего</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-rose-100/75">
+      <div className="mt-3 rounded-xl bg-white/[0.04] px-4 py-3">
+        <p className="text-[14px] font-medium text-white">Рекомендованную сумму посчитать не из чего</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-white/60">
           {basis} {allowance.quarters.length ? "Исходя из ваших начислений, рекомендованная сумма очень низкая" : "Мы смотрим на доход с релизов за последние кварталы"} — у такой заявки высокий шанс отказа. Подать её всё равно можно.
         </p>
       </div>
@@ -268,7 +343,7 @@ function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowa
   }
 
   return (
-    <div className={cn("mt-4 rounded-xl border px-4 py-3", allowance.level === "low" ? "border-amber-400/25 bg-amber-400/[0.06]" : "border-[#7b61ff]/30 bg-[#7b61ff]/[0.08]")}>
+    <div className={"mt-3 rounded-xl bg-white/[0.04] px-4 py-3"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[13px] text-white/60">Рекомендованная сумма</p>
@@ -282,7 +357,7 @@ function AllowanceNote({ allowance, amount, onPick }: { allowance: ExpenseAllowa
         {basis} Это примерно столько, сколько удержится из одного квартала.
         {allowance.level === "low" ? " Доход пока небольшой, поэтому заявку могут не одобрить." : ""}
       </p>
-      {over ? <p className="mt-1.5 text-[13px] font-medium text-amber-200">Сумма больше рекомендованной — шанс отказа выше, а удержание растянется на несколько кварталов.</p> : null}
+      {over ? <p className="mt-1.5 text-[13px] font-medium text-white/85">Сумма больше рекомендованной — шанс отказа выше, а удержание растянется на несколько кварталов.</p> : null}
     </div>
   );
 }
@@ -299,7 +374,7 @@ function MyRequestsButton({ requests, onOpen }: { requests: ExpenseRequest[] | n
     >
       <ListChecks className="h-4 w-4" /> Мои заявки
       {requests?.length ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[12px] tabular-nums text-white/70">{requests.length}</span> : null}
-      {pending ? <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[12px] text-amber-200">{pending} на рассмотрении</span> : null}
+      {pending ? <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[12px] text-white/85">{pending} на рассмотрении</span> : null}
       {toConfirm ? <span className="rounded-full bg-violet-400/20 px-2 py-0.5 text-[12px] text-violet-100">подтвердите получение</span> : null}
     </button>
   );
@@ -317,14 +392,14 @@ const REQUEST_TABS: Array<{ id: RequestTab; label: string }> = [
 /** The artist's requests in a window, by status, instead of a list that grows down the page. */
 function RequestsDialog({
   requests,
-  owed,
+  leftByRequest,
   busy,
   onWithdraw,
   onAnswer,
   onClose
 }: {
   requests: ExpenseRequest[];
-  owed: number;
+  leftByRequest: Record<string, number>;
   busy: boolean;
   onWithdraw: (id: string) => void;
   onAnswer: (id: string, received: boolean, note: string) => Promise<string | null>;
@@ -348,7 +423,7 @@ function RequestsDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Мои заявки" className="flex max-h-[88vh] w-full max-w-[680px] flex-col rounded-t-3xl border border-white/[0.1] bg-[#14151c] shadow-2xl sm:rounded-3xl">
+      <div role="dialog" aria-modal="true" aria-label="Мои заявки" className="flex max-h-[88vh] w-full max-w-[680px] flex-col rounded-t-2xl border border-white/[0.1] bg-[#151516] shadow-2xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
           <h2 className="text-[18px] font-semibold text-white">Мои заявки</h2>
           <button type="button" onClick={onClose} aria-label="Закрыть" className="rounded-lg p-1.5 text-white/55 hover:bg-white/[0.06] hover:text-white">
@@ -362,27 +437,27 @@ function RequestsDialog({
               type="button"
               onClick={() => setTab(item.id)}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-                tab === item.id ? "bg-white text-[#11131b]" : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09]"
+                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-semibold transition-colors",
+                tab === item.id ? "bg-white text-[#151516]" : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09]"
               )}
             >
               {item.label}
-              <span className={cn("tabular-nums", tab === item.id ? "text-[#11131b]/55" : "text-white/40")}>{count(item.id)}</span>
+              <span className={cn("tabular-nums", tab === item.id ? "text-[#151516]/55" : "text-white/50")}>{count(item.id)}</span>
             </button>
           ))}
         </div>
         <div className="min-h-[160px] space-y-2 overflow-y-auto border-t border-white/[0.06] px-5 py-4">
           {shown.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-6 text-center text-[14px] text-white/50">{requests.length ? "Здесь пусто." : "Заявок пока нет."}</p>
+            <p className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-6 text-center text-[14px] text-white/60">{requests.length ? "Здесь пусто." : "Заявок пока нет."}</p>
           ) : (
             shown.map((request) => (
-              <div key={request.id} className="rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3">
+              <div key={request.id} className="rounded-xl border border-white/[0.08] px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[14px] font-semibold text-white">
-                      {EXPENSE_CATEGORY_LABEL[request.category]} · {formatRubCurrency(request.amount)}
+                      Заявка № {request.number} · {EXPENSE_CATEGORY_LABEL[request.category]} · {formatRubCurrency(request.amount)}
                     </p>
-                    <p className="mt-0.5 text-[12.5px] text-white/50">
+                    <p className="mt-0.5 text-[12.5px] text-white/60">
                       {dateFormat.format(new Date(request.createdAt))} · {request.purpose}
                     </p>
                   </div>
@@ -400,7 +475,7 @@ function RequestsDialog({
                   <>
                     <p className="mt-2 text-[13px] text-white/55">
                       Переведено по СБП на {request.phone} ({request.bankName}){request.payment ? `, получатель в банке — ${request.payment.bankShownName}, операция № ${request.payment.operationId}` : ""}.{" "}
-                      {owed > 0 ? `Удерживается из начислений по отчётам — сейчас к удержанию ${formatRubCurrency(owed)}.` : "Удержано из начислений полностью."}
+                      {leftByRequest[request.id] > 0 ? `Осталось удержать из отчётов ${formatRubCurrency(leftByRequest[request.id])} из ${formatRubCurrency(request.amount)}.` : "Удержано из начислений полностью."}
                     </p>
                     {request.payment ? (
                       <a href={`/api/finance/expense-requests/receipt?requestId=${encodeURIComponent(request.id)}`} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[13px] font-semibold text-violet-200 underline-offset-2 hover:underline">
@@ -436,7 +511,7 @@ function ReceiptAnswer({ request, busy, onAnswer }: { request: ExpenseRequest; b
   };
   if (state !== "waiting") {
     return (
-      <p className={cn("mt-2 text-[12.5px]", state === "disputed" ? "text-amber-200" : "text-white/45")}>
+      <p className={cn("mt-2 text-[12.5px]", state === "disputed" ? "text-white/85" : "text-white/60")}>
         {state === "disputed" ? "Вы написали, что деньги не пришли — мы проверяем перевод по чеку и номеру операции." : EXPENSE_RECEIPT_LABEL[state]}
         {state === "resolved" && request.receipt.note ? ` ${request.receipt.note.split("Ответ: ").pop()}` : ""}
       </p>
@@ -454,10 +529,10 @@ function ReceiptAnswer({ request, busy, onAnswer }: { request: ExpenseRequest; b
             maxLength={400}
             rows={2}
             placeholder="Что видно в банке: перевода нет в истории, пришла другая сумма…"
-            className="w-full rounded-xl border border-white/[0.1] bg-black/30 px-3 py-2 text-[13.5px] text-white outline-none placeholder:text-white/35"
+            className="w-full rounded-xl border border-white/[0.1] bg-black/30 px-3 py-2 text-[13.5px] text-white outline-none placeholder:text-white/50"
           />
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => void send(false)} className="h-9 rounded-xl bg-amber-400/90 px-3.5 text-[13px] font-semibold text-[#11131b] disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void send(false)} className="h-9 rounded-xl bg-[#7b61ff] px-3.5 text-[13px] font-semibold text-white disabled:opacity-50">
               Отправить
             </button>
             <button type="button" onClick={() => setDisputing(false)} className="h-9 rounded-xl border border-white/[0.12] px-3.5 text-[13px] font-semibold text-white/70">
@@ -467,7 +542,7 @@ function ReceiptAnswer({ request, busy, onAnswer }: { request: ExpenseRequest; b
         </div>
       ) : (
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void send(true)} className="h-9 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#11131b] disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void send(true)} className="h-9 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#151516] disabled:opacity-50">
             Получил
           </button>
           <button type="button" disabled={busy} onClick={() => setDisputing(true)} className="h-9 rounded-xl border border-white/[0.14] px-3.5 text-[13px] font-semibold text-white/80 hover:bg-white/[0.06]">

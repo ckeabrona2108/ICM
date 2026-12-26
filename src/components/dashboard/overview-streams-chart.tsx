@@ -35,7 +35,7 @@ export function OverviewStreamsChart({ data }: { data: Array<{ date: string; str
             contentStyle={{
               borderRadius: "12px",
               border: "1px solid rgba(255,255,255,0.12)",
-              background: "rgba(13,14,22,0.96)",
+              background: "rgba(16,16,17,0.96)",
               color: "#fff"
             }}
           />

@@ -295,36 +295,6 @@ html {
   animation: icm-reveal 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* A release comes over from the old distributor, then gets its mark. */
-.icm-arrive {
-  animation: icm-arrive 700ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
-}
-
-.icm-accepted {
-  animation: icm-accepted 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
-}
-
-@keyframes icm-arrive {
-  from {
-    opacity: 0;
-    transform: translateX(-90px);
-  }
-}
-
-@keyframes icm-accepted {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .icm-arrive,
-  .icm-accepted {
-    animation: none;
-  }
-}
-
 @keyframes icm-reveal {
   from {
     grid-template-rows: 0fr;
@@ -1111,13 +1081,18 @@ html[data-partner-theme="light"] :is([class*="text-rose-2"], [class*="text-rose-
 .dashboard-ui[data-partner-theme="light"] :is([class*="text-rose-2"], [class*="text-rose-3"], [class*="text-red-3"], [class*="text-pink-3"]) {
   color: #be123c;
 }
-html[data-partner-theme="light"] :is([class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]),
-.dashboard-ui[data-partner-theme="light"] :is([class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]) {
+html[data-partner-theme="light"] :is([class*="text-sky-2"], [class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-sky-2"], [class*="text-sky-3"], [class*="text-cyan-3"], [class*="text-blue-3"]) {
   color: #0369a1;
 }
-html[data-partner-theme="light"] :is([class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]),
-.dashboard-ui[data-partner-theme="light"] :is([class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]) {
+html[data-partner-theme="light"] :is([class*="text-[#d5c8ff]"], [class*="text-[#d5ccff]"], [class*="text-[#a593ff]"], [class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]),
+.dashboard-ui[data-partner-theme="light"] :is([class*="text-[#d5c8ff]"], [class*="text-[#d5ccff]"], [class*="text-[#a593ff]"], [class*="text-[#b9a8ff]"], [class*="text-[#c4b5fd]"], [class*="text-violet-2"], [class*="text-violet-3"], [class*="text-purple-3"]) {
   color: var(--ux-accent);
+}
+
+html[data-partner-theme="light"] .text-foreground,
+.dashboard-ui[data-partner-theme="light"] .text-foreground {
+  color: #16181d;
 }
 
 /* Shared ux-* blocks with colours written for the dark scheme. */
@@ -1143,6 +1118,110 @@ html[data-partner-theme="light"] .ux-floating,
 html[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-accent)]"], [class*="bg-[var(--dashboard-accent)]"]),
 .dashboard-ui[data-partner-theme="light"] :is(.ux-button-primary, [class*="bg-[var(--ux-accent)]"], [class*="bg-[var(--dashboard-accent)]"]) {
   color: #ffffff;
+}
+
+/*
+ * Cabinet: graphite. One set of neutral surfaces, corners and type for every page of the artist cabinet.
+ * On body, so windows opened outside .dashboard-ui look the same; a partner's light theme keeps its own values.
+ */
+html:not([data-partner-theme="light"]) body:has(.dashboard-ui:not([data-partner-theme="light"])) {
+  background: #0c0c0d;
+  --background: 240 4% 5%;
+  --card: 240 3% 8%;
+  --secondary: 240 3% 14%;
+  --muted: 240 3% 14%;
+  --border: 240 3% 17%;
+  --input: 240 3% 12%;
+  --primary: 250 100% 69%;
+  --ring: 250 100% 69%;
+  --dashboard-surface: #151516;
+  --dashboard-surface-alt: #101011;
+  --dashboard-accent: #7b61ff;
+  --ux-page: #0c0c0d;
+  --ux-page-deep: #0c0c0d;
+  --ux-surface: #151516;
+  --ux-surface-elevated: #1a1a1b;
+  --ux-surface-floating: #18181a;
+  --ux-text-secondary: #c2c2c8;
+  --ux-text-muted: #9c9ca3;
+  --ux-shadow: none;
+  --ux-shadow-soft: none;
+}
+body:has(.dashboard-ui) {
+  --icm-radius-xl: 12px;
+  --icm-radius-2xl: 16px;
+  --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+body:has(.dashboard-ui) .font-display {
+  font-family: var(--font-sans);
+  letter-spacing: -0.03em;
+}
+body:has(.dashboard-ui) .font-bold {
+  font-weight: 600;
+}
+html:not([data-partner-theme="light"]) body:has(.dashboard-ui:not([data-partner-theme="light"])) .ux-surface {
+  background: var(--ux-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body:has(.dashboard-ui) .ux-button-primary {
+  box-shadow: none;
+}
+/* Small caps labels read as plain words, digits keep their natural width outside tables. */
+body:has(.dashboard-ui) :is(.uppercase, [class*="tracking-[0.0"], [class*="tracking-[0.1"], [class*="tracking-[0.2"]):not(input) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+body:has(.dashboard-ui) :is(p, div, h1, h2, h3, dt, label).uppercase {
+  font-size: max(13px, 0.8125rem);
+}
+body:has(.dashboard-ui) .uppercase::first-letter {
+  text-transform: uppercase;
+}
+body:has(.dashboard-ui) .tabular-nums:not(td):not(th) {
+  font-variant-numeric: normal;
+}
+body:has(.dashboard-ui) progress {
+  appearance: none;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+body:has(.dashboard-ui) progress::-webkit-progress-bar { background: rgba(255, 255, 255, 0.12); }
+body:has(.dashboard-ui) progress::-webkit-progress-value { background: #7b61ff; border-radius: 6px; }
+body:has(.dashboard-ui) progress::-moz-progress-bar { background: #7b61ff; border-radius: 6px; }
+/* Statuses in the cabinet carry their colour: a soft fill around the dot, light text. */
+html:not([data-partner-theme="light"]) body:has(.dashboard-ui:not([data-partner-theme="light"])) .icm-badge {
+  border-color: color-mix(in srgb, var(--badge-dot) 24%, transparent);
+  background: color-mix(in srgb, var(--badge-dot) 10%, transparent);
+  color: color-mix(in srgb, var(--badge-dot) 25%, #fff);
+}
+.dashboard-ui ::selection {
+  background: rgba(123, 97, 255, 0.45);
+}
+/* Every button and link-button in the cabinet answers the press; wide rows stay still. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.dashboard-ui) :is(button, a)[class*="inline-flex"]:not(:disabled):active {
+    scale: 0.97;
+    transition: scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+/* Ice, the assistant's character. */
+@keyframes iceBob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
+@keyframes iceThink { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-3px); } }
+@keyframes iceBlink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes iceDrip { 50% { transform: scaleY(1.35); } }
+.ice-body { transform-origin: 50% 90%; animation: iceBob 3.6s ease-in-out infinite; }
+.ice[data-mood="think"] .ice-body { animation: iceThink 0.9s cubic-bezier(0.23, 1, 0.32, 1) infinite alternate; }
+.ice-eye { transform-box: fill-box; transform-origin: center; animation: iceBlink 4.6s infinite; }
+.ice-drip { transform-box: fill-box; transform-origin: 50% 0; animation: iceDrip 5s ease-in-out infinite; }
+.ice-eyes { transition: transform 140ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ice :is(.ice-body, .ice-eye, .ice-drip) { animation: none; }
 }
 
 /* iPhone zooms into any field under 16px when it gets focus and the page shifts sideways.

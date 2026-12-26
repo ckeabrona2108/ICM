@@ -64,7 +64,7 @@ export function PartnerCover({ url, light, shade, blur, position, preview }: {
         style={{
           background: light
             ? `linear-gradient(180deg, rgba(244,245,249,${(shade - 20) / 100}), rgba(244,245,249,${(shade + 5) / 100}))`
-            : `linear-gradient(180deg, rgba(9,11,22,${shade / 100}), rgba(9,11,22,${Math.min(1, (shade + 20) / 100)}))`
+            : `linear-gradient(180deg, rgba(12,12,13,${shade / 100}), rgba(12,12,13,${Math.min(1, (shade + 20) / 100)}))`
         }}
       />
     </div>

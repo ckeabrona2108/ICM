@@ -15,10 +15,11 @@ import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-sh
 import { LyricsCheckPanel } from "./lyrics-check-panel";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
 import { TrackCopyButton } from "./track-copy-button";
+import { PersonAvatar, personPhoto } from "./release-art";
 import { useWizard, type PersonRole, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
-const TRACK_LANGUAGE_OPTIONS = [...RELEASE_LANGUAGE_OPTIONS, { value: "Без слов", label: "Без слов", group: "Без вокала" }];
+const TRACK_LANGUAGE_OPTIONS = [...RELEASE_LANGUAGE_OPTIONS, { value: "Без слов", label: "Без слов" }];
 type TrackAssetKind = "syncedLyrics" | "ringtone" | "video" | "videoShot";
 type AiTrackField =
   | "aiGeneratedFullTrack"
@@ -175,7 +176,7 @@ export function TrackMetaForm({
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
                 <h4 className="text-[14px] font-semibold text-white">Идентификация</h4>
-                <p className="text-[11px] text-white/38">
+                <p className="text-[11px] text-white/50">
                   Если ISRC отсутствует, система присвоит код после модерации.
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -192,28 +193,29 @@ export function TrackMetaForm({
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
                 <h4 className="text-[14px] font-semibold text-white">Персоны и роли</h4>
-                <p className="text-[11px] text-white/42">
+                <p className="text-[11px] text-white/50">
                   Для Исполнителей, Соисполнителей (feat.), Remixer указывайте псевдоним артиста. Для ролей «Автор музыки» и «Автор слов» — фактические имя и фамилию.
                 </p>
                 <div className="space-y-2">
                   {meta.trackPersons.map((p) => (
-                    <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_190px_auto]">
+                    <div key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_200px_auto]">
+                      <PersonAvatar src={personPhoto(p, wizardData.persons)} className="size-12" />
                       <TextInput
                         className="col-span-2 sm:col-span-1"
                         placeholder="Псевдоним / имя"
                         value={p.name}
                         onChange={(e) => updatePerson(p.id, "name", e.target.value)}
                       />
-                      <Select
+                      <div className="col-span-2 sm:col-span-1"><Select
                         value={p.role}
                         onChange={(v) => updatePerson(p.id, "role", v)}
                         options={trackPersonRoleOptions}
                         placeholder="Роль"
-                      />
+                      /></div>
                       <button
                         type="button"
                         onClick={() => removePerson(p.id)}
-                        className="grid h-10 w-10 place-items-center rounded-lg border border-white/[0.08] text-white/42 transition-colors hover:border-[#ff5d6d]/40 hover:text-[#ff5d6d]"
+                        className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.08] text-white/50 transition-colors hover:border-[#ff5d6d]/40 hover:text-[#ff5d6d]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -227,7 +229,7 @@ export function TrackMetaForm({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] transition-colors ${
                     canAddPerson
                       ? "border-white/[0.08] bg-white/[0.03] text-white hover:border-[var(--ux-accent)]/35 hover:bg-white/[0.05]"
-                      : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] text-white/28"
+                      : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] text-white/[0.28]"
                   }`}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -252,7 +254,7 @@ export function TrackMetaForm({
 
               <div className="space-y-3 border-t border-white/[0.06] pt-5 first:border-t-0 first:pt-0">
                 <h4 className="text-[14px] font-semibold text-white">Права</h4>
-                <p className="text-[11px] text-white/38">
+                <p className="text-[11px] text-white/50">
                   Значение доли должно быть в диапазоне от 0 до 100.
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -350,7 +352,7 @@ export function TrackMetaForm({
                 </div>
 
                 {focusDisabled && !meta.focusTrack ? (
-                  <p className="text-[11px] text-amber-200/90">
+                  <p className="text-[11px] text-white/85">
                     Лимит Focus track уже исчерпан или опция недоступна для выбранного релиза.
                   </p>
                 ) : null}
@@ -580,10 +582,10 @@ function TrackAssetUploadCard({
           : ".mov,.mp4,.avi,video/quicktime,video/mp4,video/x-msvideo";
 
   return (
-    <div className="flex flex-col rounded-[18px] bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <div className="flex flex-col rounded-2xl bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <p className="text-[15px] font-semibold text-white">{title}</p>
       <p className="mt-1 text-[13px] leading-[1.5] text-white/55">{description}</p>
-      <ul className="mt-2.5 space-y-0.5 text-[12.5px] text-white/45">
+      <ul className="mt-2.5 space-y-0.5 text-[12.5px] text-white/60">
         {specs.map((spec) => (
           <li key={spec}>{spec}</li>
         ))}
@@ -607,9 +609,9 @@ function TrackAssetUploadCard({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.14] px-4 text-[13px] font-semibold text-white/90 transition-[transform,border-color,background-color] duration-150 hover:border-white/30 hover:bg-white/[0.04] active:scale-[0.97] disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.14] px-4 text-[13px] font-semibold text-white/90 transition-[transform,border-color,background-color] duration-150 hover:border-white/30 hover:bg-white/[0.04] active:scale-[0.97] disabled:opacity-50"
         >
-          {uploading ? "Загружаем…" : fileName ? "Заменить файл" : "+ Загрузить файл"}
+          {uploading ? "Загружаем…" : fileName ? "Заменить" : "+ Загрузить файл"}
         </button>
         {fileName ? (
           <button

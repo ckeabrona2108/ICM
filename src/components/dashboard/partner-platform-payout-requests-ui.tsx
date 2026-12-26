@@ -34,7 +34,7 @@ const STATUS: Record<PayoutRequestRow["status"], { label: string; className: str
   pending: { label: "ждёт выплаты", className: "bg-[color-mix(in_srgb,var(--ux-accent)_20%,transparent)] text-white/85" },
   paid: { label: "выплачено", className: "bg-emerald-400/15 text-emerald-200" },
   declined: { label: "отклонена", className: "bg-rose-400/15 text-rose-200" },
-  cancelled: { label: "отозвана", className: "bg-white/[0.06] text-white/50" }
+  cancelled: { label: "отозвана", className: "bg-white/[0.06] text-white/60" }
 };
 
 function StatusChip({ status }: { status: PayoutRequestRow["status"] }) {
@@ -74,26 +74,26 @@ export function LabelPayoutRequests({ requests }: { requests: PayoutRequestRow[]
         </h3>
         {pending.length ? <span className="text-[12.5px] text-white/55">к выплате {rub(pending.reduce((sum, request) => sum + request.amount, 0))}</span> : null}
       </div>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">
+      <p className="mt-1 text-[12.5px] leading-relaxed text-white/60">
         Артисты сами просят выплату из начисленного и пишут, куда перевести. Переведите деньги своим банком и нажмите «Выплачено» — кварталы из заявки отметятся оплаченными. Не можете выплатить — отклоните и напишите почему.
       </p>
       {message ? <div className="mt-3"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
-      {pending.length === 0 ? <p className="mt-3 text-[13px] text-white/45">Новых заявок нет.</p> : null}
+      {pending.length === 0 ? <p className="mt-3 text-[13px] text-white/60">Новых заявок нет.</p> : null}
       <ul className="mt-3 grid gap-2">
         {pending.map((request) => (
           <li key={request.id} className="rounded-xl bg-white/[0.04] p-3 text-[13.5px]">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
               <span className="min-w-0">
                 <span className="block break-words font-semibold text-white">{request.name}</span>
-                <span className="block break-words text-[12px] text-white/45">{request.email} · подана {formatDate(request.createdAt, true)}</span>
+                <span className="block break-words text-[12px] text-white/60">{request.email} · подана {formatDate(request.createdAt, true)}</span>
               </span>
               <span className="text-right text-[17px] font-semibold text-white tabular-nums">{rub(request.amount)}</span>
             </div>
             <div className="mt-2 grid gap-1.5 rounded-xl bg-black/25 p-3">
-              <div className="text-[12px] text-white/50">Куда: <span className="text-white/85">{PAYOUT_METHOD_LABELS[request.method]}</span></div>
+              <div className="text-[12px] text-white/60">Куда: <span className="text-white/85">{PAYOUT_METHOD_LABELS[request.method]}</span></div>
               <CopyField value={request.details} />
-              <div className="text-[12px] text-white/50">За что: <span className="text-white/75">{quarters(request)}</span></div>
-              {request.comment ? <div className="text-[12px] text-white/50">Комментарий: <span className="text-white/75">«{request.comment}»</span></div> : null}
+              <div className="text-[12px] text-white/60">За что: <span className="text-white/75">{quarters(request)}</span></div>
+              {request.comment ? <div className="text-[12px] text-white/60">Комментарий: <span className="text-white/75">«{request.comment}»</span></div> : null}
             </div>
             {declining === request.id ? (
               <div className="mt-2 grid gap-2">
@@ -127,13 +127,13 @@ export function LabelPayoutRequests({ requests }: { requests: PayoutRequestRow[]
           <ul className="mt-2 grid gap-1.5">
             {history.map((request) => (
               <li key={request.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 rounded-xl bg-white/[0.03] px-3 py-2 text-[13px]">
-                <span className="min-w-0 break-words text-white/85">{request.name} · <span className="text-white/45">{PAYOUT_METHOD_LABELS[request.method].toLowerCase()}</span></span>
+                <span className="min-w-0 break-words text-white/85">{request.name} · <span className="text-white/60">{PAYOUT_METHOD_LABELS[request.method].toLowerCase()}</span></span>
                 <span className="text-right font-semibold text-white tabular-nums">{rub(request.amount)}</span>
-                <span className="flex flex-wrap items-center gap-2 text-[12px] text-white/45">
+                <span className="flex flex-wrap items-center gap-2 text-[12px] text-white/60">
                   <StatusChip status={request.status} /> {formatDate(request.decidedAt ?? request.createdAt)} · {quarters(request)}
                 </span>
                 <span />
-                {request.note ? <span className="col-span-2 text-[12px] text-white/50">«{request.note}»</span> : null}
+                {request.note ? <span className="col-span-2 text-[12px] text-white/60">«{request.note}»</span> : null}
               </li>
             ))}
           </ul>
@@ -175,14 +175,14 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
 
   if (!available && !requests.length) return null;
   return (
-    <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
+    <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="min-w-0">
           <h2 className="text-[18px] font-semibold text-white">Вывод денег</h2>
-          <p className="mt-1 text-[13px] text-white/50">Попросите выплату у {brandName}: укажите, куда перевести. Лейбл переводит сам и отмечает выплату — вы получите письмо.</p>
+          <p className="mt-1 text-[13px] text-white/60">Попросите выплату у {brandName}: укажите, куда перевести. Лейбл переводит сам и отмечает выплату — вы получите письмо.</p>
         </div>
         <div className="sm:text-right">
-          <div className="text-[12px] uppercase tracking-[0.14em] text-white/45">Можно вывести</div>
+          <div className="text-[12px] uppercase tracking-[0.14em] text-white/60">Можно вывести</div>
           <div className="text-[24px] font-semibold text-white tabular-nums">{rub(available)}</div>
         </div>
       </div>
@@ -204,7 +204,7 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
           </div>
           <textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} placeholder={hint[method]} aria-label="Реквизиты" className={`${textareaClass} min-h-[84px]`} />
           <input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Комментарий для лейбла (необязательно)" aria-label="Комментарий" className={`${inputClass} h-11`} />
-          <p className="text-[12px] text-white/45">Реквизиты увидит только {brandName}. В заявку попадут все невыплаченные кварталы — {rub(available)}.</p>
+          <p className="text-[12px] text-white/60">Реквизиты увидит только {brandName}. В заявку попадут все невыплаченные кварталы — {rub(available)}.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy !== null || details.trim().length < 6} onClick={() => void send({ action: "create", method, details, comment }, "create", "Заявка отправлена. Лейбл получил письмо — ответ придёт вам на почту.")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--ux-accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-50 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">
               {busy === "create" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Отправить заявку
@@ -220,11 +220,11 @@ export function ArtistPayoutRequestCard({ brandName, available, requests }: { br
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
                 <span className="min-w-0">
                   <span className="block font-semibold text-white">Заявка от {formatDate(request.createdAt)}</span>
-                  <span className="block break-words text-[12px] text-white/45">{PAYOUT_METHOD_LABELS[request.method]} · {quarters(request)}</span>
+                  <span className="block break-words text-[12px] text-white/60">{PAYOUT_METHOD_LABELS[request.method]} · {quarters(request)}</span>
                 </span>
                 <span className="text-right font-semibold text-white tabular-nums">{rub(request.amount)}</span>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-white/45">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-white/60">
                 <StatusChip status={request.status} />
                 {request.decidedAt ? <span>{formatDate(request.decidedAt)}</span> : null}
                 {request.status === "pending" ? (

@@ -573,7 +573,7 @@ export function AdminCatalogSyncClient() {
         <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
           <input
             type="file"
-            accept=".csv,.tsv,.xlsx,.xls"
+            accept=".csv,.tsv,.xlsx,.xls,.ods,.pdf"
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
             }}

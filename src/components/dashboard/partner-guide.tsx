@@ -131,10 +131,10 @@ function Spotlight({ start, onClose }: { start: number; onClose: (at: number) =>
       <div aria-hidden className="pointer-events-none absolute rounded-2xl border-2 border-[#b5a5ff] transition-all duration-300 ease-out motion-reduce:transition-none"
         style={box ? {
           left: box.left - pad, top: box.top - pad, width: box.width + pad * 2, height: box.height + pad * 2,
-          boxShadow: "0 0 0 9999px rgba(5,6,12,0.74), 0 0 32px 4px rgba(181,165,255,0.35)"
-        } : { left: vw / 2, top: vh / 2, width: 0, height: 0, boxShadow: "0 0 0 9999px rgba(5,6,12,0.74)" }} />
+          boxShadow: "0 0 0 9999px rgba(12,12,13,0.74), 0 0 32px 4px rgba(181,165,255,0.35)"
+        } : { left: vw / 2, top: vh / 2, width: 0, height: 0, boxShadow: "0 0 0 9999px rgba(12,12,13,0.74)" }} />
       <div ref={card} tabIndex={-1} aria-live="polite"
-        className="absolute rounded-2xl border border-white/10 bg-[#171826] p-5 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] outline-none transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+        className="absolute rounded-2xl border border-white/10 bg-[#1a1a1b] p-5 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] outline-none transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
         style={{ left, top, width }}>
         <div className="flex items-start gap-3">
           <p className="flex-1 text-xs font-medium text-[#c9bdff]">{index + 1} из {stops.length}</p>
@@ -154,7 +154,7 @@ function Spotlight({ start, onClose }: { start: number; onClose: (at: number) =>
           <button type="button" onClick={() => onClose(-1)} className="mr-auto min-h-10 px-1 text-sm text-white/55 hover:text-white">Пропустить</button>
           {index > 0 && <button type="button" onClick={back} className={button}>Назад</button>}
           <button type="button" onClick={next}
-            className="min-h-10 rounded-xl bg-[#ad99ff] px-4 text-sm font-semibold text-[#19142d] hover:bg-[#c3b4ff]">
+            className="min-h-10 rounded-xl bg-[#7b61ff] px-4 text-sm font-semibold text-white hover:bg-[#8b72ff]">
             {last ? "Готово" : "Далее"}
           </button>
         </div>

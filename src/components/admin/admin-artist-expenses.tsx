@@ -3,11 +3,11 @@
 import * as React from "react";
 import { Loader2, Trash2 } from "lucide-react";
 
-import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ArtistExpenseLedger, type ExpenseCategory } from "@/lib/artist-expenses-shared";
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, expenseTitle, type ArtistExpenseLedger, type ExpenseCategory, type ExpenseLine } from "@/lib/artist-expenses-shared";
 import { formatRubCurrency } from "@/lib/currency-format";
 
-type Upcoming = { reportId: string; label: string; reward: number; writtenOff: number; payable: number; closing: number; override: number | null };
-type View = { expenses: ArtistExpenseLedger; upcoming: Upcoming[]; labels: Record<string, string> };
+type Upcoming = { reportId: string; label: string; reward: number; writtenOff: number; payable: number; closing: number; override: number | null; lines: ExpenseLine[] };
+type View = { expenses: ArtistExpenseLedger; carried: ExpenseLine[]; upcoming: Upcoming[]; labels: Record<string, string> };
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric" });
 
@@ -18,6 +18,7 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "sh
 export function AdminArtistExpenses({ userId }: { userId: string }) {
   const [ledger, setLedger] = React.useState<ArtistExpenseLedger | null>(null);
   const [upcoming, setUpcoming] = React.useState<Upcoming[]>([]);
+  const [carried, setCarried] = React.useState<ExpenseLine[]>([]);
   const [labels, setLabels] = React.useState<Record<string, string>>({});
   const [category, setCategory] = React.useState<ExpenseCategory>("advertising");
   const [amount, setAmount] = React.useState("");
@@ -35,6 +36,7 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
         if (!response.ok || !payload?.expenses) throw new Error(payload?.error ?? "Не удалось сохранить расходы.");
         setLedger(payload.expenses);
         setUpcoming(payload.upcoming ?? []);
+        setCarried(payload.carried ?? []);
         setLabels(payload.labels ?? {});
         return true;
       } catch (callError) {
@@ -69,7 +71,7 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
         <div>
           <h2 className="text-[18px] font-semibold text-white">Расходы на артиста</h2>
           <p className="mt-1 max-w-[640px] text-[13px] text-white/58">
-            Удерживаются из следующего отчёта, который артист согласует: весь долг, но не больше начислений за квартал. Если начислений не хватает, остаток переносится на следующий квартал. В акте к отчёту расходы видны по видам.
+            Удерживаются из следующего отчёта, который артист согласует: весь долг, но не больше начислений за квартал. Если начислений не хватает, остаток переносится на следующий квартал. У каждого расхода свой номер: артист видит его в отчёте, в кошельке и в акте.
           </p>
         </div>
         <div className="rounded-xl border border-white/[0.08] bg-black/20 px-3 py-2 text-right">
@@ -102,7 +104,7 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={300}
-          placeholder="За что (видно только в админке)"
+          placeholder="За что (артист это увидит)"
           className="h-10 rounded-xl border border-white/[0.1] bg-black/30 px-3 text-[13.5px] text-white outline-none placeholder:text-white/35"
         />
         <button
@@ -121,10 +123,13 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
           {ledger.pending.map((item) => (
             <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2">
               <div className="min-w-0">
-                <p className="text-[13.5px] text-white">{EXPENSE_CATEGORY_LABEL[item.category]}</p>
+                <p className="text-[13.5px] text-white">
+                  {expenseTitle(item)} · {EXPENSE_CATEGORY_LABEL[item.category]}
+                </p>
                 <p className="truncate text-[12px] text-white/45">
                   {dateFormat.format(new Date(item.createdAt))}
                   {item.note ? ` · ${item.note}` : ""}
+                  {item.note && !item.requestId && !item.noteForArtist ? " (видно только вам)" : ""}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -139,6 +144,24 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {carried.length > 0 ? (
+        <div className="mt-4 space-y-1.5">
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white/45">Перенесено с прошлых отчётов</p>
+          {carried.map((line) => (
+            <div key={line.expense?.id ?? "earlier"} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2 text-[13.5px]">
+              <span className="min-w-0 text-white">
+                {expenseTitle(line.expense)}
+                {line.expense ? ` · ${EXPENSE_CATEGORY_LABEL[line.expense.category]}` : ""}
+              </span>
+              <span className="shrink-0 tabular-nums text-white/70">
+                осталось <b className="text-white">{formatRubCurrency(line.left)}</b>
+                {line.expense ? ` из ${formatRubCurrency(line.expense.amount)}` : ""}
+              </span>
             </div>
           ))}
         </div>
@@ -166,12 +189,19 @@ export function AdminArtistExpenses({ userId }: { userId: string }) {
                 начислено {formatRubCurrency(entry.reward)} · удержано <b className="text-white">{formatRubCurrency(entry.writtenOff)}</b> · выплачено {formatRubCurrency(entry.payable)}
                 {entry.closing > 0 ? ` · перенесено ${formatRubCurrency(entry.closing)}` : ""}
               </span>
+              <WithheldFor lines={entry.lines} />
             </div>
           ))}
         </div>
       ) : null}
     </section>
   );
+}
+
+function WithheldFor({ lines }: { lines: ExpenseLine[] }) {
+  const taken = lines.filter((line) => line.withheld > 0);
+  if (!taken.length) return null;
+  return <p className="w-full text-[12.5px] text-white/55">За что: {taken.map((line) => `${expenseTitle(line.expense)} — ${formatRubCurrency(line.withheld)}`).join(", ")}</p>;
 }
 
 /** One report the artist has not agreed yet: what goes to expenses, and the admin's own sum if needed. */
@@ -205,6 +235,7 @@ function UpcomingRow({ item, busy, onSave }: { item: Upcoming; busy: boolean; on
           </button>
         </span>
       </div>
+      <WithheldFor lines={item.lines} />
       {editing ? (
         <form
           className="mt-2 flex flex-wrap items-center gap-2"

@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import { ReleaseCoversProvider } from "@/components/releases/release-covers";
 
 const AnalyticsPage = dynamic(
   () => import("@/components/analytics/analytics-page").then((module) => module.AnalyticsPage),
@@ -13,5 +14,9 @@ const AnalyticsPage = dynamic(
 );
 
 export default function StatisticsPage() {
-  return <AnalyticsPage />;
+  return (
+    <ReleaseCoversProvider>
+      <AnalyticsPage />
+    </ReleaseCoversProvider>
+  );
 }

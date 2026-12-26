@@ -5,7 +5,7 @@ import {
 } from "@/lib/analytics-period";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
 import { normalizeAnalyticsPlatform } from "@/lib/analytics-platform";
-import { audienceValueLabel, compareAgeBands, type AudienceDimension } from "@/lib/analytics-audience";
+import { audienceDisplayValue, audienceValueLabel, compareAgeBands, type AudienceDimension } from "@/lib/analytics-audience";
 import {
   isPrismaColumnMissingError,
   isPrismaTableMissingError
@@ -973,8 +973,14 @@ async function listAnalyticsReleasesFromDailySummaries(
     return [];
   }
 
+  // Only the chosen period, back from the latest report: older uploads stay in the table and
+  // would otherwise make the releases add up to more than the total at the top of the page.
+  const latestDate = filteredRows.reduce((max, row) => (row.report_date > max ? row.report_date : max), filteredRows[0].report_date);
+  const rangeStart = buildReportRangeFromLatest(latestDate, params.days);
+
   const totalsByRelease = new Map<string, { streams: number; pay_streams: number }>();
   for (const row of filteredRows) {
+    if (row.report_date < rangeStart) continue;
     const releaseId = row.release_id as string;
     const totals = totalsByRelease.get(releaseId) ?? { streams: 0, pay_streams: 0 };
     totals.streams += row.total_streams ?? 0;
@@ -1428,16 +1434,23 @@ export async function listAnalyticsReleases(
   let totalsRows: AnalyticsReleaseTotalsRow[] = [];
 
   try {
+    const where: Prisma.analytics_report_snapshotsWhereInput = {
+      user_id: params.user_id,
+      release_id: { in: approvedReleaseIds },
+      period_days: days,
+      ...(country ? { country } : {}),
+      ...(upc ? { upc } : {}),
+      ...(platform ? { platform } : {})
+    };
+    let latest: Date | null = null;
+    try {
+      latest = (await prisma.analytics_report_snapshots.aggregate({ where, _max: { report_date: true } }))._max.report_date;
+    } catch {
+      latest = null;
+    }
     const groupedRows = await prisma.analytics_report_snapshots.groupBy({
       by: ["release_id"] as const,
-      where: {
-        user_id: params.user_id,
-        release_id: { in: approvedReleaseIds },
-        period_days: days,
-        ...(country ? { country } : {}),
-        ...(upc ? { upc } : {}),
-        ...(platform ? { platform } : {})
-      },
+      where: { ...where, ...(latest ? { report_date: { gte: buildReportRangeFromLatest(latest, days) } } : {}) },
       _sum: {
         streams: true,
         pay_streams: true
@@ -1953,9 +1966,16 @@ export async function getAnalyticsAudience(
     for (const group of groups) {
       const dimension = group.dimension as AudienceDimension;
       if (!(dimension in audience)) continue;
+      const value = audienceDisplayValue(dimension, group.value);
+      const known = audience[dimension].find((item) => item.value === value);
+      if (known) {
+        known.streams += group._sum.streams ?? 0;
+        known.pay_streams += group._sum.pay_streams ?? 0;
+        continue;
+      }
       audience[dimension].push({
-        value: group.value,
-        label: audienceValueLabel(dimension, group.value),
+        value,
+        label: audienceValueLabel(dimension, value),
         streams: group._sum.streams ?? 0,
         pay_streams: group._sum.pay_streams ?? 0
       });

@@ -171,7 +171,7 @@ function NewsCard({ item, index }: { item: NewsItem; index: number }) {
             {item.trending && (
               <Badge
                 variant="warning"
-                className="bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border-amber-500/20 text-[10px] px-2 py-0 h-5 gap-1"
+                className="bg-white/[0.05] text-white/70 hover:bg-white/[0.05] border-white/[0.1] text-[10px] px-2 py-0 h-5 gap-1"
               >
                 <TrendingUp className="h-3 w-3" />
                 Trending

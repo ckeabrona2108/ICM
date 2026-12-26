@@ -23,7 +23,7 @@ type Props = {
 
 const grid = "grid min-w-0 gap-4 sm:grid-cols-2";
 // Same look as the other wizard fields (.field in partner-setup.module.css).
-const control = "mt-2 block min-h-[52px] w-full min-w-0 rounded-xl border border-[#414250] bg-[#1e1f2a] px-4 text-base font-normal text-white [color-scheme:dark] placeholder:text-[#999bad] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#b5a5ff]";
+const control = "mt-2 block min-h-[52px] w-full min-w-0 rounded-xl border border-[#414250] bg-[#1f1f20] px-4 text-base font-normal text-white [color-scheme:dark] placeholder:text-[#999bad] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#b5a5ff]";
 const button = "rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10 disabled:opacity-50";
 const label = "block min-w-0 text-sm text-white/75";
 
@@ -90,7 +90,7 @@ function Works({ value, onChange, services, existingServices = [] }: Props) {
         </div>
         <label className={label}>Ссылка на трек или видео
           <span className="relative block">
-            <Link2 aria-hidden className="pointer-events-none absolute left-4 top-1/2 mt-1 size-4 -translate-y-1/2 text-white/40" />
+            <Link2 aria-hidden className="pointer-events-none absolute left-4 top-1/2 mt-1 size-4 -translate-y-1/2 text-white/50" />
             <input className={control + " pl-11"} value={work.url} maxLength={500} placeholder="https://music.yandex.ru/album/…"
               onChange={(e) => {
                 const found = portfolioSource(e.target.value.trim());
@@ -111,7 +111,7 @@ function Works({ value, onChange, services, existingServices = [] }: Props) {
         </div>
         <label className="flex items-start gap-3 text-sm text-white/85">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#b5a5ff]" checked={work.rightsConfirmed} onChange={(e) => patch({ rightsConfirmed: e.target.checked })} />
-          <span>Это моя работа, и её можно показывать клиентам <span className="text-white/50">· обязательно</span></span>
+          <span>Это моя работа, и её можно показывать клиентам <span className="text-white/60">· обязательно</span></span>
         </label>
         <details className="group rounded-xl border border-white/10">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-white/80">
@@ -130,7 +130,7 @@ function Works({ value, onChange, services, existingServices = [] }: Props) {
             <PartnerShowcasePhotoField key={work.coverUrl || "empty"} name={`work-${index}`} label="Обложка" shape="square" value={work.coverUrl} onImages={([coverUrl = ""]) => patch({ coverUrl })} />
             <label className="flex items-start gap-3 self-start text-sm text-white/85">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#b5a5ff]" checked={work.featured} disabled={!work.featured && count >= 10} onChange={(e) => patch({ featured: e.target.checked })} />
-              <span>Показать в начале витрины <span className="block text-white/50">Лучшие работы, до 10 штук · выбрано {count}</span></span>
+              <span>Показать в начале витрины <span className="block text-white/60">Лучшие работы, до 10 штук · выбрано {count}</span></span>
             </label>
           </div>
         </details>
@@ -149,11 +149,11 @@ const PRESETS: ReadonlyArray<{ title: string; days: PartnerSchedule["days"] }> =
   { title: "Круглосуточно", days: weekdays.map(() => ({ start: "00:00", end: "23:59" })) }
 ];
 const REPLIES = ["В течение часа", "За 2–3 часа", "В тот же день", "В течение суток"];
-const chip = "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors";
+const chip = "min-h-10 rounded-xl border px-4 text-sm font-medium transition-colors";
 const chipOn = " border-[#a491ff] bg-[#30294c] text-white";
-const dayOn = " !border-[#b5a5ff] !bg-[#b5a5ff] !text-[#15131f]";
-const chipOff = " !border-[#414250] !bg-[#1e1f2a] text-white/85 hover:!border-white/40";
-const panel = "space-y-5 rounded-2xl border border-[#343541] bg-[#16171f] p-4 sm:p-6";
+const dayOn = " !border-[#7b61ff] !bg-[#7b61ff] !text-white";
+const chipOff = " !border-[#414250] !bg-[#1f1f20] text-white/85 hover:!border-white/40";
+const panel = "space-y-5 rounded-2xl border border-[#383839] bg-[#1a1a1b] p-4 sm:p-6";
 
 function Clock({ value, end, label, onChange }: { value: string; end?: boolean; label: string; onChange: (value: string) => void }) {
   const options = end ? [...HALF_HOURS.slice(1), "23:59"] : HALF_HOURS;
@@ -164,7 +164,7 @@ function Clock({ value, end, label, onChange }: { value: string; end?: boolean; 
 }
 
 function Switch({ checked, title, hint, onChange }: { checked: boolean; title: string; hint: string; onChange: (value: boolean) => void }) {
-  return <label className="flex min-w-0 cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#343541] bg-[#1e1f2a] p-4">
+  return <label className="flex min-w-0 cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#383839] bg-[#1f1f20] p-4">
     <span className="min-w-0"><span className="block text-sm font-semibold text-white">{title}</span><span className="mt-1 block text-sm text-white/60">{hint}</span></span>
     <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     <span aria-hidden className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-[#414250] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#b5a5ff] peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#b5a5ff]" />
@@ -204,7 +204,7 @@ function Week({ value, onChange, services, onTurnaround }: Props) {
           {weekdays.map((name, i) => {
             const on = !!week.days[i];
             return <button key={name} type="button" aria-pressed={on} aria-label={name + (on ? ", рабочий" : ", выходной")}
-              className={"min-h-11 rounded-xl border text-sm font-semibold transition-colors" + (on ? dayOn : chipOff + (i > 4 ? " text-white/50" : ""))}
+              className={"min-h-11 rounded-xl border text-sm font-semibold transition-colors" + (on ? dayOn : chipOff + (i > 4 ? " text-white/60" : ""))}
               onClick={() => setDays(week.days.map((d, j) => j !== i ? d : d ? null : { ...shared }))}>{name}</button>;
           })}
         </div>
@@ -212,14 +212,14 @@ function Week({ value, onChange, services, onTurnaround }: Props) {
       {open.length > 0 && (!perDay ? <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-white/75">Часы</span>
         <Clock label="Начало работы" value={shared.start} onChange={(start) => setDays(week.days.map((d) => d && fix({ ...shared, start })))} />
-        <span className="text-white/40">—</span>
+        <span className="text-white/50">—</span>
         <Clock end label="Конец работы" value={shared.end} onChange={(end) => setDays(week.days.map((d) => d && fix({ ...shared, end })))} />
         <button type="button" className="ml-auto text-sm text-[#cfc6ff] underline-offset-4 hover:underline" onClick={() => setPerDay(true)}>Разные часы по дням</button>
       </div> : <div className="space-y-2">
         {week.days.map((day, i) => day && <div key={i} className="flex items-center gap-2 sm:gap-3">
           <span className="w-8 text-sm font-semibold">{weekdays[i]}</span>
           <Clock label={weekdays[i] + ", начало"} value={day.start} onChange={(start) => setDays(week.days.map((d, j) => j === i && d ? fix({ ...d, start }) : d))} />
-          <span className="text-white/40">—</span>
+          <span className="text-white/50">—</span>
           <Clock end label={weekdays[i] + ", конец"} value={day.end} onChange={(end) => setDays(week.days.map((d, j) => j === i && d ? fix({ ...d, end }) : d))} />
         </div>)}
         {same && <button type="button" className="text-sm text-[#cfc6ff] underline-offset-4 hover:underline" onClick={() => setPerDay(false)}>Одинаковые часы для всех дней</button>}

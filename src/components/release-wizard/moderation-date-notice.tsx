@@ -64,9 +64,9 @@ function Notice({
     <div
       role={tone === "info" ? "status" : "alert"}
       className={cn(
-        "flex items-start gap-3 rounded-[18px] border px-4 py-3 text-[12.5px] leading-[1.55]",
-        tone === "info" && "border-sky-300/22 bg-sky-500/[0.07] text-sky-100/90",
-        tone === "warn" && "border-amber-300/25 bg-amber-500/[0.07] text-amber-100/90",
+        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-[12.5px] leading-[1.55]",
+        tone === "info" && "border-sky-300/[0.22] bg-sky-500/[0.07] text-sky-100/90",
+        tone === "warn" && "border-white/[0.1] bg-white/[0.05] text-white/85",
         tone === "danger" && "border-rose-400/25 bg-rose-500/[0.07] text-rose-100/90",
         className
       )}

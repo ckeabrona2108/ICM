@@ -21,7 +21,7 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   if (!value) return null;
   return (
     <div className="grid gap-0.5 sm:grid-cols-[200px_1fr]">
-      <dt className="text-[12.5px] text-white/45">{label}</dt>
+      <dt className="text-[12.5px] text-white/60">{label}</dt>
       <dd className="text-[14px] text-white/85">{value}</dd>
     </div>
   );
@@ -45,7 +45,7 @@ export default async function PartnerPlatformReleasePage({ params }: { params: {
     <DashboardShell>
       <div className="mx-auto grid w-full max-w-[1000px] gap-5 py-6">
         <Link href="/dashboard/partner/platform?tab=releases" className="text-[13.5px] text-white/60 hover:text-white">← К релизам</Link>
-        <section className="flex flex-wrap gap-5 rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
+        <section className="flex flex-wrap gap-5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- signed storage URL
             <img src={cover} alt="Обложка" className="h-48 w-48 rounded-2xl object-cover" />
@@ -70,7 +70,7 @@ export default async function PartnerPlatformReleasePage({ params }: { params: {
             </dl>
           </div>
         </section>
-        <section className="rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
+        <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-7">
           <h2 className="text-[18px] font-semibold text-white">Треки</h2>
           <ol className="mt-4 grid gap-3">
             {details.tracks.map((track, index) => {
@@ -79,7 +79,7 @@ export default async function PartnerPlatformReleasePage({ params }: { params: {
                 <li key={track.id} className="rounded-2xl border border-white/[0.06] bg-black/15 p-4">
                   <div className="text-[15px] font-semibold text-white">
                     {index + 1}. {track.title}
-                    {track.subtitle ? <span className="text-white/50"> ({track.subtitle})</span> : null}
+                    {track.subtitle ? <span className="text-white/60"> ({track.subtitle})</span> : null}
                     {track.version.explicit ? <span className="ml-2 rounded bg-white/10 px-1.5 text-[11px] text-white/70">E</span> : null}
                   </div>
                   <dl className="mt-2 grid gap-1.5">
@@ -89,7 +89,7 @@ export default async function PartnerPlatformReleasePage({ params }: { params: {
                     <Row label="ISRC" value={track.identification.isrc} />
                     <Row label="Использован ИИ" value={track.ai_usage.used ? "да" : null} />
                   </dl>
-                  {audio && track.files.audio.available ? <audio controls preload="none" src={audio} className="mt-3 w-full" /> : <p className="mt-3 text-[12.5px] text-amber-100/80">Аудио не найдено</p>}
+                  {audio && track.files.audio.available ? <audio controls preload="none" src={audio} className="mt-3 w-full" /> : <p className="mt-3 text-[12.5px] text-white/85">Аудио не найдено</p>}
                 </li>
               );
             })}

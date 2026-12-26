@@ -12,7 +12,7 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-const cardClass = "rounded-[26px] border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 sm:p-7";
 
 /** The label's artists: tiles with releases and streams, and merge hints for spellings of one artist. */
 export default async function PartnerArtistsPage() {

@@ -13,6 +13,7 @@ import {
   Bookmark,
   Briefcase,
   ChevronDown,
+  Clapperboard,
   Code2,
   CreditCard,
   ExternalLink,
@@ -24,11 +25,15 @@ import {
   Inbox,
   MessagesSquare,
   LayoutDashboard,
+  ListMusic,
   LogOut,
   Mic2,
   Music2,
+  Newspaper,
   Package,
   PanelLeftClose,
+  Plug,
+  Plus,
   Rocket,
   Sparkles,
   Trophy,
@@ -47,6 +52,7 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import type { ContractStatusPayload } from "@/lib/contract-verification-shared";
 import { COLLAB_MARKET_ENABLED } from "@/lib/feature-flags";
+import { PartnerLogo } from "@/components/ui/partner-logo";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/components/user/user-provider";
 import { VerificationAccessModal } from "@/components/verification/verification-access-modal";
@@ -94,6 +100,8 @@ interface NavChild {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Starts something new instead of opening a list: drawn with its icon in the count's place. */
+  action?: boolean;
   badge?: string;
   badgeTone?: "soon";
   unavailable?: boolean;
@@ -191,6 +199,7 @@ function buildNav(
       label: isPartner && partnerShowcaseEnabled ? "Дистрибуция" : "Ваша музыка",
       icon: Music2,
       children: [
+        { href: "/dashboard/releases/new", label: "Новый релиз", icon: Plus, action: true },
         {
           href: "/dashboard/releases",
           label: "Все релизы",
@@ -198,7 +207,6 @@ function buildNav(
           count: counts.totalReleases,
           countTone: "brand"
         },
-        { href: "/dashboard/releases/new", label: "Новый релиз", icon: Sparkles },
         {
           href: "/dashboard/drafts",
           label: "Черновики",
@@ -294,8 +302,7 @@ function buildNav(
     icon: RobotStickerIcon,
     children: [
       { href: "/dashboard/ai-studio", label: "AI Студия", icon: RobotStickerIcon },
-      { href: "/dashboard/video-snippets", label: "Видео-сниппеты", icon: RobotStickerIcon },
-      { href: "/dashboard/ai-recommendations", label: "AI-подсказки", icon: RobotStickerIcon }
+      { href: "/dashboard/video-snippets", label: "Видео-сниппеты", icon: RobotStickerIcon }
       // AI-артисты, TextBook, Workspace and TikTok Boost stay out of the menu until they launch.
     ]
   });
@@ -311,10 +318,10 @@ function buildNav(
     return [
       { type: "leaf" as const, href: PLATFORM_ARTIST_HOME_PATH, label: "Главная", icon: Handshake },
       { type: "leaf" as const, href: "/dashboard/label/chat", label: "Чат с лейблом", icon: MessagesSquare },
-      ...visible
+      ...artistSections(visible)
     ];
   }
-  if (!isPartner) return base;
+  if (!isPartner) return artistSections(base);
   // A partner cabinet drops AI, plugins, tariffs and referrals; a group with nothing left goes too.
   const visible = base.flatMap((item): NavItem[] => {
     if (item.type === "section") return [item];
@@ -384,6 +391,49 @@ function partnerSections(visible: NavItem[], key: (item: NavItem) => string): Na
   const rest = items.filter((item) => item.type !== "section" && !used.has(key(item)));
   if (rest.length) result.push({ type: "section", id: "more", label: "Ещё" }, ...rest);
   return result;
+}
+
+/** The artist menu: daily work first, then promotion, tools and the account. Nothing is dropped, only grouped. */
+function artistSections(items: NavItem[]): NavItem[] {
+  const key = (item: NavItem) => (item.type === "leaf" ? item.href : `${item.type}:${item.id}`);
+  const ai = items.find((item): item is NavGroup => item.type === "group" && item.id === "ai");
+  const ready = (ai?.children ?? []).filter((child) => child.badge !== "Скоро");
+  const soon = (ai?.children ?? []).filter((child) => child.badge === "Скоро");
+  const icons: Record<string, NavLeaf["icon"]> = {
+    "/dashboard/ai-studio": Sparkles,
+    "/dashboard/video-snippets": Clapperboard,
+    "/dashboard/playlists": ListMusic,
+    "/dashboard/plugins": Plug,
+    "/dashboard/news": Newspaper
+  };
+  const pool = new Map<string, NavItem>();
+  for (const item of items) {
+    if (item === ai) continue;
+    if (item.type === "group" && item.id === "music") {
+      pool.set(key(item), { ...item, icon: Disc3, defaultOpen: true });
+    } else pool.set(key(item), item);
+  }
+  for (const child of ready) pool.set(child.href, { type: "leaf", ...child });
+  const blocks: Array<{ id: string; label?: string; keys: string[] }> = [
+    { id: "main", keys: ["/dashboard", "group:music", "/dashboard/statistics", "/dashboard/finance", "/dashboard/career"] },
+    { id: "promotion", label: "Продвижение", keys: ["/dashboard/promo", "/dashboard/smart-links", "/dashboard/playlists", "/dashboard/community", "/dashboard/community?view=collaborations&tab=favorites"] },
+    { id: "tools", label: "Инструменты", keys: ["/dashboard/ai-studio", "/dashboard/video-snippets", "/dashboard/karaoke", "/dashboard/plugins"] },
+    { id: "account", label: "Аккаунт", keys: ["/dashboard/news", "/dashboard/profile", "/dashboard/subscription", "/dashboard/referrals", "/dashboard/support", "/dashboard/faq"] }
+  ];
+  const result: NavItem[] = [];
+  for (const block of blocks) {
+    if (block.label && block.keys.some((name) => pool.has(name))) result.push({ type: "section", id: block.id, label: block.label });
+    for (const name of block.keys) {
+      const item = pool.get(name);
+      if (!item) continue;
+      pool.delete(name);
+      result.push(item.type === "leaf" && icons[item.href] ? { ...item, icon: icons[item.href] } : item);
+    }
+    if (block.id === "tools" && soon.length) {
+      result.push({ type: "group", id: "ai-soon", label: "Скоро в AI", icon: RobotStickerIcon, children: soon });
+    }
+  }
+  return [...result, ...pool.values()];
 }
 
 const PARTNER_NAV_ORDER = [
@@ -840,14 +890,14 @@ export function DashboardSidebar({
                 aria-controls={`dashboard-sidebar-group-${item.id}`}
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14.5px] font-medium transition-colors",
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14.5px] font-medium transition-colors",
                   groupActive ? "text-white" : "text-white/65 hover:bg-white/[0.04] hover:text-white"
                 )}
               >
-                <ActiveIcon className="h-4 w-4 shrink-0" />
+                <ActiveIcon className={cn("h-[18px] w-[18px] shrink-0", groupActive && "text-[#a593ff]")} />
                 <span className="flex-1 text-left">{item.label}</span>
                 <ChevronDown
-                  className={cn("h-3.5 w-3.5 text-white/40 transition-transform", isOpen && "rotate-180")}
+                  className={cn("h-3.5 w-3.5 text-white/50 transition-transform", isOpen && "rotate-180")}
                 />
               </button>
               <AnimatePresence initial={false}>
@@ -860,7 +910,7 @@ export function DashboardSidebar({
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     className="overflow-hidden"
                   >
-                    <div className="my-1 ml-3 space-y-0.5 border-l border-white/[0.05] pl-2">
+                    <div className="my-1 ml-5 space-y-0.5">
                       {item.children.map((child) => (
                         <SubNavLink
                           key={child.href}
@@ -883,18 +933,10 @@ export function DashboardSidebar({
 
   const sidebarNavigation = (
     <>
-      <Link href="/dashboard" className="mb-6 flex items-center justify-start gap-2.5 px-3">
+      <Link href="/dashboard" className="mb-4 flex items-center justify-start gap-2 px-1.5">
         <span className="grid h-10 w-10 place-items-center overflow-hidden">
-          {partner?.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- partner logos live on any https host
-            <img src={partner.logoUrl} alt={partner.brandName} className="h-8 w-8 rounded-lg object-contain" />
-          ) : partner ? (
-            <span
-              className="grid h-8 w-8 place-items-center rounded-lg text-[14px] font-semibold text-white"
-              style={{ background: partner.accentColor }}
-            >
-              {partner.brandName.slice(0, 1).toUpperCase()}
-            </span>
+          {partner ? (
+            <PartnerLogo src={partner.logoUrl} name={partner.brandName} accent={partner.accentColor} className="h-8 w-8 rounded-lg object-contain text-[14px]" />
           ) : (
             <Image
               src="/brand/logo.png"
@@ -909,7 +951,7 @@ export function DashboardSidebar({
           <span className="block truncate text-[13px] font-semibold tracking-[0.01em] text-white">
             {partner ? partner.brandName : "ICECREAMMUSIC"}
           </span>
-          {partner && !platformArtist ? <span className="block text-[10.5px] text-white/40">на ICECREAMMUSIC</span> : null}
+          {partner && !platformArtist ? <span className="block text-[10.5px] text-white/50">на ICECREAMMUSIC</span> : null}
         </span>
       </Link>
 
@@ -926,10 +968,10 @@ export function DashboardSidebar({
                 data-bypass-wizard-guard="true"
                 aria-expanded={sectionOpen}
                 onClick={() => toggleSection(section.id)}
-                className="group flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12px] font-semibold text-white/40 transition-colors duration-150 hover:text-white/75"
+                className="group flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12px] font-semibold text-white/50 transition-colors duration-150 hover:text-white/75"
               >
                 <span className="flex-1">{section.label}</span>
-                <ChevronDown className={cn("h-3.5 w-3.5 text-white/30 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-white/60", !sectionOpen && "-rotate-90")} />
+                <ChevronDown className={cn("h-3.5 w-3.5 text-white/50 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-white/60", !sectionOpen && "-rotate-90")} />
               </button>
               <AnimatePresence initial={false}>
                 {sectionOpen ? (
@@ -948,12 +990,25 @@ export function DashboardSidebar({
           );
         })}
 
+        {!partner && !platformArtist ? (
+          <Link
+            href="/dashboard/become-partner"
+            aria-current={pathname === "/dashboard/become-partner" ? "page" : undefined}
+            className={cn(
+              "mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14.5px] font-medium transition-colors hover:bg-white/[0.04] hover:text-white",
+              pathname === "/dashboard/become-partner" ? "bg-white/[0.08] text-white" : "text-white/65"
+            )}
+          >
+            <Handshake className="h-[18px] w-[18px] shrink-0" />
+            <span>Стать партнёром</span>
+          </Link>
+        ) : null}
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium text-white/65 transition-colors hover:bg-white/[0.04] hover:text-white"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14.5px] font-medium text-white/65 transition-colors hover:bg-white/[0.04] hover:text-white"
         >
-          <LogOut className="h-4 w-4 shrink-0" />
+          <LogOut className="h-[18px] w-[18px] shrink-0" />
           <span>Выход</span>
         </button>
       </nav>
@@ -964,7 +1019,7 @@ export function DashboardSidebar({
     <>
       <aside
         data-dashboard-sidebar="true"
-        className="perf-fixed-layer fixed inset-y-0 left-0 z-30 hidden w-[258px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0d0f16]/96 backdrop-blur-[2px] lg:flex"
+        className="perf-fixed-layer fixed inset-y-0 left-0 z-30 hidden w-[258px] shrink-0 flex-col border-r border-white/[0.08] bg-[#101011]/96 backdrop-blur-[2px] lg:flex"
       >
         <div className="perf-scroll-shell flex h-full flex-col overflow-y-auto px-3.5 py-5">{sidebarNavigation}</div>
       </aside>
@@ -978,7 +1033,7 @@ export function DashboardSidebar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className="fixed inset-0 z-[74] bg-[#04050a]/88 backdrop-blur-[8px] lg:hidden"
+              className="fixed inset-0 z-[74] bg-[#0c0c0d]/88 backdrop-blur-[8px] lg:hidden"
               onClick={() => setMobileMenuOpen(false)}
             />
             <motion.aside
@@ -990,13 +1045,13 @@ export function DashboardSidebar({
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -20, opacity: 0 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-0 left-0 z-[75] flex w-[min(86vw,320px)] max-w-[320px] flex-col border-r border-white/[0.12] bg-[#0a0c12] shadow-[24px_0_70px_-34px_rgba(0,0,0,0.98)] lg:hidden"
+              className="fixed inset-y-0 left-0 z-[75] flex w-[min(86vw,320px)] max-w-[320px] flex-col border-r border-white/[0.12] bg-[#0c0c0d] shadow-[24px_0_70px_-34px_rgba(0,0,0,0.98)] lg:hidden"
             >
               <div className="flex items-center justify-end px-4 pt-4">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/78 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0c12]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/[0.78] transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c0d]"
                   aria-label="Закрыть меню кабинета"
                 >
                   <PanelLeftClose className="h-4.5 w-4.5" />
@@ -1010,7 +1065,7 @@ export function DashboardSidebar({
         ) : null}
       </AnimatePresence>
 
-      <nav aria-label="Быстрая навигация кабинета" className="perf-fixed-layer fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.1] bg-[#0d0f16]/96 px-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-1.5 backdrop-blur-[6px] lg:hidden">
+      <nav aria-label="Быстрая навигация кабинета" className="perf-fixed-layer fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.1] bg-[#101011]/96 px-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-1.5 backdrop-blur-[6px] lg:hidden">
         <div className={cn("mx-auto grid max-w-xl gap-1", mobileNavItems.length === 6 ? "grid-cols-6" : mobileNavItems.length === 4 ? "grid-cols-4" : "grid-cols-5")}>
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
@@ -1044,12 +1099,12 @@ export function DashboardSidebar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="pointer-events-none fixed right-5 top-5 z-[90] rounded-xl border border-amber-300/30 bg-[#251d05]/95 px-4 py-3 text-[14px] font-medium text-amber-100 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.8)] backdrop-blur-[4px]"
+            className="pointer-events-none fixed right-5 top-5 z-[90] rounded-xl border border-white/[0.1] bg-[#1f1f20]/95 px-4 py-3 text-[14px] font-medium text-white/85 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.8)] backdrop-blur-[4px]"
             role="status"
             aria-live="polite"
           >
             <span className="inline-flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-300" />
+              <AlertCircle className="h-4 w-4 text-white/70" />
               {unavailableToast}
             </span>
           </motion.div>
@@ -1107,20 +1162,20 @@ function NavLink({
         onNavigate?.(item.href);
       }}
       className={cn(
-        "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14.5px] font-medium transition-colors",
+        "relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14.5px] font-medium transition-colors",
         active
-          ? "bg-[#7b61ff]/[0.18] text-white"
-          : "text-white/65 hover:bg-white/[0.04] hover:text-white"
+          ? "text-white"
+          : "text-white/70 hover:bg-white/[0.04] hover:text-white"
       )}
     >
       {active ? (
         <motion.span
           layoutId="cabinet-active"
-          className="absolute inset-0 rounded-lg bg-[#7b61ff]/[0.18] ring-1 ring-inset ring-[#7b61ff]/30"
+          className="absolute inset-0 rounded-lg bg-white/[0.08]"
           transition={{ type: "spring", stiffness: 380, damping: 32 }}
         />
       ) : null}
-      <Icon className="relative h-4 w-4 shrink-0" />
+      <Icon className={cn("relative h-[18px] w-[18px] shrink-0", active && "text-[#a593ff]")} />
       <span className="relative flex-1">{item.label}</span>
       {item.badge ? (
         <span
@@ -1143,11 +1198,11 @@ function NavLink({
             item.countTone === "info" &&
               "border-white/10 bg-white/[0.05] text-sky-200",
             item.countTone === "warning" &&
-              "border-white/10 bg-white/[0.05] text-amber-200",
+              "border-white/10 bg-white/[0.05] text-white/85",
             item.countTone === "brand" &&
               "border-[#a78bfa]/40 bg-[#7b61ff]/20 text-[#d5c8ff]",
             (!item.countTone || item.countTone === "default") &&
-              "border-white/[0.16] bg-white/[0.08] text-white/82"
+              "border-white/[0.16] bg-white/[0.08] text-white/[0.82]"
           )}
         >
           +{item.count}
@@ -1174,7 +1229,6 @@ function SubNavLink({
   onNavigate?: (href: string) => void;
   onPrefetch?: (href: string) => void;
 }) {
-  const Icon = child.icon;
   const active = pathname === child.href;
 
   return (
@@ -1198,17 +1252,21 @@ function SubNavLink({
         onNavigate?.(child.href);
       }}
       className={cn(
-        "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors",
+        "relative flex items-center gap-2 rounded-lg px-2.5 py-[7px] text-[14px] tracking-[-0.01em] font-medium transition-colors",
         active
-          ? "bg-[#7b61ff]/[0.20] text-white"
-          : "text-white/55 hover:bg-white/[0.04] hover:text-white",
+          ? "bg-white/[0.08] text-white"
+          : "text-white/70 hover:bg-white/[0.04] hover:text-white",
         child.unavailable && "opacity-85"
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" />
-      <span className="min-w-0 flex-1 whitespace-normal break-normal leading-snug [overflow-wrap:normal] [hyphens:none]">
+      <span className="min-w-0 flex-1 truncate">
         {child.label}
       </span>
+      {child.action ? (
+        <span aria-hidden="true" className="grid h-[22px] w-6 shrink-0 place-items-center rounded-md bg-[#7b61ff] text-white">
+          <child.icon className="h-3.5 w-3.5" />
+        </span>
+      ) : null}
       {child.badge ? (
         <span
           className={cn(
@@ -1224,17 +1282,17 @@ function SubNavLink({
       {typeof child.count === "number" && child.count > 0 ? (
         <span
           className={cn(
-            "rounded-full border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+            "grid h-[22px] min-w-6 shrink-0 place-items-center rounded-md px-1.5 text-[12px] font-semibold tabular-nums",
             child.countTone === "danger" &&
-              "border-[#ff5d6d]/30 bg-[#ff5d6d]/15 text-[#ff8390]",
+              "bg-[#e8776b]/15 text-[#f0a69d]",
             child.countTone === "info" &&
-              "border-white/10 bg-white/[0.05] text-sky-200",
+              "bg-[#7b61ff]/30 text-[#d5ccff]",
             child.countTone === "warning" &&
-              "border-white/10 bg-white/[0.05] text-amber-200",
+              "bg-white/[0.09] text-white/85",
             child.countTone === "brand" &&
-              "border-[#a78bfa]/40 bg-[#7b61ff]/20 text-[#d5c8ff]",
+              "bg-emerald-400/15 text-emerald-300",
             (!child.countTone || child.countTone === "default") &&
-              "border-white/[0.16] bg-white/[0.08] text-white/82"
+              "border-white/[0.16] bg-white/[0.08] text-white/[0.82]"
           )}
         >
           {child.count}

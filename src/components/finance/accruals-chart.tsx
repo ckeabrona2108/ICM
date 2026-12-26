@@ -136,7 +136,7 @@ export function AccrualsChart({ reports }: { reports: FinanceReportClientItem[] 
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[13px] text-white/45">
+          <p className="mt-1 text-[13px] text-white/60">
             {reportsCount} {reportsCount % 10 === 1 && reportsCount % 100 !== 11 ? "отчёт" : reportsCount % 10 >= 2 && reportsCount % 10 <= 4 && (reportsCount % 100 < 12 || reportsCount % 100 > 14) ? "отчёта" : "отчётов"}
           </p>
         </div>
@@ -243,7 +243,7 @@ export function AccrualsChart({ reports }: { reports: FinanceReportClientItem[] 
               strokeWidth={2.5}
               strokeDasharray="6 5"
               dot={{ r: 3.5, fill: "#34d399", strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: "#34d399", stroke: "#13151d", strokeWidth: 3 }}
+              activeDot={{ r: 5, fill: "#34d399", stroke: "#151516", strokeWidth: 3 }}
             />
           </ComposedChart>
         </ResponsiveContainer>
@@ -272,8 +272,8 @@ function AccrualTooltip({ active, payload }: { active?: boolean; payload?: Array
   if (!active || !bucket || bucket.total <= 0) return null;
 
   return (
-    <div className="w-[230px] rounded-2xl border border-white/[0.12] bg-[#0d0e16]/95 px-3.5 py-3 shadow-[0_20px_50px_-20px_#000]">
-      <p className="text-[12px] text-white/45">{bucket.label.includes("кв") ? bucket.label.replace("кв", "квартал") : `${bucket.label} год`}</p>
+    <div className="w-[230px] rounded-2xl border border-white/[0.12] bg-[#101011]/95 px-3.5 py-3 shadow-[0_20px_50px_-20px_#000]">
+      <p className="text-[12px] text-white/60">{bucket.label.includes("кв") ? bucket.label.replace("кв", "квартал") : `${bucket.label} год`}</p>
       <p className="mt-0.5 text-[20px] font-extrabold text-white tabular-nums">{formatRubCurrency(bucket.total)}</p>
       {bucket.agreed > 0 ? (
         <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-emerald-400">
@@ -282,8 +282,8 @@ function AccrualTooltip({ active, payload }: { active?: boolean; payload?: Array
         </p>
       ) : null}
       {bucket.pending > 0 ? (
-        <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-amber-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+        <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-white/85">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#a593ff]" />
           Ждёт согласования {formatRubCurrency(bucket.pending)}
         </p>
       ) : null}

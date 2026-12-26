@@ -454,12 +454,12 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
                   {formError}
                 </p>
               ) : null}
-              <button type="button" onClick={() => void submit()} disabled={busy || !consent || Object.keys(errors).length > 0} className={ctaClass("primary", "lg", "mt-6 w-full")}>
+              <button type="button" onClick={() => void submit()} disabled={busy || !consent || Object.keys(errors).length > 0} className={ctaClass("primary", "lg", "mt-6 w-full !h-12 !rounded-xl")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {initial ? "Отправить снова" : "Отправить заявку"}
               </button>
             </Review>
           ) : (
-            <button type="submit" className={ctaClass("white", "lg", "mt-8 w-full")}>
+            <button type="submit" className={ctaClass("primary", "lg", "mt-8 w-full !h-12 !rounded-xl")}>
               {lastOfAll ? "К проверке" : "Дальше"}
             </button>
           )}
@@ -730,16 +730,16 @@ function SheetImportPanel({ reading, note, onFile, onPaste }: { reading: boolean
         const file = event.dataTransfer.files[0];
         if (file && !reading) onFile(file);
       }}
-      className={cn("mt-8 flex flex-col items-center rounded-[20px] border border-dashed px-5 pb-6 pt-7 text-center transition-[border-color,background-color] duration-200", dragging ? "border-[#8b72ff] bg-[#7b61ff]/[0.08]" : "border-white/[0.14] bg-white/[0.015]")}
+      className={cn("mt-8 flex flex-col items-center rounded-2xl border border-dashed px-5 pb-6 pt-7 text-center transition-[border-color,background-color] duration-200", dragging ? "border-[#7b61ff] bg-[#7b61ff]/[0.08]" : "border-white/[0.14] bg-white/[0.015]")}
     >
       <SheetStack lifted={dragging} />
       <p className="mt-4 text-[16px] font-semibold text-white">{reading ? "Читаем таблицу…" : dragging ? "Отпускайте" : "Релизов много? Заполните шаблон"}</p>
       <p className="mt-1 max-w-sm text-[14px] leading-[1.5] text-white/45">Скачайте, заполните в Excel и загрузите сюда. Внутри есть подсказки и пример</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <a href="/api/catalog-transfers/parse" className={ctaClass("outline")}>
+        <a href="/api/catalog-transfers/parse" className={ctaClass("outline", "md", "!h-11 !rounded-xl")}>
           <Download className="h-4 w-4" /> Скачать шаблон
         </a>
-        <button type="button" disabled={reading} onClick={() => fileRef.current?.click()} className={ctaClass("outline")}>
+        <button type="button" disabled={reading} onClick={() => fileRef.current?.click()} className={ctaClass("outline", "md", "!h-11 !rounded-xl")}>
           {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Загрузить заполненный
         </button>
       </div>
@@ -760,7 +760,7 @@ function SheetImportPanel({ reading, note, onFile, onPaste }: { reading: boolean
       {pasteOpen ? (
         <div className="mt-4 w-full text-left">
           <textarea value={paste} onChange={(event) => setPaste(event.target.value)} rows={5} aria-label="Строки таблицы" placeholder="Выделите строки таблицы целиком, скопируйте и вставьте сюда" className={cn(INPUT, "h-auto py-3 text-[13px]")} />
-          <button type="button" disabled={!paste.trim()} onClick={() => onPaste(paste)} className={ctaClass("outline", "sm", "mt-2")}>
+          <button type="button" disabled={!paste.trim()} onClick={() => onPaste(paste)} className={ctaClass("outline", "sm", "mt-2 !h-9 !rounded-xl")}>
             Добавить строки
           </button>
         </div>
@@ -796,18 +796,18 @@ function Review({ from, releases, errors, note, warnings, sheet, onFrom, onOpen,
         </p>
       ) : null}
       {warnings.length > 0 ? (
-        <ul className="mt-2 max-h-40 space-y-1 overflow-auto text-[13px] text-amber-200/90">
+        <ul className="mt-2 max-h-40 space-y-1 overflow-auto text-[13px] text-white/85">
           {warnings.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       ) : null}
       {firstBad !== null ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-rose-400/[0.08] px-4 py-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-400/[0.08] px-4 py-3">
           <p className="text-[14px] text-rose-100">
             Нужно дозаполнить: {mistakes.size} {plural(mistakes.size, "релиз", "релиза", "релизов")}
           </p>
-          <button type="button" onClick={() => onOpen(firstBad)} className={ctaClass("white", "sm")}>
+          <button type="button" onClick={() => onOpen(firstBad)} className={ctaClass("primary", "sm", "!h-9 !rounded-xl")}>
             Исправить
           </button>
         </div>
@@ -828,7 +828,7 @@ function Review({ from, releases, errors, note, warnings, sheet, onFrom, onOpen,
                 <ChevronRight className="h-4 w-4 shrink-0 text-white/30 transition-colors duration-150 [@media(hover:hover)]:group-hover:text-white" />
               </button>
               {onRemove ? (
-                <button type="button" onClick={() => onRemove(r)} aria-label={`Убрать релиз ${r + 1}`} title="Убрать релиз" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/25 transition-[background-color,color] duration-150 [@media(hover:hover)]:hover:bg-white/[0.07] [@media(hover:hover)]:hover:text-white">
+                <button type="button" onClick={() => onRemove(r)} aria-label={`Убрать релиз ${r + 1}`} title="Убрать релиз" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/40 transition-[background-color,color] duration-150 [@media(hover:hover)]:hover:bg-white/[0.07] [@media(hover:hover)]:hover:text-white">
                   <X className="h-4 w-4" />
                 </button>
               ) : null}
@@ -838,12 +838,12 @@ function Review({ from, releases, errors, note, warnings, sheet, onFrom, onOpen,
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
         {onAdd ? (
-          <button type="button" onClick={onAdd} className={ctaClass("outline", "sm")}>
+          <button type="button" onClick={onAdd} className={ctaClass("outline", "sm", "!h-9 !rounded-xl")}>
             <Plus className="h-4 w-4" /> Добавить релиз
           </button>
         ) : null}
         {releases.length > limit ? (
-          <button type="button" onClick={() => setLimit((value) => value + PAGE)} className={ctaClass("outline", "sm")}>
+          <button type="button" onClick={() => setLimit((value) => value + PAGE)} className={ctaClass("outline", "sm", "!h-9 !rounded-xl")}>
             Показать ещё {Math.min(PAGE, releases.length - limit)} из {releases.length - limit}
           </button>
         ) : null}

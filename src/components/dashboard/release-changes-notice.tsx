@@ -24,7 +24,7 @@ export function ReleaseChangesNotice({
       className={
         isRejected
           ? "mt-3 rounded-lg border border-rose-500/22 bg-rose-500/[0.08] px-2.5 py-2"
-          : "mt-3 rounded-lg border border-amber-500/18 bg-amber-500/[0.05] px-2.5 py-2"
+          : "mt-3 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-2"
       }
     >
       <div className="flex items-start gap-2">
@@ -32,7 +32,7 @@ export function ReleaseChangesNotice({
           className={
             isRejected
               ? "mt-0.5 h-3 w-3 shrink-0 text-rose-300/90"
-              : "mt-0.5 h-3 w-3 shrink-0 text-amber-400/90"
+              : "mt-0.5 h-3 w-3 shrink-0 text-white/70"
           }
           strokeWidth={2}
         />
@@ -41,7 +41,7 @@ export function ReleaseChangesNotice({
             className={
               isRejected
                 ? "text-[10px] leading-snug text-rose-100/90 sm:text-[11px]"
-                : "text-[10px] leading-snug text-amber-100/85 sm:text-[11px]"
+                : "text-[10px] leading-snug text-white/85 sm:text-[11px]"
             }
           >
             {isRejected
@@ -55,7 +55,7 @@ export function ReleaseChangesNotice({
               className={
                 isRejected
                   ? "mt-1 text-[10px] text-rose-100/80 sm:text-[11px]"
-                  : "mt-1 text-[10px] text-amber-100/80 sm:text-[11px]"
+                  : "mt-1 text-[10px] text-white/85 sm:text-[11px]"
               }
             >
               Причина: {reason}
@@ -66,7 +66,7 @@ export function ReleaseChangesNotice({
               className={
                 isRejected
                   ? "mt-1 text-[10px] text-rose-100/65 sm:text-[11px]"
-                  : "mt-1 text-[10px] text-amber-100/65 sm:text-[11px]"
+                  : "mt-1 text-[10px] text-white/85 sm:text-[11px]"
               }
             >
               Возврат с модерации: {returnedAt}
@@ -80,7 +80,7 @@ export function ReleaseChangesNotice({
           className={
             isRejected
               ? "mt-2 space-y-1 text-[10px] text-rose-100/80 sm:text-[11px]"
-              : "mt-2 space-y-1 text-[10px] text-amber-100/80 sm:text-[11px]"
+              : "mt-2 space-y-1 text-[10px] text-white/85 sm:text-[11px]"
           }
         >
           {remarks.map((remark, index) => (

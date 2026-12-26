@@ -11,9 +11,9 @@ import { StudioCard } from "./studio-card";
 import { StudioContactIcon } from "./studio-contact-icons";
 import { formatDuration } from "./studio-ui";
 
-const cardClass = "rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
+const cardClass = "rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6";
 const fieldClass =
-  "h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-white/30";
+  "h-11 w-full rounded-xl border border-white/[0.12] bg-black/25 px-3 text-[14px] text-white outline-none placeholder:text-white/50 focus:border-white/30";
 const labelClass = "mb-1 block text-[12px] text-white/55";
 
 const DISCOUNT_PRESETS = [
@@ -154,7 +154,7 @@ export function StudioSettingsForm({
             <div className="flex flex-wrap items-center gap-3">
               <div
                 className="relative h-[84px] w-[150px] overflow-hidden rounded-2xl border border-white/[0.12] bg-black/30 bg-cover bg-center"
-                style={settings.coverUrl || fallbackCover ? { backgroundImage: `url("${settings.coverUrl || fallbackCover}")` } : { background: `linear-gradient(135deg, ${accent}66, #0b0e19)` }}
+                style={settings.coverUrl || fallbackCover ? { backgroundImage: `url("${settings.coverUrl || fallbackCover}")` } : { background: `linear-gradient(135deg, ${accent}66, #101011)` }}
               >
                 {!settings.coverUrl ? (
                   <span className="absolute bottom-1.5 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[10.5px] text-white/70">
@@ -183,12 +183,12 @@ export function StudioSettingsForm({
                 />
               </label>
               {settings.coverUrl ? (
-                <button type="button" disabled={uploading} onClick={() => set("coverUrl", "")} className="text-[13px] text-white/50 hover:text-white">
+                <button type="button" disabled={uploading} onClick={() => set("coverUrl", "")} className="text-[13px] text-white/60 hover:text-white">
                   Убрать
                 </button>
               ) : null}
             </div>
-            <p className="mt-1.5 text-[12px] text-white/40">Выберите горизонтальное фото комнаты или пульта. Подойдут JPEG, PNG, WebP и фото HEIC из Safari на iPhone.</p>
+            <p className="mt-1.5 text-[12px] text-white/50">Выберите горизонтальное фото комнаты или пульта. Подойдут JPEG, PNG, WebP и фото HEIC из Safari на iPhone.</p>
             {uploadError ? <p className="mt-1 text-[12.5px] text-rose-300">{uploadError}</p> : null}
           </div>
 
@@ -232,7 +232,7 @@ export function StudioSettingsForm({
                 </label>
               ) : null}
             </div>
-            <p className="mt-1.5 text-[12px] text-white/40">До {STUDIO_MAX_PHOTOS} фото: комната, пульт, вокальная. На карточке они плавно сменяют друг друга вместе с основным фоном, каждые 5 секунд.</p>
+            <p className="mt-1.5 text-[12px] text-white/50">До {STUDIO_MAX_PHOTOS} фото: комната, пульт, вокальная. На карточке они плавно сменяют друг друга вместе с основным фоном, каждые 5 секунд.</p>
             {photoError ? <p className="mt-1 text-[12.5px] text-rose-300">{photoError}</p> : null}
           </div>
 
@@ -277,7 +277,7 @@ export function StudioSettingsForm({
                 />
               </label>
             </div>
-            <p className="mt-1.5 text-[12px] text-white/40">Подберите цвет, который хорошо читается на вашем фото — справа сразу видно, как выйдет.</p>
+            <p className="mt-1.5 text-[12px] text-white/50">Подберите цвет, который хорошо читается на вашем фото — справа сразу видно, как выйдет.</p>
           </div>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -334,7 +334,7 @@ export function StudioSettingsForm({
             </label>
           </div>
           {example ? (
-            <p className="mt-2 text-[12.5px] text-white/50">
+            <p className="mt-2 text-[12.5px] text-white/60">
               Окно {formatDuration(settings.slotMinutes)} стоит {formatRubles(example.total)}
               {example.discount ? ` вместо ${formatRubles(example.full)} (скидка «${example.discount.title}»)` : ""}.
             </p>
@@ -361,7 +361,7 @@ export function StudioSettingsForm({
                     }
                     className={cn(fieldClass, "pr-7")}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-white/45">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-white/60">%</span>
                 </div>
                 <select
                   value={discount.minHours}
@@ -379,7 +379,7 @@ export function StudioSettingsForm({
                   type="button"
                   aria-label="Убрать скидку"
                   onClick={() => set("discounts", settings.discounts.filter((_, at) => at !== index))}
-                  className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.1] text-white/45 hover:text-rose-300"
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.1] text-white/60 hover:text-rose-300"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -423,7 +423,7 @@ export function StudioSettingsForm({
                   type="button"
                   aria-label="Убрать услугу"
                   onClick={() => set("services", settings.services.filter((_, at) => at !== index))}
-                  className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.1] text-white/45 hover:text-rose-300"
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.1] text-white/60 hover:text-rose-300"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -472,7 +472,7 @@ export function StudioSettingsForm({
                     type="button"
                     aria-label={`Убрать ${item}`}
                     onClick={() => set("equipment", settings.equipment.filter((value) => value !== item))}
-                    className="grid h-5 w-5 place-items-center rounded-full text-white/40 hover:bg-white/[0.08] hover:text-white"
+                    className="grid h-5 w-5 place-items-center rounded-full text-white/50 hover:bg-white/[0.08] hover:text-white"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -496,7 +496,7 @@ export function StudioSettingsForm({
       </div>
 
       <div className="xl:sticky xl:top-[96px] xl:h-fit">
-        <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">Так увидит артист</p>
+        <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">Так увидит артист</p>
         <StudioCard settings={settings} brandName={brandName} logoUrl={logoUrl} accent={accent} fallbackCover={fallbackCover}>
           {contacts.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -509,7 +509,7 @@ export function StudioSettingsForm({
             </div>
           ) : null}
         </StudioCard>
-        <div className="mt-3 rounded-[24px] border border-white/[0.07] bg-white/[0.03] p-4">
+        <div className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
           <button
             type="button"
             disabled={saving || uploading || photoUploading || !dirty}
@@ -520,7 +520,7 @@ export function StudioSettingsForm({
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {dirty ? "Сохранить изменения" : "Всё сохранено"}
           </button>
-          {dirty ? <p className="mt-2 text-center text-[12px] text-amber-200/80">Есть несохранённые изменения</p> : null}
+          {dirty ? <p className="mt-2 text-center text-[12px] text-white/85">Есть несохранённые изменения</p> : null}
         </div>
       </div>
     </div>
@@ -531,7 +531,7 @@ function SectionTitle({ title, hint }: { title: string; hint: string }) {
   return (
     <div>
       <h3 className="text-[17px] font-semibold text-white">{title}</h3>
-      <p className="mt-0.5 text-[13px] text-white/50">{hint}</p>
+      <p className="mt-0.5 text-[13px] text-white/60">{hint}</p>
     </div>
   );
 }

@@ -212,7 +212,7 @@ export function PartnerPlatformAdmin(props: {
             {item.label}
             {item.id === "chats" && unreadChats ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{unreadChats}</span> : null}
             {item.id === "review" && toReview ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{toReview}</span> : null}
-            {item.id === "payouts" && askedPayouts ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{askedPayouts}</span> : item.id === "payouts" && unpaidPayouts ? <span className="ml-1.5 text-[11px] text-white/45">{unpaidPayouts}</span> : null}
+            {item.id === "payouts" && askedPayouts ? <span className="ml-1.5 rounded-full bg-[var(--ux-accent)] px-1.5 text-[11px] font-semibold text-white">{askedPayouts}</span> : item.id === "payouts" && unpaidPayouts ? <span className="ml-1.5 text-[11px] text-white/60">{unpaidPayouts}</span> : null}
           </button>
         ))}
       </nav>
@@ -273,7 +273,7 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
           { label: "К выплате артистам", value: rub(owed), tab: "payouts" as Tab, accent: owed > 0 }
         ].map((tile) => (
           <button key={tile.label} type="button" onClick={() => props.onPick(tile.tab)} className={`rounded-2xl border p-4 text-left transition hover:bg-white/[0.05] ${tile.accent ? "border-[color-mix(in_srgb,var(--ux-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--ux-accent)_10%,transparent)]" : "border-white/[0.07] bg-white/[0.03]"}`}>
-            <div className="text-[12px] uppercase tracking-[0.12em] text-white/45">{tile.label}</div>
+            <div className="text-[12px] uppercase tracking-[0.12em] text-white/60">{tile.label}</div>
             <div className="mt-1 text-[24px] font-semibold text-white">{tile.value}</div>
           </button>
         ))}
@@ -282,19 +282,19 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
       {pendingSetup.length ? (
         <section className={cardClass}>
           <h2 className="text-[18px] font-semibold text-white">Запуск платформы</h2>
-          <p className="mt-1 text-[13px] text-white/50">Готово {checklist.length - pendingSetup.length} из {checklist.length}. Ссылка для артистов заработает, как только согласуем договор.</p>
+          <p className="mt-1 text-[13px] text-white/60">Готово {checklist.length - pendingSetup.length} из {checklist.length}. Ссылка для артистов заработает, как только согласуем договор.</p>
           <ul className="mt-4 grid gap-2">
             {checklist.map((item) => (
               <li key={item.title}>
                 <button type="button" onClick={() => (item.href ? window.open(item.href, "_blank") : props.onPick(item.tab))} className="flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-black/15 p-3 text-left hover:bg-white/[0.04]">
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${item.done ? "bg-emerald-400 text-black" : "bg-white/[0.08] text-white/40"}`}>
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${item.done ? "bg-emerald-400 text-black" : "bg-white/[0.08] text-white/50"}`}>
                     {item.done ? <Check className="h-4 w-4" strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-full bg-white/50" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[14px] font-semibold ${item.done ? "text-white/55" : "text-white"}`}>{item.title}</span>
-                    <span className="block text-[12.5px] text-white/45">{item.text}</span>
+                    <span className="block text-[12.5px] text-white/60">{item.text}</span>
                   </span>
-                  {item.done ? null : <ArrowRight className="h-4 w-4 text-white/40" />}
+                  {item.done ? null : <ArrowRight className="h-4 w-4 text-white/50" />}
                 </button>
               </li>
             ))}
@@ -309,7 +309,7 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
             <button type="button" onClick={() => props.onPick("review")} className="text-[13px] text-white/60 hover:text-white">Все релизы →</button>
           </div>
           {queue.length === 0 ? (
-            <p className="mt-4 text-[14px] text-white/50">Новых релизов на проверку нет. На площадках: {live}.</p>
+            <p className="mt-4 text-[14px] text-white/60">Новых релизов на проверку нет. На площадках: {live}.</p>
           ) : (
             <ul className="mt-4 grid gap-2">
               {queue.map((row) => (
@@ -319,13 +319,13 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
                       // eslint-disable-next-line @next/next/no-img-element -- covers come from our storage
                       <img src={row.coverUrl} alt="" className="h-11 w-11 rounded-lg object-cover" />
                     ) : (
-                      <span className="grid h-11 w-11 place-items-center rounded-lg bg-white/[0.05]"><Music2 className="h-4 w-4 text-white/40" /></span>
+                      <span className="grid h-11 w-11 place-items-center rounded-lg bg-white/[0.05]"><Music2 className="h-4 w-4 text-white/50" /></span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-semibold text-white">{row.title}</span>
-                      <span className="block truncate text-[12px] text-white/45">{row.artistName || row.artistEmail} · {statusLabel(row)}</span>
+                      <span className="block truncate text-[12px] text-white/60">{row.artistName || row.artistEmail} · {statusLabel(row)}</span>
                     </span>
-                    <ArrowRight className="h-4 w-4 text-white/40" />
+                    <ArrowRight className="h-4 w-4 text-white/50" />
                   </Link>
                 </li>
               ))}
@@ -334,9 +334,9 @@ function HomeTab(props: Parameters<typeof PartnerPlatformAdmin>[0] & { toReview:
         </section>
         <section className={cardClass}>
           <h2 className="text-[18px] font-semibold text-white">Ссылка для ваших артистов</h2>
-          <p className="mt-1 text-[13px] text-white/50">По ней артист создаёт аккаунт на вашей платформе. Вставьте её в соцсети, на сайт или отправьте в личку.</p>
+          <p className="mt-1 text-[13px] text-white/60">По ней артист создаёт аккаунт на вашей платформе. Вставьте её в соцсети, на сайт или отправьте в личку.</p>
           <div className="mt-3"><CopyField value={`https://${props.address}/register`} /></div>
-          <p className="mt-4 text-[12.5px] text-white/40">Всего артистов: {props.artists.length} · релизов на площадках: {live}</p>
+          <p className="mt-4 text-[12.5px] text-white/50">Всего артистов: {props.artists.length} · релизов на площадках: {live}</p>
         </section>
       </div>
     </div>
@@ -385,7 +385,7 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
           ))}
         </div>
       </div>
-      <p className="mt-2 text-[13px] leading-relaxed text-white/50">
+      <p className="mt-2 text-[13px] leading-relaxed text-white/60">
         Откройте релиз: обложка, плеер, авторы. Всё в порядке — «Принять», и мы выпустим его. Есть ошибка — «Вернуть»: артист исправит сам, повторно не платит.
       </p>
       {message ? <div className="mt-4"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
@@ -403,12 +403,12 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                     // eslint-disable-next-line @next/next/no-img-element -- covers come from our storage
                     <img src={row.coverUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                   ) : (
-                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white/[0.05]"><Music2 className="h-5 w-5 text-white/40" /></span>
+                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white/[0.05]"><Music2 className="h-5 w-5 text-white/50" /></span>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold text-white">{row.title}</div>
-                    <div className="truncate text-[12.5px] text-white/50">{row.performer ?? "—"} · {TYPE[row.type] ?? row.type} · выход {formatDate(row.date)}</div>
-                    <div className="truncate text-[12px] text-white/40">
+                    <div className="truncate text-[12.5px] text-white/60">{row.performer ?? "—"} · {TYPE[row.type] ?? row.type} · выход {formatDate(row.date)}</div>
+                    <div className="truncate text-[12px] text-white/50">
                       {row.viaApi ? "Отправлен через API" : `${row.artistName || row.artistEmail} · ${row.paid ? `оплачено ${rub(row.priceRub)}` : row.priceRub ? `${rub(row.priceRub)}, не оплачен` : "бесплатно"}`}
                       {row.upc ? ` · UPC ${row.upc}` : ""}
                     </div>
@@ -442,7 +442,7 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                 ) : null}
                 {returning === row.id ? (
                   <div className="mt-3 grid gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3">
-                    <div className="text-[12.5px] text-white/50">Что исправить — можно выбрать несколько:</div>
+                    <div className="text-[12.5px] text-white/60">Что исправить — можно выбрать несколько:</div>
                     <div className="flex flex-wrap gap-1.5">
                       {RETURN_REASONS.map((reason) => {
                         const on = reasons.includes(reason);
@@ -451,7 +451,7 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                             key={reason}
                             type="button"
                             onClick={() => setReasons(on ? reasons.filter((item) => item !== reason) : [...reasons, reason])}
-                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "border-white/12 text-white/75 hover:bg-white/[0.06]"}`}
+                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" : "border-white/[0.12] text-white/75 hover:bg-white/[0.06]"}`}
                           >
                             {reason.split(":")[0]}
                           </button>
@@ -463,7 +463,7 @@ function ReviewTab({ releases, canSend }: { releases: ReleaseRow[]; canSend: boo
                       value={comment}
                       onChange={(event) => setComment(event.target.value)}
                       placeholder="Свой комментарий (необязательно)"
-                      className="min-h-[70px] w-full rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14px] text-white outline-none placeholder:text-white/30 focus:ring-2 focus:ring-white/25"
+                      className="min-h-[70px] w-full rounded-2xl border-0 bg-white/[0.05] px-4 py-3 text-[14px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-white/25"
                     />
                     <div>
                       <button type="button" onClick={() => decide(row.id, "return")} disabled={busy === row.id || (reasons.length === 0 && comment.trim().length < 3)} className={primaryButton}>
@@ -524,7 +524,7 @@ function ArtistsTab({
           <h2 className="text-[18px] font-semibold text-white">Артисты · {artists.length}</h2>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по имени или почте" className={`${inputClass} max-w-[280px]`} />
         </div>
-        <p className="mt-2 text-[13px] text-white/50">Ссылка для регистрации:</p>
+        <p className="mt-2 text-[13px] text-white/60">Ссылка для регистрации:</p>
         <div className="mt-2 max-w-[560px]"><CopyField value={`https://${address}/register`} /></div>
         {shown.length === 0 ? (
           <p className="mt-5 text-[14px] text-white/55">{artists.length ? "Никого не нашли." : "Пока никто не зарегистрировался."}</p>
@@ -544,11 +544,11 @@ function ArtistsTab({
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-[13px] font-semibold text-white">{(row.name || row.email).slice(0, 1).toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-white">{row.name || "Без имени"}</span>
-                    <span className="block truncate text-[12px] text-white/45">{row.email}</span>
+                    <span className="block truncate text-[12px] text-white/60">{row.email}</span>
                   </span>
                   <span className="text-[12.5px] text-white/55">{row.releases} рел.</span>
                   {row.signed ? <span className="text-[12.5px] text-emerald-200">договор ✓</span> : <span className="text-[12.5px] text-white/85/80">без подписи</span>}
-                  <ArrowRight className="h-4 w-4 text-white/35" />
+                  <ArrowRight className="h-4 w-4 text-white/50" />
                 </button>
               </li>
             ))}
@@ -558,7 +558,7 @@ function ArtistsTab({
 
       {artist ? (
         <div className="fixed inset-0 z-[80] flex justify-end bg-black/50" onClick={() => setOpen(null)}>
-          <aside className="h-full w-full max-w-[480px] overflow-y-auto border-l border-white/10 bg-[#101119] p-6" onClick={(event) => event.stopPropagation()}>
+          <aside className="h-full w-full max-w-[480px] overflow-y-auto border-l border-white/10 bg-[#151516] p-6" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-[20px] font-semibold text-white">{artist.name || "Без имени"}</h3>
@@ -569,19 +569,19 @@ function ArtistsTab({
               </button>
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-3 text-[13px]">
-              <div className="rounded-2xl bg-white/[0.04] p-3"><dt className="text-white/45">С вами с</dt><dd className="mt-0.5 text-white">{formatDate(artist.createdAt)}</dd></div>
-              <div className="rounded-2xl bg-white/[0.04] p-3"><dt className="text-white/45">Договор</dt><dd className="mt-0.5 text-white">{artist.signed ? `подписан ${formatDate(artist.signedAt)}` : "не подписан"}</dd></div>
+              <div className="rounded-2xl bg-white/[0.04] p-3"><dt className="text-white/60">С вами с</dt><dd className="mt-0.5 text-white">{formatDate(artist.createdAt)}</dd></div>
+              <div className="rounded-2xl bg-white/[0.04] p-3"><dt className="text-white/60">Договор</dt><dd className="mt-0.5 text-white">{artist.signed ? `подписан ${formatDate(artist.signedAt)}` : "не подписан"}</dd></div>
               <div className="rounded-2xl bg-white/[0.04] p-3">
-                <dt className="text-white/45">Заплатил вам</dt>
+                <dt className="text-white/60">Заплатил вам</dt>
                 <dd className="mt-0.5 text-white">{rub(releases.filter((row) => row.artistUserId === artist.userId && row.paid).reduce((sum, row) => sum + row.priceRub, 0))}</dd>
               </div>
               <div className="rounded-2xl bg-white/[0.04] p-3">
-                <dt className="text-white/45">Начислено ему</dt>
+                <dt className="text-white/60">Начислено ему</dt>
                 <dd className="mt-0.5 text-white">{rub(payouts.quarters.flatMap((quarter) => quarter.lines).filter((line) => line.artistUserId === artist.userId).reduce((sum, line) => sum + line.amount, 0))}</dd>
               </div>
             </dl>
             <h4 className="mt-6 text-[14px] font-semibold text-white">Доля артиста</h4>
-            <p className="mt-1 text-[12.5px] text-white/45">
+            <p className="mt-1 text-[12.5px] text-white/60">
               Сейчас: <span className="text-white/80">{artist.share ?? contractShare ?? "—"}%</span>
               {artist.share === null ? " — по договору" : ` — особые условия (по договору ${contractShare ?? "—"}%)`}. Другую долю артист должен принять в кабинете: до этого всё считается по-старому, а принятая действует для следующих отчётов.
             </p>
@@ -610,7 +610,7 @@ function ArtistsTab({
             {message ? <div className="mt-3"><Notice tone={message.tone}>{message.text}</Notice></div> : null}
             <ExpensesBlock artistUserId={artist.userId} payouts={payouts} />
             <h4 className="mt-6 text-[14px] font-semibold text-white">Релизы и участники</h4>
-            <p className="mt-1 text-[12.5px] text-white/45">Битмейкер, фит, соавтор — получают свой процент от денег артиста с релиза.</p>
+            <p className="mt-1 text-[12.5px] text-white/60">Битмейкер, фит, соавтор — получают свой процент от денег артиста с релиза.</p>
             <ul className="mt-2 grid gap-2">
               {releases.filter((row) => row.artistUserId === artist.userId).map((row) => (
                 <li key={row.id} className="grid gap-2">
@@ -619,11 +619,11 @@ function ArtistsTab({
                       // eslint-disable-next-line @next/next/no-img-element -- covers come from our storage
                       <img src={row.coverUrl} alt="" className="h-10 w-10 rounded-lg object-cover" />
                     ) : (
-                      <span className="grid h-10 w-10 place-items-center rounded-lg bg-white/[0.05]"><Music2 className="h-4 w-4 text-white/40" /></span>
+                      <span className="grid h-10 w-10 place-items-center rounded-lg bg-white/[0.05]"><Music2 className="h-4 w-4 text-white/50" /></span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-semibold text-white">{row.title}</span>
-                      <span className="block truncate text-[12px] text-white/45">{statusLabel(row)} · {formatDate(row.date)}{payouts.splits[row.id]?.length ? ` · участников: ${payouts.splits[row.id].length}` : ""}</span>
+                      <span className="block truncate text-[12px] text-white/60">{statusLabel(row)} · {formatDate(row.date)}{payouts.splits[row.id]?.length ? ` · участников: ${payouts.splits[row.id].length}` : ""}</span>
                     </span>
                   </Link>
                   <details className="rounded-2xl border border-white/[0.05] bg-white/[0.02] px-3 py-2">
@@ -634,7 +634,7 @@ function ArtistsTab({
                   </details>
                 </li>
               ))}
-              {releases.every((row) => row.artistUserId !== artist.userId) ? <li className="text-[13px] text-white/45">Релизов пока нет.</li> : null}
+              {releases.every((row) => row.artistUserId !== artist.userId) ? <li className="text-[13px] text-white/60">Релизов пока нет.</li> : null}
             </ul>
           </aside>
         </div>
@@ -642,7 +642,7 @@ function ArtistsTab({
 
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Заявки с вашего сайта</h2>
-        <p className="mt-2 text-[13px] text-white/50">Сюда попадают заявки, которые ваш сайт отправляет через API (POST /applications).</p>
+        <p className="mt-2 text-[13px] text-white/60">Сюда попадают заявки, которые ваш сайт отправляет через API (POST /applications).</p>
         {applications.length === 0 ? (
           <p className="mt-4 text-[14px] text-white/55">Заявок пока нет.</p>
         ) : (
@@ -651,7 +651,7 @@ function ArtistsTab({
               <li key={item.id} className="rounded-2xl border border-white/[0.06] bg-black/15 p-3 text-[13.5px]">
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="font-semibold text-white">{item.name}</span>
-                  <span className="text-[12px] text-white/40">{formatDate(item.createdAt, true)}</span>
+                  <span className="text-[12px] text-white/50">{formatDate(item.createdAt, true)}</span>
                 </div>
                 <div className="text-white/70">{item.contact}{item.source ? ` · ${item.source}` : ""}</div>
                 {item.message ? <p className="mt-1 whitespace-pre-wrap text-white/60">{item.message}</p> : null}
@@ -694,7 +694,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[18px] font-semibold text-white">Выплаты артистам</h2>
-          <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/50">
+          <p className="mt-1 max-w-[680px] text-[13px] leading-relaxed text-white/60">
             Каждый квартальный отчёт мы раскладываем по вашим артистам: доход от их релизов × их доля по договору{payouts.contractShare !== null ? ` (${payouts.contractShare}%)` : ""}.
             Участники релизов получают свой процент, ваши расходы на артиста возвращаются из его начислений.
             Артист просит выплату сам — заявки сверху. Можно и без заявки: отметьте «Выплачено» у строки, артист получит PDF-отчёт.
@@ -732,7 +732,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
                   ) : null}
                 </div>
                 <QuarterSummary quarter={quarter} />
-                <h4 className="mt-5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/45">Кому сколько</h4>
+                <h4 className="mt-5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/60">Кому сколько</h4>
                 <ul className="mt-2 grid gap-2">
                   {quarter.lines.map((line) => {
                     const key = `${quarter.reportId}:${line.partyKey}:${line.role}`;
@@ -745,7 +745,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
                             {line.artistName}
                             {line.role === "participant" ? <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-normal text-white/60">участник</span> : null}
                           </span>
-                          <span className="block break-words text-[12px] text-white/45">
+                          <span className="block break-words text-[12px] text-white/60">
                             {line.releases.map((release) => `${release.title} ${rub(release.amount)}${release.percent < 100 ? ` (${release.percent}%)` : ""}`).join(" · ")}
                           </span>
                           {line.recouped > 0 ? <span className="block text-[12px] text-white/85/75">начислено {rub(line.gross)}, удержано в счёт расходов {rub(line.recouped)}</span> : null}
@@ -764,7 +764,7 @@ function PayoutsTab({ payouts, requests }: { payouts: PayoutsView; requests: Pay
                             {busy === `mail:${key}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : line.mailedAt ? "отправлен ✓" : "На почту"}
                           </button>
                         ) : (
-                          <span className="inline-flex h-9 w-[104px] items-center justify-center text-[11.5px] text-white/35" title="Почта участника не указана">нет почты</span>
+                          <span className="inline-flex h-9 w-[104px] items-center justify-center text-[11.5px] text-white/50" title="Почта участника не указана">нет почты</span>
                         )}
                         {line.paidAt ? (
                           <button type="button" disabled={busy !== null} onClick={() => act(`pay:${key}`, { action: "unpaid", reportId: quarter.reportId, artistUserId: line.partyKey }, () => "Отметка снята.")} className="inline-flex h-9 w-[132px] items-center justify-center rounded-xl bg-emerald-400/15 text-[12px] text-emerald-200 tabular-nums hover:bg-emerald-400/20" title={`Выплачено ${formatDate(line.paidAt)}. Нажмите, чтобы снять отметку`}>
@@ -834,13 +834,13 @@ function QuarterSummary({ quarter }: { quarter: PayoutQuarter }) {
     <div className="mt-3 grid gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[12px] uppercase tracking-[0.06em] text-white/45">Пришло по отчёту</div>
+          <div className="text-[12px] uppercase tracking-[0.06em] text-white/60">Пришло по отчёту</div>
           <div className="text-[28px] font-semibold leading-tight tracking-tight text-white tabular-nums">{money(quarter.income)}</div>
         </div>
         <div className="text-right">
-          <div className="text-[12px] uppercase tracking-[0.06em] text-white/45">Остаётся вам</div>
+          <div className="text-[12px] uppercase tracking-[0.06em] text-white/60">Остаётся вам</div>
           <div className="text-[28px] font-semibold leading-tight tracking-tight text-emerald-300 tabular-nums">{money(quarter.labelKeeps)}</div>
-          {recouped > 0 ? <div className="text-[12px] text-white/45">из них {money(recouped)} — возврат ваших расходов</div> : null}
+          {recouped > 0 ? <div className="text-[12px] text-white/60">из них {money(recouped)} — возврат ваших расходов</div> : null}
         </div>
       </div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label="Как делится доход квартала">
@@ -856,7 +856,7 @@ function QuarterSummary({ quarter }: { quarter: PayoutQuarter }) {
               <span className="truncate">{part.label}</span>
             </div>
             <div className="mt-1 text-[17px] font-semibold text-white tabular-nums">{money(part.value)}</div>
-            <div className="text-[12px] text-white/40">
+            <div className="text-[12px] text-white/50">
               {share(part.value)} · {part.note}
             </div>
           </div>
@@ -926,7 +926,7 @@ function ExpensesBlock({ artistUserId, payouts }: { artistUserId: string; payout
   return (
     <div className="mt-6">
       <h4 className="text-[14px] font-semibold text-white">Расходы на артиста</h4>
-      <p className="mt-1 text-[12.5px] text-white/45">
+      <p className="mt-1 text-[12.5px] text-white/60">
         Клип, промо, обложка — что вы оплатили за артиста. Приложите чек или счёт: артист подтверждает расход у себя в кабинете, и только тогда он удерживается из его следующих начислений.
       </p>
       {balance ? (
@@ -941,19 +941,19 @@ function ExpensesBlock({ artistUserId, payouts }: { artistUserId: string; payout
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
                 <span className="min-w-0 break-words font-medium text-white/85">{expense.title}</span>
                 <span className="text-right font-semibold text-white tabular-nums">{rub(expense.amount)}</span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white/45">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white/60">
                   {statusChip(expense)}
                   <span>{formatDate(expense.createdAt)}</span>
                   <span aria-hidden>·</span>
                   {expense.receiptUrl ? (
                     <a href={expense.receiptUrl} target="_blank" rel="noreferrer" className="text-white/65 underline underline-offset-4 hover:text-white">открыть чек</a>
                   ) : (
-                    <span className="text-white/35">без чека</span>
+                    <span className="text-white/50">без чека</span>
                   )}
                 </span>
                 <span className="flex justify-end">
                   {expense.status !== "confirmed" ? (
-                    <button type="button" onClick={() => send({ action: "expense_remove", expenseId: expense.id })} disabled={busy} className="grid h-6 w-6 place-items-center rounded-md text-white/40 hover:bg-white/[0.06] hover:text-white" aria-label="Удалить расход">
+                    <button type="button" onClick={() => send({ action: "expense_remove", expenseId: expense.id })} disabled={busy} className="grid h-6 w-6 place-items-center rounded-md text-white/50 hover:bg-white/[0.06] hover:text-white" aria-label="Удалить расход">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
@@ -974,7 +974,7 @@ function ExpensesBlock({ artistUserId, payouts }: { artistUserId: string; payout
       <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-[12.5px] text-white/60 hover:text-white">
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(event) => void attach(event.target.files?.[0])} aria-label="Чек или счёт" />
         <span className="rounded-lg border border-white/10 px-2.5 py-1">{receipt ? `Чек: ${receipt.name}` : "Приложить чек или счёт (JPG, PNG, PDF)"}</span>
-        {receipt ? <button type="button" onClick={(event) => { event.preventDefault(); setReceipt(null); }} className="text-white/40 hover:text-white">убрать</button> : null}
+        {receipt ? <button type="button" onClick={(event) => { event.preventDefault(); setReceipt(null); }} className="text-white/50 hover:text-white">убрать</button> : null}
       </label>
       {error ? <p className="mt-2 text-[12.5px] text-rose-300">{error}</p> : null}
     </div>
@@ -1014,9 +1014,9 @@ function WebhookLog({ refreshKey }: { refreshKey: string | null }) {
     <div className="mt-5 border-t border-white/[0.06] pt-4">
       <h3 className="text-[14px] font-semibold text-white">Последние отправки</h3>
       {items === null ? (
-        <p className="mt-2 text-[13px] text-white/40">Загружаем…</p>
+        <p className="mt-2 text-[13px] text-white/50">Загружаем…</p>
       ) : items.length === 0 ? (
-        <p className="mt-2 text-[13px] text-white/45">Пока ничего не отправляли. Нажмите «Отправить тест», чтобы проверить адрес.</p>
+        <p className="mt-2 text-[13px] text-white/60">Пока ничего не отправляли. Нажмите «Отправить тест», чтобы проверить адрес.</p>
       ) : (
         <ul className="mt-2 grid gap-1.5">
           {items.map((item) => {
@@ -1025,7 +1025,7 @@ function WebhookLog({ refreshKey }: { refreshKey: string | null }) {
               <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-black/20 px-3 py-2 text-[13px]">
                 <div className="min-w-0">
                   <div className="truncate text-white/85">{WEBHOOK_EVENT_LABEL[item.event] ?? item.event}</div>
-                  <div className="truncate text-[12px] text-white/40 tabular-nums">
+                  <div className="truncate text-[12px] text-white/50 tabular-nums">
                     {time(item.createdAt)} · {answered}
                     {item.attempts > 1 ? ` · попыток: ${item.attempts}` : ""}
                     {item.state === "pending" && item.nextAt && item.lastStatus !== null ? ` · повтор ${time(item.nextAt)}` : ""}
@@ -1095,7 +1095,7 @@ function ApiTab({ apiKeys, apiBaseUrl, webhook, slug }: { apiKeys: KeyRow[]; api
           <h2 className="text-[18px] font-semibold text-white">Ключи API</h2>
           <a href="/developers" target="_blank" rel="noreferrer" className="text-[13.5px] text-white/70 underline-offset-4 hover:text-white hover:underline">Документация</a>
         </div>
-        <p className="mt-2 text-[13px] text-white/50">
+        <p className="mt-2 text-[13px] text-white/60">
           Адрес API: <code className="text-white/75">{apiBaseUrl}</code>. Ключ храните только на сервере вашего сайта — не вставляйте его в код страницы. Тестовый ключ читает всё, но ничего не меняет.
         </p>
         {freshKey ? (
@@ -1132,7 +1132,7 @@ function ApiTab({ apiKeys, apiBaseUrl, webhook, slug }: { apiKeys: KeyRow[]; api
                 <code className="text-white/80">{key.prefix}…</code>
                 <span className="text-white">{key.name}</span>
                 <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11.5px] text-white/60">{key.mode === "test" ? "тестовый" : "рабочий"}</span>
-                <span className="flex-1 text-[12px] text-white/40">
+                <span className="flex-1 text-[12px] text-white/50">
                   создан {formatDate(key.createdAt)} · {key.revokedAt ? `отозван ${formatDate(key.revokedAt)}` : key.lastUsedAt ? `последний запрос ${formatDate(key.lastUsedAt, true)}` : "ещё не использовался"}
                 </span>
                 {key.revokedAt ? null : (
@@ -1153,7 +1153,7 @@ function ApiTab({ apiKeys, apiBaseUrl, webhook, slug }: { apiKeys: KeyRow[]; api
       </section>
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Вебхук</h2>
-        <p className="mt-2 text-[13px] text-white/50">
+        <p className="mt-2 text-[13px] text-white/60">
           Нужен, только если у вас свой сайт или CRM с программистом. Мы сами сообщим вашему сайту, когда регистрируется артист, приходит или оплачивается релиз, модерация принимает или возвращает его, приходит заявка с сайта. Не ответил сайт — повторим через 1, 5, 30 минут, 2 и 6 часов. Технически: POST с JSON, подпись в заголовке X-ICM-Signature (HMAC-SHA256), номер отправки в X-ICM-Delivery.
         </p>
         {freshSecret ? (
@@ -1192,7 +1192,7 @@ function ApiTab({ apiKeys, apiBaseUrl, webhook, slug }: { apiKeys: KeyRow[]; api
       </section>
       <section className={cardClass}>
         <h2 className="text-[18px] font-semibold text-white">Виджет для сайта (Tilda и другие)</h2>
-        <p className="mt-2 text-[13px] text-white/50">
+        <p className="mt-2 text-[13px] text-white/60">
           Вставьте код в блок «HTML-код» (в Tilda — T123). Покажет вышедшие релизы со смарт-ссылками и кнопки «Войти» и «Стать артистом». Ключ не нужен.
         </p>
         <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-2xl bg-black/30 p-4 text-[12.5px] text-white/85">{widgetCode}</pre>

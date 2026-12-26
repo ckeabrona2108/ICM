@@ -54,7 +54,7 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 
 function Select({ name, options, defaultValue, onChange }: { onChange?: (value: string) => void; name: string; options: ReadonlyArray<string | { value: string; label: string }>; defaultValue: string }) {
   return (
-    <select name={name} defaultValue={defaultValue} onChange={(event) => onChange?.(event.target.value)} required className={`${fieldClass} h-11 w-full rounded-xl bg-[#1b1d2c] px-3 text-sm text-white`}>
+    <select name={name} defaultValue={defaultValue} onChange={(event) => onChange?.(event.target.value)} required className={`${fieldClass} h-11 w-full rounded-xl bg-[#1f1f20] px-3 text-sm text-white`}>
       <option value="" disabled>Выберите</option>
       {options.map((option) => {
         const { value, label } = typeof option === "string" ? { value: option, label: option } : option;
@@ -181,7 +181,7 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
   return createPortal(
     <div className="dashboard-ui fixed inset-0 z-[150] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => !pending && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="Быстрый выпуск" onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[94vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-[28px] border border-white/[0.09] bg-[#141624] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-[24px]">
+        className="flex max-h-[94vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-2xl border border-white/[0.09] bg-[#1a1a1b] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><Rocket className="size-5 text-[var(--ux-accent)]" aria-hidden /> Быстрый выпуск</h2>
@@ -199,7 +199,7 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
         ) : (
           <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col" aria-label="Данные релиза">
             <fieldset disabled={pending} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-              <div className={`flex items-center gap-3 rounded-xl border p-3 text-sm ${hasMaster ? "border-white/10 bg-white/[0.05] text-emerald-200" : "border-white/10 bg-white/[0.05] text-amber-200"}`}>
+              <div className={`flex items-center gap-3 rounded-xl border p-3 text-sm ${hasMaster ? "border-white/10 bg-white/[0.05] text-emerald-200" : "border-white/10 bg-white/[0.05] text-white/85"}`}>
                 {hasMaster ? <Check className="size-5 shrink-0" aria-hidden /> : <FileAudio className="size-5 shrink-0" aria-hidden />}
                 <span className="min-w-0">
                   {hasMaster
@@ -224,7 +224,7 @@ export function QuickReleaseDialog({ releaseId, onClose, intro }: { releaseId: s
                       event.target.value = "";
                       if (file) void readCover(file).then((next) => { setError(""); setCover(next); }, (reason: Error) => setError(reason.message));
                     }} />
-                  <span className="block text-xs text-white/50">Квадрат JPG или PNG, от 1400×1400 px.</span>
+                  <span className="block text-xs text-white/60">Квадрат JPG или PNG, от 1400×1400 px.</span>
                   <label className="flex cursor-pointer items-start gap-2 pt-1 text-[13px] leading-5 text-white/75">
                     <input type="checkbox" name="coverAi" defaultChecked={Boolean(data.coverAi)} className="mt-0.5 size-4 shrink-0 accent-[#7b61ff]" />
                     Обложка сделана с помощью ИИ

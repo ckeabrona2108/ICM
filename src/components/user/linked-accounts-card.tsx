@@ -251,7 +251,6 @@ export function LinkedAccountsCard() {
       <Card id="linked-accounts" className="scroll-mt-28">
         <CardContent className="space-y-4">
           <SectionHeader
-            eyebrow="Связанные аккаунты"
             title="Способы входа и уведомления"
             description={
               loadFailed
@@ -262,7 +261,7 @@ export function LinkedAccountsCard() {
               loadFailed ? (
                 <ActionButton onClick={() => void load()}>Повторить</ActionButton>
               ) : (
-                <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                <Loader2 className="h-5 w-5 animate-spin text-white/50" />
               )
             }
           />
@@ -318,7 +317,6 @@ export function LinkedAccountsCard() {
       <Card id="linked-accounts" className="scroll-mt-28">
         <CardContent className="space-y-5">
           <SectionHeader
-            eyebrow="Связанные аккаунты"
             title="Способы входа"
             description="Чем можно войти в этот кабинет. Подключите несколько — если один сервис недоступен, войдёте через другой."
             aside={
@@ -330,7 +328,7 @@ export function LinkedAccountsCard() {
 
           <NoticeBox notice={notice?.scope === "notifications" ? null : notice} />
 
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
             {methods.map(({ id, icon, detail }) => {
               const method = state.methods[id];
               const pending = busy === `connect:${id}` || busy === `disconnect:${id}`;
@@ -344,9 +342,9 @@ export function LinkedAccountsCard() {
                         {METHOD_LABELS[id]}
                         {method.connected ? <ConnectedBadge /> : null}
                       </p>
-                      <p className="mt-0.5 break-words text-[13px] text-white/52">{detail}</p>
+                      <p className="mt-0.5 break-words text-[13px] text-white/[0.52]">{detail}</p>
                       {onlyMethod ? (
-                        <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] text-amber-200/85">
+                        <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] text-white/85">
                           <Lock className="mt-[2px] h-3.5 w-3.5 shrink-0" />
                           Единственный способ входа — отключить нельзя. Сначала подключите другой или установите пароль.
                         </p>
@@ -369,7 +367,7 @@ export function LinkedAccountsCard() {
                         {id === "password" ? "Установить пароль" : "Подключить"}
                       </ActionButton>
                     ) : (
-                      <span className="text-[12.5px] text-white/40">
+                      <span className="text-[12.5px] text-white/50">
                         {state.isAdmin && id !== "password" ? "Только вход по паролю" : "Недоступно"}
                       </span>
                     )}
@@ -384,14 +382,13 @@ export function LinkedAccountsCard() {
       <Card id="notifications" className="scroll-mt-28">
         <CardContent className="space-y-5">
           <SectionHeader
-            eyebrow="Уведомления"
             title="Куда приходят уведомления"
-            description="Статусы релизов, отчёты, начисления и ответы поддержки. Включите удобные каналы — в колокольчике кабинета уведомления видны всегда."
+            description="Статусы релизов, отчёты, начисления и ответы поддержки. В колокольчике они видны всегда."
           />
 
           <NoticeBox notice={notice?.scope === "notifications" ? notice : null} />
 
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
             <ChannelRow
               icon={<BrandTile className="bg-white/[0.07] text-white/80"><Mail className="h-[18px] w-[18px]" /></BrandTile>}
               title="Email"
@@ -547,7 +544,7 @@ export function LinkedAccountsCard() {
             />
           </ul>
 
-          <p className="text-[12.5px] leading-5 text-white/40">
+          <p className="text-[12.5px] leading-5 text-white/50">
             Письма о безопасности — ссылки для восстановления пароля и подтверждения email — приходят всегда, даже если email-уведомления выключены.
           </p>
         </CardContent>
@@ -557,12 +554,10 @@ export function LinkedAccountsCard() {
 }
 
 function SectionHeader({
-  eyebrow,
   title,
   description,
   aside
 }: {
-  eyebrow: string;
   title: string;
   description: string;
   aside?: React.ReactNode;
@@ -570,9 +565,8 @@ function SectionHeader({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c7bcff]">{eyebrow}</p>
-        <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.03em] text-white">{title}</h2>
-        <p className="mt-2 max-w-[640px] text-[14px] leading-6 text-white/58">{description}</p>
+        <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-white">{title}</h2>
+        <p className="mt-1 max-w-[640px] text-[14px] leading-6 text-white/55">{description}</p>
       </div>
       {aside ? <div className="shrink-0">{aside}</div> : null}
     </div>
@@ -598,7 +592,7 @@ function NoticeBox({ notice }: { notice: Notice }) {
 }
 
 const ROW =
-  "flex flex-col gap-3 rounded-[20px] border border-white/[0.08] bg-white/[0.03] px-4 py-3.5 transition-colors hover:border-white/[0.12] sm:flex-row sm:items-center sm:gap-4 sm:px-5";
+  "flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-4";
 
 function ChannelRow({
   icon,
@@ -625,8 +619,8 @@ function ChannelRow({
             className={cn(
               "mt-0.5 flex items-start gap-1.5 break-words text-[13px]",
               tone === "ok" && "text-emerald-300/90",
-              tone === "warn" && "text-amber-200/90",
-              tone === "off" && "text-white/50"
+              tone === "warn" && "text-white/85",
+              tone === "off" && "text-white/60"
             )}
           >
             <span
@@ -634,7 +628,7 @@ function ChannelRow({
               className={cn(
                 "mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full",
                 tone === "ok" && "bg-emerald-400",
-                tone === "warn" && "bg-amber-300",
+                tone === "warn" && "bg-[#a593ff]",
                 tone === "off" && "bg-white/25"
               )}
             />
@@ -696,7 +690,7 @@ function BrandTile({ className, children }: { className?: string; children: Reac
 
 function ConnectedBadge() {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-emerald-500/12 px-2 text-[11.5px] font-semibold text-emerald-300 ring-1 ring-emerald-400/20">
+    <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-emerald-500/[0.12] px-2 text-[11.5px] font-semibold text-emerald-300 ring-1 ring-emerald-400/20">
       <Check className="h-3 w-3" />
       Подключён
     </span>
@@ -707,7 +701,7 @@ const ACTION_BASE =
   "inline-flex h-9 items-center gap-1.5 rounded-[12px] px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45";
 const ACTION_VARIANTS = {
   default: "border border-white/[0.12] bg-white/[0.06] text-white hover:border-white/[0.24] hover:bg-white/[0.1]",
-  primary: "bg-white text-[#14121f] hover:bg-white/90",
+  primary: "bg-white text-[#151516] hover:bg-white/90",
   ghost: "border border-white/[0.1] text-white/70 hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-100"
 } as const;
 

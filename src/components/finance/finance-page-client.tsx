@@ -18,11 +18,14 @@ import {
   IdCard,
   Wallet,
   X
+
 } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { DashboardShell, PageSection } from "@/components/layout/dashboard-shell";
+import { PlatformIcon } from "@/components/analytics/analytics-ui";
 import { ReportDetailTable } from "@/components/finance/report-detail-table";
+import { ReportTrackBreakdown } from "@/components/finance/report-track-breakdown";
 import { Button } from "@/components/ui/button";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
@@ -33,6 +36,7 @@ import type { PayoutWindowState } from "@/lib/payout-schedule";
 import { computeAvailableToWithdraw } from "@/lib/payouts";
 import type { PayoutRequestSummary } from "@/lib/payout-request";
 import { ExpenseRequestsPanel } from "@/components/finance/expense-requests-panel";
+import type { ExpenseLineView } from "@/lib/artist-expenses-shared";
 import { PayoutRequestWizard } from "@/components/finance/payout-request-wizard";
 import type { ContractStatusPayload } from "@/lib/contract-verification-shared";
 
@@ -212,11 +216,11 @@ export function FinancePageClient({
       />
 
       <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-        <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[radial-gradient(circle_at_90%_0%,rgba(123,97,255,0.16),transparent_55%),rgba(255,255,255,0.03)] p-6 sm:p-7">
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] p-6 sm:p-7">
           <p className="flex items-center gap-2 text-[13px] font-medium text-white/55">
             <Wallet className="h-4 w-4" /> Доступно к выводу
           </p>
-          <p className="mt-2 text-[40px] font-extrabold leading-none tracking-[-0.04em] text-white tabular-nums sm:text-[52px]">
+          <p className="mt-2 text-[40px] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums sm:text-[52px]">
             {formatRubCurrency(availableToWithdraw)}
           </p>
           <p className="mt-2 text-[13.5px] font-medium text-white/60">Без НДС, по согласованным отчётам</p>
@@ -244,7 +248,7 @@ export function FinancePageClient({
             <button
               type="button"
               onClick={openPayoutTab}
-              className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.97]"
+              className="ux-button-primary inline-flex h-11 items-center gap-2 rounded-xl px-5 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.97]"
             >
               <ArrowUpRight className="h-4 w-4" />
               {minimumReached ? `Вывести ${formatRubCurrency(availableToWithdraw)}` : "Запросить выплату"}
@@ -261,7 +265,6 @@ export function FinancePageClient({
               </span>
             ) : null}
           </div>
-          <Wallet className="pointer-events-none absolute -bottom-8 right-6 h-44 w-44 text-[#a78bfa]/[0.07]" strokeWidth={1.2} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
@@ -296,15 +299,15 @@ export function FinancePageClient({
         <button
           type="button"
           onClick={() => setActiveTab("Отчеты")}
-          className="flex w-full items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-[13px] font-medium text-white/75 transition-colors hover:bg-white/[0.05]"
+          className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-[13px] font-medium text-white/75 transition-colors hover:bg-white/[0.05]"
         >
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-300" />
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#a593ff]" />
           Есть несогласованные отчёты — проверьте их, чтобы сумма попала в доступные средства.
         </button>
       ) : null}
 
       <div ref={tabsRef} className="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
-        <div className="inline-flex gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-1">
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.04] p-1 [scrollbar-width:none]">
           {financeTabs.filter((tab) => tab !== "Расходы" || canRequestExpenses).map((tab) => {
             const count =
               tab === "Отчеты" ? reports.length : tab === "Запрос выплаты" ? initialPayoutRequests.length : 0;
@@ -315,7 +318,7 @@ export function FinancePageClient({
                 type="button"
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-colors",
+                  "inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-colors",
                   active ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
                 )}
               >
@@ -349,16 +352,26 @@ export function FinancePageClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[20px] font-semibold text-white">Отчеты</h2>
-            <p className="mt-1 max-w-3xl text-[13px] leading-5 text-white/52">
+            <p className="mt-1 max-w-3xl text-[13px] leading-5 text-white/[0.52]">
               Детализация отражает сведения, доступные по соответствующему отчетному периоду.
               Состав и последовательность полей могут отличаться в зависимости от содержания
               отчета; отсутствие отдельных полей не влияет на действительность отчета, сумму
               начисления или его статус.
             </p>
           </div>
-                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[12px] font-semibold text-white/64">
-                  {reports.length} отчет{reports.length === 1 ? "" : reports.length < 5 ? "а" : "ов"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[12px] font-semibold text-white/[0.64]">
+                    {reports.length} отчет{reports.length === 1 ? "" : reports.length < 5 ? "а" : "ов"}
+                  </span>
+                  {reports.some((report) => report.items.length > 0) ? (
+                    <a
+                      href="/api/finance/reports/details"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] px-3.5 text-[13px] font-semibold text-white/80 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.06] active:scale-[0.97]"
+                    >
+                      <Download className="h-4 w-4" /> Все кварталы в Excel
+                    </a>
+                  ) : null}
+                </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -389,7 +402,7 @@ export function FinancePageClient({
                       className={cn(
                         "w-full rounded-2xl border px-4 py-4 text-left transition-all",
                         selectedReportId === report.id
-                          ? "border-[#7b61ff]/40 bg-[#7b61ff]/10 shadow-[0_18px_40px_-30px_rgba(123,97,255,0.75)]"
+                          ? "border-[#7b61ff]/40 bg-[#7b61ff]/10"
                           : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14]"
                       )}
                     >
@@ -406,7 +419,7 @@ export function FinancePageClient({
                                   ? "border-white/10 bg-white/[0.05] text-emerald-200"
                                   : report.status === "changes_requested"
                                     ? "border-white/10 bg-white/[0.05] text-rose-200"
-                                    : "border-white/10 bg-white/[0.05] text-amber-200"
+                                    : "border-white/10 bg-white/[0.05] text-white/85"
                               )}
                             >
                               {reportStatusLabel(report.status)}
@@ -415,9 +428,20 @@ export function FinancePageClient({
                           <p className="mt-3 text-[22px] font-semibold text-white">
                             {formatRubCurrency(report.amount)}
                           </p>
+                          {report.withheld ? (
+                            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] tabular-nums text-white/60">
+                              <span>
+                                Удержано <span className="font-semibold text-rose-300">−{formatRubCurrency(report.withheld.amount)}</span>
+                                {report.withheld.lines.length ? ` · ${withheldTitles(report.withheld.lines)}` : ""}
+                              </span>
+                              <span>
+                                К выплате <span className="font-semibold text-emerald-300">{formatRubCurrency(report.withheld.payable)}</span>
+                              </span>
+                            </p>
+                          ) : null}
                         </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/38">
+                        <div className="shrink-0 sm:text-right">
+                          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50">
                             Площадок
                           </p>
                           <p className="mt-1 text-[18px] font-semibold text-white">
@@ -429,7 +453,7 @@ export function FinancePageClient({
                   ))}
                 </div>
               ) : (
-                <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5 text-[14px] font-medium text-white/58">
+                <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5 text-[14px] font-medium text-white/[0.58]">
                   Отчетов пока нет.
                 </div>
               )}
@@ -477,7 +501,7 @@ export function FinancePageClient({
                         type="button"
                         onClick={() => setTransactionFilter(filter)}
                         className={cn(
-                          "rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors",
+                          "rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-colors",
                           active
                             ? "border-[#7b61ff]/40 bg-[#7b61ff]/18 text-white"
                             : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/20 hover:text-white"
@@ -496,7 +520,7 @@ export function FinancePageClient({
                         transaction.type === "Royalty"
                           ? "text-emerald-300"
                           : transaction.type === "Payout"
-                            ? "text-amber-300"
+                            ? "text-white/85"
                             : "text-white";
                       const amountPrefix =
                         transaction.type === "Royalty"
@@ -508,50 +532,50 @@ export function FinancePageClient({
                       return (
                         <div
                           key={transaction.id}
-                          className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 shadow-[0_16px_44px_-28px_rgba(11,14,24,0.95)]"
+                          className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 shadow-[0_16px_44px_-28px_rgba(16,16,17,0.95)]"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0 space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/72">
+                                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/[0.72]">
                                   {transaction.type === "Royalty"
                                     ? "Начисление"
                                     : transaction.type === "Payout"
                                       ? "Выплата"
                                       : "Списание"}
                                 </span>
-                                <span className="text-[12px] font-semibold text-white/45">
+                                <span className="text-[12px] font-semibold text-white/60">
                                   {transaction.date}
                                 </span>
                               </div>
-                              <p className="text-[14px] font-medium leading-6 text-white/78">
+                              <p className="text-[14px] font-medium leading-6 text-white/[0.78]">
                                 {transaction.description || "Операция без описания"}
                               </p>
                               {(transaction.releaseTitle ||
                                 transaction.trackTitle ||
                                 transaction.platformName) ? (
-                                <div className="grid gap-1 pt-1 text-[12px] font-medium text-white/50 sm:grid-cols-3">
+                                <div className="grid gap-1 pt-1 text-[12px] font-medium text-white/60 sm:grid-cols-3">
                                   <div className="min-w-0">
-                                    <span className="uppercase tracking-[0.12em] text-white/36">
+                                    <span className="uppercase tracking-[0.12em] text-white/50">
                                       Релиз
                                     </span>
-                                    <p className="truncate pt-1 text-white/72">
+                                    <p className="truncate pt-1 text-white/[0.72]">
                                       {transaction.releaseTitle ?? "—"}
                                     </p>
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="uppercase tracking-[0.12em] text-white/36">
+                                    <span className="uppercase tracking-[0.12em] text-white/50">
                                       Трек
                                     </span>
-                                    <p className="truncate pt-1 text-white/72">
+                                    <p className="truncate pt-1 text-white/[0.72]">
                                       {transaction.trackTitle ?? "—"}
                                     </p>
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="uppercase tracking-[0.12em] text-white/36">
+                                    <span className="uppercase tracking-[0.12em] text-white/50">
                                       Площадка
                                     </span>
-                                    <p className="truncate pt-1 text-white/72">
+                                    <p className="truncate pt-1 text-white/[0.72]">
                                       {transaction.platformName ?? "—"}
                                     </p>
                                   </div>
@@ -564,7 +588,7 @@ export function FinancePageClient({
                                 {amountPrefix}
                                 {formatRubCurrency(Math.abs(transaction.amount))}
                               </p>
-                              <p className="mt-1 text-[12px] font-semibold text-white/45">
+                              <p className="mt-1 text-[12px] font-semibold text-white/60">
                                 {transaction.status === "Completed"
                                   ? "Проведено"
                                   : transaction.status === "Pending"
@@ -578,7 +602,7 @@ export function FinancePageClient({
                     })}
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5 text-[14px] font-medium text-white/58">
+                  <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5 text-[14px] font-medium text-white/[0.58]">
                     По выбранному фильтру операций пока нет.
                   </div>
                 )}
@@ -625,16 +649,16 @@ function SideMetric({
   tone: "amber" | "violet";
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[24px] border border-white/[0.09] bg-[#13151d] p-5">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.09] bg-[#151516] p-5">
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-white/55">{label}</p>
         <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-white tabular-nums">{value}</p>
-        <p className="mt-1 text-[13px] font-medium text-white/45">{hint}</p>
+        <p className="mt-1 text-[13px] font-medium text-white/60">{hint}</p>
       </div>
       <span
         className={cn(
           "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
-          tone === "amber" ? "bg-white/[0.05] text-amber-200" : "bg-[#7b61ff]/15 text-[#c4b5fd]"
+          tone === "amber" ? "bg-white/[0.05] text-white/85" : "bg-[#7b61ff]/15 text-[#c4b5fd]"
         )}
       >
         {icon}
@@ -645,7 +669,7 @@ function SideMetric({
 
 function RuleChip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-[18px] border border-white/[0.07] bg-white/[0.02] px-4 py-3.5 text-[13.5px] font-medium text-white/60">
+    <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5 text-[13.5px] font-medium text-white/60">
       <span className="shrink-0 text-[#a78bfa]">{icon}</span>
       <span>{children}</span>
     </div>
@@ -666,7 +690,7 @@ function ReportSummaryCard({
       ? "border-white/10 bg-white/[0.05] text-emerald-200"
       : tone === "rose"
         ? "border-white/10 bg-white/[0.05] text-rose-200"
-        : "border-white/10 bg-white/[0.05] text-amber-200";
+        : "border-white/10 bg-white/[0.05] text-white/85";
 
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
@@ -696,13 +720,14 @@ function ReportDetailsModal({
   busy: null | "agree" | "reject";
 }) {
   const visibleAdminComment = artistVisibleReportComment(report.adminComment);
+  const [detailView, setDetailView] = React.useState<"tracks" | "lines">("tracks");
   if (typeof document === "undefined") {
     return null;
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[#05060b]/80 px-4 py-4 backdrop-blur-sm">
-      <div className="max-h-[calc(100dvh-32px)] w-full max-w-[min(1180px,calc(100vw-24px))] overflow-y-auto overflow-x-hidden rounded-[24px] border border-white/[0.09] bg-[#11131b] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] sm:p-7">
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[#0c0c0d]/80 px-4 py-4 backdrop-blur-sm">
+      <div className="max-h-[calc(100dvh-32px)] w-full max-w-[min(1180px,calc(100vw-24px))] overflow-y-auto overflow-x-hidden rounded-2xl border border-white/[0.09] bg-[#151516] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-[24px] font-bold tracking-[-0.02em] text-white sm:text-[26px]">{report.quarterLabel}</h3>
@@ -713,7 +738,7 @@ function ReportDetailsModal({
                   ? "bg-white/[0.05] text-emerald-200"
                   : report.status === "changes_requested"
                     ? "bg-white/[0.05] text-rose-200"
-                    : "bg-white/[0.05] text-amber-200"
+                    : "bg-white/[0.05] text-white/85"
               )}
             >
               <span
@@ -723,7 +748,7 @@ function ReportDetailsModal({
                     ? "bg-emerald-400"
                     : report.status === "changes_requested"
                       ? "bg-rose-400"
-                      : "bg-amber-400"
+                      : "bg-[#a593ff]"
                 )}
               />
               {reportStatusLabel(report.status)}
@@ -739,38 +764,44 @@ function ReportDetailsModal({
           </button>
         </div>
 
-        <div className="relative mt-5 overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#7b61ff]/25 blur-3xl"
-          />
-          <p className="relative text-[13px] font-medium text-white/50">Сумма за квартал</p>
+        <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1a1a1b] p-5">
+          <p className="relative text-[13px] font-medium text-white/60">Сумма за квартал</p>
           <p className="relative mt-1 text-[36px] font-bold leading-tight tracking-[-0.02em] text-white tabular-nums">
             {formatRubCurrency(report.amount)}
           </p>
           {report.withheld ? (
-            <div className="relative mt-2 space-y-0.5 text-[13px] text-white/60">
-              <p>
-                Удержано в счёт расходов: <span className="font-semibold text-white/80 tabular-nums">−{formatRubCurrency(report.withheld.amount)}</span>
-              </p>
-              <p>
-                К выплате: <span className="font-semibold text-white tabular-nums">{formatRubCurrency(report.withheld.payable)}</span>
-                {report.status === "agreed" ? null : <span className="text-white/45"> · после согласования</span>}
-              </p>
-            </div>
+            <dl className="relative mt-4 grid gap-2 sm:max-w-[560px] sm:grid-cols-2">
+              <div className="rounded-xl border border-rose-400/20 bg-rose-500/[0.08] px-4 py-3">
+                <dt className="text-[12px] font-medium text-white/65">Удержано в счёт расходов</dt>
+                <dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-rose-300">−{formatRubCurrency(report.withheld.amount)}</dd>
+              </div>
+              <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.08] px-4 py-3">
+                <dt className="text-[12px] font-medium text-white/65">К выплате{report.status === "agreed" ? "" : " после согласования"}</dt>
+                <dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-emerald-300">{formatRubCurrency(report.withheld.payable)}</dd>
+              </div>
+            </dl>
           ) : null}
+          {report.withheld?.lines.length ? <WithheldExpenses withheld={report.withheld} /> : null}
           <div className="relative mt-3 flex flex-wrap gap-2 text-[12px] font-medium text-white/60">
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1">Площадок: {report.platformTotals.length}</span>
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1">Строк в отчёте: {report.items.length}</span>
           </div>
           <div className="relative mt-4 flex flex-wrap gap-2">
             {report.items.length > 0 ? (
-              <a
-                href={`/api/finance/reports/${encodeURIComponent(report.id)}/pdf?download=1`}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#11131b] transition-[transform,filter] duration-150 ease-out hover:brightness-95 active:scale-[0.97]"
-              >
-                <Download className="h-4 w-4" /> Скачать акт PDF
-              </a>
+              <>
+                <a
+                  href={`/api/finance/reports/details?report=${encodeURIComponent(report.id)}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#151516] transition-[transform,filter] duration-150 ease-out hover:brightness-95 active:scale-[0.97]"
+                >
+                  <Download className="h-4 w-4" /> Детализация Excel
+                </a>
+                <a
+                  href={`/api/finance/reports/${encodeURIComponent(report.id)}/pdf?download=1`}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] px-3.5 text-[13px] font-semibold text-white/80 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.06] active:scale-[0.97]"
+                >
+                  <Download className="h-4 w-4" /> Акт PDF
+                </a>
+              </>
             ) : null}
             <a
               href={`/api/finance/reports/${encodeURIComponent(report.id)}/statement`}
@@ -789,7 +820,7 @@ function ReportDetailsModal({
         </div>
 
         <div className="mt-5 grid min-w-0 gap-4">
-          <div className="min-w-0 rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
+          <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#1a1a1b] p-5">
             <h4 className="text-[16px] font-semibold text-white">По площадкам</h4>
             <div className="mt-3">
               {report.platformTotals.length ? (
@@ -802,7 +833,8 @@ function ReportDetailsModal({
                         key={item.platformName}
                         className="flex items-center gap-3 border-t border-white/[0.06] py-3 first:border-t-0"
                       >
-                        <span className="w-32 shrink-0 truncate text-[14px] font-semibold text-white sm:w-44">
+                        <PlatformIcon platform={item.platformName} size={30} />
+                        <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-5 text-white sm:w-56 sm:flex-none">
                           {item.platformName}
                         </span>
                         <span className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07] sm:block">
@@ -811,34 +843,54 @@ function ReportDetailsModal({
                             style={{ width: `${Math.max(2, Math.min(100, share))}%` }}
                           />
                         </span>
-                        <span className="ml-auto w-28 shrink-0 text-right text-[14px] font-semibold tabular-nums text-white">
+                        <span className="ml-auto shrink-0 text-right text-[14px] sm:w-28 font-semibold tabular-nums text-white">
                           {formatRubCurrency(item.amount)}
                         </span>
-                        <span className="w-12 shrink-0 text-right text-[12px] font-medium tabular-nums text-white/45">
+                        <span className="w-9 shrink-0 text-right text-[12px] sm:w-12 font-medium tabular-nums text-white/60">
                           {Math.round(share)}%
                         </span>
                       </div>
                     );
                   })
               ) : (
-                <p className="text-[14px] text-white/58">Площадки не указаны.</p>
+                <p className="text-[14px] text-white/[0.58]">Площадки не указаны.</p>
               )}
             </div>
           </div>
 
-          <div className="min-w-0 rounded-[24px] border border-white/[0.08] bg-[#151824] p-5">
-            <div className="flex items-center gap-2">
+          <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#1a1a1b] p-5">
+            <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-[16px] font-semibold text-white">Детализация начислений</h4>
               {report.items.length ? (
                 <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[12px] font-semibold text-white/60">
                   {report.items.length}
                 </span>
               ) : null}
+              {report.items.length ? (
+                <div className="flex w-full rounded-xl border border-white/[0.09] bg-black/20 p-1 sm:ml-auto sm:w-auto">
+                  {([["tracks", "По трекам"], ["lines", "Все строки"]] as const).map(([view, label]) => (
+                    <button
+                      key={view}
+                      type="button"
+                      aria-pressed={detailView === view}
+                      onClick={() => setDetailView(view)}
+                      className={cn(
+                        "h-9 flex-1 rounded-lg px-3.5 text-[13px] font-semibold transition-colors duration-150 sm:flex-none",
+                        detailView === view ? "bg-white/[0.1] text-white" : "text-white/60 hover:text-white"
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
-            {report.items.length ? (
+            {report.items.length && detailView === "tracks" ? (
+              <ReportTrackBreakdown items={report.items} />
+            ) : report.items.length ? (
               <ReportDetailTable items={report.items} />
             ) : (
-              <p className="mt-3 text-[14px] text-white/58">Детализация по релизам не добавлена.</p>
+              <p className="mt-3 text-[14px] text-white/[0.58]">Детализация по релизам не добавлена.</p>
             )}
           </div>
         </div>
@@ -857,7 +909,7 @@ function ReportDetailsModal({
                 value={comment}
                 onChange={(event) => onCommentChange(event.target.value)}
                 placeholder="Если нужен пересчёт или исправление, коротко опишите причину."
-                className="mt-2 min-h-[104px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-3.5 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/38 focus:border-[#7b61ff]/60"
+                className="mt-2 min-h-[104px] w-full rounded-2xl border border-white/[0.12] bg-black/25 px-3.5 py-3 text-[14px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#7b61ff]/60"
               />
             </label>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -873,7 +925,7 @@ function ReportDetailsModal({
                 type="button"
                 onClick={onReject}
                 disabled={busy !== null}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-rose-400/20 bg-rose-500/10 px-5 text-[14px] font-semibold text-rose-100 transition-colors hover:border-rose-400/35 hover:bg-rose-500/14 disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-rose-400/20 bg-rose-500/10 px-5 text-[14px] font-semibold text-rose-100 transition-colors hover:border-rose-400/35 hover:bg-rose-500/[0.14] disabled:opacity-50"
               >
                 {busy === "reject" ? "Отправка..." : "Вернуть на доработку"}
               </button>
@@ -885,3 +937,61 @@ function ReportDetailsModal({
     document.body
   );
 }
+
+/** «Заявка № 12, Расход № 3»; long lists end with «и ещё 2». */
+function withheldTitles(lines: ExpenseLineView[]): string {
+  const shown = lines.slice(0, 2).map((line) => line.title).join(", ");
+  return lines.length > 2 ? `${shown} и ещё ${lines.length - 2}` : shown;
+}
+
+/** What exactly the withheld money went to, expense by expense. */
+function WithheldExpenses({ withheld }: { withheld: { left: number; lines: ExpenseLineView[]; owed: ExpenseLineView[] } }) {
+  return (
+    <section aria-label="За что удержано" className="relative mt-2 rounded-xl border border-white/[0.08] px-4 sm:max-w-[560px]">
+      <h3 className="pt-3 text-[13px] font-semibold text-white">За что удержано</h3>
+      <ul className="divide-y divide-white/[0.06]">
+        {withheld.lines.map((line) => (
+          <li key={line.id} className="py-3">
+            <div className="flex items-start justify-between gap-4 text-[14px]">
+              <p className="min-w-0 font-medium text-white">
+                {line.title}
+                {line.kind ? ` · ${line.kind}` : ""}
+              </p>
+              <p className="shrink-0 font-semibold tabular-nums text-rose-300">−{formatRubCurrency(line.withheld)}</p>
+            </div>
+            {line.note ? <p className="mt-0.5 break-words text-[13px] text-white/70">{line.note}</p> : null}
+            <p className="mt-0.5 flex flex-wrap justify-between gap-x-4 text-[12.5px] tabular-nums text-white/55">
+              <span>
+                {line.date ? `от ${expenseDate.format(new Date(line.date))} · ` : ""}всего {formatRubCurrency(line.amount)}
+              </span>
+              <span>{line.left > 0 ? `осталось ${formatRubCurrency(line.left)}` : "удержано полностью"}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      {withheld.left > 0 ? (
+        <div className="border-t border-white/[0.06] py-3 text-[13px] tabular-nums">
+          <p className="flex justify-between gap-4 text-white/70">
+            <span>Останется удержать из следующих отчётов</span>
+            <span className="shrink-0 font-semibold text-white">{formatRubCurrency(withheld.left)}</span>
+          </p>
+          {withheld.owed.length > 1 ? (
+            <ul className="mt-1.5 space-y-1 text-white/55">
+              {withheld.owed.map((line) => (
+                <li key={line.id} className="flex justify-between gap-4">
+                  <span className="min-w-0">
+                    {line.title}
+                    {line.kind ? ` · ${line.kind}` : ""}
+                  </span>
+                  <span className="shrink-0">{formatRubCurrency(line.left)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const expenseDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" });

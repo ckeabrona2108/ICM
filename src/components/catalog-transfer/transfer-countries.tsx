@@ -71,7 +71,7 @@ export function CountriesQuestion({ value, onChange, error }: { value: string; o
               spellCheck={false}
               className={cn(INPUT, error && "border-rose-400/60 bg-rose-400/[0.06]")}
             />
-            <div role="group" aria-label="Страны" className="mt-2 max-h-[228px] overflow-y-auto rounded-[14px] border border-white/[0.08] p-1.5">
+            <div role="group" aria-label="Страны" className="mt-2 max-h-[228px] overflow-y-auto rounded-xl border border-white/[0.08] p-1.5">
               {found.map((name) => {
                 const picked = countries.includes(name);
                 return (

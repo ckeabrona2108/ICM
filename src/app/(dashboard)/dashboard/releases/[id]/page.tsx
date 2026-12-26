@@ -7,6 +7,9 @@ import { getCabinetReleaseByIdForUser } from "@/lib/cabinet-release-queries";
 import { ReleaseShareBadge } from "@/components/releases/release-share-badge";
 import { ReferralDiscountNotice } from "@/components/referrals/referral-discount-notice";
 import { getReferralDiscountPercent } from "@/lib/referrals";
+import { readableDate } from "@/lib/readable-date";
+import { ReleasePeopleAndTracks } from "@/components/releases/release-people-tracks";
+import { CoverThumb } from "@/components/ui/cover-thumb";
 import { StatusBadge } from "@/components/releases/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -94,7 +97,10 @@ export default async function ReleaseDetailsPage({
 
   return (
     <div className="pb-8">
+      <div className="flex items-start gap-4 sm:items-center sm:gap-5">
+        <CoverThumb src={release.coverUrl} className="size-20 rounded-2xl sm:size-28" />
       <PageHeader
+        className="min-w-0 flex-1"
         title={release.title?.trim() || "Релиз"}
         description={`${release.artist?.trim() || "Исполнитель не указан"} · ${release.genre || "Жанр не указан"}`}
         actions={
@@ -108,34 +114,10 @@ export default async function ReleaseDetailsPage({
           </>
         }
       />
+      </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Информация о релизе</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <Row label="Status" value={<StatusBadge status={release.status} paid={release.paid} />} />
-            <Row label="Оплата" value={release.paymentLabel || (release.paid ? "Оплачен" : "Не оплачен")} />
-            {release.status !== "draft" && release.share ? (
-              <div className="rounded-xl border border-[#7b61ff]/45 bg-[#7b61ff]/10 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/80">Ваша доля дохода</span>
-                  <ReleaseShareBadge share={release.share} short />
-                </div>
-                <p className="mt-1.5 text-[12.5px] leading-[1.5] text-white/55">
-                  {release.share.hint}
-                  {release.share.upsell ? (
-                    <>
-                      {" "}
-                      <Link href="/dashboard/subscription" className="text-[#c4b5fd] hover:underline">
-                        {release.share.upsell}
-                      </Link>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            ) : null}
+      <Card className="mb-4 mt-5">
+        <CardContent className="grid gap-4 text-sm">
             {paymentResult?.applied ? (
               <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-emerald-100">
                 Оплата подтверждена. Релиз отправлен на модерацию.
@@ -162,7 +144,37 @@ export default async function ReleaseDetailsPage({
                 <ModerationTimingNotice sentAt={release.moderationSentAt} />
               ) : null}
             </div>
-            <Row label="Дата релиза" value={release.releaseDate} />
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Информация о релизе</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <Row label="Статус" value={<StatusBadge status={release.status} paid={release.paid} />} />
+            <Row label="Оплата" value={release.paymentLabel || (release.paid ? "Оплачен" : "Не оплачен")} />
+            {release.status !== "draft" && release.share ? (
+              <div className="border-b border-white/[0.07] py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Ваша доля дохода</span>
+                  <ReleaseShareBadge share={release.share} short />
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-[1.5] text-white/55">
+                  {release.share.hint}
+                  {release.share.upsell ? (
+                    <>
+                      {" "}
+                      <Link href="/dashboard/subscription" className="text-[#c4b5fd] hover:underline">
+                        {release.share.upsell}
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+            ) : null}
+            <Row label="Дата релиза" value={readableDate(release.releaseDate, "—")} />
             <Row label="UPC" value={release.upc || "—"} />
             <Row label="Лейбл" value={release.label || "—"} />
             <Row label="Жанр" value={release.genre || "—"} />
@@ -174,23 +186,24 @@ export default async function ReleaseDetailsPage({
           <CardHeader>
             <CardTitle>Дистрибуция</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="text-sm">
             <Row label="Площадки" value={platforms.excluded.length > 0 && platforms.count > 0 ? `${release.platforms}, без: ${platforms.excluded.join(", ")}` : release.platforms || "—"} />
             <Row label="Территории" value={territories.label} />
-            <Row label="Старт продаж" value={release.startDate || "—"} />
-            <Row label="Pre-order" value={release.preorderDate || "—"} />
+            <Row label="Старт продаж" value={readableDate(release.startDate, "—")} />
+            <Row label="Предзаказ" value={readableDate(release.preorderDate, "—")} />
           </CardContent>
         </Card>
       </div>
+      <ReleasePeopleAndTracks release={release} />
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+    <div className="flex items-center justify-between gap-6 border-b border-white/[0.07] py-3 last:border-b-0">
       <span className="text-muted-foreground">{label}</span>
-      <span className="text-white">{value}</span>
+      <span className="text-right text-white">{value}</span>
     </div>
   );
 }

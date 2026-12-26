@@ -42,7 +42,7 @@ function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, max) : "";
 }
 
-function parseRequest(value: unknown): ExpenseRequest | null {
+function parseRequest(value: unknown, index: number): ExpenseRequest | null {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
   if (!raw || typeof raw.id !== "string" || typeof raw.userId !== "string") return null;
   const status = raw.status;
@@ -51,6 +51,8 @@ function parseRequest(value: unknown): ExpenseRequest | null {
     const clean = cleanExpenseInput({ category: raw.category, amount: raw.amount });
     return {
       id: raw.id,
+      // Older requests have no stored number: the list is only appended to, so the place is the number.
+      number: typeof raw.number === "number" && Number.isInteger(raw.number) && raw.number > 0 ? raw.number : index + 1,
       userId: raw.userId,
       category: clean.category,
       amount: clean.amount,
@@ -222,6 +224,7 @@ export async function createExpenseRequest(
     }
     const request: ExpenseRequest = {
       id: randomUUID(),
+      number: Math.max(0, ...list.map((item) => item.number)) + 1,
       userId: params.userId,
       category: input.category,
       amount: input.amount,
@@ -314,7 +317,8 @@ export async function approveExpenseRequest(
         category: request.category,
         amount: request.amount,
         note: `Заявка артиста: ${request.purpose}`.slice(0, 300),
-        requestId: request.id
+        requestId: request.id,
+        requestNumber: request.number
       });
     }
   });
@@ -365,6 +369,6 @@ export function withdrawExpenseRequest(prisma: PrismaClient, params: { userId: s
   return decide(prisma, { userId: params.userId, requestId: params.requestId, actorId: params.userId, from: ["pending"], to: "withdrawn" });
 }
 
-export function expenseRequestTitle(request: Pick<ExpenseRequest, "category">): string {
-  return EXPENSE_CATEGORY_LABEL[request.category as ExpenseCategory];
+export function expenseRequestTitle(request: Pick<ExpenseRequest, "category" | "number">): string {
+  return `Заявка № ${request.number} · ${EXPENSE_CATEGORY_LABEL[request.category as ExpenseCategory]}`;
 }

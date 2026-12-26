@@ -118,7 +118,7 @@ function drawPreviewFallback(
   }
 ) {
   context.clearRect(0, 0, width, height);
-  context.fillStyle = "#07090d";
+  context.fillStyle = "#0c0c0d";
   context.fillRect(0, 0, width, height);
 
   const glow = context.createRadialGradient(width / 2, height * 0.28, 0, width / 2, height * 0.28, Math.max(width, height) * 0.72);
@@ -532,7 +532,7 @@ const VideoSnippetPreviewBase = React.forwardRef<HTMLCanvasElement, VideoSnippet
     });
 
     return (
-      <div ref={containerRef} className={cn("relative flex h-full w-full items-center justify-center overflow-hidden rounded-[30px]", className)}>
+      <div ref={containerRef} className={cn("relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl", className)}>
         <canvas ref={canvasRef} className="block max-h-full max-w-full" aria-label="Live video preview" />
       </div>
     );

@@ -15,24 +15,20 @@
 }
 
 .hero {
-  background:
-    linear-gradient(120deg, #1d1727 3%, #171521 54%, transparent 100%),
-    radial-gradient(ellipse at 86% 30%, #462d62, #1a1621 68%);
-  border: 1px solid #ffffff20;
-  border-radius: 1.65rem;
+  background: #151516;
+  border: 1px solid #ffffff17;
+  border-radius: 1rem;
   isolation: isolate;
   overflow: hidden;
   position: relative;
 }
 
 .page[data-owner="PARTNER"] .hero {
-  background:
-    linear-gradient(120deg, #161427 3%, #131224 54%, transparent 100%),
-    radial-gradient(ellipse at 86% 30%, #352a6b, #15142a 68%);
+  background: #151516;
 }
 
 .hero::after {
-  background: repeating-linear-gradient(123deg, transparent 0 52px, #ffffff07 53px 54px, transparent 55px 69px);
+  background: none;
   content: "";
   inset: 0;
   pointer-events: none;
@@ -70,7 +66,7 @@
 }
 
 .meter > span {
-  background: linear-gradient(90deg, var(--legacy-halo, #a67bea), var(--legacy-accent, #ead3ff));
+  background: #7b61ff;
   border-radius: inherit;
   display: block;
   height: 100%;
@@ -84,7 +80,7 @@
   padding: .3rem;
   border: 1px solid #ffffff15;
   border-radius: 1rem;
-  background: #121119;
+  background: #151516;
   scrollbar-width: thin;
 }
 
@@ -122,7 +118,7 @@
 
 .badge {
   align-items: stretch;
-  background: linear-gradient(152deg, color-mix(in srgb, var(--rarity), #16131d 94%), #14121a 70%);
+  background: linear-gradient(152deg, color-mix(in srgb, var(--rarity), #151516 94%), #151516 70%);
   border: 1px solid #ffffff20;
   border-radius: 1.25rem;
   display: flex;
@@ -136,7 +132,7 @@
 
 .badge:hover,
 .badge:focus-visible {
-  background-color: #20192d;
+  background-color: #1f1f20;
   border-color: color-mix(in srgb, var(--rarity), transparent 49%);
   outline: 1px solid transparent;
 }
@@ -192,7 +188,7 @@
 }
 
 .dialog {
-  background: #181420;
+  background: #1a1a1b;
   border: 1px solid #eccbff42;
   border-radius: 1.6rem;
   color: white;
@@ -260,13 +256,10 @@
   display: flex;
   align-items: center;
   gap: clamp(.85rem, 3vw, 2rem);
-  border: 1px solid #c8b0ff35;
-  border-radius: 1.4rem;
+  border: 1px solid #ffffff17;
+  border-radius: 1rem;
   padding: clamp(1rem, 2vw, 1.6rem);
-  background:
-    radial-gradient(ellipse at 4% 5%, #6330bc4a, transparent 56%),
-    radial-gradient(ellipse at 105% 110%, #2f99c42e, transparent 50%),
-    #171420;
+  background: #151516;
 }
 
 .connectArt {

@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** A release cover that falls back to a tinted disc when there is none or it fails to load. */
+/** A release cover that falls back to a calm grey tile when there is none or it fails to load. */
 export function PartnerCoverImage({ url, className }: { url: string | null; className?: string }) {
   const [failed, setFailed] = React.useState(false);
   const imageRef = React.useRef<HTMLImageElement>(null);
@@ -19,8 +19,7 @@ export function PartnerCoverImage({ url, className }: { url: string | null; clas
   if (!url || failed) {
     return (
       <span
-        className={cn(className, "grid shrink-0 place-items-center text-[var(--ux-accent)]")}
-        style={{ background: "color-mix(in srgb, var(--ux-accent) 14%, transparent)" }}
+        className={cn(className, "grid shrink-0 place-items-center bg-[#1f1f20] text-white/35")}
       >
         <Disc3 className="h-5 w-5" />
       </span>

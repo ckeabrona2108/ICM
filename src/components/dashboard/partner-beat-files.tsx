@@ -111,10 +111,10 @@ export function PartnerBeatFiles({ beatId, state, onChange, kinds = BEAT_FILE_KI
           const extension = BEAT_FILE_EXTENSIONS[kind];
           return (
             <li key={kind} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-black/20 p-2.5">
-              <FileAudio aria-hidden className={`size-5 shrink-0 ${file ? "text-emerald-300" : "text-white/35"}`} />
+              <FileAudio aria-hidden className={`size-5 shrink-0 ${file ? "text-emerald-300" : "text-white/50"}`} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-white">{BEAT_FILE_LABELS[kind]}</p>
-                <p className="truncate text-xs text-white/50">
+                <p className="truncate text-xs text-white/60">
                   {loading && busy.share > 0 ? `Загружаем… ${Math.round(busy.share * 100)}%` : file ? `${file.name} · ${formatBytes(file.size)}` : hints[kind]}
                 </p>
               </div>

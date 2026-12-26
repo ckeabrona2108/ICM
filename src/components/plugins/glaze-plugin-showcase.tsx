@@ -16,11 +16,11 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
         return (
           <SpotlightCard
             key={plugin.id}
-            className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,#14151f,#0d0e16)] transition-colors duration-200 [@media(hover:hover)]:hover:border-white/[0.14]"
+            className="rounded-2xl border border-white/[0.09] bg-[#151516] transition-colors duration-200 [@media(hover:hover)]:hover:border-white/[0.14]"
           >
             <article id={plugin.id} className="grid items-center gap-6 p-4 sm:p-5 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:p-6">
               <div className={cn("relative", reversed && "lg:order-2")}>
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[24px] border border-white/[0.06] bg-[#05070d]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-white/[0.06] bg-[#05070d]">
                   <Image
                     src={plugin.image.src}
                     alt={`${plugin.name} — интерфейс плагина`}
@@ -34,9 +34,9 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
               </div>
 
               <div className={cn("flex flex-col px-1 pb-2 sm:px-2 lg:py-4", reversed && "lg:order-1 lg:pl-4")}>
-                <h3 className="text-[30px] font-bold tracking-[-0.03em] text-white sm:text-[38px]">{plugin.name}</h3>
-                <p className="mt-1 text-[17px] font-semibold text-white/40">{plugin.tagline}</p>
-                <p className="mt-3 text-[13px] text-white/45">
+                <h3 className="text-[26px] font-semibold tracking-[-0.02em] text-white sm:text-[30px]">{plugin.name}</h3>
+                <p className="mt-1 text-[16px] text-white/65">{plugin.tagline}</p>
+                <p className="mt-3 text-[13px] text-white/55">
                   {plugin.category} · {[...plugin.formats, ...plugin.platforms].join(" · ")}
                 </p>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/60">{plugin.description}</p>
@@ -44,7 +44,7 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
                 <ul className="mt-5 grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
                   {plugin.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2.5 text-[14px] leading-snug text-white/80">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#a78bfa]" strokeWidth={2.4} />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-white/55" strokeWidth={2.2} />
                       {feature}
                     </li>
                   ))}
@@ -62,7 +62,7 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
                     <div className="space-y-3 px-4 pb-4">
                       {plugin.sources.map((group) => (
                         <div key={group.title}>
-                          <p className="text-[12px] font-medium text-white/45">{group.title}</p>
+                          <p className="text-[12px] font-medium text-white/55">{group.title}</p>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {group.items.map((item) => (
                               <span
@@ -80,12 +80,12 @@ export function GlazePluginShowcase({ className }: { className?: string }) {
                   </details>
                 ) : null}
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div className="mt-6 flex flex-col items-start gap-3 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:gap-5">
                   <a
                     href={plugin.purchaseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={ctaClass("primary", "lg")}
+                    className={ctaClass("primary", "md", "!h-11 !rounded-xl !px-5")}
                   >
                     Купить {plugin.name}
                     <ArrowUpRight className="h-4 w-4" />

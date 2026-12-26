@@ -13,7 +13,7 @@ export function ProfileBalanceCards({
   monthlyBonusTokens: number;
 }) {
   return (
-    <div className="mb-6 grid gap-4 md:grid-cols-3">
+    <div className="grid gap-3 md:grid-cols-3">
       <BalanceCard
         label="Роялти"
         value={royaltyBalance == null ? "—" : formatRubCurrency(royaltyBalance)}
@@ -43,10 +43,10 @@ function BalanceCard({
   hint: string;
 }) {
   return (
-    <div className="ux-surface-soft rounded-[24px] p-4">
-      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/42">{label}</p>
-      <p className="mt-2 text-[26px] font-semibold text-white">{value}</p>
-      <p className="mt-1 text-[13px] text-white/58">{hint}</p>
+    <div className="rounded-2xl border border-white/[0.09] bg-[#151516] p-4">
+      <p className="text-[13px] text-white/55">{label}</p>
+      <p className="mt-1 text-[20px] font-semibold text-white">{value}</p>
+      <p className="mt-1 text-[13px] text-white/[0.58]">{hint}</p>
     </div>
   );
 }

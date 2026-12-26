@@ -22,17 +22,16 @@ import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
 import { PromoDateHint, ReleaseDatePicker } from "./release-date-picker";
-import { useStepNumber } from "./step-number";
 import { StoresStep } from "./step-stores";
 import { usePartnerUpload } from "./use-extras-included";
 import { TransferBlock } from "./step-transfer";
+import { PersonAvatar, personPhoto } from "./release-art";
 import { useWizard, type PersonRole } from "./wizard-context";
 import {
   Checkbox,
   FieldLabel,
   Select,
   TextInput,
-  WizardCard
 } from "./wizard-ui";
 
 function resolvePartnerCodeErrorMessage(params: {
@@ -97,10 +96,6 @@ export function StepInfo({
   section?: "cover" | "basics" | "persons" | "codes" | "stores";
 }) {
   const { data, set, patch } = useWizard();
-  const stepLabel = useStepNumber(
-    section === "basics" ? "info" : section,
-    { cover: "Шаг 2", basics: "Шаг 2", persons: "Шаг 3", codes: "Шаг 4", stores: "Шаг 5" }[section]
-  );
   const [coverError, setCoverError] = React.useState<string | null>(null);
   const [coverCandidateIndex, setCoverCandidateIndex] = React.useState(0);
   const [partnerCodeState, setPartnerCodeState] = React.useState<{
@@ -303,13 +298,13 @@ export function StepInfo({
   }, [data.partnerCode, set]);
 
   const coverField = (
-    <div data-wizard-anchor="info-cover" className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
+    <div data-wizard-anchor="info-cover" className="flex h-full flex-col rounded-2xl border border-white/[0.09] bg-[#151516] p-5">
       <FieldLabel required>Обложка</FieldLabel>
       {/* One column (phone, narrow window): a small cover with the rule beside it instead of a half-screen square. */}
       <div className="mt-3 flex items-center gap-4 xl:block">
       <label
         htmlFor="cover-upload"
-        className="group relative grid aspect-square w-32 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[22px] border border-white/[0.08] bg-white/[0.02] transition-colors sm:w-40 xl:w-full hover:border-[var(--ux-accent)]/55 hover:bg-white/[0.04]"
+        className="group relative grid aspect-square w-32 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] transition-colors sm:w-40 xl:w-full hover:border-[var(--ux-accent)]/55 hover:bg-white/[0.04]"
       >
         {safeCoverSrc ? (
           <Image
@@ -325,12 +320,12 @@ export function StepInfo({
             }
           />
         ) : showCoverLoadingState ? (
-          <span className="flex flex-col items-center gap-2 text-center text-white/48">
+          <span className="flex flex-col items-center gap-2 text-center text-white/60">
             <Loader2 className="h-5 w-5 animate-spin" />
             <span className="text-[12px]">Подготавливаем превью…</span>
           </span>
         ) : (
-          <span className="flex flex-col items-center gap-2 text-center text-white/40">
+          <span className="flex flex-col items-center gap-2 text-center text-white/50">
             <Upload className="h-5 w-5" />
             <span className="text-[12px]">Загрузить файл</span>
           </span>
@@ -345,7 +340,7 @@ export function StepInfo({
           }}
         />
       </label>
-      <p className="min-w-0 text-[11px] leading-5 text-white/40 xl:mt-2">
+      <p className="min-w-0 text-[11px] leading-5 text-white/50 xl:mt-2">
         JPG/PNG, до 20 МБ, 1400×1400 — 6000×6000, не менее 72 dpi.
       </p>
       </div>
@@ -372,20 +367,9 @@ export function StepInfo({
   if (section === "cover") {
     return (
       <div className="space-y-5">
-        <WizardCard className="overflow-hidden px-0 py-0">
-          <div className="px-7 py-7 sm:px-9 sm:py-8">
-            <section className="space-y-6">
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
-                <h3 className="text-[30px] font-black tracking-[-0.03em] text-white sm:text-[34px]">Новая обложка</h3>
-                <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Загрузите обложку, которая заменит опубликованную. Остальные данные релиза не меняются.
-                </p>
-              </div>
+            <section className="space-y-5">
               <div className="max-w-[320px]">{coverField}</div>
             </section>
-          </div>
-        </WizardCard>
       </div>
     );
   }
@@ -394,23 +378,12 @@ export function StepInfo({
     const subgenres = subgenresOf(data.genre) ?? [];
     return (
       <div className="space-y-5">
-        <WizardCard className="overflow-hidden px-0 py-0">
-          <div className="px-7 py-7 sm:px-9 sm:py-8">
-            <section className="space-y-6">
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
-                <h3 className="text-[30px] font-black tracking-[-0.03em] text-white sm:text-[34px]">
-                  Обложка и информация о релизе
-                </h3>
-                <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Укажите название, жанр и язык. Стандартный лейбл доступен всем.
-                </p>
-              </div>
+            <section className="space-y-5">
 
-              <div className="grid items-stretch gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
+              <div className="grid items-stretch gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
                 {coverField}
 
-                <div data-wizard-anchor="info-basics" className="flex h-full flex-col gap-5 rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
+                <div data-wizard-anchor="info-basics" className="flex h-full flex-col gap-5 rounded-2xl border border-white/[0.09] bg-[#151516] p-5">
                   <div className="grid gap-4 sm:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
                     <div className="min-w-0">
                       <FieldLabel
@@ -462,7 +435,7 @@ export function StepInfo({
                           placeholder="Выберите поджанр"
                         />
                       ) : (
-                        <TextInput disabled aria-label="Поджанр" value={data.genre ? "У этого жанра нет поджанров" : "Сначала выберите жанр"} />
+                        <TextInput disabled aria-label="Поджанр" value="" className="cursor-not-allowed opacity-50" />
                       )}
                     </div>
                   </div>
@@ -488,8 +461,6 @@ export function StepInfo({
                 </div>
               </div>
             </section>
-          </div>
-        </WizardCard>
       </div>
     );
   }
@@ -497,18 +468,9 @@ export function StepInfo({
   if (section === "persons") {
     return (
       <div className="space-y-5">
-        <WizardCard className="overflow-hidden px-0 py-0">
-          <div className="px-7 py-7 sm:px-9 sm:py-8">
-            <section className="space-y-6">
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
-                <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Персоны и роли</h3>
-                <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Для Исполнителей, feat. и Remixer укажите псевдоним артиста.
-                </p>
-              </div>
+            <section className="space-y-5">
 
-              <div data-wizard-anchor="info-persons" className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5">
+              <div data-wizard-anchor="info-persons" className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5">
                 {data.persons.length === 0 ? (
                   <p className="mb-3 text-[12.5px] text-[#ff5d6d]">
                     Добавьте хотя бы одну персону и присвойте ей роль
@@ -518,7 +480,8 @@ export function StepInfo({
                 <div className="space-y-2">
                   {data.persons.map((p) => (
                     <div key={p.id} className="space-y-2">
-                    <div className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 [&>:nth-child(2)]:col-span-2 [&>:nth-child(3)]:col-span-2 sm:[&>*]:!col-span-1 sm:grid-cols-[auto_1fr_200px_auto]">
+                      <PersonAvatar src={personPhoto(p, data.persons)} className="size-12" />
                       <TextInput
                         placeholder="Псевдоним / имя"
                         value={p.name}
@@ -533,7 +496,7 @@ export function StepInfo({
                       <button
                         type="button"
                         onClick={() => removePerson(p.id)}
-                        className="grid h-[52px] w-[52px] place-items-center rounded-[16px] border border-[var(--ux-accent)]/18 bg-[var(--ux-accent)]/[0.08] text-[var(--ux-accent)]/80 transition-colors hover:border-[var(--ux-accent)]/36 hover:bg-[var(--ux-accent)]/[0.14] hover:text-white"
+                        className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.1] text-white/50 transition-colors hover:border-rose-400/40 hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -548,10 +511,10 @@ export function StepInfo({
                   onClick={addPerson}
                   disabled={!canAddPerson}
                   className={cn(
-                    "mt-4 inline-flex h-11 items-center gap-2 rounded-[16px] border px-4 text-[12.5px] font-medium transition-colors",
+                    "mt-4 inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-[12.5px] font-medium transition-colors",
                     canAddPerson
-                      ? "border-white/[0.1] bg-white/[0.03] text-white/86 hover:border-white/[0.18] hover:bg-white/[0.05]"
-                      : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] text-white/28"
+                      ? "border-white/[0.1] bg-white/[0.03] text-white/[0.86] hover:border-white/[0.18] hover:bg-white/[0.05]"
+                      : "cursor-not-allowed border-white/[0.06] bg-white/[0.02] text-white/[0.28]"
                   )}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -559,8 +522,6 @@ export function StepInfo({
                 </button>
               </div>
             </section>
-          </div>
-        </WizardCard>
       </div>
     );
   }
@@ -568,20 +529,11 @@ export function StepInfo({
   if (section === "codes") {
     return (
       <div className="space-y-5">
-        <WizardCard className="overflow-hidden px-0 py-0">
-          <div className="px-7 py-7 sm:px-9 sm:py-8">
-            <section className="space-y-6">
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium text-white/45">{stepLabel}</p>
-                <h3 className="text-[30px] font-black tracking-[-0.03em] text-white">Коды и даты релиза</h3>
-                <p className="text-[15px] text-[var(--ux-text-secondary)]">
-                  Когда релиз выйдет и под какими кодами.
-                </p>
-              </div>
+            <section className="space-y-5">
 
               {data.transfer ? <TransferBlock /> : null}
 
-              <div className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5 sm:p-7">
+              <div className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-7">
                 <h4 className="mb-5 text-[15px] font-semibold text-white">Даты</h4>
                 <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
                   <div className="min-w-0">
@@ -601,7 +553,7 @@ export function StepInfo({
                 <ModerationDateHint dates={[data.preorderDate, data.startDate, data.releaseDate]} className="mt-5" />
               </div>
 
-              <div data-wizard-anchor="info-codes" className="rounded-[24px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(27,27,31,0.82),rgba(17,17,20,0.78))] p-5 sm:p-7">
+              <div data-wizard-anchor="info-codes" className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-7">
                 <h4 className="mb-5 text-[15px] font-semibold text-white">Коды и права</h4>
                 <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                   <div className="min-w-0">
@@ -637,14 +589,14 @@ export function StepInfo({
                         Код партнёра
                       </FieldLabel>
                     {partnerUpload?.label ? (
-                      <p className="flex items-start gap-2 text-[12px] text-white/50">
+                      <p className="flex items-start gap-2 text-[12px] text-white/60">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
                         <span>Код ставит лейбл «{partnerUpload.brandName}» — заполнять не нужно.</span>
                       </p>
                     ) : lockedPartnerCode ? (
                       <div className="grid gap-1.5">
                         <TextInput value={lockedPartnerCode} readOnly aria-readonly className="w-full min-w-0 cursor-not-allowed opacity-80" />
-                        <p className="flex items-start gap-2 text-[12px] text-white/50">
+                        <p className="flex items-start gap-2 text-[12px] text-white/60">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
                           <span>Код вашего кабинета «{partnerUpload?.brandName}» ставится на каждый релиз автоматически.</span>
                         </p>
@@ -664,9 +616,9 @@ export function StepInfo({
                         }}
                         disabled={!data.partnerCode.trim() || partnerCodeState.status === "loading"}
                         className={cn(
-                          "inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] border px-5 text-[12.5px] font-medium transition-colors",
+                          "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border px-5 text-[12.5px] font-medium transition-colors",
                           !data.partnerCode.trim() || partnerCodeState.status === "loading"
-                            ? "cursor-not-allowed border-white/[0.08] bg-white/[0.03] text-white/30"
+                            ? "cursor-not-allowed border-white/[0.08] bg-white/[0.03] text-white/50"
                             : "border-[var(--ux-accent)]/35 bg-[var(--ux-accent)]/12 text-white hover:border-[var(--ux-accent)]/50 hover:bg-[var(--ux-accent)]/18"
                         )}
                       >
@@ -696,8 +648,6 @@ export function StepInfo({
                 </div>
               </div>
             </section>
-          </div>
-        </WizardCard>
       </div>
     );
   }

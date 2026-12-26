@@ -14,7 +14,7 @@ const PLACEHOLDER: Record<PartnerLinkKind, string> = {
 };
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-white/[0.1] bg-black/25 px-3.5 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-[var(--ux-accent)]";
+  "h-11 w-full rounded-xl border border-white/[0.1] bg-black/25 px-3.5 text-[14px] text-white outline-none placeholder:text-white/50 focus:border-[var(--ux-accent)]";
 
 /** The label's logo and links: what listeners see at the bottom of its smart links. */
 export function PartnerLinkPageForm({
@@ -82,13 +82,13 @@ export function PartnerLinkPageForm({
           // eslint-disable-next-line @next/next/no-img-element -- the label's uploaded logo
           <img src={logoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover ring-1 ring-white/10" />
         ) : (
-          <span className="grid h-16 w-16 place-items-center rounded-2xl border border-dashed border-white/15 text-[11px] text-white/35">
+          <span className="grid h-16 w-16 place-items-center rounded-2xl border border-dashed border-white/15 text-[11px] text-white/50">
             нет лого
           </span>
         )}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-white">{brandName}</p>
-          <p className="mt-0.5 text-[13px] text-white/50">Квадратная картинка PNG или JPG до 3 МБ. Видна в кабинете и на ваших смарт-ссылках.</p>
+          <p className="mt-0.5 text-[13px] text-white/60">Квадратная картинка PNG или JPG до 3 МБ. Видна в кабинете и на ваших смарт-ссылках.</p>
         </div>
         <div className="flex items-center gap-2">
           <label
@@ -115,7 +115,7 @@ export function PartnerLinkPageForm({
               aria-label="Убрать логотип"
               disabled={saving}
               onClick={() => void patch({ removeLogo: true }, "Логотип убран.").then(() => setLogoUrl(null))}
-              className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.1] text-white/50 hover:text-white"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.1] text-white/60 hover:text-white"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -130,7 +130,7 @@ export function PartnerLinkPageForm({
           void patch({ links }, "Ссылки сохранены.");
         }}
       >
-        <p className="text-[13px] font-semibold text-white/45">Ссылки лейбла</p>
+        <p className="text-[13px] font-semibold text-white/60">Ссылки лейбла</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {PARTNER_LINK_KINDS.map((kind) => (
             <label key={kind} className="block">
@@ -149,7 +149,7 @@ export function PartnerLinkPageForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             Сохранить

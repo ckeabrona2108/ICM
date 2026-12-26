@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { expensesForReport, parseLedger, settleExpenses, type PendingExpense } from "@/lib/artist-expenses";
+import type { Prisma, PrismaClient } from "@prisma/client";
+
+import {
+  addArtistExpense,
+  addArtistExpenseInTx,
+  expenseLineView,
+  expensesForReport,
+  expenseTitle,
+  openExpenses,
+  parseLedger,
+  readArtistExpenses,
+  removeArtistExpense,
+  settleExpenses,
+  settleExpensesOnAgree,
+  undoExpensesOnDelete,
+  type ExpenseLine,
+  type PendingExpense
+} from "@/lib/artist-expenses";
 
 const expense = (id: string, category: PendingExpense["category"], amount: number): PendingExpense => ({ id, category, amount, note: null, createdAt: "2026-12-01T00:00:00Z", adminId: "a" });
 
@@ -83,4 +100,84 @@ test("recommended sum: average of the last two quarters less what is owed, three
   assert.equal(computeExpenseAllowance({ quarters: [{ label: "4", amount: 90 }], owed: 0 }).level, "none");
   assert.equal(computeExpenseAllowance({ quarters: [], owed: 0 }).level, "none");
   assert.equal(computeExpenseAllowance({ quarters: [{ label: "4", amount: 1000 }], owed: 5000 }).recommended, 0);
+});
+
+const named = (lines: ExpenseLine[]) => lines.map((line) => [expenseTitle(line.expense), line.withheld, line.left]);
+
+test("the withheld sum says which expenses it went to, oldest first, and the carried debt keeps its number", () => {
+  const request = { ...expense("a", "advertising", 1000), requestId: "req-a", requestNumber: 12, note: "Заявка артиста: Таргет в VK" };
+  const ours = { ...expense("b", "production", 500), number: 1, note: "внутреннее" };
+  const q1 = settleExpenses({ reportId: "q1", reward: 300, carried: 0, pending: [request, ours] });
+  assert.deepEqual(named(q1.lines), [["Заявка № 12", 300, 700], ["Расход № 1", 0, 500]]);
+
+  const ledger = parseLedger({ carried: q1.closing, pending: [], history: [q1] });
+  const q2 = expensesForReport(ledger, { id: "q2", amount: 900, agreed: false });
+  assert.deepEqual(named(q2.lines), [["Заявка № 12", 700, 0], ["Расход № 1", 200, 300]]);
+  assert.equal(q2.lines.reduce((sum, line) => sum + line.withheld, 0), q2.writtenOff);
+  assert.equal(q2.lines.reduce((sum, line) => sum + line.left, 0), q2.closing);
+
+  // The artist reads his own words; a note written before «артист это увидит» stays in the admin.
+  assert.equal(expenseLineView(q2.lines[0]).note, "Таргет в VK");
+  assert.equal(expenseLineView(q2.lines[1]).note, null);
+});
+
+test("ledgers from before numbering: numbers in the order of adding, the breakdown is worked out", () => {
+  const stored = {
+    carried: 700,
+    pending: [expense("c", "legal", 50)],
+    history: [
+      { reportId: "q1", opening: 0, charged: 1500, writtenOff: 300, closing: 1200, reward: 300, payable: 0, items: [{ ...expense("a", "advertising", 1000), requestId: "req-a" }, expense("b", "production", 500)] },
+      { reportId: "q2", opening: 1200, charged: 0, writtenOff: 500, closing: 700, reward: 500, payable: 0, items: [] }
+    ]
+  };
+  const ledger = parseLedger(stored, new Map([["req-a", 4]]));
+  assert.deepEqual(named(ledger.history[1].lines), [["Заявка № 4", 500, 200], ["Расход № 1", 0, 500]]);
+  assert.deepEqual(named(openExpenses(ledger)), [["Заявка № 4", 0, 200], ["Расход № 1", 0, 500], ["Расход № 2", 0, 50]]);
+  // Saved and read again, or with the pending one removed: nobody's number moves or is reused.
+  assert.deepEqual(parseLedger(JSON.parse(JSON.stringify(ledger))), ledger);
+  assert.equal(parseLedger({ ...ledger, pending: [] }).lastNumber, 2);
+});
+
+test("a debt nobody can name is still counted, and named debts never exceed the carried sum", () => {
+  const unnamed = expensesForReport(parseLedger({ carried: 50 }), { id: "r", amount: 500, agreed: false });
+  assert.deepEqual(named(unnamed.lines), [["Остаток прошлых расходов", 50, 0]]);
+  const trimmed = parseLedger({ carried: 100, restored: [expense("a", "other", 80), expense("b", "other", 70)] });
+  assert.deepEqual(named(openExpenses(trimmed)), [["Расход № 1", 0, 30], ["Расход № 2", 0, 70]]);
+});
+
+/** One settings row per key, enough for the ledger functions. */
+function settingsDb(rows: Record<string, unknown>) {
+  const table = {
+    findUnique: async ({ where }: { where: { key: string } }) => (where.key in rows ? { id: where.key, value_json: rows[where.key] } : null),
+    upsert: async ({ where, create }: { where: { key: string }; create: { value_json: unknown } }) => void (rows[where.key] ??= create.value_json),
+    update: async ({ where, data }: { where: { key: string }; data: { value_json: unknown } }) => void (rows[where.key] = JSON.parse(JSON.stringify(data.value_json)))
+  };
+  const db = { platform_settings: table, $executeRaw: async () => 0, $transaction: async (run: (tx: unknown) => unknown) => run(db) };
+  return db as unknown as PrismaClient & Prisma.TransactionClient;
+}
+
+test("agree, delete the report, agree again: the expense keeps its number and is owed in full again", async () => {
+  const db = settingsDb({ "expense_requests:u": [{ id: "r1" }, { id: "r2" }] });
+  await addArtistExpenseInTx(db, { userId: "u", adminId: "adm", category: "advertising", amount: 1000, note: null, requestId: "r2" });
+  await addArtistExpense(db, { userId: "u", adminId: "adm", category: "legal", amount: "200", note: "Договор" });
+  const first = await settleExpensesOnAgree(db, { userId: "u", reportId: "q1", reward: 1100 });
+  assert.deepEqual(named(first.lines), [["Заявка № 2", 1000, 0], ["Расход № 1", 100, 100]]);
+  assert.equal(expenseLineView(first.lines[1]).note, "Договор");
+  assert.deepEqual(named((await settleExpensesOnAgree(db, { userId: "u", reportId: "q2", reward: 40 })).lines), [["Расход № 1", 40, 60]]);
+
+  assert.equal(await undoExpensesOnDelete(db, { userId: "u", reportId: "q1", adminId: "adm" }), 1100);
+  const after = await readArtistExpenses(db, "u");
+  assert.equal(after.carried, 1160);
+  assert.deepEqual(named(openExpenses(after)), [["Заявка № 2", 0, 1000], ["Расход № 1", 0, 160]]);
+  const again = await settleExpensesOnAgree(db, { userId: "u", reportId: "q1b", reward: 5000 });
+  assert.deepEqual(named(again.lines), [["Заявка № 2", 1000, 0], ["Расход № 1", 160, 0]]);
+  assert.equal(again.closing, 0);
+});
+
+test("a removed expense does not give its number to the next one", async () => {
+  const db = settingsDb({});
+  const one = await addArtistExpense(db, { userId: "u", adminId: "adm", category: "other", amount: 10 });
+  await removeArtistExpense(db, { userId: "u", adminId: "adm", expenseId: one.pending[0].id });
+  const two = await addArtistExpense(db, { userId: "u", adminId: "adm", category: "other", amount: 20 });
+  assert.equal(two.pending[0].number, 2);
 });

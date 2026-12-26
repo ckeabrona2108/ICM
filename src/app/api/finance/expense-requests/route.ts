@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
-import { ArtistExpenseError, readArtistExpenses } from "@/lib/artist-expenses";
+import { ArtistExpenseError, expenseLineView, openExpenses, readArtistExpenses } from "@/lib/artist-expenses";
 import { authOptions } from "@/lib/auth";
 import { getUserContractStatus } from "@/lib/contract-verification";
 import {
@@ -19,15 +19,17 @@ import { notifyAdminExpenseNotReceived, notifyAdminExpenseRequested } from "@/li
 
 export const dynamic = "force-dynamic";
 
-/** The artist's own view: his requests and what he owes us for expenses (kinds and sums, no admin notes). */
+/** The artist's own view: his requests and what he owes us, expense by expense (admin-only notes left out). */
 async function view(userId: string) {
   const [requests, ledger, allowance] = await Promise.all([listUserExpenseRequests(prisma, userId), readArtistExpenses(prisma, userId), expenseAllowanceFor(prisma, userId)]);
-  const waiting = ledger.pending.reduce((sum, item) => sum + item.amount, 0);
+  const open = openExpenses(ledger);
+  const leftByRequest = Object.fromEntries(open.flatMap((line) => (line.expense?.requestId ? [[line.expense.requestId, line.left]] : [])));
   return {
     requests,
     allowance,
-    owed: Math.round((ledger.carried + waiting) * 100) / 100,
-    waiting: ledger.pending.map((item) => ({ id: item.id, category: item.category, amount: item.amount, createdAt: item.createdAt }))
+    owed: Math.round(open.reduce((sum, line) => sum + line.left, 0) * 100) / 100,
+    leftByRequest,
+    waiting: open.map(expenseLineView)
   };
 }
 

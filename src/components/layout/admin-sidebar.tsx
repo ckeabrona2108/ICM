@@ -190,7 +190,7 @@ export function AdminSidebar() {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/78 transition-colors hover:bg-white/[0.08]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/[0.78] transition-colors hover:bg-white/[0.08]"
                   aria-label="Закрыть меню администратора"
                 >
                   <X className="h-4.5 w-4.5" />

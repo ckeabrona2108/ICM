@@ -96,7 +96,7 @@ export function ReleaseDetailsSheet(props: ReleaseDetailsSheetProps) {
             animate={{ x: 0 }}
             exit={{ x: "104%", transition: { duration: 0.22, ease: EASE_DRAWER } }}
             transition={{ duration: 0.36, ease: EASE_DRAWER }}
-            className="fixed inset-y-0 right-0 z-[250] flex w-full flex-col overflow-hidden bg-[#131317] sm:inset-y-3 sm:right-3 sm:w-[min(500px,calc(100vw-24px))] sm:rounded-[24px] sm:border sm:border-white/[0.08] sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
+            className="fixed inset-y-0 right-0 z-[250] flex w-full flex-col overflow-hidden bg-[#151516] sm:inset-y-3 sm:right-3 sm:w-[min(500px,calc(100vw-24px))] sm:rounded-2xl sm:border sm:border-white/[0.08] sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
           >
             {view.kind === "track" ? <TrackView {...props} /> : <ReleaseView {...props} />}
           </motion.aside>
@@ -131,7 +131,7 @@ function SheetHeader({
       ) : null}
       {leading}
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/40">{eyebrow}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/50">{eyebrow}</p>
         <h3 className="mt-0.5 truncate text-[19px] font-bold leading-tight tracking-[-0.01em] text-white">{title}</h3>
         {subtitle ? <p className="mt-0.5 truncate text-[13px] font-medium text-white/55">{subtitle}</p> : null}
       </div>
@@ -162,7 +162,7 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
               <img src={coverSrc} alt="" className="h-full w-full object-cover" onError={() => setCoverBroken(true)} />
             ) : (
               <div className="grid h-full w-full place-items-center">
-                <Music2 className="h-5 w-5 text-white/30" />
+                <Music2 className="h-5 w-5 text-white/50" />
               </div>
             )}
           </div>
@@ -172,12 +172,12 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
       <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">{chips}</div>
         {note ? (
-          <p className="rounded-[14px] border border-amber-300/20 bg-amber-300/[0.06] px-3.5 py-2.5 text-[13px] leading-[1.5] text-amber-100/90">{note}</p>
+          <p className="rounded-[14px] border border-white/[0.1] bg-white/[0.05] px-3.5 py-2.5 text-[13px] leading-[1.5] text-white/85">{note}</p>
         ) : null}
         {awaitingPayment ? (
           <Link
             href={`/dashboard/releases/${releaseId}?pay=1`}
-            className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#7b61ff] text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8a73ff] active:scale-[0.98]"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7b61ff] text-[14px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8a73ff] active:scale-[0.98]"
           >
             <CreditCard className="h-4 w-4" />
             Оплатить релиз
@@ -200,7 +200,7 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
 
         <Section title={`Треки · ${tracks.length}`} flush>
           {tracks.length === 0 ? (
-            <p className="px-4 py-3 text-[13px] text-white/40">Треков пока нет</p>
+            <p className="px-4 py-3 text-[13px] text-white/50">Треков пока нет</p>
           ) : (
             tracks.map((track) => (
               <button
@@ -209,13 +209,13 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
                 onClick={() => props.onOpenTrack(track.num)}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04] active:bg-white/[0.06]"
               >
-                <span className="w-5 shrink-0 text-[13px] font-semibold tabular-nums text-white/35">{track.num}</span>
+                <span className="w-5 shrink-0 text-[13px] font-semibold tabular-nums text-white/50">{track.num}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-white">{track.title}</span>
-                  <span className="block truncate text-[12px] text-white/45">{track.isrc ? `ISRC ${track.isrc}` : "ISRC появится после выхода"}</span>
+                  <span className="block truncate text-[12px] text-white/60">{track.isrc ? `ISRC ${track.isrc}` : "ISRC появится после выхода"}</span>
                 </span>
-                <span className="shrink-0 text-[12.5px] tabular-nums text-white/45">{track.duration}</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
+                <span className="shrink-0 text-[12.5px] tabular-nums text-white/60">{track.duration}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-white/50" />
               </button>
             ))
           )}
@@ -297,7 +297,7 @@ function TrackView(props: ReleaseDetailsSheetProps) {
               <InfoRow label="Начало превью" value={track.additional.previewStart} />
               <InfoRow label="Язык" value={track.additional.language} />
             </Section>
-            <p className="px-1 text-[12.5px] leading-[1.5] text-white/40">Изменить данные трека можно в редактировании релиза.</p>
+            <p className="px-1 text-[12.5px] leading-[1.5] text-white/50">Изменить данные трека можно в редактировании релиза.</p>
           </>
         )}
       </div>
@@ -307,8 +307,8 @@ function TrackView(props: ReleaseDetailsSheetProps) {
 
 function Section({ title, children, flush }: { title: string; children: React.ReactNode; flush?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-[18px] border border-white/[0.06] bg-white/[0.02]">
-      <h4 className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/40">{title}</h4>
+    <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02]">
+      <h4 className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/50">{title}</h4>
       <div className={cn(flush ? "pb-1.5" : "divide-y divide-white/[0.05] px-4 pb-1")}>{children}</div>
     </section>
   );
@@ -319,7 +319,7 @@ function InfoRow({ label, value, copy }: { label: string; value: string; copy?: 
   const [copied, setCopied] = React.useState(false);
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
-      <span className="shrink-0 text-[13px] text-white/50">{label}</span>
+      <span className="shrink-0 text-[13px] text-white/60">{label}</span>
       {shown && copy ? (
         <button
           type="button"
@@ -333,10 +333,10 @@ function InfoRow({ label, value, copy }: { label: string; value: string; copy?: 
           className="inline-flex min-w-0 items-center gap-1.5 text-[13.5px] font-semibold tabular-nums text-white transition-colors hover:text-white/80"
         >
           <span className="truncate">{shown}</span>
-          {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-white/35" />}
+          {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-white/50" />}
         </button>
       ) : (
-        <span className={cn("min-w-0 text-right text-[13.5px] font-semibold", shown ? "text-white" : "text-white/30")}>{shown || "—"}</span>
+        <span className={cn("min-w-0 text-right text-[13.5px] font-semibold", shown ? "text-white" : "text-white/50")}>{shown || "—"}</span>
       )}
     </div>
   );
@@ -344,7 +344,7 @@ function InfoRow({ label, value, copy }: { label: string; value: string; copy?: 
 
 function Skeleton() {
   return (
-    <div className="rounded-[18px] border border-white/[0.06] bg-white/[0.02] p-4">
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
       <div className="h-3 w-24 animate-pulse rounded bg-white/10" />
       <div className="mt-3 space-y-2">
         <div className="h-3 w-full animate-pulse rounded bg-white/[0.07]" />

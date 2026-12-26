@@ -26,7 +26,7 @@ function lastDayKeys(count: number, offset = 0): string[] {
 const DELTA_TONE_CLASS: Record<SmartLinkDelta["tone"], string> = {
   up: "text-emerald-300/90",
   down: "text-rose-300/90",
-  flat: "text-white/40"
+  flat: "text-white/50"
 };
 
 function sumDaily(items: SmartLinkOwnerView[], keys: string[], field: "views" | "clicks"): number {
@@ -113,7 +113,7 @@ export default async function SmartLinksDashboardPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {kpis.map((kpi) => (
-              <div key={kpi.label} className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
+              <div key={kpi.label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                 <div className="text-[13px] text-white/55">{kpi.label}</div>
                 <div className="mt-2 flex min-w-0 items-baseline gap-2">
                   <span className="truncate text-[24px] font-semibold tracking-[-0.03em] text-white">{kpi.value}</span>
@@ -126,7 +126,7 @@ export default async function SmartLinksDashboardPage() {
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-1 text-[12px] text-white/40">{kpi.hint}</div>
+                <div className="mt-1 text-[12px] text-white/50">{kpi.hint}</div>
               </div>
             ))}
           </div>

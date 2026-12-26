@@ -24,7 +24,7 @@ export async function LuckyWheelBanner({ userId }: { userId: string }) {
 
   return (
     <LuckyWheelOpenButton
-      className="group relative flex w-full flex-col text-left gap-3 overflow-hidden rounded-[24px] border border-white/[0.09] bg-gradient-to-r from-[#1b1430] via-[#151a2e] to-[#10202a] p-5 sm:flex-row sm:items-center"
+      className="group relative flex w-full flex-col text-left gap-3 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:flex-row sm:items-center"
     >
       <span aria-hidden className="text-[34px] leading-none">🎡</span>
       <span className="block min-w-0 flex-1">
@@ -34,14 +34,14 @@ export async function LuckyWheelBanner({ userId }: { userId: string }) {
         </span>
         <span className="mt-2.5 flex items-center gap-3">
           <span className="block h-1.5 max-w-[220px] flex-1 overflow-hidden rounded-full bg-white/10">
-            <span className="block h-full rounded-full bg-gradient-to-r from-pink-500 to-amber-400" style={{ width: `${percent}%` }} />
+            <span className="block h-full rounded-full bg-[#7b61ff]" style={{ width: `${percent}%` }} />
           </span>
-          <span className="text-[12px] text-white/50">
+          <span className="text-[12px] text-white/60">
             серия {overview.streak} дн. подряд
           </span>
         </span>
       </span>
-      <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-[16px] bg-white px-4 text-[14px] font-semibold text-[#14121f] transition group-hover:bg-white/90">
+      <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.06] px-4 text-[14px] font-semibold text-white transition-colors group-hover:bg-white/[0.1]">
         {overview.spunToday ? "Открыть рулетку" : "Крутить 🎁"}
       </span>
     </LuckyWheelOpenButton>
@@ -54,7 +54,7 @@ function UnusedGiftsBanner({ overview }: { overview: LuckyWheelOverview }) {
   return (
     <Link
       href="/dashboard/lucky-wheel"
-      className="group relative flex w-full flex-col gap-3 overflow-hidden rounded-[24px] border border-white/[0.09] bg-gradient-to-r from-[#1b1430] via-[#151a2e] to-[#10202a] p-5 sm:flex-row sm:items-center"
+      className="group relative flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:flex-row sm:items-center"
     >
       <span aria-hidden className="text-[34px] leading-none">🎁</span>
       <span className="block min-w-0 flex-1">
@@ -64,7 +64,7 @@ function UnusedGiftsBanner({ overview }: { overview: LuckyWheelOverview }) {
           Использовать можно до {formatWheelDay(overview.prizesExpireOn)} включительно.
         </span>
       </span>
-      <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-[16px] bg-white px-4 text-[14px] font-semibold text-[#14121f] transition group-hover:bg-white/90">
+      <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.06] px-4 text-[14px] font-semibold text-white transition-colors group-hover:bg-white/[0.1]">
         Открыть подарки
       </span>
     </Link>

@@ -5,13 +5,15 @@ import { cn } from "@/lib/utils";
 // One quiet status chip for the whole cabinet: the colour lives only in the dot,
 // so a row of statuses reads as one family instead of a rainbow of fills.
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[12px] font-medium leading-none text-white/80",
+  "icm-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[12px] font-medium leading-none text-white/80",
   {
     variants: {
       variant: {
         default: "[--badge-dot:rgba(255,255,255,0.55)]",
         success: "[--badge-dot:#34d399]",
-        warning: "[--badge-dot:#fbbf24]",
+        warning: "[--badge-dot:#c9b892]",
+        progress: "[--badge-dot:#5b8def]",
+        attention: "[--badge-dot:#e8776b]",
         danger: "[--badge-dot:#fb7185]",
         muted: "text-white/60 [--badge-dot:rgba(255,255,255,0.3)]"
       }

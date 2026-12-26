@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Sparkles } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -12,12 +12,14 @@ import {
   type AnalyticsFilterState
 } from "@/components/analytics/analytics-filters";
 import { AnalyticsOverviewCard } from "@/components/analytics/analytics-overview-card";
-import { AnalyticsReleaseTable } from "@/components/analytics/analytics-release-table";
+import { AnalyticsTableCard } from "@/components/analytics/analytics-table-card";
+import { AnalyticsAiInsights } from "@/components/analytics/analytics-ai-insights";
 import { AnalyticsAudienceSection } from "@/components/analytics/analytics-audience-section";
 import {
   ANALYTICS_MINT,
   ANALYTICS_PURPLE,
   AnalyticsCard,
+  PlatformIcon,
   ShareRow,
   SkeletonBlock,
   formatCountryName,
@@ -35,6 +37,17 @@ const AnalyticsLineChart = dynamic(
   () =>
     import("@/components/analytics/analytics-line-chart").then(
       (module) => module.AnalyticsLineChart
+    ),
+  {
+    ssr: false,
+    loading: () => <SkeletonBlock className="h-[260px] w-full sm:h-[300px]" />
+  }
+);
+
+const AnalyticsPlatformsChart = dynamic(
+  () =>
+    import("@/components/analytics/analytics-line-chart").then(
+      (module) => module.AnalyticsPlatformsChart
     ),
   {
     ssr: false,
@@ -115,6 +128,8 @@ const isAudience = (payload: unknown): payload is AnalyticsAudienceApiResponse =
 export function AnalyticsPage() {
   const [filters, setFilters] = React.useState<AnalyticsFilterState>(DEFAULT_ANALYTICS_FILTERS);
   const [focusedPlatform, setFocusedPlatform] = React.useState("");
+  const [chartMode, setChartMode] = React.useState<"total" | "platforms">("total");
+  const [aiOpen, setAiOpen] = React.useState(false);
 
   const overviewUrl = `/api/analytics/overview?${buildQuery(filters, { withRelease: true })}`;
   const releasesUrl = `/api/analytics/releases?${buildQuery(filters, { withRelease: false })}`;
@@ -179,6 +194,22 @@ export function AnalyticsPage() {
     });
   }, [focusedPlatform, overview]);
 
+  const platformSeries = React.useMemo(
+    () => platforms.slice(0, 6).map((item) => ({ platform: item.platform, color: platformColor(item.platform) })),
+    [platformColor, platforms]
+  );
+  const platformsData = React.useMemo(
+    () =>
+      (overview?.platforms_chart ?? []).map((point) => ({
+        date: point.date,
+        ...Object.fromEntries(
+          platformSeries.map((item) => [item.platform, point.values.find((value) => value.platform === item.platform)?.streams ?? 0])
+        )
+      })),
+    [overview, platformSeries]
+  );
+  const showPlatforms = chartMode === "platforms" && !focusedPlatform && !filters.platform && platformSeries.length > 1;
+
   const countryRows = countriesState.data?.countries_breakdown ?? [];
   const countryTotal = countryRows.reduce((sum, item) => sum + item.streams, 0);
   const hasData = Boolean(overview && (overview.total_streams > 0 || overview.chart.length > 0));
@@ -187,9 +218,19 @@ export function AnalyticsPage() {
     <DashboardShell>
       {/* Filters live on their own row so the header does not jump when "Сбросить" appears. */}
       <div ref={topRef} className="scroll-mt-24 space-y-4">
-        <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-white">Аналитика</h1>
-          <p className="mt-1 text-[14px] text-white/55">Прослушивания ваших релизов на всех площадках</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[32px] font-semibold tracking-[-0.03em] text-white sm:text-[36px]">Аналитика</h1>
+            <p className="mt-1 text-[15px] text-white/65">Прослушивания ваших релизов на всех площадках</p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={aiOpen}
+            onClick={() => setAiOpen((value) => !value)}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#8a73ff]"
+          >
+            <Sparkles className="h-4 w-4" /> {aiOpen ? "Скрыть разбор" : "Разбор от AI"}
+          </button>
         </div>
         <AnalyticsFilters
           value={filters}
@@ -212,7 +253,7 @@ export function AnalyticsPage() {
 
       {!overviewState.loading && !overviewState.error && !hasData ? (
         <AnalyticsCard className="py-12 text-center">
-          <BarChart3 className="mx-auto h-10 w-10 text-white/30" />
+          <BarChart3 className="mx-auto h-10 w-10 text-white/50" />
           <p className="mt-4 text-[18px] font-semibold text-white">Данных пока нет</p>
           <p className="mx-auto mt-2 max-w-md text-[14px] text-white/55">
             Статистика появится после первого отчёта площадок. Обычно это 2–5 дней после выхода релиза.
@@ -222,10 +263,36 @@ export function AnalyticsPage() {
         <div className={cn("space-y-4 transition-opacity duration-200 sm:space-y-5", refreshing && "opacity-60")} aria-busy={refreshing}>
           <AnalyticsOverviewCard data={overview} countries={countriesState.data} loading={overviewState.loading} />
 
+          {aiOpen ? <AnalyticsAiInsights filters={filters} /> : null}
+
           <AnalyticsCard
             title={focusedPlatform ? `Динамика · ${focusedPlatform}` : "Динамика прослушиваний"}
             hint={
-              <span className="flex items-center gap-4">
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {!focusedPlatform && !filters.platform && platformSeries.length > 1 ? (
+                  <span className="inline-flex rounded-xl bg-white/[0.05] p-1" role="group" aria-label="Вид графика">
+                    {([["total", "Всего"], ["platforms", "По площадкам"]] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={chartMode === value}
+                        onClick={() => setChartMode(value)}
+                        className={cn(
+                          "rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
+                          chartMode === value ? "bg-white/[0.12] text-white" : "text-white/65 hover:text-white"
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </span>
+                ) : null}
+                {showPlatforms ? platformSeries.map((item) => (
+                  <span key={item.platform} className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.platform}
+                  </span>
+                )) : <>
                 <span className="flex items-center gap-1.5">
                   <span
                     className="h-2 w-2 rounded-full"
@@ -237,6 +304,7 @@ export function AnalyticsPage() {
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: ANALYTICS_MINT }} />
                   Больше 30 сек
                 </span>
+                </>}
                 {focusedPlatform ? (
                   <button
                     type="button"
@@ -255,6 +323,8 @@ export function AnalyticsPage() {
               <p className="py-16 text-center text-[14px] text-white/55">
                 График появится после нескольких ежедневных отчётов.
               </p>
+            ) : showPlatforms ? (
+              <AnalyticsPlatformsChart data={platformsData} series={platformSeries} />
             ) : (
               <AnalyticsLineChart
                 data={chartData}
@@ -291,6 +361,8 @@ export function AnalyticsPage() {
                     <ShareRow
                       key={item.platform}
                       label={item.platform}
+                      icon={<PlatformIcon platform={item.platform} /> }
+                      scale={Math.max(...platforms.map((entry) => entry.share_percent))}
                       value={item.streams}
                       share={item.share_percent}
                       color={platformColor(item.platform)}
@@ -319,7 +391,8 @@ export function AnalyticsPage() {
                     label={formatCountryName(item.country)}
                     value={item.streams}
                     share={countryTotal > 0 ? (item.streams / countryTotal) * 100 : 0}
-                    color={ANALYTICS_PURPLE}
+                    color="#3b8fd6"
+                    scale={countryTotal > 0 ? (Math.max(...countryRows.map((entry) => entry.streams)) / countryTotal) * 100 : undefined}
                     hideValue
                   />
                 ))
@@ -329,13 +402,7 @@ export function AnalyticsPage() {
 
           <AnalyticsAudienceSection data={audienceState.data} loading={audienceState.loading} />
 
-          <AnalyticsReleaseTable
-            releases={releases}
-            selectedReleaseId={filters.releaseId}
-            onSelectRelease={handleSelectRelease}
-            loading={releasesState.loading}
-            error={releasesState.error}
-          />
+          <AnalyticsTableCard filters={filters} onSelectRelease={handleSelectRelease} />
         </div>
       )}
     </DashboardShell>

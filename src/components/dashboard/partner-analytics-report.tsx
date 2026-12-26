@@ -47,11 +47,7 @@ function Funnel({ steps }: { steps: Step[] }) {
         return (
           <li
             key={label}
-            className={
-              index === 0
-                ? "relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--ux-accent)_55%,transparent),color-mix(in_srgb,var(--ux-accent)_18%,transparent))] p-4 sm:p-5"
-                : "ux-surface-soft relative rounded-3xl p-4 sm:p-5"
-            }
+            className="ux-surface-soft relative rounded-2xl p-4 sm:p-5"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-white">
@@ -66,7 +62,7 @@ function Funnel({ steps }: { steps: Step[] }) {
             </div>
             <p className="mt-3 text-2xl font-semibold sm:mt-4 sm:text-3xl tabular-nums text-white">{number.format(value)}</p>
             <p className="mt-1 text-sm font-medium text-white/80">{label}</p>
-            {hint ? <p className="mt-0.5 hidden text-xs text-white/50 sm:block">{hint}</p> : null}
+            {hint ? <p className="mt-0.5 hidden text-xs text-white/60 sm:block">{hint}</p> : null}
           </li>
         );
       })}
@@ -87,7 +83,7 @@ function ViewsChart({ days, total }: { days: Report["daily"]; total: number }) {
         <div className="text-right">
           <p className="text-2xl font-semibold tabular-nums text-white">{number.format(total)}</p>
           {best && best.views > 0 ? (
-            <p className="text-xs text-white/50">Лучший день: {formatDay(best.day)} · {number.format(best.views)}</p>
+            <p className="text-xs text-white/60">Лучший день: {formatDay(best.day)} · {number.format(best.views)}</p>
           ) : null}
         </div>
       </div>
@@ -101,7 +97,7 @@ function ViewsChart({ days, total }: { days: Report["daily"]; total: number }) {
               {days.map(({ day, views }) => (
                 <div key={day} className="group relative flex h-full min-w-0 flex-1 items-end">
                   <div
-                    className="w-full rounded-t-md bg-gradient-to-t from-[color-mix(in_srgb,var(--ux-accent)_55%,transparent)] to-[var(--ux-accent)] opacity-80 transition-opacity group-hover:opacity-100"
+                    className="w-full rounded-t-md bg-[var(--ux-accent)] opacity-80 transition-opacity group-hover:opacity-100"
                     style={{ height: views ? `${Math.max(4, (100 * views) / max)}%` : "2px" }}
                   />
                   <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-black/85 px-2 py-1 text-xs text-white shadow-lg group-hover:block">
@@ -111,7 +107,7 @@ function ViewsChart({ days, total }: { days: Report["daily"]; total: number }) {
               ))}
             </div>
           </div>
-          <div className="flex justify-between text-xs text-white/45">
+          <div className="flex justify-between text-xs text-white/60">
             <span>{formatDay(days[0].day)}</span>
             <span>{formatDay(days[days.length - 1].day)}</span>
           </div>

@@ -13,6 +13,7 @@ import { readNotificationSettings } from "@/lib/notification-settings";
 import { readPartnerStudioAvailability } from "@/lib/partner-onboarding";
 import { PARTNER_STUDIO_SPECIALTY } from "@/lib/partner-onboarding";
 import { prisma } from "@/lib/prisma";
+import { PartnerLogo } from "@/components/ui/partner-logo";
 import { cn } from "@/lib/utils";
 
 interface PartnerWorkbenchProps {
@@ -74,7 +75,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   published: { label: "Витрина открыта", tone: "bg-white/[0.05] text-emerald-200" },
   pending: { label: "Витрина на проверке", tone: "bg-white/[0.05] text-sky-200" },
   approved: { label: "Одобрена — можно публиковать", tone: "bg-white/[0.05] text-violet-200" },
-  changes_requested: { label: "Нужны правки", tone: "bg-white/[0.05] text-amber-200" },
+  changes_requested: { label: "Нужны правки", tone: "bg-white/[0.05] text-white/85" },
   suspended: { label: "Витрина приостановлена", tone: "bg-white/[0.05] text-rose-200" },
   draft: { label: "Черновик витрины", tone: "bg-white/[0.08] text-white/70" }
 };
@@ -125,12 +126,7 @@ export async function PartnerWorkbench({
 
   return (
     <section aria-labelledby="partner-workbench-heading" className="space-y-3">
-      <div className="relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#12131b]/70 text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(90% 120% at 0% 0%, rgba(123,97,255,0.14), transparent 62%)" }}
-        />
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#151516] text-white">
         <div className="relative grid min-w-0 gap-8 p-6 sm:p-8 xl:grid-cols-[minmax(0,1fr)_minmax(380px,460px)]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -149,8 +145,7 @@ export async function PartnerWorkbench({
             </div>
             <div className="mt-6 flex items-center gap-4">
               {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- authenticated partner logo
-                <img src={logoUrl} alt="" className="size-16 shrink-0 rounded-2xl border border-white/10 object-cover sm:size-20" />
+                <PartnerLogo src={logoUrl} name={brand} className="size-16 shrink-0 rounded-2xl border border-white/10 object-cover text-2xl sm:size-20" />
               ) : null}
               <div className="min-w-0">
                 <p className="text-sm text-white/60">Добро пожаловать</p>
@@ -183,23 +178,23 @@ export async function PartnerWorkbench({
             ) : null}
             <div className="mt-7 flex flex-wrap gap-2">
               <Link href="/dashboard/partner/showcase"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7b61ff] px-5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97]">
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#8b72ff] active:scale-[0.97]">
                 {publishedSlug || showcaseReady ? "Изменить витрину" : "Заполнить витрину"} <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link href="/dashboard/partner/showcase/services"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
                 <Store className="size-4" aria-hidden /> {services.length ? "Мои услуги" : "Добавить услугу"}
               </Link>
               {studioAvailable ? (
                 <Link href="/dashboard/studio"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-5 text-sm font-semibold text-white/85 transition-[transform,background-color] duration-150 hover:bg-white/[0.05] hover:text-white active:scale-[0.97]">
                   <Headphones className="size-4" aria-hidden /> Моя студия
                 </Link>
               ) : null}
             </div>
           </div>
 
-          <aside id="partner-site-link" aria-labelledby="partner-pages-heading" className="min-w-0 rounded-[24px] border border-white/[0.09] bg-black/30 p-5">
+          <aside id="partner-site-link" aria-labelledby="partner-pages-heading" className="min-w-0 rounded-2xl border border-white/[0.09] bg-black/30 p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 id="partner-pages-heading" className="flex items-center gap-2 text-base font-semibold">
                 <Link2 className="size-4 text-white/60" aria-hidden /> Страницы для клиентов
@@ -239,7 +234,7 @@ export async function PartnerWorkbench({
 
       {notifications && notifications !== "on" ? (
         <Link href="/dashboard/profile#notifications"
-          className="flex flex-wrap items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 text-[13px] text-white/75 transition-colors hover:bg-white/[0.05] sm:px-5">
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-[13px] text-white/75 transition-colors hover:bg-white/[0.05] sm:px-5">
           <Bell className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             <b className="font-semibold">Не пропускайте заявки.</b>{" "}
@@ -256,7 +251,7 @@ export async function PartnerWorkbench({
               key={label}
               href={href}
               className={cn(
-                "group relative min-w-0 rounded-[24px] border p-4 transition sm:p-5",
+                "group relative min-w-0 rounded-2xl border p-4 transition sm:p-5",
                 "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]"
               )}
             >

@@ -60,13 +60,13 @@ const decisionLabels = { proposed: "Отправлена на согласова
 const CLOSED: ProjectStatus[] = ["completed", "cancelled"];
 const STATUS_TONE: Record<ProjectStatus, string> = {
   awaiting_confirmation: "bg-white/[0.08] text-white/70",
-  awaiting_sources: "bg-white/[0.05] text-amber-200",
+  awaiting_sources: "bg-white/[0.05] text-white/85",
   in_progress: "bg-white/[0.05] text-sky-200",
   in_review: "bg-[color-mix(in_srgb,var(--ux-accent)_28%,transparent)] text-white",
-  changes_requested: "bg-white/[0.05] text-amber-200",
+  changes_requested: "bg-white/[0.05] text-white/85",
   master_approved: "bg-white/[0.05] text-emerald-200",
   completed: "bg-white/[0.06] text-white/55",
-  cancelled: "bg-white/[0.06] text-white/45"
+  cancelled: "bg-white/[0.06] text-white/60"
 };
 /** What a status change is called on its button. */
 const STATUS_ACTION: Partial<Record<ProjectStatus, string>> = {
@@ -106,7 +106,7 @@ function StatusPill({ status, className }: { status: ProjectStatus; className?: 
 function Toast({ notice }: { notice: string | null }) {
   return (
     <p role="status" aria-live="polite" className={cn(
-      "fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-white px-4 py-2 text-sm font-medium text-[#12131b] shadow-xl transition lg:bottom-8",
+      "fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-[#151516] shadow-xl transition lg:bottom-8",
       notice ? "opacity-100" : "pointer-events-none opacity-0"
     )}>{notice}</p>
   );
@@ -127,7 +127,7 @@ function ErrorLine({ error }: { error: string | null }) {
 }
 
 function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("min-w-0 rounded-[24px] border border-white/[0.07] bg-white/[0.03]", className)}>{children}</section>;
+  return <section className={cn("min-w-0 rounded-2xl border border-white/[0.07] bg-white/[0.03]", className)}>{children}</section>;
 }
 
 /* ───────────────────────────── List ───────────────────────────── */
@@ -314,8 +314,8 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
               <div role="radiogroup" aria-label="Где клиент" className="mb-3 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
                 {([["chat", "Telegram или VK"], ["email", "Почта"]] as const).map(([kind, label]) => (
                   <button key={kind} type="button" role="radio" aria-checked={clientKind === kind} onClick={() => setClientKind(kind)}
-                    className={cn("min-h-9 rounded-full px-4 text-sm font-medium transition",
-                      clientKind === kind ? "bg-white text-[#12131b]" : "text-white/65 hover:text-white")}>
+                    className={cn("min-h-9 rounded-xl px-4 text-sm font-medium transition",
+                      clientKind === kind ? "bg-white text-[#151516]" : "text-white/65 hover:text-white")}>
                     {label}
                   </button>
                 ))}
@@ -326,7 +326,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
               {requestId ? null : clientKind === "email"
                 ? <Input name="email" type="email" maxLength={254} required placeholder="Почта клиента" aria-label="Почта клиента" className={inputClass} />
                 : chats === null
-                  ? <div className={cn(inputClass, "flex items-center gap-2 text-white/50 sm:col-span-2")}><Loader2 className="size-4 animate-spin" aria-hidden /> Загружаем чаты…</div>
+                  ? <div className={cn(inputClass, "flex items-center gap-2 text-white/60 sm:col-span-2")}><Loader2 className="size-4 animate-spin" aria-hidden /> Загружаем чаты…</div>
                   : chats.length || bots.length
                     ? <ChatClientPicker chats={chats} selected={contactId} onSelect={setContactId} inviting={inviting} onInvite={setInviting}
                         channels={bots} channel={bot} onChannel={setBot} />
@@ -354,20 +354,20 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
 
       {loading && !projects ? (
         <div className="grid gap-3 md:grid-cols-2" aria-busy="true">
-          {[0, 1].map((index) => <div key={index} aria-hidden className="h-[112px] animate-pulse rounded-[22px] bg-white/[0.04] motion-reduce:animate-none" />)}
+          {[0, 1].map((index) => <div key={index} aria-hidden className="h-[112px] animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />)}
         </div>
       ) : projects?.length ? (
         <div className="space-y-6">
           {[["", active], ["Завершённые", closed]].map(([title, list]) => (list as Summary[]).length ? (
             <section key={String(title) || "active"} className="space-y-3">
-              {title ? <h2 className="text-xs font-medium text-white/45">{title as string}</h2> : null}
+              {title ? <h2 className="text-xs font-medium text-white/60">{title as string}</h2> : null}
               <ul aria-label={title ? "Завершённые проекты" : "Ваши проекты"} className="grid gap-3 md:grid-cols-2">
                 {(list as Summary[]).map((project) => (
                   <li key={project.id}>
                     <Link
                       href={detailPath(project.id)}
                       className={cn(
-                        "group flex h-full min-w-0 flex-col rounded-[22px] border border-white/[0.07] bg-white/[0.03] p-5 transition hover:border-white/15 hover:bg-white/[0.05]",
+                        "group flex h-full min-w-0 flex-col rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 transition hover:border-white/15 hover:bg-white/[0.05]",
                         CLOSED.includes(project.status) && "opacity-70"
                       )}
                     >
@@ -376,7 +376,7 @@ export function PartnerProjects({ canCreate, invite, requestId }: { canCreate: b
                         {project.unread ? <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[var(--ux-accent)]" aria-label="Новые сообщения" /> : null}
                       </div>
                       {project.description ? <p className="mt-1.5 line-clamp-2 text-sm text-white/55">{project.description}</p> : null}
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-white/50">
+                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-white/60">
                         <StatusPill status={project.status} />
                         {project.deadline ? <span className="inline-flex items-center gap-1"><Calendar className="size-3.5" aria-hidden /> до {dayFormat.format(new Date(project.deadline))}</span> : null}
                         {project.unread ? <span className="font-medium text-white/80">Новые сообщения</span> : null}
@@ -471,7 +471,7 @@ function NextStep({ data, pending, mutate, inviteFailed, onQuickRelease }: {
       title = partner ? "Ждём исходники" : "Загрузите исходники";
       text = partner ? "Клиент загружает дорожки и референсы. Когда всё будет, начните работу." : "Добавьте дорожки, биты и референсы справа в «Файлах» — партнёр получит уведомление.";
       if (partner) action = (
-        <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "in_progress" }, "Работа началась.")} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+        <button type="button" disabled={pending} onClick={() => void mutate({ action: "status", status: "in_progress" }, "Работа началась.")} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
           Начать работу
         </button>
       );
@@ -510,7 +510,7 @@ function NextStep({ data, pending, mutate, inviteFailed, onQuickRelease }: {
             if (window.confirm(`Утвердить «${fileName(proposed)}» как финальный мастер?`)) {
               void mutate({ action: "review", fileId: proposed.id, decision: "approve", comment: "" }, "Мастер утверждён.");
             }
-          }} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+          }} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--ux-accent)] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
             <Check className="size-4" aria-hidden /> Утвердить мастер
           </button>
           <button type="button" onClick={() => setAskChanges(true)} className="inline-flex min-h-10 items-center rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white hover:bg-white/[0.14]">
@@ -604,7 +604,7 @@ function NextStep({ data, pending, mutate, inviteFailed, onQuickRelease }: {
   }[tone];
 
   return (
-    <section aria-label="Следующий шаг" className={cn("rounded-[24px] border p-5 sm:p-6", toneClass)}>
+    <section aria-label="Следующий шаг" className={cn("rounded-2xl border p-5 sm:p-6", toneClass)}>
       <h2 className="text-lg font-semibold text-white">{title}</h2>
       {text ? <div className="mt-1.5 max-w-2xl text-sm leading-relaxed text-white/65">{text}</div> : null}
       {media ? (
@@ -649,7 +649,7 @@ function Chat({ data, pending, loadingOlder, loadOlder, mutate, refresh }: {
     <Panel className="flex min-h-[420px] flex-col">
       <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-3.5">
         <h2 className="text-[15px] font-semibold text-white">{data.project.internal ? "История переписки" : "Переписка"}</h2>
-        <button type="button" disabled={pending || loadingOlder} onClick={refresh} className="grid size-8 place-items-center rounded-full text-white/50 hover:bg-white/[0.08] hover:text-white" aria-label="Обновить переписку">
+        <button type="button" disabled={pending || loadingOlder} onClick={refresh} className="grid size-8 place-items-center rounded-full text-white/60 hover:bg-white/[0.08] hover:text-white" aria-label="Обновить переписку">
           <RefreshCw className={cn("size-4", pending && "animate-spin")} aria-hidden />
         </button>
       </header>
@@ -682,7 +682,7 @@ function Chat({ data, pending, loadingOlder, loadOlder, mutate, refresh }: {
                         ))}
                       </ul>
                     ) : null}
-                    <time dateTime={message.createdAt} className={cn("mt-1 block text-right text-[10px]", mine ? "text-white/70" : "text-white/40")}>
+                    <time dateTime={message.createdAt} className={cn("mt-1 block text-right text-[10px]", mine ? "text-white/70" : "text-white/50")}>
                       {timeFormat.format(new Date(message.createdAt))}
                     </time>
                   </div>
@@ -691,7 +691,7 @@ function Chat({ data, pending, loadingOlder, loadOlder, mutate, refresh }: {
             })}
           </ol>
         ) : (
-          <div className="grid h-full min-h-[200px] place-items-center text-center text-sm text-white/45">
+          <div className="grid h-full min-h-[200px] place-items-center text-center text-sm text-white/60">
             {canSend ? "Напишите первое сообщение — обсудите задачу и сроки." : "Сообщений нет."}
           </div>
         )}
@@ -709,7 +709,7 @@ function Chat({ data, pending, loadingOlder, loadOlder, mutate, refresh }: {
                     aria-pressed={on}
                     disabled={!on && attach.length >= 6}
                     onClick={() => setAttach(on ? attach.filter((id) => id !== file.id) : [...attach, file.id])}
-                    className={cn("max-w-[220px] truncate rounded-full px-2.5 py-1 text-xs transition disabled:opacity-40", on ? "bg-white text-[#12131b]" : "bg-white/[0.07] text-white/75 hover:bg-white/[0.12]")}
+                    className={cn("max-w-[220px] truncate rounded-full px-2.5 py-1 text-xs transition disabled:opacity-40", on ? "bg-white text-[#151516]" : "bg-white/[0.07] text-white/75 hover:bg-white/[0.12]")}
                   >
                     {fileName(file)}
                   </button>
@@ -773,7 +773,7 @@ function FileRow({ project, file, pending, mutate, latest = false }: {
               if (label) void mutate({ action: "rename_file", fileId: file.id, label }, "Название сохранено.").then((ok) => ok && setEditing(false));
             }}>
               <Input name="label" required maxLength={120} autoFocus defaultValue={fileName(file)} aria-label="Название" className={cn(inputClass, "h-8 text-sm")} />
-              <button type="submit" disabled={pending} className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#12131b]" aria-label="Сохранить"><Check className="size-4" aria-hidden /></button>
+              <button type="submit" disabled={pending} className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#151516]" aria-label="Сохранить"><Check className="size-4" aria-hidden /></button>
               <button type="button" onClick={() => setEditing(false)} className="grid size-8 shrink-0 place-items-center rounded-lg text-white/55 hover:bg-white/[0.08]" aria-label="Отмена"><X className="size-4" aria-hidden /></button>
             </form>
           ) : (
@@ -783,14 +783,14 @@ function FileRow({ project, file, pending, mutate, latest = false }: {
               {proposed ? <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--ux-accent)_28%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-white">На согласовании</span> : null}
             </p>
           )}
-          <p className="mt-0.5 truncate text-[11px] text-white/45">
+          <p className="mt-0.5 truncate text-[11px] text-white/60">
             {kindLabels[file.kind]} · {sizeFormat.format(file.sizeBytes / 1024 / 1024)} МБ · {file.author === project.role ? "вы" : otherSide[project.role].toLowerCase()} · {timeFormat.format(new Date(file.createdAt))}
           </p>
         </div>
         {!editing ? (
           <div className="flex shrink-0 items-center">
             {canRename ? (
-              <button type="button" onClick={() => setEditing(true)} className="grid size-8 place-items-center rounded-lg text-white/40 opacity-100 hover:bg-white/[0.08] hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100" aria-label={`Переименовать «${fileName(file)}»`}>
+              <button type="button" onClick={() => setEditing(true)} className="grid size-8 place-items-center rounded-lg text-white/50 opacity-100 hover:bg-white/[0.08] hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100" aria-label={`Переименовать «${fileName(file)}»`}>
                 <Pencil className="size-3.5" aria-hidden />
               </button>
             ) : null}
@@ -834,7 +834,7 @@ function Files({ data, pending, mutate, prepare, finish, onUploaded }: {
         <h2 className="text-[15px] font-semibold text-white">Файлы</h2>
         <div role="tablist" aria-label="Файлы" className="flex rounded-full bg-white/[0.05] p-0.5 text-xs">
           {([["versions", "Версии", versions.length], ["materials", "Материалы", materials.length]] as const).map(([id, label, total]) => (
-            <button key={id} role="tab" type="button" aria-selected={view === id} onClick={() => setView(id)} className={cn("rounded-full px-3 py-1.5 font-medium transition", view === id ? "bg-white text-[#12131b]" : "text-white/65 hover:text-white")}>
+            <button key={id} role="tab" type="button" aria-selected={view === id} onClick={() => setView(id)} className={cn("rounded-full px-3 py-1.5 font-medium transition", view === id ? "bg-white text-[#151516]" : "text-white/65 hover:text-white")}>
               {label}{total ? ` · ${total}` : ""}
             </button>
           ))}
@@ -846,7 +846,7 @@ function Files({ data, pending, mutate, prepare, finish, onUploaded }: {
             {list.map((file, index) => <FileRow key={file.id} project={project} file={file} pending={pending} mutate={mutate} latest={index === 0} />)}
           </ul>
         ) : (
-          <p className="px-2 py-6 text-center text-sm text-white/45">
+          <p className="px-2 py-6 text-center text-sm text-white/60">
             {view === "versions" ? "Здесь будут Demo, Mix и Master — каждая версия сохраняется." : "Дорожки, биты, референсы и другие материалы."}
           </p>
         )}
@@ -861,12 +861,12 @@ function Files({ data, pending, mutate, prepare, finish, onUploaded }: {
         ) : null}
         {view === "versions" && reviews.length ? (
           <details className="px-2 pb-1">
-            <summary className="cursor-pointer list-none text-xs font-medium text-white/45 hover:text-white/70">История согласования · {reviews.length}</summary>
+            <summary className="cursor-pointer list-none text-xs font-medium text-white/60 hover:text-white/70">История согласования · {reviews.length}</summary>
             <ol className="mt-3 space-y-2.5 border-l border-white/10 pl-4">
               {reviews.map((entry) => (
                 <li key={entry.id} className="text-xs text-white/70">
                   <p><span className="font-semibold text-white">{decisionLabels[entry.decision]}</span> · {names.get(entry.fileId) ?? "версия"}</p>
-                  <p className="text-white/40">{entry.author === project.role ? "вы" : otherSide[project.role].toLowerCase()} · {timeFormat.format(new Date(entry.createdAt))}</p>
+                  <p className="text-white/50">{entry.author === project.role ? "вы" : otherSide[project.role].toLowerCase()} · {timeFormat.format(new Date(entry.createdAt))}</p>
                   {entry.comment ? <p className="mt-0.5 whitespace-pre-wrap break-words text-white/70">{entry.comment}</p> : null}
                 </li>
               ))}
@@ -985,7 +985,7 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
       {loading ? (
         <div aria-busy="true" className="space-y-3">
           <div className="h-10 w-2/3 animate-pulse rounded-xl bg-white/[0.05]" />
-          <div className="h-36 animate-pulse rounded-[24px] bg-white/[0.04]" />
+          <div className="h-36 animate-pulse rounded-2xl bg-white/[0.04]" />
         </div>
       ) : (
         <button type="button" onClick={reload} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm text-white hover:bg-white/[0.12]">
@@ -1019,7 +1019,7 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
             <summary className="grid size-10 cursor-pointer list-none place-items-center rounded-xl bg-white/[0.06] text-white/70 hover:bg-white/[0.1] hover:text-white" aria-label="Ещё действия">
               <MoreHorizontal className="size-4" aria-hidden />
             </summary>
-            <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-white/10 bg-[#1a1b24] p-1.5 shadow-2xl">
+            <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-white/10 bg-[#1a1a1b] p-1.5 shadow-2xl">
               {extraStatuses.map((status) => (
                 <button
                   key={status}
@@ -1049,7 +1049,7 @@ export function PartnerProjectDetail({ id, initialTab, inviteFailed }: { id: str
 
       {showChat && <div role="tablist" aria-label="Разделы проекта" className="flex rounded-full bg-white/[0.05] p-1 lg:hidden">
         {([["chat", "Переписка"], ["files", "Файлы"]] as const).map(([value, label]) => (
-          <button key={value} role="tab" type="button" aria-selected={mobileTab === value} onClick={() => setMobileTab(value)} className={cn("flex-1 rounded-full py-2 text-sm font-medium transition", mobileTab === value ? "bg-white text-[#12131b]" : "text-white/65")}>
+          <button key={value} role="tab" type="button" aria-selected={mobileTab === value} onClick={() => setMobileTab(value)} className={cn("flex-1 rounded-full py-2 text-sm font-medium transition", mobileTab === value ? "bg-white text-[#151516]" : "text-white/65")}>
             {label}
           </button>
         ))}

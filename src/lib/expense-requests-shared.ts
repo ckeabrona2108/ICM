@@ -90,6 +90,8 @@ export function bankNameMatchesContract(bankShownName: string, contractName: str
 
 export interface ExpenseRequest {
   id: string;
+  /** 1, 2, 3… for this artist, in the order he sent them. */
+  number: number;
   userId: string;
   category: ExpenseCategory;
   amount: number;

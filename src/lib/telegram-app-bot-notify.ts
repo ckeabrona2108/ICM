@@ -21,13 +21,13 @@ function escapeHtml(value: string): string {
 
 export function buildReleaseApprovedCaption(title: string, artist: string): string {
   const name = artist ? `${artist} — ${title}` : title;
-  return [
-    "🎉 <b>Релиз принят!</b>",
-    "",
-    `<b>${escapeHtml(name)}</b> прошёл модерацию и отправляется на площадки.`,
-    "",
-    "Нажмите «Отпраздновать» — там смарт-линк, чтобы сразу поделиться со слушателями."
-  ].join("\n");
+  // One template on purpose: the production minifier folds ["🎉 …", `${x}`].join() into a template
+  // with the emoji escaped twice, and artists got "\\uD83C\\uDF89" instead of the picture.
+  return `🎉 <b>Релиз принят!</b>
+
+<b>${escapeHtml(name)}</b> прошёл модерацию и отправляется на площадки.
+
+Нажмите «Отпраздновать» — там смарт-линк, чтобы сразу поделиться со слушателями.`;
 }
 
 function absoluteUrl(url: string | null): string | null {

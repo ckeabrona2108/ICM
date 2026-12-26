@@ -65,6 +65,7 @@ import { ReleaseModerationStepper } from "./release-moderation-stepper";
 import { ReleaseDetailsSheet } from "./release-details-sheet";
 import { readValidIsrc } from "@/lib/track-isrc";
 import { openPaymentPage } from "@/lib/telegram-mini-app-client";
+import { useBrokenCover } from "@/lib/use-broken-cover";
 
 interface ReleaseRowCardProps {
   release: CabinetRelease;
@@ -258,7 +259,6 @@ function ReleaseRowCardBase({
   const [withdrawDialogOpen, setWithdrawDialogOpen] = React.useState(false);
   const [withdrawing, setWithdrawing] = React.useState(false);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
-  const [coverBroken, setCoverBroken] = React.useState(false);
   const primaryCoverCandidate =
     release.coverUrlCandidates?.find((candidate) => candidate.trim().length > 0) ?? "";
   const coverSource = release.coverUrl || primaryCoverCandidate || release.cover || "";
@@ -276,9 +276,9 @@ function ReleaseRowCardBase({
   const videoShotHref = isReleasedToStores && !release.labelRelease ? `/dashboard/releases/${release.id}/edit?add=video-shot` : null;
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
   const canRequestReleaseDeletion = release.status !== "draft" && !release.labelRelease;
-  const activeCoverSrc = !coverBroken
-    ? resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null })
-    : null;
+  const coverHref = resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null });
+  const cover = useBrokenCover(coverHref);
+  const activeCoverSrc = cover.broken ? null : coverHref;
   const title = release.title?.trim() || "Без названия";
   const artist = release.artist?.trim() || "Исполнитель не указан";
   const releaseDate = readableDate(release.releaseDate);
@@ -372,10 +372,6 @@ function ReleaseRowCardBase({
   // Smart Link создаётся только для принятых релизов с UPC — у остальных кнопка вела бы в никуда.
   const hasSmartLink =
     ["approved", "distributed", "dsp_confirmed"].includes(release.status) && Boolean(release.upc?.trim());
-
-  React.useEffect(() => {
-    setCoverBroken(false);
-  }, [release.id]);
 
   const handleDeleteDraft = React.useCallback(async () => {
     if (release.status !== "draft") return;
@@ -739,17 +735,12 @@ function ReleaseRowCardBase({
               {isRenderableCover ? (
                 // Keep release cards stable even when remote host is not configured in next/image.
                 <img
-                  ref={(img) => {
-                    // A cover that failed before hydration never fires onError: check it once mounted.
-                    if (img && img.complete && img.naturalWidth === 0) setCoverBroken(true);
-                  }}
+                  ref={cover.ref}
                   src={activeCoverSrc ?? ""}
                   alt=""
                   className="h-full w-full object-cover"
                   loading="lazy"
-                  onError={() => {
-                    setCoverBroken(true);
-                  }}
+                  onError={cover.onError}
                 />
               ) : (
                 <div className="grid h-full w-full place-items-center">

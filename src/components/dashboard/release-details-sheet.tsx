@@ -8,6 +8,7 @@ import { ArrowLeft, Check, ChevronRight, Copy, CreditCard, ExternalLink, Link2, 
 
 import { cn } from "@/lib/utils";
 import type { TrackQuickPreviewData } from "@/lib/track-quick-preview";
+import { useBrokenCover } from "@/lib/use-broken-cover";
 
 export interface ReleaseSheetTrack {
   num: number;
@@ -148,7 +149,7 @@ const iconButton =
 function ReleaseView(props: ReleaseDetailsSheetProps) {
   const { releaseId, title, artist, coverSrc, chips, stepper, rows, distribution, tracks, note, awaitingPayment, smartLink } =
     props;
-  const [coverBroken, setCoverBroken] = React.useState(false);
+  const cover = useBrokenCover(coverSrc);
   return (
     <>
       <SheetHeader
@@ -158,8 +159,8 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
         onClose={props.onClose}
         leading={
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[12px] bg-white/[0.05]">
-            {coverSrc && !coverBroken ? (
-              <img src={coverSrc} alt="" className="h-full w-full object-cover" onError={() => setCoverBroken(true)} />
+            {coverSrc && !cover.broken ? (
+              <img src={coverSrc} alt="" className="h-full w-full object-cover" ref={cover.ref} onError={cover.onError} />
             ) : (
               <div className="grid h-full w-full place-items-center">
                 <Music2 className="h-5 w-5 text-white/50" />

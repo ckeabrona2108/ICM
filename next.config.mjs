@@ -34,6 +34,17 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   // Drop the "X-Powered-By: Next.js" header that advertises the framework.
   poweredByHeader: false,
+  async redirects() {
+    // Answered by the server before the page starts to render: a redirect() inside a page that is already
+    // streaming its loading screen now and then crashes the Next 14 router (React error #310).
+    return [
+      ["/dashboard/ai-studio", "/dashboard/ai-studio/image"],
+      ["/dashboard/ai-recommendations", "/dashboard/statistics"],
+      ["/dashboard/marketplace", "/dashboard/plugins"],
+      ["/dashboard/partner/studio", "/dashboard/studio"],
+      ["/dashboard/community/artists/:slug", "/dashboard/community"]
+    ].map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
   async headers() {
     return [
       {

@@ -439,86 +439,35 @@ test("listAnalyticsReleases falls back to raw query when snapshot groupBy fails"
   assert.equal(releases[0]?.streams, 5100);
 });
 
-test("analytics summary fast path serves yearly overview and releases without snapshot scan", async () => {
+test("the period counts back from the newest report of everyone, with empty days as zeros", async () => {
+  const rows = [
+    { report_date: new Date("2026-12-08T01:00:00.000Z"), streams: 500, pay_streams: 200 },
+    { report_date: new Date("2026-12-22T01:00:00.000Z"), streams: 7, pay_streams: 3 }
+  ];
   const prisma = {
     release: {
-      findMany: async (args?: { where?: { id?: { in?: string[] } } }) => {
-        if (args?.where?.id?.in) {
-          return [
-            {
-              id: "release_year",
-              title: "Summary Year Release",
-              upc: "5063635044004",
-              user: { name: "Artist" }
-            }
-          ];
-        }
-
-        return [
-          {
-            id: "release_year",
-            status: "approved",
-            confirmed: true,
-            upc: "5063635044004",
-            roles: {}
-          }
-        ];
-      }
+      findMany: async () => [{ id: "release-1", status: "approved", confirmed: true, upc: "123", roles: {}, title: "Релиз", user: { name: "Артист" } }]
     },
     analytics_report_snapshots: {
-      groupBy: async () => {
-        throw new Error("snapshot scan should not be used");
+      aggregate: async () => ({ _max: { report_date: new Date("2026-12-25T01:00:00.000Z") } }),
+      groupBy: async ({ by, where }: { by: string[]; where: { report_date?: { gte: Date } } }) => {
+        const found = rows.filter((row) => !where.report_date || row.report_date >= where.report_date.gte);
+        if (by.includes("report_date") && !by.includes("platform")) {
+          const sorted = where.report_date ? found : [...found].reverse();
+          return sorted.map((row) => ({ report_date: row.report_date, _sum: row }));
+        }
+        return found.map((row) => ({ ...row, platform: "VK Музыка", release_id: "release-1", _sum: row }));
       }
-    },
-    analytics_daily_summaries: {
-      findMany: async () => [
-        {
-          release_id: "release_year",
-          report_date: new Date("2025-12-30T18:00:00.000Z"),
-          total_streams: 11,
-          total_pay_streams: 4
-        },
-        {
-          release_id: "release_year",
-          report_date: new Date("2025-11-22T18:00:00.000Z"),
-          total_streams: 13,
-          total_pay_streams: 4
-        }
-      ]
-    },
-    analytics_platform_summaries: {
-      findMany: async () => [
-        {
-          report_date: new Date("2025-12-30T18:00:00.000Z"),
-          platform: "Yandex",
-          streams: 11,
-          pay_streams: 4
-        },
-        {
-          report_date: new Date("2025-11-22T18:00:00.000Z"),
-          platform: "Yandex",
-          streams: 13,
-          pay_streams: 4
-        }
-      ]
     }
   } as never;
 
-  const overview = await getAnalyticsOverview(prisma, {
-    user_id: "user_1",
-    days: 365
-  });
-  const releases = await listAnalyticsReleases(prisma, {
-    user_id: "user_1",
-    days: 365
-  });
-
-  assert.equal(overview.totalStreams, 24);
-  assert.equal(overview.totalPayStreams, 8);
-  assert.equal(overview.topPlatform, "Yandex");
-  assert.equal(releases.length, 1);
-  assert.equal(releases[0]?.release_id, "release_year");
-  assert.equal(releases[0]?.streams, 24);
+  const overview = await getAnalyticsOverview(prisma, { user_id: "user-1", days: 7 });
+  assert.equal(overview.totalStreams, 7);
+  assert.equal(overview.latestReportDate, "2026-12-25");
+  assert.deepEqual(overview.chart.map((point) => point.streams), [0, 0, 0, 7, 0, 0, 0]);
+  assert.equal(overview.platformsBreakdown[0].streams, 7);
+  const releases = await listAnalyticsReleases(prisma, { user_id: "user-1", days: 7 });
+  assert.equal(releases[0].streams, 7);
 });
 
 test("getAnalyticsOverview falls back to release UPCs when snapshots are attached to another user", async () => {

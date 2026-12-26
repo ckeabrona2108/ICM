@@ -3,6 +3,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import type { AnalyticsTableApiResponse, AnalyticsTableRowResponse } from "@/lib/api/contracts";
 import { audienceDisplayValue, audienceValueLabel, type AudienceDimension } from "@/lib/analytics-audience";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
+import { analyticsCountryKey, analyticsCountryVariants } from "@/lib/analytics-country";
+import { latestAnalyticsReportDate, sqlTimestamp } from "@/lib/analytics-window";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
 import { normalizeAnalyticsPlatform } from "@/lib/analytics-platform";
 import { listAnalyticsAccessibleReleaseIds } from "@/lib/analytics-query-service";
@@ -65,7 +67,7 @@ export async function getAnalyticsTable(
 ): Promise<AnalyticsTableApiResponse> {
   const days = normalizeAnalyticsPeriodDays(params.days);
   const platform = params.platform?.trim() ? normalizeAnalyticsPlatform(params.platform) : null;
-  const country = params.country?.trim().toUpperCase() || null;
+  const country = analyticsCountryVariants(params.country);
   const breakdowns = sanitizeBreakdowns(params.content, params.breakdowns, { platform: Boolean(platform), country: Boolean(country) });
   const empty: AnalyticsTableApiResponse = { breakdowns, rows: [], total_rows: 0, from: null, to: null };
 
@@ -89,7 +91,7 @@ export async function getAnalyticsTable(
   const latestDay = async (scope: Prisma.Sql) => (await prisma.$queryRaw<Array<{ day: Date | null }>>(Prisma.sql`
     SELECT MAX("report_date") AS day FROM ${SOURCE_TABLES.report} WHERE ${scope}
       ${platform ? Prisma.sql`AND "platform" = ${platform}` : Prisma.empty}
-      ${country ? Prisma.sql`AND "country" = ${country}` : Prisma.empty}
+      ${country ? Prisma.sql`AND "country" IN (${Prisma.join(country)})` : Prisma.empty}
   `))[0]?.day ?? null;
 
   let reportScope = owned;
@@ -104,6 +106,8 @@ export async function getAnalyticsTable(
     latest = await latestDay(reportScope);
   }
   if (!latest) return empty;
+  const reportLatest = await latestAnalyticsReportDate(prisma, days);
+  if (reportLatest && reportLatest > latest) latest = reportLatest;
   const end = new Date(`${toDay(latest)}T00:00:00.000Z`);
   const start = new Date(end);
   start.setUTCDate(start.getUTCDate() - days + 1);
@@ -134,9 +138,9 @@ export async function getAnalyticsTable(
              ${column(by.value, Prisma.sql`"value"`)} AS value,
              SUM("streams") AS streams, SUM("pay_streams") AS pay_streams, COUNT(*) OVER () AS total_rows
       FROM ${SOURCE_TABLES[from]}
-      WHERE ${from === "report" ? reportScope : owned} AND "report_date" >= ${start} AND "report_date" < ${end}
+      WHERE ${from === "report" ? reportScope : owned} AND "report_date" >= ${sqlTimestamp(start)} AND "report_date" < ${sqlTimestamp(end)}
         ${platform && from !== "audience" ? Prisma.sql`AND "platform" = ${platform}` : Prisma.empty}
-        ${country && from === "report" ? Prisma.sql`AND "country" = ${country}` : Prisma.empty}
+        ${country && from === "report" ? Prisma.sql`AND "country" IN (${Prisma.join(country)})` : Prisma.empty}
         ${from === "audience" ? Prisma.sql`AND "dimension" = ${audience ?? ""}` : Prisma.empty}
       ${groups.length > 0 ? Prisma.sql`GROUP BY ${Prisma.join(groups)}` : Prisma.empty}
       HAVING SUM("streams") > 0 OR SUM("pay_streams") > 0
@@ -180,7 +184,8 @@ export async function getAnalyticsTable(
     const release = group.release_id ? byId.get(group.release_id) : undefined;
     const value = audience ? (missing ? "none" : audienceDisplayValue(audience, group.value ?? "unknown")) : null;
     const isrc = group.isrc && !group.isrc.startsWith("#") ? group.isrc : null;
-    const key = [group.release_id, group.isrc, group.country, group.platform, group.day, value, missing ? "missing" : ""].join("|");
+    const country = group.country ? analyticsCountryKey(group.country) : null;
+    const key = [group.release_id, group.isrc, country, group.platform, group.day, value, missing ? "missing" : ""].join("|");
     const known = rows.get(key);
     if (known) {
       known.streams += Number(group.streams ?? 0);
@@ -199,7 +204,7 @@ export async function getAnalyticsTable(
       artist: release ? release.performer?.trim() || release.user.name : null,
       upc: release?.upc ?? null,
       isrc,
-      country: group.country,
+      country,
       platform: group.platform,
       date: group.day,
       audience: audience ? (missing ? null : audienceValueLabel(audience, value ?? "unknown")) : null,

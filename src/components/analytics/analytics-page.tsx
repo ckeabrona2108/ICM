@@ -2,18 +2,18 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { BarChart3, Sparkles } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import {
+  ANALYTICS_FILTER_PERIODS,
   AnalyticsFilters,
   DEFAULT_ANALYTICS_FILTERS,
   type AnalyticsFilterState
 } from "@/components/analytics/analytics-filters";
 import { AnalyticsOverviewCard } from "@/components/analytics/analytics-overview-card";
 import { AnalyticsTableCard } from "@/components/analytics/analytics-table-card";
-import { AnalyticsAiInsights } from "@/components/analytics/analytics-ai-insights";
 import { AnalyticsAudienceSection } from "@/components/analytics/analytics-audience-section";
 import {
   ANALYTICS_MINT,
@@ -129,7 +129,6 @@ export function AnalyticsPage() {
   const [filters, setFilters] = React.useState<AnalyticsFilterState>(DEFAULT_ANALYTICS_FILTERS);
   const [focusedPlatform, setFocusedPlatform] = React.useState("");
   const [chartMode, setChartMode] = React.useState<"total" | "platforms">("total");
-  const [aiOpen, setAiOpen] = React.useState(false);
 
   const overviewUrl = `/api/analytics/overview?${buildQuery(filters, { withRelease: true })}`;
   const releasesUrl = `/api/analytics/releases?${buildQuery(filters, { withRelease: false })}`;
@@ -212,30 +211,25 @@ export function AnalyticsPage() {
 
   const countryRows = countriesState.data?.countries_breakdown ?? [];
   const countryTotal = countryRows.reduce((sum, item) => sum + item.streams, 0);
-  const hasData = Boolean(overview && (overview.total_streams > 0 || overview.chart.length > 0));
+  const hasData = Boolean(overview && (overview.total_streams > 0 || overview.total_pay_streams > 0));
+  const narrowed = Boolean(filters.releaseId || filters.country || filters.upc.trim() || filters.platform);
+  const otherPeriods = ANALYTICS_FILTER_PERIODS.filter(
+    (period) => period.days !== filters.days && overview?.periods_with_plays?.includes(period.days)
+  );
 
   return (
     <DashboardShell>
       {/* Filters live on their own row so the header does not jump when "Сбросить" appears. */}
       <div ref={topRef} className="scroll-mt-24 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[32px] font-semibold tracking-[-0.03em] text-white sm:text-[36px]">Аналитика</h1>
-            <p className="mt-1 text-[15px] text-white/65">Прослушивания ваших релизов на всех площадках</p>
-          </div>
-          <button
-            type="button"
-            aria-expanded={aiOpen}
-            onClick={() => setAiOpen((value) => !value)}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#7b61ff] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#8a73ff]"
-          >
-            <Sparkles className="h-4 w-4" /> {aiOpen ? "Скрыть разбор" : "Разбор от AI"}
-          </button>
+        <div>
+          <h1 className="text-[32px] font-semibold tracking-[-0.03em] text-white sm:text-[36px]">Аналитика</h1>
+          <p className="mt-1 text-[15px] text-white/65">Прослушивания ваших релизов на всех площадках</p>
         </div>
         <AnalyticsFilters
           value={filters}
           releases={releases}
           platforms={platformOptions}
+          countries={countryRows.map((item) => item.country)}
           selectedRelease={selectedRelease}
           refreshing={refreshing}
           onChange={(next) => {
@@ -254,16 +248,48 @@ export function AnalyticsPage() {
       {!overviewState.loading && !overviewState.error && !hasData ? (
         <AnalyticsCard className="py-12 text-center">
           <BarChart3 className="mx-auto h-10 w-10 text-white/50" />
-          <p className="mt-4 text-[18px] font-semibold text-white">Данных пока нет</p>
-          <p className="mx-auto mt-2 max-w-md text-[14px] text-white/55">
-            Статистика появится после первого отчёта площадок. Обычно это 2–5 дней после выхода релиза.
-          </p>
+          {narrowed ? (
+            <>
+              <p className="mt-4 text-[18px] font-semibold text-white">По этим фильтрам прослушиваний нет</p>
+              <button
+                type="button"
+                onClick={() => setFilters({ ...DEFAULT_ANALYTICS_FILTERS, days: filters.days })}
+                className="mt-4 inline-flex h-10 items-center rounded-xl bg-white/[0.08] px-4 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.12]"
+              >
+                Показать все релизы
+              </button>
+            </>
+          ) : otherPeriods.length > 0 ? (
+            <>
+              <p className="mt-4 text-[18px] font-semibold text-white">За этот период прослушиваний нет</p>
+              <p className="mx-auto mt-2 max-w-md text-[14px] text-white/65">Прослушивания есть за другой срок:</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {otherPeriods.map((period) => (
+                  <button
+                    key={period.days}
+                    type="button"
+                    onClick={() => setFilters((prev) => ({ ...prev, days: period.days }))}
+                    className="inline-flex h-10 items-center rounded-xl bg-white/[0.08] px-4 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.12]"
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : overview?.latest_report_date ? (
+            <p className="mt-4 text-[18px] font-semibold text-white">За этот период прослушиваний нет</p>
+          ) : (
+            <>
+              <p className="mt-4 text-[18px] font-semibold text-white">Прослушиваний пока нет</p>
+              <p className="mx-auto mt-2 max-w-md text-[14px] text-white/65">
+                Статистика появится, когда площадки пришлют отчёт с вашими релизами. Обычно это 2–5 дней после выхода.
+              </p>
+            </>
+          )}
         </AnalyticsCard>
       ) : (
         <div className={cn("space-y-4 transition-opacity duration-200 sm:space-y-5", refreshing && "opacity-60")} aria-busy={refreshing}>
           <AnalyticsOverviewCard data={overview} countries={countriesState.data} loading={overviewState.loading} />
-
-          {aiOpen ? <AnalyticsAiInsights filters={filters} /> : null}
 
           <AnalyticsCard
             title={focusedPlatform ? `Динамика · ${focusedPlatform}` : "Динамика прослушиваний"}

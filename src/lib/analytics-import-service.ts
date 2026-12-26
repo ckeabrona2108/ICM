@@ -3,6 +3,7 @@ import { markLegacyStale } from "@/lib/legacy/stale";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { applyAnalyticsPeriodVariant, normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
+import { sqlTimestamp } from "@/lib/analytics-window";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
 import {
   normalizeAnalyticsPlatform,
@@ -414,7 +415,7 @@ async function groupByPlatformSafe(
     if (!isUnknownPlatformFieldError(error)) throw error;
   }
 
-  const conditions: Prisma.Sql[] = [Prisma.sql`"report_date" = ${where.report_date}`];
+  const conditions: Prisma.Sql[] = [Prisma.sql`"report_date" = ${sqlTimestamp(where.report_date)}`];
   if (where.user_id) conditions.push(Prisma.sql`"user_id" = ${where.user_id}`);
   if (where.release_id) conditions.push(Prisma.sql`"release_id" = ${where.release_id}`);
 
@@ -1345,12 +1346,12 @@ async function recomputeSummariesForReportDateBulk(params: {
       const previous = await tx.$queryRaw<Array<{ report_date: Date | null }>>(Prisma.sql`
         SELECT MAX("report_date") AS "report_date"
         FROM "analytics_report_snapshots"
-        WHERE "report_date" < ${reportDate}
+        WHERE "report_date" < ${sqlTimestamp(reportDate)}
       `);
       const previousReportDate = previous[0]?.report_date ?? null;
 
-      await tx.$executeRaw(Prisma.sql`DELETE FROM "analytics_daily_summaries" WHERE "report_date" = ${reportDate}`);
-      await tx.$executeRaw(Prisma.sql`DELETE FROM "analytics_platform_summaries" WHERE "report_date" = ${reportDate}`);
+      await tx.$executeRaw(Prisma.sql`DELETE FROM "analytics_daily_summaries" WHERE "report_date" = ${sqlTimestamp(reportDate)}`);
+      await tx.$executeRaw(Prisma.sql`DELETE FROM "analytics_platform_summaries" WHERE "report_date" = ${sqlTimestamp(reportDate)}`);
 
       // Итоги пользователя (release_id IS NULL) и релиза за дату.
       for (const scope of ["user", "release"] as const) {
@@ -1372,7 +1373,7 @@ async function recomputeSummariesForReportDateBulk(params: {
           WITH base AS (
             SELECT "user_id", "release_id", "country", "platform", "streams", "pay_streams"
             FROM "analytics_report_snapshots"
-            WHERE "report_date" = ${reportDate}
+            WHERE "report_date" = ${sqlTimestamp(reportDate)}
           ),
           totals AS (
             SELECT ${groupKey}, SUM("streams")::int AS "streams", SUM("pay_streams")::int AS "pay_streams",
@@ -1397,7 +1398,7 @@ async function recomputeSummariesForReportDateBulk(params: {
             "id", "user_id", "release_id", "report_date", "total_streams", "total_pay_streams",
             "countries_count", "top_country", "releases_count", "top_platform", "platforms_count", "updated_at"
           )
-          SELECT gen_random_uuid()::text, totals."user_id", ${summaryRelease}, ${reportDate}, totals."streams",
+          SELECT gen_random_uuid()::text, totals."user_id", ${summaryRelease}, ${sqlTimestamp(reportDate)}, totals."streams",
                  totals."pay_streams", totals."countries_count", by_country."country", totals."releases_count",
                  top_platform."platform", platform_counts."platforms_count", NOW()
           FROM totals
@@ -1410,7 +1411,7 @@ async function recomputeSummariesForReportDateBulk(params: {
           WITH base AS (
             SELECT "user_id", "release_id", COALESCE("platform", 'Unknown') AS "platform", "streams", "pay_streams"
             FROM "analytics_report_snapshots"
-            WHERE "report_date" = ${reportDate}
+            WHERE "report_date" = ${sqlTimestamp(reportDate)}
           ),
           totals AS (
             SELECT ${groupKey}, SUM("streams") AS "streams" FROM base GROUP BY ${groupKey}
@@ -1422,13 +1423,13 @@ async function recomputeSummariesForReportDateBulk(params: {
           previous AS (
             SELECT "user_id", "release_id", "platform", "streams"
             FROM "analytics_platform_summaries"
-            WHERE "report_date" = ${previousReportDate} AND ${previousScope}
+            WHERE "report_date" = ${previousReportDate ? sqlTimestamp(previousReportDate) : Prisma.sql`NULL::timestamp`} AND ${previousScope}
           )
           INSERT INTO "analytics_platform_summaries" (
             "id", "user_id", "release_id", "report_date", "platform", "streams", "pay_streams",
             "share_percent", "change_percent", "updated_at"
           )
-          SELECT gen_random_uuid()::text, by_platform."user_id", ${platformRelease}, ${reportDate},
+          SELECT gen_random_uuid()::text, by_platform."user_id", ${platformRelease}, ${sqlTimestamp(reportDate)},
                  by_platform."platform", by_platform."streams"::int, by_platform."pay_streams"::int,
                  ROUND(CASE WHEN totals."streams" > 0 THEN by_platform."streams" * 100.0 / totals."streams" ELSE 0 END, 3),
                  CASE

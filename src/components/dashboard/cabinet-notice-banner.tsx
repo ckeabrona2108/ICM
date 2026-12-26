@@ -10,17 +10,17 @@ const DISMISS_KEY = "icm-cabinet-notice-dismissed";
 
 const TONES: Record<CabinetNoticeTone, { box: string; icon: string; Icon: typeof Info }> = {
   warning: {
-    box: "border-white/[0.09] bg-[#151516]",
-    icon: "text-white/85",
+    box: "border-amber-400/60 bg-[#40300a]",
+    icon: "text-amber-300",
     Icon: AlertTriangle
   },
   info: {
-    box: "border-white/[0.09] bg-[#151516]",
+    box: "border-[#8f78ff]/70 bg-[#2e2463]",
     icon: "text-[#c4b5fd]",
     Icon: Info
   },
   success: {
-    box: "border-white/[0.09] bg-[#151516]",
+    box: "border-emerald-400/60 bg-[#0d3f2d]",
     icon: "text-emerald-300",
     Icon: CheckCircle2
   }
@@ -64,7 +64,7 @@ export function CabinetNoticeBanner({
       <div className="min-w-0">
         {notice.title ? <p className="text-[15px] font-semibold text-white">{notice.title}</p> : null}
         {notice.message ? (
-          <p className={`whitespace-pre-line text-[14px] leading-relaxed text-white/70 ${notice.title ? "mt-1" : ""}`}>
+          <p className={`whitespace-pre-line text-[14px] leading-relaxed text-white/80 ${notice.title ? "mt-1" : ""}`}>
             {notice.message}
           </p>
         ) : null}

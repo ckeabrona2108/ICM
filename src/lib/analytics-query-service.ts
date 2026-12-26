@@ -1,53 +1,16 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
+  ANALYTICS_PERIOD_OPTIONS,
   getAnalyticsPeriodVariantHour,
   normalizeAnalyticsPeriodDays
 } from "@/lib/analytics-period";
+import { analyticsCountryVariants, mergeAnalyticsCountries } from "@/lib/analytics-country";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
+import { latestAnalyticsReportDate, sqlTimestamp } from "@/lib/analytics-window";
 import { normalizeAnalyticsPlatform } from "@/lib/analytics-platform";
 import { audienceDisplayValue, audienceValueLabel, compareAgeBands, type AudienceDimension } from "@/lib/analytics-audience";
-import {
-  isPrismaColumnMissingError,
-  isPrismaTableMissingError
-} from "@/lib/prisma-errors";
 import { shouldTreatReleaseAsApproved } from "@/lib/release-counts";
 import { isReleaseHiddenFromCabinet } from "@/lib/release-deletion-state";
-
-type AnalyticsDailySummaryRepo = {
-  findMany: (args: unknown) => Promise<
-    Array<{
-      report_date: Date;
-      release_id?: string | null;
-      total_streams: number;
-      total_pay_streams: number;
-    }>
-  >;
-};
-
-type AnalyticsPlatformSummaryRepo = {
-  findMany: (args: unknown) => Promise<
-    Array<{
-      report_date: Date;
-      platform: string;
-      streams: number;
-      pay_streams: number;
-    }>
-  >;
-};
-
-function getAnalyticsDailySummaryRepo(
-  prisma: PrismaClient
-): AnalyticsDailySummaryRepo | null {
-  return (prisma as unknown as { analytics_daily_summaries?: AnalyticsDailySummaryRepo })
-    .analytics_daily_summaries ?? null;
-}
-
-function getAnalyticsPlatformSummaryRepo(
-  prisma: PrismaClient
-): AnalyticsPlatformSummaryRepo | null {
-  return (prisma as unknown as { analytics_platform_summaries?: AnalyticsPlatformSummaryRepo })
-    .analytics_platform_summaries ?? null;
-}
 
 function isUnknownSnapshotPlatformFieldError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
@@ -63,18 +26,6 @@ function isRawPlatformQueryUnavailableError(error: unknown): boolean {
   return (
     error.message.includes("column \"platform\" does not exist") ||
     error.message.includes("relation \"analytics_report_snapshots\" does not exist")
-  );
-}
-
-function isAnalyticsSummaryUnavailableError(error: unknown): boolean {
-  return (
-    isPrismaTableMissingError(error, "analytics_daily_summaries") ||
-    isPrismaTableMissingError(error, "analytics_platform_summaries") ||
-    isPrismaColumnMissingError(error, "release_id") ||
-    isPrismaColumnMissingError(error, "platform") ||
-    (error instanceof Error &&
-      (error.message.includes("analytics_daily_summaries") ||
-        error.message.includes("analytics_platform_summaries")))
   );
 }
 
@@ -102,10 +53,6 @@ function buildLegacyPeriodHourCondition(periodDays: number): Prisma.Sql {
   return Prisma.sql`EXTRACT(HOUR FROM "report_date") = ${getAnalyticsPeriodVariantHour(periodDays)}`;
 }
 
-function matchesAnalyticsPeriodVariant(date: Date, periodDays: number): boolean {
-  return date.getUTCHours() === getAnalyticsPeriodVariantHour(periodDays);
-}
-
 async function groupSnapshotPlatformsCompat(
   prisma: PrismaClient,
   where: {
@@ -114,18 +61,20 @@ async function groupSnapshotPlatformsCompat(
     period_days?: number;
     release_id?: string;
     release_ids?: string[];
-    country?: string;
+    country?: string[];
     upc?: string;
     platform?: string;
+    rangeStart?: Date;
   }
 ): Promise<Array<{ platform: string | null; _sum: { streams: number; pay_streams: number } }>> {
   const snapshotWhere = {
     user_id: where.user_id,
     ...(where.report_date ? { report_date: where.report_date } : {}),
+    ...(where.rangeStart ? { report_date: { gte: where.rangeStart } } : {}),
     ...(where.period_days ? { period_days: where.period_days } : {}),
     ...(where.release_id ? { release_id: where.release_id } : {}),
     ...(where.release_ids?.length ? { release_id: { in: where.release_ids } } : {}),
-    ...(where.country ? { country: where.country } : {}),
+    ...(where.country ? { country: { in: where.country } } : {}),
     ...(where.upc ? { upc: where.upc } : {}),
     ...(where.platform ? { platform: where.platform } : {})
   };
@@ -163,7 +112,8 @@ async function groupSnapshotPlatformsCompat(
   const conditions: Prisma.Sql[] = [
     Prisma.sql`"user_id" = ${sqlUuid(where.user_id)}`
   ];
-  if (where.report_date) conditions.push(Prisma.sql`"report_date" = ${where.report_date}`);
+  if (where.report_date) conditions.push(Prisma.sql`"report_date" = ${sqlTimestamp(where.report_date)}`);
+  if (where.rangeStart) conditions.push(Prisma.sql`"report_date" >= ${sqlTimestamp(where.rangeStart)}`);
   if (where.period_days) {
     conditions.push(
       Prisma.sql`("period_days" = ${where.period_days} OR ${buildLegacyPeriodHourCondition(where.period_days)})`
@@ -173,7 +123,7 @@ async function groupSnapshotPlatformsCompat(
   if (where.release_ids?.length) {
     conditions.push(Prisma.sql`"release_id" IN (${sqlUuidList(where.release_ids)})`);
   }
-  if (where.country) conditions.push(Prisma.sql`"country" = ${where.country}`);
+  if (where.country) conditions.push(Prisma.sql`"country" IN (${Prisma.join(where.country)})`);
   if (where.upc) conditions.push(Prisma.sql`"upc" = ${where.upc}`);
   if (where.platform) conditions.push(Prisma.sql`"platform" = ${where.platform}`);
 
@@ -210,18 +160,19 @@ async function groupSnapshotPlatformsCompat(
   }
 }
 
-async function buildAllTimePlatformsBreakdown(
+async function buildPeriodPlatformsBreakdown(
   prisma: PrismaClient,
   params: {
     user_id: string;
     release_id?: string;
     release_ids?: string[];
     period_days?: number;
-    country?: string;
+    country?: string[];
     upc?: string;
     platform?: string;
     fallbackStreams?: number;
     fallbackPayStreams?: number;
+    rangeStart?: Date | null;
   }
 ): Promise<AnalyticsOverviewResponse["platformsBreakdown"]> {
   const groups = await groupSnapshotPlatformsCompat(prisma, {
@@ -231,7 +182,8 @@ async function buildAllTimePlatformsBreakdown(
     ...(params.period_days ? { period_days: params.period_days } : {}),
     ...(params.country ? { country: params.country } : {}),
     ...(params.upc ? { upc: params.upc } : {}),
-    ...(params.platform ? { platform: params.platform } : {})
+    ...(params.platform ? { platform: params.platform } : {}),
+    ...(params.rangeStart ? { rangeStart: params.rangeStart } : {})
   });
 
   const totalStreams = groups.reduce((sum, item) => sum + (item._sum.streams ?? 0), 0);
@@ -269,7 +221,7 @@ async function groupSnapshotPlatformsChartCompat(
     release_id?: string;
     release_ids?: string[];
     period_days?: number;
-    country?: string;
+    country?: string[];
     upc?: string;
     platform?: string;
     rangeStart: Date;
@@ -283,7 +235,7 @@ async function groupSnapshotPlatformsChartCompat(
     ...(where.release_id ? { release_id: where.release_id } : {}),
     ...(where.release_ids?.length ? { release_id: { in: where.release_ids } } : {}),
     ...(where.period_days ? { period_days: where.period_days } : {}),
-    ...(where.country ? { country: where.country } : {}),
+    ...(where.country ? { country: { in: where.country } } : {}),
     ...(where.upc ? { upc: where.upc } : {}),
     ...(where.platform ? { platform: where.platform } : {})
   };
@@ -325,7 +277,7 @@ async function groupSnapshotPlatformsChartCompat(
 
   const conditions: Prisma.Sql[] = [
     Prisma.sql`"user_id" = ${sqlUuid(where.user_id)}`,
-    Prisma.sql`"report_date" >= ${where.rangeStart}`
+    Prisma.sql`"report_date" >= ${sqlTimestamp(where.rangeStart)}`
   ];
   if (where.release_id) conditions.push(Prisma.sql`"release_id" = ${sqlUuid(where.release_id)}`);
   if (where.release_ids?.length) {
@@ -336,7 +288,7 @@ async function groupSnapshotPlatformsChartCompat(
       Prisma.sql`("period_days" = ${where.period_days} OR ${buildLegacyPeriodHourCondition(where.period_days)})`
     );
   }
-  if (where.country) conditions.push(Prisma.sql`"country" = ${where.country}`);
+  if (where.country) conditions.push(Prisma.sql`"country" IN (${Prisma.join(where.country)})`);
   if (where.upc) conditions.push(Prisma.sql`"upc" = ${where.upc}`);
   if (where.platform) conditions.push(Prisma.sql`"platform" = ${where.platform}`);
 
@@ -570,8 +522,12 @@ function calculateChangePercent(current: number, previous: number): number | nul
   return Number(clampReadableChangePercent(percent).toFixed(2));
 }
 
-function buildReportRangeFromLatest(latest: Date, days: number): Date {
-  const start = new Date(latest);
+/**
+ * The period counts back from the newest report loaded for everyone, not from the artist's own last
+ * day with plays: otherwise "last 7 days" showed an old week to those who had none in the new one.
+ */
+function buildReportRangeFromLatest(ownLatest: Date, days: number, reportLatest?: Date | null): Date {
+  const start = new Date(reportLatest && reportLatest > ownLatest ? reportLatest : ownLatest);
   start.setUTCHours(0, 0, 0, 0);
   start.setUTCDate(start.getUTCDate() - days + 1);
   return start;
@@ -582,7 +538,8 @@ async function buildOverviewFromUpcs(
   params: {
     upcs: string[];
     days: number;
-    country?: string;
+    latest?: Date | null;
+    country?: string[];
     platform?: string;
     upc?: string;
   }
@@ -600,7 +557,7 @@ async function buildOverviewFromUpcs(
     Prisma.sql`"upc" IN (${Prisma.join(targetUpcs)})`,
     Prisma.sql`("period_days" = ${params.days} OR ${buildLegacyPeriodHourCondition(params.days)})`
   ];
-  if (params.country) conditions.push(Prisma.sql`"country" = ${params.country}`);
+  if (params.country) conditions.push(Prisma.sql`"country" IN (${Prisma.join(params.country)})`);
   if (params.platform) conditions.push(Prisma.sql`"platform" = ${params.platform}`);
 
   const latestRows = await prisma.$queryRaw<
@@ -623,7 +580,7 @@ async function buildOverviewFromUpcs(
 
   const current = latestRows[0];
   const previous = latestRows[1];
-  const rangeStart = buildReportRangeFromLatest(current.report_date, params.days);
+  const rangeStart = buildReportRangeFromLatest(current.report_date, params.days, params.latest);
   const chartRows = await prisma.$queryRaw<
     Array<{ report_date: Date; streams: bigint | number | null; pay_streams: bigint | number | null }>
   >(Prisma.sql`
@@ -632,7 +589,7 @@ async function buildOverviewFromUpcs(
       SUM("streams")::bigint AS "streams",
       SUM("pay_streams")::bigint AS "pay_streams"
     FROM "analytics_report_snapshots"
-    WHERE ${Prisma.join([...conditions, Prisma.sql`"report_date" >= ${rangeStart}`], " AND ")}
+    WHERE ${Prisma.join([...conditions, Prisma.sql`"report_date" >= ${sqlTimestamp(rangeStart)}`], " AND ")}
     GROUP BY "report_date"
     ORDER BY "report_date" ASC
   `);
@@ -668,7 +625,8 @@ async function enrichOverviewWithPlatformChartsByUpcs(
     base: AnalyticsOverviewResponse;
     upcs: string[];
     days: number;
-    country?: string;
+    latest?: Date | null;
+    country?: string[];
     platform?: string;
     upc?: string;
   }
@@ -686,11 +644,11 @@ async function enrichOverviewWithPlatformChartsByUpcs(
     Prisma.sql`"upc" IN (${Prisma.join(targetUpcs)})`,
     Prisma.sql`("period_days" = ${params.days} OR ${buildLegacyPeriodHourCondition(params.days)})`
   ];
-  if (params.country) baseConditions.push(Prisma.sql`"country" = ${params.country}`);
+  if (params.country) baseConditions.push(Prisma.sql`"country" IN (${Prisma.join(params.country)})`);
   if (params.platform) baseConditions.push(Prisma.sql`"platform" = ${params.platform}`);
 
   const latestDate = new Date(`${params.base.latestReportDate}T00:00:00.000Z`);
-  const rangeStart = buildReportRangeFromLatest(latestDate, params.days);
+  const rangeStart = buildReportRangeFromLatest(latestDate, params.days, params.latest);
 
   const platformRows = await prisma.$queryRaw<
     Array<{ platform: string | null; streams: bigint | number | null; pay_streams: bigint | number | null }>
@@ -700,7 +658,7 @@ async function enrichOverviewWithPlatformChartsByUpcs(
       SUM("streams")::bigint AS "streams",
       SUM("pay_streams")::bigint AS "pay_streams"
     FROM "analytics_report_snapshots"
-    WHERE ${Prisma.join(baseConditions, " AND ")}
+    WHERE ${Prisma.join([...baseConditions, Prisma.sql`"report_date" >= ${sqlTimestamp(rangeStart)}`], " AND ")}
     GROUP BY "platform"
     ORDER BY SUM("streams") DESC
   `);
@@ -726,7 +684,7 @@ async function enrichOverviewWithPlatformChartsByUpcs(
       SUM("streams")::bigint AS "streams",
       SUM("pay_streams")::bigint AS "pay_streams"
     FROM "analytics_report_snapshots"
-    WHERE ${Prisma.join([...baseConditions, Prisma.sql`"report_date" >= ${rangeStart}`], " AND ")}
+    WHERE ${Prisma.join([...baseConditions, Prisma.sql`"report_date" >= ${sqlTimestamp(rangeStart)}`], " AND ")}
     GROUP BY "report_date", "platform"
     ORDER BY "report_date" ASC, "platform" ASC
   `);
@@ -755,276 +713,8 @@ async function enrichOverviewWithPlatformChartsByUpcs(
   };
 }
 
-async function buildOverviewFromDailySummaries(
-  prisma: PrismaClient,
-  params: {
-    user_id: string;
-    release_id?: string;
-    release_ids?: string[];
-    days: number;
-  }
-): Promise<AnalyticsOverviewResponse | null> {
-  const summaryRepo = getAnalyticsDailySummaryRepo(prisma);
-  if (!summaryRepo?.findMany) {
-    return null;
-  }
-
-  let rows;
-  try {
-    rows = await summaryRepo.findMany({
-      where: {
-        user_id: params.user_id,
-        ...(params.release_id ? { release_id: params.release_id } : {}),
-        ...(params.release_ids?.length ? { release_id: { in: params.release_ids } } : {})
-      },
-      orderBy: {
-        report_date: "asc"
-      }
-    });
-  } catch (error) {
-    if (isAnalyticsSummaryUnavailableError(error)) {
-      return null;
-    }
-    throw error;
-  }
-
-  const filteredRows = rows.filter((row) => matchesAnalyticsPeriodVariant(row.report_date, params.days));
-  if (filteredRows.length === 0) {
-    return null;
-  }
-
-  const byDate = new Map<string, { report_date: Date; streams: number; pay_streams: number }>();
-  for (const row of filteredRows) {
-    const key = row.report_date.toISOString();
-    const bucket = byDate.get(key) ?? {
-      report_date: row.report_date,
-      streams: 0,
-      pay_streams: 0
-    };
-    bucket.streams += row.total_streams ?? 0;
-    bucket.pay_streams += row.total_pay_streams ?? 0;
-    byDate.set(key, bucket);
-  }
-
-  const groupedRows = Array.from(byDate.values()).sort(
-    (left, right) => left.report_date.getTime() - right.report_date.getTime()
-  );
-  const current = groupedRows[groupedRows.length - 1];
-  const previous = groupedRows[groupedRows.length - 2];
-  if (!current) {
-    return null;
-  }
-
-  const rangeStart = buildReportRangeFromLatest(current.report_date, params.days);
-  const chartRows = groupedRows.filter((row) => row.report_date >= rangeStart);
-  const totalStreams = chartRows.reduce((sum, row) => sum + row.streams, 0);
-  const totalPayStreams = chartRows.reduce((sum, row) => sum + row.pay_streams, 0);
-
-  return {
-    totalStreams,
-    totalPayStreams,
-    streamsChangePercent: calculateChangePercent(current.streams, previous?.streams ?? 0),
-    payStreamsChangePercent: calculateChangePercent(current.pay_streams, previous?.pay_streams ?? 0),
-    latestReportDate: toDateKey(current.report_date),
-    topPlatform: null,
-    platforms_count: 0,
-    platformsBreakdown: [],
-    chart: chartRows.map((row) => ({
-      date: toDateKey(row.report_date),
-      streams: row.streams,
-      pay_streams: row.pay_streams
-    })),
-    platformsChart: []
-  };
-}
-
-async function buildPlatformChartsFromSummaries(
-  prisma: PrismaClient,
-  params: {
-    user_id: string;
-    release_id?: string;
-    release_ids?: string[];
-    days: number;
-    latestReportDate: string | null;
-  }
-): Promise<Pick<AnalyticsOverviewResponse, "topPlatform" | "platforms_count" | "platformsBreakdown" | "platformsChart"> | null> {
-  const platformRepo = getAnalyticsPlatformSummaryRepo(prisma);
-  if (!platformRepo?.findMany || !params.latestReportDate) {
-    return null;
-  }
-
-  let rows;
-  try {
-    rows = await platformRepo.findMany({
-      where: {
-        user_id: params.user_id,
-        ...(params.release_id ? { release_id: params.release_id } : {}),
-        ...(params.release_ids?.length ? { release_id: { in: params.release_ids } } : {})
-      },
-      orderBy: {
-        report_date: "asc"
-      }
-    });
-  } catch (error) {
-    if (isAnalyticsSummaryUnavailableError(error)) {
-      return null;
-    }
-    throw error;
-  }
-
-  const filteredRows = rows.filter((row) => matchesAnalyticsPeriodVariant(row.report_date, params.days));
-  if (filteredRows.length === 0) {
-    return null;
-  }
-
-  const latestDate = new Date(`${params.latestReportDate}T00:00:00.000Z`);
-  const rangeStart = buildReportRangeFromLatest(latestDate, params.days);
-
-  const totalsByPlatform = new Map<string, { streams: number; pay_streams: number }>();
-  const chartByDate = new Map<string, Map<string, { streams: number; pay_streams: number }>>();
-
-  for (const row of filteredRows) {
-    const platform = row.platform || "Unknown";
-    const totals = totalsByPlatform.get(platform) ?? { streams: 0, pay_streams: 0 };
-    totals.streams += row.streams ?? 0;
-    totals.pay_streams += row.pay_streams ?? 0;
-    totalsByPlatform.set(platform, totals);
-
-    if (row.report_date < rangeStart) continue;
-
-    const dateKey = toDateKey(row.report_date);
-    const byPlatform = chartByDate.get(dateKey) ?? new Map<string, { streams: number; pay_streams: number }>();
-    const point = byPlatform.get(platform) ?? { streams: 0, pay_streams: 0 };
-    point.streams += row.streams ?? 0;
-    point.pay_streams += row.pay_streams ?? 0;
-    byPlatform.set(platform, point);
-    chartByDate.set(dateKey, byPlatform);
-  }
-
-  const totalStreams = Array.from(totalsByPlatform.values()).reduce((sum, item) => sum + item.streams, 0);
-  const platformsBreakdown = Array.from(totalsByPlatform.entries())
-    .map(([platform, totals]) => ({
-      platform,
-      streams: totals.streams,
-      pay_streams: totals.pay_streams,
-      sharePercent: totalStreams > 0 ? Number(((totals.streams / totalStreams) * 100).toFixed(3)) : 0,
-      changePercent: null
-    }))
-    .sort((left, right) => right.streams - left.streams || left.platform.localeCompare(right.platform, "ru"));
-
-  const platformsChart = Array.from(chartByDate.entries())
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([date, platformMap]) => ({
-      date,
-      values: Array.from(platformMap.entries())
-        .map(([platform, totals]) => ({
-          platform,
-          streams: totals.streams,
-          pay_streams: totals.pay_streams
-        }))
-        .sort((left, right) => right.streams - left.streams)
-    }));
-
-  return {
-    topPlatform: platformsBreakdown[0]?.platform ?? null,
-    platforms_count: platformsBreakdown.length,
-    platformsBreakdown,
-    platformsChart
-  };
-}
-
-async function listAnalyticsReleasesFromDailySummaries(
-  prisma: PrismaClient,
-  params: {
-    user_id: string;
-    release_ids: string[];
-    days: number;
-  }
-): Promise<AnalyticsReleaseListItem[]> {
-  const summaryRepo = getAnalyticsDailySummaryRepo(prisma);
-  if (!summaryRepo?.findMany || params.release_ids.length === 0) {
-    return [];
-  }
-
-  let rows;
-  try {
-    rows = await summaryRepo.findMany({
-      where: {
-        user_id: params.user_id,
-        release_id: {
-          in: params.release_ids
-        }
-      },
-      orderBy: {
-        report_date: "asc"
-      }
-    });
-  } catch (error) {
-    if (isAnalyticsSummaryUnavailableError(error)) {
-      return [];
-    }
-    throw error;
-  }
-
-  const filteredRows = rows.filter(
-    (row) => row.release_id && matchesAnalyticsPeriodVariant(row.report_date, params.days)
-  );
-  if (filteredRows.length === 0) {
-    return [];
-  }
-
-  // Only the chosen period, back from the latest report: older uploads stay in the table and
-  // would otherwise make the releases add up to more than the total at the top of the page.
-  const latestDate = filteredRows.reduce((max, row) => (row.report_date > max ? row.report_date : max), filteredRows[0].report_date);
-  const rangeStart = buildReportRangeFromLatest(latestDate, params.days);
-
-  const totalsByRelease = new Map<string, { streams: number; pay_streams: number }>();
-  for (const row of filteredRows) {
-    if (row.report_date < rangeStart) continue;
-    const releaseId = row.release_id as string;
-    const totals = totalsByRelease.get(releaseId) ?? { streams: 0, pay_streams: 0 };
-    totals.streams += row.total_streams ?? 0;
-    totals.pay_streams += row.total_pay_streams ?? 0;
-    totalsByRelease.set(releaseId, totals);
-  }
-
-  const releaseIds = Array.from(totalsByRelease.keys());
-  const releasesMeta = await prisma.release.findMany({
-    where: {
-      id: { in: releaseIds },
-      userId: params.user_id
-    },
-    select: {
-      id: true,
-      title: true,
-      upc: true,
-      user: {
-        select: {
-          name: true
-        }
-      }
-    },
-    orderBy: { date: "desc" }
-  });
-
-  return releasesMeta.map((meta) => {
-    const totals = totalsByRelease.get(meta.id);
-    return {
-      release_id: meta.id,
-      title: meta.title,
-      artist: meta.user.name,
-      upc: meta.upc ?? "",
-      streams: totals?.streams ?? 0,
-      pay_streams: totals?.pay_streams ?? 0,
-      changePercent: null,
-      trend: "flat" as const
-    };
-  });
-}
-
-function normalizeCountry(value: string | undefined): string | undefined {
-  const normalized = value?.trim().toUpperCase();
-  return normalized || undefined;
+function normalizeCountry(value: string | undefined): string[] | undefined {
+  return analyticsCountryVariants(value) ?? undefined;
 }
 
 function normalizeUpc(value: string | undefined): string | undefined {
@@ -1044,6 +734,7 @@ async function buildOverviewFromSnapshots(
   params: {
     where: Prisma.analytics_report_snapshotsWhereInput;
     days: number;
+    latest?: Date | null;
   }
 ): Promise<AnalyticsOverviewResponse | null> {
   const latestGroups = await prisma.analytics_report_snapshots.groupBy({
@@ -1083,8 +774,9 @@ async function buildOverviewFromSnapshots(
       baseConditions.push(Prisma.sql`"release_id" IN (${sqlUuidList(releaseId.in)})`);
     }
 
-    if (typeof params.where.country === "string") {
-      baseConditions.push(Prisma.sql`"country" = ${params.where.country}`);
+    const countryFilter = params.where.country;
+    if (countryFilter && typeof countryFilter === "object" && Array.isArray(countryFilter.in)) {
+      baseConditions.push(Prisma.sql`"country" IN (${Prisma.join(countryFilter.in)})`);
     }
     if (typeof params.where.upc === "string") {
       baseConditions.push(Prisma.sql`"upc" = ${params.where.upc}`);
@@ -1113,7 +805,7 @@ async function buildOverviewFromSnapshots(
 
     const current = latestRows[0];
     const previous = latestRows[1];
-    const rangeStart = buildReportRangeFromLatest(current.report_date, params.days);
+    const rangeStart = buildReportRangeFromLatest(current.report_date, params.days, params.latest);
     const chartRows = await prisma.$queryRaw<
       Array<{ report_date: Date; streams: bigint | number | null; pay_streams: bigint | number | null }>
     >(Prisma.sql`
@@ -1122,7 +814,7 @@ async function buildOverviewFromSnapshots(
         SUM("streams")::bigint AS "streams",
         SUM("pay_streams")::bigint AS "pay_streams"
       FROM "analytics_report_snapshots"
-      WHERE ${Prisma.join([...baseConditions, Prisma.sql`"report_date" >= ${rangeStart}`], " AND ")}
+      WHERE ${Prisma.join([...baseConditions, Prisma.sql`"report_date" >= ${sqlTimestamp(rangeStart)}`], " AND ")}
       GROUP BY "report_date"
       ORDER BY "report_date" ASC
     `);
@@ -1154,7 +846,7 @@ async function buildOverviewFromSnapshots(
 
   const current = latestGroups[0];
   const previous = latestGroups[1];
-  const rangeStart = buildReportRangeFromLatest(current.report_date, params.days);
+  const rangeStart = buildReportRangeFromLatest(current.report_date, params.days, params.latest);
 
   const chartGroups = await prisma.analytics_report_snapshots.groupBy({
     by: ["report_date"],
@@ -1206,13 +898,16 @@ async function enrichOverviewWithPlatformCharts(
     release_id?: string;
     release_ids?: string[];
     period_days?: number;
-    country?: string;
+    country?: string[];
     upc?: string;
     platform?: string;
     days: number;
+    latest?: Date | null;
   }
 ): Promise<AnalyticsOverviewResponse> {
-  const platformsBreakdown = await buildAllTimePlatformsBreakdown(prisma, {
+  const latestDate = params.base.latestReportDate ? new Date(`${params.base.latestReportDate}T00:00:00.000Z`) : null;
+  const rangeStart = latestDate ? buildReportRangeFromLatest(latestDate, params.days, params.latest) : null;
+  const platformsBreakdown = await buildPeriodPlatformsBreakdown(prisma, {
     user_id: params.user_id,
     ...(params.release_id ? { release_id: params.release_id } : {}),
     ...(params.release_ids?.length ? { release_ids: params.release_ids } : {}),
@@ -1221,12 +916,10 @@ async function enrichOverviewWithPlatformCharts(
     ...(params.upc ? { upc: params.upc } : {}),
     ...(params.platform ? { platform: params.platform } : {}),
     fallbackStreams: params.base.totalStreams,
-    fallbackPayStreams: params.base.totalPayStreams
+    fallbackPayStreams: params.base.totalPayStreams,
+    rangeStart
   });
 
-  const latestChartPoint = params.base.chart[params.base.chart.length - 1];
-  const latestDate = latestChartPoint ? new Date(`${latestChartPoint.date}T00:00:00.000Z`) : null;
-  const rangeStart = latestDate ? buildReportRangeFromLatest(latestDate, params.days) : null;
   const platformsChart = rangeStart
     ? await groupSnapshotPlatformsChartCompat(prisma, {
         user_id: params.user_id,
@@ -1250,34 +943,48 @@ async function enrichOverviewWithPlatformCharts(
 }
 
 // В дни без прослушиваний у артиста нет строк в отчёте, и график обрывался раньше,
-// чем заканчивается сам отчёт площадок. Дотягиваем его нулями до последнего дня отчёта.
-async function padChartToLatestReport(
-  prisma: PrismaClient,
+// чем заканчивается сам отчёт площадок. Показываем каждый день периода, пустые дни — нулями.
+function padChartToLatestReport(
   overview: AnalyticsOverviewResponse,
-  days: number
-): Promise<AnalyticsOverviewResponse> {
-  if (overview.chart.length === 0) return overview;
-  const latest = await prisma.analytics_report_snapshots.aggregate({
-    where: { period_days: days },
-    _max: { report_date: true }
-  });
-  const latestReportDate = latest._max.report_date;
-  if (!latestReportDate) return overview;
-
-  const latestKey = toDateKey(latestReportDate);
+  days: number,
+  latest: Date | null
+): AnalyticsOverviewResponse {
+  if (!latest || !overview.latestReportDate) return overview;
+  const latestKey = toDateKey(latest);
+  if (latestKey < overview.latestReportDate) return overview;
   const existing = new Map(overview.chart.map((point) => [point.date, point]));
-  const start = buildReportRangeFromLatest(latestReportDate, days);
   const chart: AnalyticsChartPoint[] = [];
-  for (const cursor = new Date(start); toDateKey(cursor) <= latestKey; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+  const cursor = buildReportRangeFromLatest(latest, days);
+  for (; toDateKey(cursor) <= latestKey; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const key = toDateKey(cursor);
     chart.push(existing.get(key) ?? { date: key, streams: 0, pay_streams: 0 });
   }
+  return { ...overview, latestReportDate: latestKey, chart };
+}
 
-  return {
-    ...overview,
-    latestReportDate: latestKey > (overview.latestReportDate ?? "") ? latestKey : overview.latestReportDate,
-    chart
-  };
+/** Other periods the artist has plays in: the page offers them when the chosen one is empty. */
+export async function listAnalyticsPeriodsWithPlays(
+  prisma: PrismaClient,
+  params: { user_id: string; release_ids: string[] }
+): Promise<number[]> {
+  const checked = await Promise.all(
+    ANALYTICS_PERIOD_OPTIONS.map(async ({ days }) => {
+      const latest = await latestAnalyticsReportDate(prisma, days);
+      if (!latest) return null;
+      const found = await prisma.analytics_report_snapshots.findFirst({
+        where: {
+          user_id: params.user_id,
+          release_id: { in: params.release_ids },
+          period_days: days,
+          streams: { gt: 0 },
+          report_date: { gte: buildReportRangeFromLatest(latest, days) }
+        },
+        select: { id: true }
+      });
+      return found ? days : null;
+    })
+  );
+  return checked.filter((days): days is NonNullable<typeof days> => days !== null);
 }
 
 export async function getAnalyticsOverview(
@@ -1297,38 +1004,7 @@ export async function getAnalyticsOverview(
     return emptyAnalyticsOverview();
   }
 
-  const canUseSummaryFastPath = !country && !upc && !platform;
-  if (canUseSummaryFastPath) {
-    try {
-      const summaryOverview = await buildOverviewFromDailySummaries(prisma, {
-        user_id: params.user_id,
-        ...(params.release_id ? { release_id: params.release_id } : {}),
-        ...(!params.release_id ? { release_ids: approvedReleaseIds } : {}),
-        days
-      });
-
-      if (summaryOverview) {
-        const platformSummary = await buildPlatformChartsFromSummaries(prisma, {
-          user_id: params.user_id,
-          ...(params.release_id ? { release_id: params.release_id } : {}),
-          ...(!params.release_id ? { release_ids: approvedReleaseIds } : {}),
-          days,
-          latestReportDate: summaryOverview.latestReportDate
-        });
-
-        return padChartToLatestReport(
-          prisma,
-          platformSummary ? { ...summaryOverview, ...platformSummary } : summaryOverview,
-          days
-        );
-      }
-    } catch (error) {
-      if (!isAnalyticsSummaryUnavailableError(error)) {
-        throw error;
-      }
-    }
-  }
-
+  const latest = await latestAnalyticsReportDate(prisma, days);
   const releaseFilter = params.release_id
     ? { release_id: params.release_id }
     : { release_id: { in: approvedReleaseIds } };
@@ -1337,14 +1013,15 @@ export async function getAnalyticsOverview(
     user_id: params.user_id,
     ...releaseFilter,
     period_days: days,
-    ...(country ? { country } : {}),
+    ...(country ? { country: { in: country } } : {}),
     ...(upc ? { upc } : {}),
     ...(platform ? { platform } : {})
   };
 
   const snapshotOverview = await buildOverviewFromSnapshots(prisma, {
     where: snapshotWhere,
-    days
+    days,
+    latest
   });
   if (!snapshotOverview) {
     const accessibleReleases = await prisma.release.findMany({
@@ -1364,24 +1041,26 @@ export async function getAnalyticsOverview(
     const fallbackOverview = await buildOverviewFromUpcs(prisma, {
       upcs: accessibleUpcs,
       days,
+      latest,
       ...(country ? { country } : {}),
       ...(platform ? { platform } : {}),
       ...(upc ? { upc } : {})
     });
 
     return fallbackOverview
-      ? enrichOverviewWithPlatformChartsByUpcs(prisma, {
+      ? padChartToLatestReport(await enrichOverviewWithPlatformChartsByUpcs(prisma, {
           base: fallbackOverview,
           upcs: accessibleUpcs,
           days,
+          latest,
           ...(country ? { country } : {}),
           ...(platform ? { platform } : {}),
           ...(upc ? { upc } : {})
-        })
+        }), days, latest)
       : emptyAnalyticsOverview();
   }
 
-  return enrichOverviewWithPlatformCharts(prisma, {
+  return padChartToLatestReport(await enrichOverviewWithPlatformCharts(prisma, {
     base: snapshotOverview,
     user_id: params.user_id,
     ...(params.release_id ? { release_id: params.release_id } : {}),
@@ -1390,8 +1069,9 @@ export async function getAnalyticsOverview(
     ...(country ? { country } : {}),
     ...(upc ? { upc } : {}),
     ...(platform ? { platform } : {}),
-    days
-  });
+    days,
+    latest
+  }), days, latest);
 }
 
 export async function listAnalyticsReleases(
@@ -1413,23 +1093,10 @@ export async function listAnalyticsReleases(
   });
   if (approvedReleaseIds.length === 0) return [];
 
-  const canUseSummaryFastPath = !country && !upc && !platform;
-  if (canUseSummaryFastPath) {
-    try {
-      const summaryItems = await listAnalyticsReleasesFromDailySummaries(prisma, {
-        user_id: params.user_id,
-        release_ids: approvedReleaseIds,
-        days
-      });
-      if (summaryItems.length > 0) {
-        return summaryItems;
-      }
-    } catch (error) {
-      if (!isAnalyticsSummaryUnavailableError(error)) {
-        throw error;
-      }
-    }
-  }
+  const reportLatest = await latestAnalyticsReportDate(prisma, days);
+  const inPeriod = reportLatest
+    ? [Prisma.sql`"report_date" >= ${sqlTimestamp(buildReportRangeFromLatest(reportLatest, days))}`]
+    : [];
 
   let totalsRows: AnalyticsReleaseTotalsRow[] = [];
 
@@ -1438,7 +1105,7 @@ export async function listAnalyticsReleases(
       user_id: params.user_id,
       release_id: { in: approvedReleaseIds },
       period_days: days,
-      ...(country ? { country } : {}),
+      ...(country ? { country: { in: country } } : {}),
       ...(upc ? { upc } : {}),
       ...(platform ? { platform } : {})
     };
@@ -1450,7 +1117,7 @@ export async function listAnalyticsReleases(
     }
     const groupedRows = await prisma.analytics_report_snapshots.groupBy({
       by: ["release_id"] as const,
-      where: { ...where, ...(latest ? { report_date: { gte: buildReportRangeFromLatest(latest, days) } } : {}) },
+      where: { ...where, ...(latest ? { report_date: { gte: buildReportRangeFromLatest(latest, days, reportLatest) } } : {}) },
       _sum: {
         streams: true,
         pay_streams: true
@@ -1476,7 +1143,7 @@ export async function listAnalyticsReleases(
     conditions.push(
       Prisma.sql`("period_days" = ${days} OR ${buildLegacyPeriodHourCondition(days)})`
     );
-    if (country) conditions.push(Prisma.sql`"country" = ${country}`);
+    if (country) conditions.push(Prisma.sql`"country" IN (${Prisma.join(country)})`);
     if (upc) conditions.push(Prisma.sql`"upc" = ${upc}`);
     if (platform) conditions.push(Prisma.sql`"platform" = ${platform}`);
 
@@ -1488,7 +1155,7 @@ export async function listAnalyticsReleases(
         SUM("streams")::bigint AS "_sum_streams",
         SUM("pay_streams")::bigint AS "_sum_pay_streams"
       FROM "analytics_report_snapshots"
-      WHERE ${Prisma.join(conditions, " AND ")}
+      WHERE ${Prisma.join([...conditions, ...inPeriod], " AND ")}
       GROUP BY "release_id"
     `).then((rows) =>
       rows.map((row) => ({
@@ -1538,7 +1205,7 @@ export async function listAnalyticsReleases(
         Prisma.sql`"upc" IN (${Prisma.join(targetUpcs)})`,
         Prisma.sql`("period_days" = ${days} OR ${buildLegacyPeriodHourCondition(days)})`
       ];
-      if (country) conditions.push(Prisma.sql`"country" = ${country}`);
+      if (country) conditions.push(Prisma.sql`"country" IN (${Prisma.join(country)})`);
       if (platform) conditions.push(Prisma.sql`"platform" = ${platform}`);
 
       const upcTotalsRows = await prisma.$queryRaw<
@@ -1549,7 +1216,7 @@ export async function listAnalyticsReleases(
           SUM("streams")::bigint AS "_sum_streams",
           SUM("pay_streams")::bigint AS "_sum_pay_streams"
         FROM "analytics_report_snapshots"
-        WHERE ${Prisma.join(conditions, " AND ")}
+        WHERE ${Prisma.join([...conditions, ...inPeriod], " AND ")}
         GROUP BY "upc"
       `);
 
@@ -1692,7 +1359,7 @@ export async function getAnalyticsReleaseDetails(
           FROM "analytics_report_snapshots"
           WHERE "user_id" = ${sqlUuid(params.user_id)}
             AND "release_id" = ${sqlUuid(params.release_id)}
-            AND DATE("report_date") = DATE(${latestReportDate})
+            AND DATE("report_date") = DATE(${sqlTimestamp(latestReportDate)})
             AND ${buildLegacyPeriodHourCondition(days)}
           GROUP BY "country"
           ORDER BY SUM("streams") DESC
@@ -1782,7 +1449,8 @@ export async function getAnalyticsCountries(
 
   // Страны считаем за весь выбранный период, как и «Все прослушивания»,
   // а не за последний день: иначе в день без прослушиваний карточка пустая.
-  const rangeStart = buildReportRangeFromLatest(latestReportDate, days);
+  const reportLatest = await latestAnalyticsReportDate(prisma, days);
+  const rangeStart = buildReportRangeFromLatest(latestReportDate, days, reportLatest);
   const rangeEnd = new Date(`${toDateKey(latestReportDate)}T00:00:00.000Z`);
   rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1);
   const grouped = await prisma.analytics_report_snapshots.groupBy({
@@ -1813,8 +1481,8 @@ export async function getAnalyticsCountries(
             FROM "analytics_report_snapshots"
             WHERE "user_id" = ${sqlUuid(params.user_id)}
               AND "release_id" IN (${sqlUuidList(releaseIds)})
-              AND "report_date" >= ${rangeStart}
-              AND "report_date" < ${rangeEnd}
+              AND "report_date" >= ${sqlTimestamp(rangeStart)}
+              AND "report_date" < ${sqlTimestamp(rangeEnd)}
               AND ${buildLegacyPeriodHourCondition(days)}
             GROUP BY "country"
             ORDER BY SUM("streams") DESC
@@ -1827,7 +1495,7 @@ export async function getAnalyticsCountries(
 
   return {
     latestReportDate: toDateKey(latestReportDate),
-    countriesBreakdown: rows.filter((row) => row.streams > 0 || row.pay_streams > 0)
+    countriesBreakdown: mergeAnalyticsCountries(rows.filter((row) => row.streams > 0 || row.pay_streams > 0))
   };
 }
 
@@ -1892,7 +1560,8 @@ export async function getAnalyticsAudience(
   };
   const audienceWhere: Prisma.analytics_audience_snapshotsWhereInput = { release_id: { in: releaseIds }, period_days: days };
 
-  const [trackLatest, audienceLatest] = await Promise.all([
+  const [reportLatest, trackLatest, audienceLatest] = await Promise.all([
+    latestAnalyticsReportDate(prisma, days),
     latestDateOf(() => prisma.analytics_track_snapshots.aggregate({ where: trackWhere, _max: { report_date: true } })),
     latestDateOf(() => prisma.analytics_audience_snapshots.aggregate({ where: audienceWhere, _max: { report_date: true } }))
   ]);
@@ -1905,7 +1574,7 @@ export async function getAnalyticsAudience(
     if (!value) return null;
     const end = new Date(`${toDateKey(value)}T00:00:00.000Z`);
     end.setUTCDate(end.getUTCDate() + 1);
-    return { gte: buildReportRangeFromLatest(value, days), lt: end };
+    return { gte: buildReportRangeFromLatest(value, days, reportLatest), lt: end };
   };
 
   const trackRange = range(trackLatest);

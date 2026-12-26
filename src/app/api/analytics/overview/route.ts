@@ -5,8 +5,11 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import {
   getAnalyticsOverview,
+  listAnalyticsPeriodsWithPlays,
   listAnalyticsAccessibleReleaseIds
 } from "@/lib/analytics-query-service";
+import { analyticsCountryVariants } from "@/lib/analytics-country";
+import { sqlTimestamp } from "@/lib/analytics-window";
 import { prisma } from "@/lib/prisma";
 
 function toDateKey(value: Date): string {
@@ -74,8 +77,13 @@ export async function GET(request: Request) {
       days
     });
 
+    const periodsWithPlays = data.totalStreams > 0
+      ? undefined
+      : await listAnalyticsPeriodsWithPlays(prisma, { user_id: session.user.id, release_ids: approvedReleaseIds }).catch(() => []);
+
     return NextResponse.json(
       {
+        ...(periodsWithPlays ? { periods_with_plays: periodsWithPlays } : {}),
         total_streams: data.totalStreams,
         total_pay_streams: data.totalPayStreams,
         streams_change_percent: data.streamsChangePercent,
@@ -109,7 +117,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[analytics/overview] fallback due to query error", error);
 
-    const normalizedCountry = country?.trim().toUpperCase() || undefined;
+    const normalizedCountry = analyticsCountryVariants(country);
     const normalizedUpc = upc?.trim() || undefined;
     const normalizedPlatform = platform?.trim() || undefined;
 
@@ -120,7 +128,7 @@ export async function GET(request: Request) {
       if (!releaseId) {
         conditions.push(Prisma.sql`"release_id" IN (${sqlUuidList(approvedReleaseIds)})`);
       }
-      if (normalizedCountry) conditions.push(Prisma.sql`"country" = ${normalizedCountry}`);
+      if (normalizedCountry) conditions.push(Prisma.sql`"country" IN (${Prisma.join(normalizedCountry)})`);
       if (normalizedUpc) conditions.push(Prisma.sql`"upc" = ${normalizedUpc}`);
       if (normalizedPlatform) conditions.push(Prisma.sql`"platform" = ${normalizedPlatform}`);
 
@@ -179,7 +187,7 @@ export async function GET(request: Request) {
           SUM("streams")::bigint AS "streams",
           SUM("pay_streams")::bigint AS "pay_streams"
         FROM "analytics_report_snapshots"
-        WHERE ${Prisma.join([...conditions, Prisma.sql`"report_date" >= ${rangeStart}`], " AND ")}
+        WHERE ${Prisma.join([...conditions, Prisma.sql`"report_date" >= ${sqlTimestamp(rangeStart)}`], " AND ")}
         GROUP BY "report_date"
         ORDER BY "report_date" ASC
       `);

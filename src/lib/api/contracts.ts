@@ -785,6 +785,8 @@ export interface AnalyticsPlatformsChartPointResponse {
 }
 
 export interface AnalyticsOverviewResponse {
+  /** Periods the artist does have plays in; sent only when the chosen one is empty. */
+  periods_with_plays?: number[];
   total_streams: number;
   total_pay_streams: number;
   streams_change_percent: number | null;

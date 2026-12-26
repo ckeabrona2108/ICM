@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ChevronDown, Loader2, Search, X } from "lucide-react";
 
-import { PlatformIcon } from "@/components/analytics/analytics-ui";
+import { PlatformIcon, formatCountryName } from "@/components/analytics/analytics-ui";
 import { cn } from "@/lib/utils";
 import type { AnalyticsReleaseListItemResponse } from "@/lib/api/contracts";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
@@ -21,12 +21,14 @@ interface AnalyticsFiltersProps {
   releases: AnalyticsReleaseListItemResponse[];
   /** Platform names for the tab row; empty hides the row. */
   platforms?: string[];
+  /** Countries of the period, the largest first. */
+  countries?: string[];
   selectedRelease?: AnalyticsReleaseListItemResponse | null;
   refreshing?: boolean;
   onChange: (next: AnalyticsFilterState) => void;
 }
 
-const PERIODS = [
+export const ANALYTICS_FILTER_PERIODS = [
   { days: 7, label: "Последние 7 дней" },
   { days: 30, label: "Последние 30 дней" },
   { days: 180, label: "Последние 6 месяцев" },
@@ -44,7 +46,7 @@ export const DEFAULT_ANALYTICS_FILTERS: AnalyticsFilterState = {
   days: 30
 };
 
-export function AnalyticsFilters({ value, releases, platforms = [], selectedRelease, refreshing, onChange }: AnalyticsFiltersProps) {
+export function AnalyticsFilters({ value, releases, platforms = [], countries = [], selectedRelease, refreshing, onChange }: AnalyticsFiltersProps) {
   const isDefault =
     !value.releaseId && !value.country && !value.upc && !value.platform && value.days === DEFAULT_ANALYTICS_FILTERS.days;
   const tabs = ["", ...platforms];
@@ -104,13 +106,13 @@ export function AnalyticsFilters({ value, releases, platforms = [], selectedRele
           ) : null}
         </div>
 
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.4fr)_120px]">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.2fr)_200px]">
           <SelectField
             label="Период"
             value={String(value.days)}
             onChange={(next) => onChange({ ...value, days: normalizeAnalyticsPeriodDays(Number(next)) })}
           >
-            {PERIODS.map((period) => (
+            {ANALYTICS_FILTER_PERIODS.map((period) => (
               <option key={period.days} value={period.days}>{period.label}</option>
             ))}
           </SelectField>
@@ -134,16 +136,12 @@ export function AnalyticsFilters({ value, releases, platforms = [], selectedRele
             />
           </label>
 
-          <label className="block">
-            <span className="sr-only">Страна</span>
-            <input
-              className={fieldClass}
-              placeholder="Страна: RU"
-              maxLength={2}
-              value={value.country}
-              onChange={(event) => onChange({ ...value, country: event.target.value.toUpperCase() })}
-            />
-          </label>
+          <SelectField label="Страна" value={value.country} onChange={(next) => onChange({ ...value, country: next })}>
+            <option value="">Все страны</option>
+            {(value.country && !countries.includes(value.country) ? [value.country, ...countries] : countries).map((country) => (
+              <option key={country} value={country}>{formatCountryName(country)}</option>
+            ))}
+          </SelectField>
         </div>
 
         {selectedRelease ? (

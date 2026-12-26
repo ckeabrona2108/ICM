@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import type { AnalyticsContext } from "@/lib/analytics-ai-service";
 import { normalizeAnalyticsPeriodDays } from "@/lib/analytics-period";
 import { normalizeAnalyticsPlatform } from "@/lib/analytics-platform";
+import { sqlTimestamp } from "@/lib/analytics-window";
 import { countryLabel } from "@/lib/countries";
 import { getAnalyticsAudience, getAnalyticsOverview, listAnalyticsAccessibleReleaseIds } from "@/lib/analytics-query-service";
 
@@ -85,12 +86,12 @@ export async function buildAnalyticsAiContext(
   const read = async (table: "analytics_report_snapshots" | "analytics_track_snapshots", column: Prisma.Sql): Promise<Row[]> => {
     const rows = await prisma.$queryRaw<Array<Record<"streams" | "pay" | "later" | "earlier", bigint | null> & { name: string | null }>>(Prisma.sql`
       SELECT ${column} AS name, SUM("streams") AS streams, SUM("pay_streams") AS pay,
-             SUM("streams") FILTER (WHERE "report_date" >= ${shift(after, -half)}) AS later,
-             SUM("streams") FILTER (WHERE "report_date" < ${shift(start, half)}) AS earlier
+             SUM("streams") FILTER (WHERE "report_date" >= ${sqlTimestamp(shift(after, -half))}) AS later,
+             SUM("streams") FILTER (WHERE "report_date" < ${sqlTimestamp(shift(start, half))}) AS earlier
       FROM "icecream".${Prisma.raw(`"${table}"`)}
       WHERE "user_id" = CAST(${params.user_id} AS uuid)
         AND "release_id" IN (${Prisma.join(releaseIds.map((id) => Prisma.sql`CAST(${id} AS uuid)`))})
-        AND "period_days" = ${days} AND "report_date" >= ${start} AND "report_date" < ${after}
+        AND "period_days" = ${days} AND "report_date" >= ${sqlTimestamp(start)} AND "report_date" < ${sqlTimestamp(after)}
         ${platform ? Prisma.sql`AND "platform" = ${platform}` : Prisma.empty}
       GROUP BY 1 HAVING SUM("streams") > 0
       ORDER BY SUM("streams") DESC LIMIT 200

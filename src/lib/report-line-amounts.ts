@@ -1,7 +1,9 @@
 /** Splits a total over lines by weight, in kopecks: the lines always add up to the total exactly. */
-export function distributeAmount(total: number, weights: number[]): number[] {
-  if (weights.length === 0) return [];
-  const totalCents = Math.round(total * 100);
+export function distributeAmount(total: number, lineWeights: number[]): number[] {
+  if (lineWeights.length === 0) return [];
+  // A damaged number in a stored report counts as zero: the loop below would never end on NaN.
+  const weights = lineWeights.map((weight) => (Number.isFinite(weight) ? weight : 0));
+  const totalCents = Number.isFinite(total) ? Math.round(total * 100) : 0;
   const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
   const exact = weights.map((weight) => (weightSum !== 0 ? (totalCents * weight) / weightSum : totalCents / weights.length));
   const cents = exact.map((value) => Math.round(value));

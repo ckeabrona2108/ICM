@@ -14,18 +14,31 @@ export function useReleaseCoverSrc(cover: string | null | undefined) {
   const candidates = React.useMemo(() => buildCoverImageSrcCandidates(cover ?? null), [cover]);
   React.useEffect(() => setIndex(0), [cover, candidates.length]);
   const local = cover && (cover.startsWith("data:image/") || cover.startsWith("blob:")) ? cover : null;
-  return { src: local ?? candidates[index] ?? null, onError: () => setIndex((value) => value + 1) };
+  const src = local ?? candidates[index] ?? null;
+  const [failed, setFailed] = React.useState<string | null>(null);
+  const onError = React.useCallback(() => {
+    if (local) setFailed(local);
+    else setIndex((value) => value + 1);
+  }, [local]);
+  // A picture that failed before the page woke up never fires onError.
+  const ref = React.useCallback(
+    (img: HTMLImageElement | null) => {
+      if (src && img && img.complete && img.naturalWidth === 0) onError();
+    },
+    [src, onError]
+  );
+  return { src: src === failed ? null : src, onError, ref };
 }
 
 /** Small release cover for headers and track rows. */
 export function ReleaseCoverThumb({ className }: { className?: string }) {
   const { data } = useWizard();
-  const { src, onError } = useReleaseCoverSrc(data.cover);
+  const { src, onError, ref } = useReleaseCoverSrc(data.cover);
   return (
     <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-white/40", className)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- blob: and data: previews
-        <img src={src} alt="" onError={onError} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-white/10" />
+        <img ref={ref} src={src} alt="" onError={onError} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-white/10" />
       ) : (
         <Disc3 className="h-1/2 w-1/2" strokeWidth={1.5} aria-hidden />
       )}

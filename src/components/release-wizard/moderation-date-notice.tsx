@@ -29,7 +29,7 @@ export function useMinuteNow(): Date | null {
   return now;
 }
 
-/** The earliest of the release dates the artist set: the release has to be on the platforms by then. */
+/** The earliest day the release has to be on the platforms: the preorder or the start. */
 function earliestDay(dates: string[]): MskDay | null {
   const days = dates.map(parseMskDay).filter((day): day is MskDay => day !== null);
   if (days.length === 0) return null;
@@ -77,18 +77,45 @@ function Notice({
   );
 }
 
+/** A release that already came out: its own date stays, and the start says when it appears through us. */
+function RestoredNotice({ releaseDate, className }: { releaseDate: MskDay; className?: string }) {
+  return (
+    <Notice tone="info" icon={History} className={className}>
+      Датой выхода на площадках останется {formatFullDay(releaseDate)}. Через нас релиз появится в день старта.
+    </Notice>
+  );
+}
+
 /** Under the date pickers: the chosen date leaves moderation less than 2 working days. */
-export function ModerationDateHint({ dates, className }: { dates: string[]; className?: string }) {
+export function ModerationDateHint({
+  dates,
+  releaseDate,
+  className
+}: {
+  dates: string[];
+  releaseDate: string;
+  className?: string;
+}) {
   const now = useMinuteNow();
-  const day = earliestDay(dates);
-  if (!now || !day) return null;
+  if (!now) return null;
+  const released = parseMskDay(releaseDate);
+  const startHint = <StartHint now={now} day={earliestDay(dates)} className={className} />;
+  if (!released || !isPastDay(now, released)) return startHint;
+  return (
+    <>
+      <RestoredNotice releaseDate={released} className={className} />
+      {startHint}
+    </>
+  );
+}
+
+function StartHint({ now, day, className }: { now: Date; day: MskDay | null; className?: string }) {
+  if (!day) return null;
   const safe = formatMskDayMonth(firstSafeReleaseDay(now));
   if (isPastDay(now, day)) {
-    const full = formatFullDay(day);
     return (
-      <Notice tone="info" icon={History} className={className}>
-        Дата {full} уже прошла. Релиз появится на площадках после модерации, а датой выхода у него будет
-        указано {full}. Если нужна новая дата, выберите не раньше {safe}.
+      <Notice tone="warn" icon={AlertTriangle} className={className}>
+        Дата старта или предзаказа {formatFullDay(day)} уже прошла. Выберите новую, не раньше {safe}.
       </Notice>
     );
   }
@@ -110,11 +137,13 @@ export function ModerationDateHint({ dates, className }: { dates: string[]; clas
 /** Above the submit button: days off ahead of the answer, and a date moderation may miss. */
 export function ModerationSubmitNotices({
   dates,
+  releaseDate,
   checkDates,
   onChangeDate,
   className
 }: {
   dates: string[];
+  releaseDate: string;
   /** Off for edits of a release that is already out: its dates have passed on purpose. */
   checkDates: boolean;
   onChangeDate: () => void;
@@ -125,8 +154,10 @@ export function ModerationSubmitNotices({
   const pause = moderationPause(now);
   const day = checkDates ? earliestDay(dates) : null;
   const past = day ? isPastDay(now, day) : false;
+  const released = checkDates ? parseMskDay(releaseDate) : null;
+  const restored = released && isPastDay(now, released) ? released : null;
   const fit = day && !past ? fitReleaseDate(now, day) : "ok";
-  if (!pause && !past && fit === "ok") return null;
+  if (!pause && !past && !restored && fit === "ok") return null;
 
   const changeDate = (
     <button
@@ -146,10 +177,10 @@ export function ModerationSubmitNotices({
           {formatMskDayOn(pause.start)}. Как только модератор ответит, придёт уведомление.
         </Notice>
       ) : null}
+      {restored ? <RestoredNotice releaseDate={restored} /> : null}
       {day && past ? (
-        <Notice tone="info" icon={History}>
-          Дата {formatFullDay(day)} уже прошла: релиз появится на площадках после модерации, а датой выхода будет
-          указано {formatFullDay(day)}.{changeDate}
+        <Notice tone="warn" icon={AlertTriangle}>
+          Дата старта или предзаказа {formatFullDay(day)} уже прошла: релиз выйдет сразу после модерации.{changeDate}
         </Notice>
       ) : null}
       {day && fit === "tight" ? (

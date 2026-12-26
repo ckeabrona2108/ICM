@@ -1,3 +1,4 @@
+import { isReleaseLive } from "@/lib/release-live-date";
 import type { PrismaClient } from "@prisma/client";
 
 import { resolveTrackAudioAsset } from "@/lib/release-media-asset";
@@ -32,6 +33,7 @@ export async function recordSceneReleasePlay(params: {
       id: true,
       title: true,
       date: true,
+      startDate: true,
       status: true,
       confirmed: true,
       roles: true,
@@ -48,7 +50,7 @@ export async function recordSceneReleasePlay(params: {
       }
     }
   });
-  if (!release || release.date > now || !shouldTreatReleaseAsApproved(release)) {
+  if (!release || !isReleaseLive(release, now) || !shouldTreatReleaseAsApproved(release)) {
     throw new Error("SCENE_RELEASE_NOT_FOUND");
   }
   const showcase = getSceneShowcaseState(release.roles);

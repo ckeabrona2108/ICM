@@ -389,6 +389,8 @@ function extractRenderableStorageKey(rawValue: string): string | null {
   if (raw.startsWith("http://") || raw.startsWith("https://")) {
     try {
       const parsed = new URL(raw);
+      // Our own file route with a host in front (a draft saved on another address of the site).
+      if (parsed.pathname.startsWith("/api/uploads/object/")) return extractRenderableStorageKey(parsed.pathname);
       if (!isStorageAbsoluteUrl(raw)) return null;
       return normalizeStorageKey(decodePathSegments(parsed.pathname).join("/"));
     } catch {

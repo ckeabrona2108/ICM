@@ -5,6 +5,7 @@
  * refresh («Обновить ссылки», «Найти мои релизы») reads it again.
  * Stored in release.roles.zvonkoLink, no table of its own. Links the artist set or hid are never touched.
  */
+import { releaseDayForLink, releaseLiveDate } from "@/lib/release-live-date";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -159,9 +160,9 @@ export async function announceReleaseLinks(params: { releaseId: string; added: s
   const now = params.now ?? new Date();
   const release = await prisma.release.findUnique({
     where: { id: params.releaseId },
-    select: { id: true, userId: true, title: true, date: true, roles: true }
+    select: { id: true, userId: true, title: true, date: true, startDate: true, roles: true }
   });
-  if (!release || isSmartLinkPrerelease(toIsoDate(release.date), now)) return false;
+  if (!release || isSmartLinkPrerelease(releaseDayForLink(release, now), now)) return false;
   const state = readZvonkoLinkState(release.roles);
 
   if (state && !state.announcedAt) {
@@ -302,13 +303,13 @@ export async function runZvonkoLinkJob(now: Date = new Date()): Promise<{
   if (rows.length === 0) return { linked: 0, read: 0, releasesWithNewLinks: 0, announced: 0 };
   const releases = await prisma.release.findMany({
     where: { id: { in: rows.map((row) => row.id) } },
-    select: { id: true, date: true, roles: true }
+    select: { id: true, date: true, startDate: true, roles: true }
   });
 
   // Within the week: announce even when nothing is read (links found on approval, release date came today).
   const inWindow = releases.filter((release) => {
     const state = readZvonkoLinkState(release.roles);
-    return state && now.getTime() <= zvonkoRecheckUntil(state, release.date).getTime();
+    return state && now.getTime() <= zvonkoRecheckUntil(state, releaseLiveDate(release)).getTime();
   });
   const toRead = inWindow.filter((release) => !hasAllPrimaryPlatformLinks(release.roles));
 

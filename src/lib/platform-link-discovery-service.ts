@@ -2,6 +2,7 @@
  * "Найти мои релизы": artist cards with confirmed platform profiles, release links found by UPC or in the
  * artist's discography, matches waiting for the artist, and the daily check that saved links still open.
  */
+import { releaseDayForLink } from "@/lib/release-live-date";
 import { Prisma } from "@prisma/client";
 
 import { normalizeArtistProfileKey } from "@/lib/artist-profile-shared";
@@ -126,6 +127,7 @@ type ReleaseRecord = {
   id: string;
   title: string;
   date: Date;
+  startDate: Date;
   upc: string | null;
   performer: string | null;
   roles: unknown;
@@ -205,6 +207,7 @@ async function loadApprovedReleases(userId: string): Promise<ReleaseRecord[]> {
       id: true,
       title: true,
       date: true,
+      startDate: true,
       upc: true,
       performer: true,
       roles: true,
@@ -232,6 +235,7 @@ async function loadApprovedReleases(userId: string): Promise<ReleaseRecord[]> {
         id: release.id,
         title: release.title,
         date: release.date,
+        startDate: release.startDate,
         upc: normalizeSmartLinkUpc(release.upc),
         performer: release.performer,
         roles: release.roles,
@@ -365,7 +369,7 @@ export async function suggestArtistProfiles(userId: string, profileKey: string):
   if (!cardName) return null;
   const cardNorm = normalizeArtistMatchName(cardName);
   const now = new Date();
-  const released = cardReleases.filter((release) => !isSmartLinkPrerelease(toIsoDate(release.date), now));
+  const released = cardReleases.filter((release) => !isSmartLinkPrerelease(releaseDayForLink(release, now), now));
 
   const existing = await prisma.artist_platform_profiles.findMany({
     where: { user_id: userId, profile_key: profileKey },
@@ -742,7 +746,7 @@ export async function discoverReleaseLinks(params: {
   const now = params.now ?? new Date();
   const releases = (await loadApprovedReleases(params.userId))
     .filter((release) => !params.releaseIds || params.releaseIds.includes(release.id))
-    .filter((release) => !isSmartLinkPrerelease(toIsoDate(release.date), now))
+    .filter((release) => !isSmartLinkPrerelease(releaseDayForLink(release, now), now))
     .slice(0, MAX_RELEASES_PER_RUN);
   if (releases.length === 0) return [];
 
@@ -1097,8 +1101,10 @@ export async function runDailyPlatformLinkJob(now: Date = new Date()): Promise<{
   broken: number;
 }> {
   const since = new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000);
+  // A restored release has an old date of its own and a recent start with us.
+  const outRecently = { OR: [{ date: { gte: since, lte: now } }, { startDate: { gte: since, lte: now } }] };
   const recent = await prisma.release.findMany({
-    where: { date: { gte: since, lte: now }, upc: { not: null } },
+    where: { ...outRecently, upc: { not: null } },
     select: { userId: true },
     distinct: ["userId"],
     take: 60
@@ -1124,7 +1130,7 @@ export async function runDailyPlatformLinkJob(now: Date = new Date()): Promise<{
         await suggestArtistProfiles(userId, card.profileKey);
       }
       const releases = await prisma.release.findMany({
-        where: { userId, date: { gte: since, lte: now } },
+        where: { userId, ...outRecently },
         select: { id: true }
       });
       if (releases.length === 0) continue;

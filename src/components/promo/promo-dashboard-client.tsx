@@ -5,6 +5,8 @@ import { CheckCircle2, ChevronLeft, Clock3, Globe2, Music2, Pencil, Rocket, Send
 
 import { Button } from "@/components/ui/button";
 import { ReleaseDatePicker } from "@/components/release-wizard/release-date-picker";
+import { GENRES, withSaved } from "@/lib/genres";
+import { RELEASE_LANGUAGE_OPTIONS } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -570,7 +572,11 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">Жанр</label>
-                <Input className={cn(getFieldErrorClass(fieldErrors.genre))} value={form.genre} onChange={(event) => patchField("genre", event.target.value)} required />
+                <select aria-label="Жанр" className={cn(selectClassName, !form.genre && "text-white/50", getFieldErrorClass(fieldErrors.genre))} value={form.genre} onChange={(event) => patchField("genre", event.target.value)} required>
+                  <option value="" disabled>Выберите жанр</option>
+                  {withSaved(GENRES, form.genre).map((genre) => <option key={genre} value={genre}>{genre}</option>)}
+                </select>
+                {fieldErrors.genre ? <p className="mt-2 text-xs text-rose-300">{fieldErrors.genre}</p> : null}
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">Формат</label>
@@ -583,7 +589,14 @@ export function PromoDashboardClient({ initialReleases, initialReleaseId = null 
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">Язык релиза</label>
-                <Input className={cn(getFieldErrorClass(fieldErrors.releaseLanguage))} value={form.releaseLanguage} onChange={(event) => patchField("releaseLanguage", event.target.value)} required />
+                <select aria-label="Язык релиза" className={cn(selectClassName, !form.releaseLanguage && "text-white/50", getFieldErrorClass(fieldErrors.releaseLanguage))} value={form.releaseLanguage} onChange={(event) => patchField("releaseLanguage", event.target.value)} required>
+                  <option value="" disabled>Выберите язык</option>
+                  {form.releaseLanguage && !RELEASE_LANGUAGE_OPTIONS.some((item) => item.value === form.releaseLanguage) ? (
+                    <option value={form.releaseLanguage}>{form.releaseLanguage}</option>
+                  ) : null}
+                  {RELEASE_LANGUAGE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+                {fieldErrors.releaseLanguage ? <p className="mt-2 text-xs text-rose-300">{fieldErrors.releaseLanguage}</p> : null}
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-white">UPC</label>

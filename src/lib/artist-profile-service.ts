@@ -1,3 +1,4 @@
+import { isReleaseLive } from "@/lib/release-live-date";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
@@ -1050,7 +1051,7 @@ export async function getPublicArtistProfile(
   const catalogIds = new Set(settings.catalogReleaseIds);
   const catalogReleases = user.release
     .filter((release) => catalogIds.has(release.id))
-    .filter((release) => release.date <= now && shouldTreatReleaseAsApproved(release));
+    .filter((release) => isReleaseLive(release, now) && shouldTreatReleaseAsApproved(release));
   const releaseIds = catalogReleases.map((release) => release.id);
   const playCounts = await getReleasePlayCounts(prisma, releaseIds);
   const analyticsCounts = new Map<string, number>();
@@ -1242,7 +1243,7 @@ export async function listPublicArtistProfiles(
   const now = options.now ?? new Date();
   const where = {
     ...(options.featuredOnly ? { id: { in: [...FEATURED_ARTIST_USER_IDS] } } : {}),
-    release: { some: { date: { lte: now } } }
+    release: { some: { date: { lte: now }, startDate: { lte: now } } }
   };
   const releaseSelect: Prisma.releaseSelect = {
     id: true,
@@ -1262,7 +1263,7 @@ export async function listPublicArtistProfiles(
     telegram: true,
     artistProfileType: true,
     release: {
-      where: { date: { lte: now } },
+      where: { date: { lte: now }, startDate: { lte: now } },
       orderBy: [{ date: "desc" }, { startDate: "desc" }],
       select: releaseSelect
     }
@@ -1291,7 +1292,7 @@ export async function listPublicArtistProfiles(
         vk: true,
         telegram: true,
         release: {
-          where: { date: { lte: now } },
+          where: { date: { lte: now }, startDate: { lte: now } },
           orderBy: [{ date: "desc" }, { startDate: "desc" }],
           select: releaseSelect
         }

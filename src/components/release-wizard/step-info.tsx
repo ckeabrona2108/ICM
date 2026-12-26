@@ -21,7 +21,9 @@ import { ImprintField, type useImprintAccess } from "./imprint-field";
 import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
 import { ModerationDateHint } from "./moderation-date-notice";
-import { PromoDateHint, ReleaseDatePicker } from "./release-date-picker";
+import { firstSafeReleaseDay } from "@/lib/moderation-schedule";
+import { restoredReleaseDates } from "@/lib/restored-release-dates";
+import { PromoDateHint, ReleaseDatePicker, normalizeDay } from "./release-date-picker";
 import { StoresStep } from "./step-stores";
 import { usePartnerUpload } from "./use-extras-included";
 import { TransferBlock } from "./step-transfer";
@@ -537,20 +539,44 @@ export function StepInfo({
                 <h4 className="mb-5 text-[15px] font-semibold text-white">Даты</h4>
                 <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
                   <div className="min-w-0">
-                    <FieldLabel required>Предзаказ</FieldLabel>
+                    <FieldLabel
+                      required
+                      tooltip="С этого дня релиз можно предзаказать в iTunes, Apple Music и на других площадках"
+                      tooltipLabel="Подробнее о дате предзаказа"
+                    >
+                      Предзаказ
+                    </FieldLabel>
                     <ReleaseDatePicker value={data.preorderDate} onChange={(value) => set("preorderDate", value)} promo={false} label="Дата предзаказа" />
                   </div>
                   <div className="min-w-0">
-                    <FieldLabel required>Старт</FieldLabel>
+                    <FieldLabel
+                      required
+                      tooltip="День, когда релиз станет доступен на площадках через нас"
+                      tooltipLabel="Подробнее о дате старта"
+                    >
+                      Старт
+                    </FieldLabel>
                     <ReleaseDatePicker value={data.startDate} onChange={(value) => set("startDate", value)} promo={false} label="Дата старта" />
                   </div>
                   <div className="min-w-0">
-                    <FieldLabel required>Релиз</FieldLabel>
-                    <ReleaseDatePicker value={data.releaseDate} onChange={(value) => set("releaseDate", value)} />
+                    <FieldLabel
+                      required
+                      tooltip="День, когда релиз впервые вышел, на дисках или в интернете. Если он уже выходил раньше, укажите ту дату"
+                      tooltipLabel="Подробнее о дате релиза"
+                    >
+                      Релиз
+                    </FieldLabel>
+                    <ReleaseDatePicker
+                      allowPast
+                      value={data.releaseDate}
+                      onChange={(value) =>
+                        patch({ releaseDate: value, ...restoredReleaseDates(value, { ...data, startDate: normalizeDay(data.startDate), preorderDate: normalizeDay(data.preorderDate) }, firstSafeReleaseDay(new Date())) })
+                      }
+                    />
                   </div>
                 </div>
                 {data.transfer ? null : <PromoDateHint value={data.releaseDate} />}
-                <ModerationDateHint dates={[data.preorderDate, data.startDate, data.releaseDate]} className="mt-5" />
+                <ModerationDateHint dates={[data.preorderDate, data.startDate]} releaseDate={data.releaseDate} className="mt-5" />
               </div>
 
               <div data-wizard-anchor="info-codes" className="rounded-2xl border border-white/[0.09] bg-[#151516] p-5 sm:p-7">
@@ -571,7 +597,13 @@ export function StepInfo({
                     />
                   </div>
                   <div className="min-w-0">
-                    <FieldLabel required>Год прав</FieldLabel>
+                    <FieldLabel
+                      required
+                      tooltip="Год, когда вы получили права на этот релиз"
+                      tooltipLabel="Подробнее о годе прав"
+                    >
+                      Год прав
+                    </FieldLabel>
                     <TextInput
                       value={data.rightsYear}
                       onChange={(e) => set("rightsYear", e.target.value)}

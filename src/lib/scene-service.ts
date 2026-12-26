@@ -252,6 +252,7 @@ export async function getSceneReleases(options: SceneQueryOptions = {}): Promise
         userId: true,
         title: true,
         date: true,
+        startDate: true,
         upc: true,
         performer: true,
         genre: true,
@@ -286,7 +287,8 @@ export async function getSceneReleases(options: SceneQueryOptions = {}): Promise
           confirmed: release.confirmed,
           upc: release.upc,
           roles: release.roles,
-          releaseDate: release.date
+          releaseDate: release.date,
+          startDate: release.startDate
         });
       })
       .slice(0, Math.min(limit * 4, 48));

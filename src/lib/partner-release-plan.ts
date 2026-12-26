@@ -5,6 +5,7 @@
  * lags. Moderation works on working days (moderation-schedule.ts: weekends, holidays, the admin's
  * own days off) and partners' releases lead the queue.
  */
+import { releaseLiveDate } from "@/lib/release-live-date";
 import type { PrismaClient } from "@prisma/client";
 
 import {
@@ -231,7 +232,7 @@ export async function loadPartnerCalendar(
   const [rows, accepted, pauses, queue] = await Promise.all([
     db.release.findMany({
       where: { userId: partner.userId },
-      select: { id: true, title: true, performer: true, status: true, date: true, roles: true, preview: true, moderationStartedAt: true },
+      select: { id: true, title: true, performer: true, status: true, date: true, startDate: true, roles: true, preview: true, moderationStartedAt: true },
       orderBy: { date: "asc" }
     }),
     countAcceptedPartnerReleases(db, partner.userId, planMonth),
@@ -254,7 +255,7 @@ export async function loadPartnerCalendar(
       title: row.title || "Без названия",
       artist: primaryArtistName(row.performer),
       coverUrl: normalizeReleaseCoverUrl(row.preview, row.id),
-      date: row.date.toISOString().slice(0, 10),
+      date: releaseLiveDate(row).toISOString().slice(0, 10),
       status,
       countsThisMonth: status === "approved" && Boolean(approvedAt && approvedAt >= planStart && approvedAt < planEnd),
       queue: status === "moderation" ? queue.get(row.id) ?? null : null

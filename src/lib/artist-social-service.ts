@@ -1,3 +1,4 @@
+import { isReleaseLive, releaseLiveDate } from "@/lib/release-live-date";
 import type { PrismaClient } from "@prisma/client";
 
 import type { FeedReaction, FeedReactionSummary } from "@/lib/feed-contract";
@@ -1901,9 +1902,9 @@ export async function toggleArtistPostLike(params: {
 async function assertPublicRelease(prisma: PrismaClient, releaseId: string) {
   const release = await prisma.release.findUnique({
     where: { id: releaseId },
-    select: { id: true, userId: true, title: true, date: true, status: true, confirmed: true, roles: true }
+    select: { id: true, userId: true, title: true, date: true, startDate: true, status: true, confirmed: true, roles: true }
   });
-  if (!release || release.date > new Date() || !shouldTreatReleaseAsApproved(release)) {
+  if (!release || !isReleaseLive(release) || !shouldTreatReleaseAsApproved(release)) {
     throw new Error("PUBLIC_RELEASE_NOT_FOUND");
   }
   return release;
@@ -2398,14 +2399,14 @@ export async function publishApprovedReleasePosts(params: {
   releaseId: string;
   releaseTitle: string;
 }) {
-  const approvedRelease = await params.prisma.release.findUnique({ where: { id: params.releaseId }, select: { date: true } });
+  const approvedRelease = await params.prisma.release.findUnique({ where: { id: params.releaseId }, select: { date: true, startDate: true } });
   if (approvedRelease && (params.prisma as unknown as { social_activity_events?: unknown }).social_activity_events) {
     await upsertSocialActivityEvent({
       prisma: params.prisma,
       kind: "RELEASE",
       sourceId: params.releaseId,
       actorUserId: params.userId,
-      publishedAt: approvedRelease.date,
+      publishedAt: releaseLiveDate(approvedRelease),
       metadata: { title: params.releaseTitle }
     });
   }

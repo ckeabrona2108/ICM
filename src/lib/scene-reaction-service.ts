@@ -37,14 +37,15 @@ export function hashSceneVisitorIp(ip: string): string | null {
 export async function assertSceneReleaseExists(prisma: PrismaClient, releaseId: string) {
   const release = await prisma.release.findUnique({
     where: { id: releaseId },
-    select: { id: true, status: true, confirmed: true, upc: true, roles: true, date: true }
+    select: { id: true, status: true, confirmed: true, upc: true, roles: true, date: true, startDate: true }
   });
   if (!release || !isReleaseVisibleOnScene({
     status: release.status,
     confirmed: release.confirmed,
     upc: release.upc,
     roles: release.roles,
-    releaseDate: release.date
+    releaseDate: release.date,
+    startDate: release.startDate
   })) {
     throw new Error("SCENE_RELEASE_NOT_FOUND");
   }

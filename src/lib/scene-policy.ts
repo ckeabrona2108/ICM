@@ -9,6 +9,7 @@ export interface SceneReleaseEligibilityInput {
   upc?: string | null;
   roles?: unknown;
   releaseDate: Date | string | null | undefined;
+  startDate?: Date | string | null;
 }
 
 export const SCENE_RELEASE_WINDOW_DAYS = 45;
@@ -24,6 +25,9 @@ export function isReleaseVisibleOnScene(
   if (!releaseDate || Number.isNaN(releaseDate.getTime()) || releaseDate > now) {
     return false;
   }
+
+  // Restored release: its own date is recent, but it is not on the stores through us yet.
+  if (release.startDate && new Date(release.startDate) > now) return false;
 
   const oldestVisibleDate = new Date(now);
   oldestVisibleDate.setUTCDate(oldestVisibleDate.getUTCDate() - SCENE_RELEASE_WINDOW_DAYS);

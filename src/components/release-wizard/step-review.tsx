@@ -653,7 +653,8 @@ export function StepReview({
             </p>
 
             <ModerationSubmitNotices
-              dates={[data.preorderDate, data.startDate, data.releaseDate]}
+              dates={[data.preorderDate, data.startDate]}
+              releaseDate={data.releaseDate}
               checkDates={!isReleaseEdit}
               onChangeDate={() => setStep("codes")}
               className="mt-4"

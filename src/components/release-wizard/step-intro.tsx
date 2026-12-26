@@ -30,7 +30,7 @@ const PLATFORMS = [
  * Example covers of the format: a tight stack that fans out once the format is chosen (or pointed at).
  * The artist's own cover takes the front place as soon as it is there.
  */
-function Sleeves({ covers, own, active }: { covers: string[]; own: string | null; active: boolean }) {
+function Sleeves({ covers, own, active }: { covers: string[]; own: ReturnType<typeof useReleaseCoverSrc>; active: boolean }) {
   return (
     <span
       aria-hidden
@@ -49,8 +49,13 @@ function Sleeves({ covers, own, active }: { covers: string[]; own: string | null
             transitionDelay: active ? `${depth * 25}ms` : "0ms"
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- blob: and data: previews of the artist's cover */}
-          <img src={depth === 0 && own ? own : `/wizard/covers/${name}.webp`} alt="" width={84} height={84} className="h-full w-full object-cover" />
+          {depth === 0 && own.src ? (
+            // eslint-disable-next-line @next/next/no-img-element -- blob: and data: previews of the artist's cover
+            <img ref={own.ref} src={own.src} onError={own.onError} alt="" width={84} height={84} className="h-full w-full object-cover" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- a small ready-made picture
+            <img src={`/wizard/covers/${name}.webp`} alt="" width={84} height={84} className="h-full w-full object-cover" />
+          )}
         </span>
       ))}
     </span>
@@ -61,7 +66,7 @@ export function StepIntro() {
   const { data, set } = useWizard();
   const partnerUpload = usePartnerUpload();
   const labelBrand = partnerUpload?.label ? partnerUpload.brandName : null;
-  const { src: cover } = useReleaseCoverSrc(data.cover);
+  const cover = useReleaseCoverSrc(data.cover);
 
   React.useEffect(() => {
     if (data.releaseKind === "single_maxi") {

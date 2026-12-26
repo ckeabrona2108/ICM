@@ -325,7 +325,7 @@ function resolveLanguage(params: {
   trackLanguage: string | null | undefined;
   submissionData: ReturnType<typeof parseSubmissionData>;
 }): string {
-  return params.submissionData?.language?.trim() || params.trackLanguage?.trim() || "Не указан";
+  return params.submissionData?.language?.trim() || params.trackLanguage?.trim() || "";
 }
 
 function resolveUpc(params: { releaseUpc: string | null; submissionData: ReturnType<typeof parseSubmissionData> }): string {

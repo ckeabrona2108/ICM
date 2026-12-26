@@ -18,7 +18,7 @@ export async function GET() {
       if (!source) return [];
       return [{ id: release.id, upc: release.upc ?? null, title: release.title ?? "", tracks: release.tracks.map((track) => track.title), src: resolveRenderableStoredFileUrl({ url: source, storageKey: null }) }];
     });
-    return NextResponse.json({ items }, { headers: { "Cache-Control": "private, max-age=60" } });
+    return NextResponse.json({ items }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("[releases/covers] failed", error);
     return NextResponse.json({ items: [] });

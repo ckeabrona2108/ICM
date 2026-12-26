@@ -531,7 +531,7 @@ export function DashboardSidebar({
   const loadReleaseCounts = React.useCallback(async () => {
     try {
       const load = async () => {
-        const response = await fetch("/api/releases/counts", { method: "GET" });
+        const response = await fetch("/api/releases/counts", { method: "GET", cache: "no-store" });
         if (!response.ok) return null;
         return (await response.json().catch(() => null)) as
           | {

@@ -54,6 +54,8 @@ import {
   resolveReleaseSubmitMode
 } from "@/lib/release-wizard-mode";
 import { shouldGuardUnsavedChanges } from "@/lib/wizard-dirty";
+import { ACCOUNT_HEADER } from "@/lib/account-guard-shared";
+import { useCabinetAccountId } from "@/components/user/cabinet-account";
 import { readPendingSubmission, savePendingSubmission, completePendingSubmission, resolveSubmissionKey } from "@/lib/release-submission-client";
 import { submitReleaseWithLatestDraft } from "@/lib/release-submit-flow";
 import type { ContractStatusPayload } from "@/lib/contract-verification-shared";
@@ -916,11 +918,18 @@ function WizardInner({
     }
   };
 
+  const accountId = useCabinetAccountId();
+  // Says whose form this is, so a tab left from another account cannot save into the current one.
+  const accountHeaders = React.useMemo(() => {
+    const headers: Record<string, string> = {};
+    if (accountId) headers[ACCOUNT_HEADER] = accountId;
+    return headers;
+  }, [accountId]);
   const saveDraftToBackend = React.useCallback(
     async (method: "POST" | "PATCH", payload: ReleaseDraftSaveRequest) => {
       const response = await fetch("/api/releases/draft", {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...accountHeaders },
         body: JSON.stringify(payload)
       });
       if (!response.ok) {
@@ -937,7 +946,7 @@ function WizardInner({
       const parsed = (await response.json()) as ReleaseDraftSaveResponse;
       return parsed;
     },
-    []
+    [accountHeaders]
   );
 
   const persistDraft = React.useCallback(
@@ -1310,7 +1319,7 @@ function WizardInner({
           });
           const response = await fetch("/api/releases/submit", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+            headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey, ...accountHeaders },
             body: JSON.stringify(payload)
           });
 

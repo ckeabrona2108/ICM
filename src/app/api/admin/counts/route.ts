@@ -20,7 +20,7 @@ export async function GET() {
   return NextResponse.json(counts, {
     status: 200,
     headers: {
-      "Cache-Control": "private, max-age=15, stale-while-revalidate=15"
+      "Cache-Control": "private, no-store"
     }
   });
 }

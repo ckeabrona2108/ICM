@@ -17,6 +17,7 @@ import { formatRubCurrency } from "@/lib/currency-format";
 import { getUserBalanceTotals } from "@/lib/finance-service";
 import { prisma } from "@/lib/prisma";
 import { isPrismaConnectionError, isPrismaPoolTimeoutError, isPrismaTableMissingError } from "@/lib/prisma-errors";
+import { CabinetAccountProvider } from "@/components/user/cabinet-account";
 import { getReleaseSidebarCountsForUser } from "@/lib/release-counts";
 import { RELEASE_BASE_PRICE_RUB } from "@/lib/release-pricing";
 import { getSubscriptionOverview } from "@/lib/subscription-limits";
@@ -293,6 +294,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const aiTokenBalanceLabel = aiTokenBalance.toLocaleString("ru-RU");
 
   return (
+    <CabinetAccountProvider accountId={session.user.id}>
     <ModerationCalendarProvider calendar={moderationCalendar}>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" />
@@ -358,5 +360,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {isPlatformArtist ? null : <ArtistAssistant />}
     </div>
     </ModerationCalendarProvider>
+    </CabinetAccountProvider>
   );
 }

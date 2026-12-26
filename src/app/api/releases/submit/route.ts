@@ -8,6 +8,7 @@ import type {
   ReleaseSubmitRequest,
   ReleaseSubmitSuccessResponse
 } from "@/lib/api/contracts";
+import { refuseOtherAccount } from "@/lib/account-guard";
 import { getReleaseSession } from "@/lib/release-actor";
 import { getUserContractStatus } from "@/lib/contract-verification";
 import { normalizeReleaseCoverUrl, resolveReleasePreviewForPersistence } from "@/lib/release-cover";
@@ -213,6 +214,8 @@ async function settleOpenInvoicesBeforeSubmit(userId: string, releaseId: string)
 export async function POST(request: Request) {
   const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const otherAccount = refuseOtherAccount(request, session.user.id);
+  if (otherAccount) return otherAccount;
   const key = request.headers.get("Idempotency-Key");
   if (!validSubmissionKey(key)) return NextResponse.json({ error: "Требуется корректный Idempotency-Key." }, { status: 400 });
   let payload: unknown;

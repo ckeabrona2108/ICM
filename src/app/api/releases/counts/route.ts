@@ -19,7 +19,8 @@ export async function GET() {
   return NextResponse.json(counts, {
     status: 200,
     headers: {
-      "Cache-Control": "private, max-age=30, stale-while-revalidate=30"
+      // The address is the same for every account: a kept answer would show one account's numbers in another.
+      "Cache-Control": "private, no-store"
     }
   });
 }

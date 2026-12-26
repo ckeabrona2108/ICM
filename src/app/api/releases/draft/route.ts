@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import type { ReleaseDraftSaveRequest, ReleaseDraftSaveResponse } from "@/lib/api/contracts";
+import { refuseOtherAccount } from "@/lib/account-guard";
 import { getReleaseSession } from "@/lib/release-actor";
 import { withDraftLastChangedAt } from "@/lib/draft-retention";
 import { prisma } from "@/lib/prisma";
@@ -131,6 +132,8 @@ async function draftsCount(userId: string) {
 export async function POST(request: Request) {
   const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const otherAccount = refuseOtherAccount(request, session.user.id);
+  if (otherAccount) return otherAccount;
 
   let payload: ReleaseDraftSaveRequest;
   try {
@@ -244,6 +247,8 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const session = await getReleaseSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const otherAccount = refuseOtherAccount(request, session.user.id);
+  if (otherAccount) return otherAccount;
 
   let payload: ReleaseDraftSaveRequest;
   try {

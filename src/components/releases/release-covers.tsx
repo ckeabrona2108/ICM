@@ -28,7 +28,7 @@ export function ReleaseCoversProvider({ children }: { children: React.ReactNode 
   const [items, setItems] = React.useState<CoverItem[]>([]);
   React.useEffect(() => {
     const abort = new AbortController();
-    fetch("/api/releases/covers", { signal: abort.signal })
+    fetch("/api/releases/covers", { signal: abort.signal, cache: "no-store" })
       .then((response) => (response.ok ? response.json() : { items: [] }))
       .then((payload: { items?: CoverItem[] }) => setItems(payload.items ?? []))
       .catch(() => {});

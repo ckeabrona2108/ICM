@@ -33,6 +33,7 @@ import {
 } from "@/components/release-wizard/lyrics-ttml-sync";
 import type { SyncedLine } from "@/components/release-wizard/wizard-context";
 
+import { useCabinetAccountId } from "@/components/user/cabinet-account";
 import { takeKaraokeHandoff } from "./karaoke-handoff";
 import { KaraokeVideo } from "./karaoke-video";
 import { lyricsNeedTidy, tidyLyrics } from "./tidy-lyrics";
@@ -54,9 +55,21 @@ type SavedProject = {
 
 const EMPTY_PROJECT: SavedProject = { artist: "", title: "", language: "Русский", lyrics: "", synced: [] };
 
-function readSaved(): SavedProject | null {
+/** У каждого аккаунта свой проект: в одном браузере могут входить разные артисты. */
+const projectKey = (accountId: string | null) => (accountId ? `${STORAGE_KEY}:${accountId}` : STORAGE_KEY);
+
+function readSaved(accountId: string | null): SavedProject | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const own = projectKey(accountId);
+    let raw = window.localStorage.getItem(own);
+    if (!raw && accountId) {
+      // Проект, начатый до входа, забирает первый вошедший — дальше его никто не видит.
+      raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        window.localStorage.setItem(own, raw);
+        window.localStorage.removeItem(STORAGE_KEY);
+      }
+    }
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SavedProject>;
     return { ...EMPTY_PROJECT, ...parsed, synced: Array.isArray(parsed.synced) ? parsed.synced : [] };
@@ -811,6 +824,7 @@ function SyncWorkspace({
 }
 
 export function KaraokeStudio() {
+  const accountId = useCabinetAccountId();
   const [project, setProject] = React.useState<SavedProject>(EMPTY_PROJECT);
   const [loaded, setLoaded] = React.useState(false);
   const [file, setFile] = React.useState<File | null>(null);
@@ -829,26 +843,26 @@ export function KaraokeStudio() {
         language: handoff.language && RELEASE_LANGUAGES.some((item) => item.value === handoff.language) ? handoff.language : EMPTY_PROJECT.language
       };
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fromRelease));
+        window.localStorage.setItem(projectKey(accountId), JSON.stringify(fromRelease));
       } catch {
         // Без хранилища проект просто не переживёт перезагрузку.
       }
       setProject(fromRelease);
     } else {
-      const saved = readSaved();
+      const saved = readSaved(accountId);
       if (saved) setProject(saved);
     }
     setLoaded(true);
-  }, []);
+  }, [accountId]);
 
   React.useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+      window.localStorage.setItem(projectKey(accountId), JSON.stringify(project));
     } catch {
       // Приватный режим или переполнено хранилище — работаем без автосохранения.
     }
-  }, [loaded, project]);
+  }, [accountId, loaded, project]);
 
   const update = (patch: Partial<SavedProject>) => setProject((p) => ({ ...p, ...patch }));
 

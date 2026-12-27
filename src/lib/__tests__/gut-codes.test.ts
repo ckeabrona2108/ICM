@@ -3,7 +3,7 @@ import test from "node:test";
 
 import type { gut_codes } from "@prisma/client";
 
-import { describeGuts, legacyBlocks, matchLegacyBlocks, parseGut, parseGutRange, readLegacySheet, sharesArtist, type MatchRelease } from "@/lib/gut/codes";
+import { describeGuts, hasOpenRelease, legacyBlocks, matchLegacyBlocks, parseGut, parseGutRange, readLegacySheet, sharesArtist, type MatchRelease } from "@/lib/gut/codes";
 import { daysLeft, groupGuts } from "@/lib/gut/groups";
 import { isGutFree, settleGut, type GutListRow } from "@/lib/gut/registry";
 import { planSheetSync, siteCells } from "@/lib/gut/sheet";
@@ -210,4 +210,14 @@ test("a title met once in the sheet and once on the site is enough for a passpor
   // Two lines with this title, or somebody's real stage name: a person decides.
   assert.equal(match([["GUT200384", "NICK", "Песок"], ["GUT200390", "OTHER", "Песок"]], [passport])[0]!.release, null);
   assert.equal(match([["GUT200384", "NICK", "Песок"]], [release("s", "Tripo", "Песок")])[0]!.release, null);
+});
+
+test("a question stays only while the site has a release without a code for it", () => {
+  const line = { artist: "NICK", titles: ["Бункер", null] };
+  const free = release("a", "NICK", "Бункер");
+  assert.equal(hasOpenRelease(line, [free]), true);
+  assert.equal(hasOpenRelease(line, [release("b", "Примеров Иван Иванович", "Бункер")]), true);
+  assert.equal(hasOpenRelease(line, [release("c", "OTHER", "Бункер"), release("d", "NICK", "Другое")]), false);
+  // The repeat got its release: the second code is left without a question.
+  assert.equal(hasOpenRelease(line, [{ ...free, tracks: [{ ...free.tracks[0]!, coded: true }] }]), false);
 });

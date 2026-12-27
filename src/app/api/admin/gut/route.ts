@@ -2,14 +2,14 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
-import { GutError, dropGuts, editGutRow, reconcileGutCodes, reserveGuts } from "@/lib/gut/registry";
+import { GutError, attachGut, dropGuts, editGutRow, reconcileGutCodes, reserveGuts } from "@/lib/gut/registry";
 import { resolveSheetDifference, syncGutSheet } from "@/lib/gut/sheet";
 import { prisma } from "@/lib/prisma";
 import { isModerationStaff } from "@/lib/staff-role";
 
 export const dynamic = "force-dynamic";
 
-/** Actions of «Реестр GUT»: reserve, edit, drop, sync, resolve. Admins and moderators. */
+/** Actions of «Реестр GUT»: reserve, edit, attach, drop, sync, resolve. Admins and moderators. */
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,6 +23,10 @@ export async function POST(request: Request) {
     }
     if (body.action === "edit") {
       await editGutRow(prisma, { number: Number(body.number), values: (body.values ?? {}) as Record<string, unknown>, actor });
+      return NextResponse.json({ ok: true });
+    }
+    if (body.action === "attach") {
+      await attachGut(prisma, { number: Number(body.number), trackId: String(body.trackId ?? ""), actor });
       return NextResponse.json({ ok: true });
     }
     if (body.action === "drop") {

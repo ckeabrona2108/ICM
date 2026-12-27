@@ -266,6 +266,20 @@ function artistCabinets(blocks: LegacyBlock[], byTitle: Map<string, MatchRelease
     Boolean(release.owner) && artistKeys(block.artist).some((artist) => (titles.get(`${artist} ${release.owner!.id}`)?.size ?? 0) >= 2);
 }
 
+/**
+ * True while the site has a release this line may belong to and that still has no code. Without one
+ * there is nothing to decide: the release was taken down, its code just stays in the register.
+ */
+export function hasOpenRelease(line: { artist: string | null; titles: Array<string | null> }, releases: MatchRelease[]): boolean {
+  const titles = new Set(line.titles.map(nameKey).filter(Boolean));
+  return releases.some((release) => {
+    const own = titles.has(nameKey(release.title));
+    const free = release.tracks.filter((track) => !track.coded);
+    if (!(own && (free.length > 0 || release.tracks.length === 0)) && !free.some((track) => titles.has(nameKey(track.title)))) return false;
+    return !nameKey(line.artist) || !release.artist || isNotStageName(release.artist) || sharesArtist(line.artist, release.artist);
+  });
+}
+
 /** «De Paris | Лорис»: the columns are mixed up when the title is a known artist and the artist is nobody. */
 function straighten(blocks: LegacyBlock[]): LegacyBlock[] {
   const lines = new Map<string, number>();

@@ -8,7 +8,7 @@ import { ArrowLeftRight, ChevronDown, Download, ExternalLink, Loader2, RefreshCw
 import { CoverThumb } from "@/components/ui/cover-thumb";
 import { GUT_REMOVED_DAYS, GUT_STATUS_LABEL, type GutStatus } from "@/lib/gut/codes";
 import { daysLeft, groupGuts, plural, type GutGroup } from "@/lib/gut/groups";
-import type { GutListRow, LegacyImportReport } from "@/lib/gut/registry";
+import type { GutListRow, GutReleaseOption, LegacyImportReport } from "@/lib/gut/registry";
 import type { SheetDifference } from "@/lib/gut/sheet";
 import { cn } from "@/lib/utils";
 
@@ -304,6 +304,75 @@ function RowDetails({ row, isAdmin, onDone }: { row: GutListRow; isAdmin: boolea
   );
 }
 
+/** A code of the old sheet without a release: which release on the site is it? */
+function ReleasePicker({ row, onDone }: { row: GutListRow; onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  const [query, setQuery] = React.useState("");
+  const [asked, setAsked] = React.useState("");
+  const [found, setFound] = React.useState<GutReleaseOption[] | null>(null);
+  const [failed, setFailed] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let stale = false;
+    setFound(null);
+    setFailed(null);
+    void fetch(`/api/admin/gut/releases?${new URLSearchParams({ number: String(row.number), q: asked }).toString()}`)
+      .then(async (response) => {
+        const payload = (await response.json().catch(() => null)) as { releases?: GutReleaseOption[]; error?: string } | null;
+        if (stale) return;
+        if (payload?.releases) setFound(payload.releases);
+        else setFailed(payload?.error ?? "Не удалось найти релизы.");
+      })
+      .catch(() => void (stale || setFailed("Не удалось найти релизы. Проверьте интернет.")));
+    return () => void (stale = true);
+  }, [row.number, asked]);
+  const attach = (trackId: string) =>
+    void run(async () => {
+      await post("/api/admin/gut", { action: "attach", number: row.number, trackId });
+      onDone();
+    });
+  const nothing = () =>
+    void run(async () => {
+      await post("/api/admin/gut", { action: "edit", number: row.number, values: { checked: true } });
+      onDone();
+    });
+  return (
+    <div className="rounded-xl bg-black/20 p-4">
+      <p className="text-[14.5px] font-medium text-white">Чей это код: {row.code}?</p>
+      <p className="mt-1 text-[13.5px] text-white/60">Найдите релиз, с которым этот код ушёл в Звонко, и нажмите «Привязать». Не уверены, сверьте UPC в Звонко.</p>
+      {found === null && !failed ? <p className="mt-3 flex items-center gap-2 text-[13.5px] text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Ищем релизы</p> : null}
+      {found?.length === 0 ? <p className="mt-3 text-[13.5px] text-white/60">{asked ? "Ничего не нашли." : "Релиза с таким названием на сайте нет."}</p> : null}
+      <ul className="mt-3 divide-y divide-white/[0.07]">
+        {found?.map((option) => (
+          <li key={option.id} className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-2 py-3">
+            <CoverThumb src={option.cover} className="h-[52px] w-[52px] rounded-lg" />
+            <div className="min-w-0 text-[13.5px] text-white/60">
+              <Link href={`/admin/releases/${option.id}`} target="_blank" className="break-words text-[14.5px] font-medium text-white underline-offset-4 hover:underline">{option.title}</Link>
+              <p className="break-words">{option.artist || "Артист не записан"}</p>
+              <p className="tabular-nums">UPC {option.upc ?? "нет"}{option.date ? `, выход ${option.date.split("-").reverse().join(".")}` : ""}, {option.accepted ? "принят" : "на модерации"}</p>
+              {option.likely ? <p className="text-emerald-200">Скорее всего, этот: его UPC идёт по порядку между соседними кодами</p> : null}
+            </div>
+            <ul className="col-span-2 space-y-1.5 sm:col-span-1 sm:col-start-2">
+              {option.tracks.length === 0 ? <li className="text-[13.5px] text-amber-200">В релизе нет треков, код поставить некуда.</li> : null}
+              {option.tracks.map((track) => (
+                <li key={track.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-1.5">
+                  <span className="min-w-0 flex-1 break-words text-[13.5px] text-white/85">{track.title}</span>
+                  {track.code ? <span className="font-mono text-[13px] text-white/50">{track.code}</span> : <button type="button" disabled={busy} onClick={() => attach(track.id)} className={cn(primary, "h-9 px-3")}>Привязать</button>}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <form className="mt-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); setAsked(query.trim()); }}>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Найти другой релиз" placeholder="Другой релиз: название, артист или UPC" className={cn(field, "min-w-0 flex-1 basis-[220px]")} />
+        <button type="submit" className={plain}>Найти</button>
+      </form>
+      {row.issue ? <button type="button" disabled={busy} onClick={nothing} className={cn(plain, "mt-3 h-auto min-h-10 py-2 text-left")}>Релиза на сайте нет, оставить строкой</button> : null}
+      {error ?? failed ? <p role="alert" className="mt-3 text-[13.5px] text-rose-300">{error ?? failed}</p> : null}
+    </div>
+  );
+}
+
 /** What happens to the number next, in one short line. */
 function termText(group: GutGroup, now: number): string | null {
   if (group.status === "free") return "Уйдёт следующему релизу";
@@ -335,6 +404,8 @@ function DropButtons({ group }: { group: GutGroup }) {
   );
 }
 
+const canPick = (row: GutListRow) => row.status === "legacy" && !row.linked && !row.transferId;
+
 function GroupRow({ group, cover, now, isAdmin, open, onToggle }: { group: GutGroup; isAdmin: boolean; cover: string | null; now: number; open: boolean; onToggle: () => void }) {
   const [track, setTrack] = React.useState<number | null>(null);
   const term = termText(group, now);
@@ -361,10 +432,11 @@ function GroupRow({ group, cover, now, isAdmin, open, onToggle }: { group: GutGr
           <span className={cn("inline-block rounded-md px-2 py-1 text-[12.5px]", TONE[group.status])}>{GUT_STATUS_LABEL[group.status]}</span>
           {term ? <span className="mt-1 block text-[12.5px] text-white/50">{term}</span> : null}
         </span>
-        {group.issues.length > 0 ? <span className="col-start-2 text-[13px] text-amber-200 md:col-span-3">{group.issues.join("; ")}</span> : null}
+        {group.issues.length > 0 ? <span className="col-start-2 text-[13px] text-amber-200 md:order-last md:col-span-3">{group.issues.join("; ")}</span> : null}
       </button>
       {open ? (
         <div className="space-y-3 px-4 pb-4 md:pl-[72px]">
+          {group.rows.length === 1 && canPick(group.rows[0]!) ? <ReleasePicker row={group.rows[0]!} onDone={onToggle} /> : null}
           <ul className="rounded-xl bg-black/20">
             {group.rows.map((row, index) => (
               <li key={row.number} className="border-t border-white/[0.05] first:border-t-0">
@@ -373,7 +445,7 @@ function GroupRow({ group, cover, now, isAdmin, open, onToggle }: { group: GutGr
                   <span className="min-w-0 break-words text-white/80">{row.trackTitle ?? (group.rows.length > 1 ? `Трек ${index + 1}` : (row.releaseTitle ?? "Без названия"))}{row.note ? <span className="block text-[12.5px] text-white/50">{row.note}</span> : null}</span>
                   <span className="col-start-2 font-mono text-[12.5px] text-white/50 md:col-start-auto">{[row.isrc, row.upc].filter(Boolean).join(" · ")}</span>
                 </button>
-                {track === row.number ? <div className="px-3 pb-3"><RowDetails row={row} isAdmin={isAdmin} onDone={() => setTrack(null)} /></div> : null}
+                {track === row.number ? <div className="space-y-3 px-3 pb-3">{group.rows.length > 1 && canPick(row) ? <ReleasePicker row={row} onDone={() => setTrack(null)} /> : null}<RowDetails row={row} isAdmin={isAdmin} onDone={() => setTrack(null)} /></div> : null}
               </li>
             ))}
           </ul>

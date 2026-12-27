@@ -11,6 +11,7 @@ import { Prisma, type gut_codes, type PrismaClient } from "@prisma/client";
 
 import { matchStatus } from "@/lib/admin-release-queries";
 import { pairCopyTracksWithSource } from "@/lib/admin-release-service";
+import { buildReleaseCoverCandidateUrls } from "@/lib/release-cover";
 import { resolveSceneArtistNames } from "@/lib/scene-service";
 import type { CatalogTransferRequest } from "@/lib/catalog-transfer-shared";
 import {
@@ -20,6 +21,7 @@ import {
   GUT_SERIES_START,
   describeGuts,
   formatGut,
+  hasOpenRelease,
   isNotStageName,
   legacyBlocks,
   matchLegacyBlocks,
@@ -119,6 +121,10 @@ const byIds = (ids: string[]) => Prisma.sql`r.id = ANY(${ids}::uuid[])`;
 
 const sourceIdOf = (release: GutRelease) => getReleaseResubmission(release.roles)?.sourceReleaseId ?? readReleaseCopySourceId(release.roles);
 const isQueued = (release: GutRelease) => matchStatus(release, "moderation") && !matchStatus(release, "approved");
+
+const ON_SITE = Prisma.sql`r.status::text IN ('approved', 'moderating')`;
+/** Edits and closed copies do not count: their codes belong to the original. */
+const mayTakeOldCode = (release: GutRelease) => !isReleaseCopyClosed(release.roles) && !sourceIdOf(release) && (matchStatus(release, "approved") || isQueued(release));
 
 function statusOf(release: GutRelease, row: Row): GutStatus {
   if (isReleaseCopyClosed(release.roles)) return "removed";
@@ -257,6 +263,24 @@ class Register {
     // Or a late report line with this code would find two tracks.
     await this.tx.track.updateMany({ where: { partner_code: row.code }, data: { partner_code: null } });
     if (row.track_id) await this.patch(row, { track_id: null });
+  }
+
+  /** Marked lines whose release is not on the site, or has its code by now: the code stays, the question goes. */
+  async closeQuestions(): Promise<void> {
+    const marked = this.rows.filter((row) => row.source === "legacy" && row.status === "legacy" && !row.track_id && row.issue !== null);
+    if (marked.length === 0) return;
+    const site = [...(await loadReleases(this.tx, ON_SITE)).values()].filter(mayTakeOldCode).map((release) => this.asOption(release));
+    // No history event: loading the sheet again may still find the release later.
+    for (const row of marked) if (!hasOpenRelease({ artist: row.artist, titles: [row.release_title, row.track_title] }, site)) await this.patch(row, { issue: null });
+  }
+
+  asOption(release: GutRelease): MatchRelease {
+    return {
+      id: release.id,
+      title: release.title,
+      artist: releaseArtist(release),
+      tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), coded: Boolean(this.ofTrack(track.id)) }))
+    };
   }
 
   /** A number for a release's track: the lowest free one, or the next new one. */
@@ -484,6 +508,7 @@ export async function reconcileGutCodes(prisma: PrismaClient, options: { full: b
       await register.issueFor(release, sourceId ? (releases.get(sourceId) ?? null) : null);
     }
     if (options.full) {
+      await register.closeQuestions();
       for (const request of await loadTransfers(tx)) await register.syncTransfer(request, request.status === "sent" || request.status === "transferring");
     }
     return { issued: register.issued, hints: register.hints };
@@ -605,6 +630,74 @@ export async function setReleaseGuts(prisma: PrismaClient, params: { releaseId: 
   });
 }
 
+export interface GutReleaseOption {
+  id: string;
+  title: string;
+  artist: string;
+  upc: string | null;
+  /** YYYY-MM-DD */
+  date: string | null;
+  accepted: boolean;
+  cover: string | null;
+  /** Its UPC stands between the UPCs of the neighbouring codes, and no other option's does. */
+  likely: boolean;
+  tracks: Array<{ id: string; title: string; code: string | null }>;
+}
+
+/** Releases of the site a code without a release may belong to: of the same title, or found by `query`. */
+export async function findReleasesForGut(prisma: PrismaClient, params: { number: number; query: string }): Promise<GutReleaseOption[]> {
+  const row = Number.isInteger(params.number) ? await prisma.gut_codes.findUnique({ where: { number: params.number } }) : null;
+  if (!row) throw new GutError("Код не найден.");
+  const query = nameKey(params.query);
+  const titles = new Set([row.release_title, row.track_title].map(nameKey).filter(Boolean));
+  const fits = (release: GutRelease) =>
+    query
+      ? [release.title, releaseArtist(release), release.upc, ...release.tracks.map((track) => track.title)].some((value) => nameKey(value).includes(query))
+      : [release.title, ...release.tracks.flatMap((track) => [track.title, withSubtitle(track.title, track.subtitle)])].some((value) => titles.has(nameKey(value)));
+  const releases = [...(await loadReleases(prisma, ON_SITE)).values()]
+    .filter((release) => mayTakeOldCode(release) && fits(release))
+    .slice(0, 12);
+  if (releases.length === 0) return [];
+
+  const [codes, before, after, previews] = await Promise.all([
+    prisma.gut_codes.findMany({ where: { track_id: { in: releases.flatMap((release) => release.tracks.map((track) => track.id)) } }, select: { track_id: true, code: true } }),
+    prisma.gut_codes.findFirst({ where: { number: { lt: row.number }, track_id: { not: null }, upc: { not: null } }, orderBy: { number: "desc" }, select: { upc: true } }),
+    prisma.gut_codes.findFirst({ where: { number: { gt: row.number }, track_id: { not: null }, upc: { not: null } }, orderBy: { number: "asc" }, select: { upc: true } }),
+    prisma.release.findMany({ where: { id: { in: releases.map((release) => release.id) } }, select: { id: true, preview: true } })
+  ]);
+  const codeOf = new Map(codes.map((item) => [item.track_id, item.code]));
+  const previewOf = new Map(previews.map((item) => [item.id, item.preview]));
+  // UPCs are given out in the same order as our codes.
+  const isUpc = (value: string | null | undefined): value is string => /^\d{13}$/u.test(value ?? "");
+  const between = releases.filter((release) => isUpc(release.upc) && isUpc(before?.upc) && isUpc(after?.upc) && release.upc > before.upc && release.upc < after.upc);
+  return releases.map((release) => {
+    const preview = previewOf.get(release.id);
+    return {
+      id: release.id,
+      title: clean(release.title),
+      artist: releaseArtist(release),
+      upc: clean(release.upc) || null,
+      date: release.startDate ? release.startDate.toISOString().slice(0, 10) : null,
+      accepted: matchStatus(release, "approved"),
+      cover: preview ? (buildReleaseCoverCandidateUrls({ id: release.id, preview, roles: {}, userId: release.userId, title: release.title })[0] ?? null) : null,
+      likely: releases.length > 1 && between.length === 1 && between[0] === release,
+      tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), code: codeOf.get(track.id) ?? null }))
+    };
+  });
+}
+
+/** Gives a code that stands without a release to a track that has none. */
+export async function attachGut(prisma: PrismaClient, params: { number: number; trackId: string; actor: NonNullable<GutActor> }): Promise<void> {
+  const row = Number.isInteger(params.number) ? await prisma.gut_codes.findUnique({ where: { number: params.number } }) : null;
+  if (!row) throw new GutError("Код не найден.");
+  if (row.track_id) throw new GutError("Этот код уже привязан к релизу, обновите страницу.");
+  const track = /^[0-9a-f-]{36}$/iu.test(params.trackId) ? await prisma.track.findUnique({ where: { id: params.trackId }, select: { id: true, releaseId: true } }) : null;
+  if (!track) throw new GutError("Трек не найден, обновите страницу.");
+  const taken = await prisma.gut_codes.findFirst({ where: { track_id: track.id }, select: { code: true } });
+  if (taken) throw new GutError(`У этого трека уже есть код ${taken.code}. Заменить его можно в карточке релиза.`);
+  await setReleaseGuts(prisma, { releaseId: track.releaseId, codes: { [track.id]: row.code }, actor: params.actor });
+}
+
 /** Takes a block of numbers for something that is not on the site: a transfer that came in messages. */
 export async function reserveGuts(prisma: PrismaClient, params: { count: number; artist: string; title: string; note: string; actor: NonNullable<GutActor> }): Promise<string[]> {
   if (!Number.isInteger(params.count) || params.count < 1 || params.count > 500) throw new GutError("Укажите количество треков от 1 до 500.");
@@ -713,11 +806,11 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
   const sheet = readLegacySheet(params.matrix);
   if (sheet.rows.length === 0) throw new GutError("Не нашли в файле кодов GUT. Нужна таблица с колонками «GUT», «Исполнитель», «Название релиза».");
   return locked(prisma, async (register, tx) => {
-    const releases = await loadReleases(tx, Prisma.sql`r.status::text IN ('approved', 'moderating')`);
+    const releases = await loadReleases(tx, ON_SITE);
     const owners = new Map((await tx.user.findMany({ where: { id: { in: [...new Set([...releases.values()].map((release) => release.userId))] } }, select: { id: true, name: true } })).map((user) => [user.id, clean(user.name)]));
     const candidates: MatchRelease[] = [...releases.values()]
-      .filter((release) => !isReleaseCopyClosed(release.roles) && !sourceIdOf(release) && (matchStatus(release, "approved") || isQueued(release)) && (release.tracks.length === 0 || release.tracks.some((track) => !register.ofTrack(track.id))))
-      .map((release) => ({ id: release.id, title: release.title, artist: releaseArtist(release), tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), coded: Boolean(register.ofTrack(track.id)) })), owner: { id: release.userId, name: owners.get(release.userId) ?? "" },
+      .filter((release) => mayTakeOldCode(release) && (release.tracks.length === 0 || release.tracks.some((track) => !register.ofTrack(track.id))))
+      .map((release) => ({ ...register.asOption(release), owner: { id: release.userId, name: owners.get(release.userId) ?? "" },
         details: [
           release.upc ? `UPC ${clean(release.upc)}` : "без UPC",
           release.startDate ? `выход ${release.startDate.toISOString().slice(0, 10).split("-").reverse().join(".")}` : "",
@@ -729,7 +822,13 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
     // Untouched since the first load, or still marked for a check: a person's decision is not redone.
     const waiting = (row: Row) => row.source === "legacy" && row.status === "legacy" && !row.track_id && !row.release_id && (row.issue !== null || (Array.isArray(row.history) ? row.history.length : 0) <= 1);
     const settled = (number: number) => known.has(number) && !waiting(known.get(number)!);
-    const matches: LegacyMatch[] = matchLegacyBlocks(legacyBlocks(sheet.rows), candidates);
+    const matched = matchLegacyBlocks(legacyBlocks(sheet.rows), candidates);
+    const given = new Set(matched.flatMap((match) => match.tracks.map((track) => track.id)));
+    const left = candidates.map((release) => ({ ...release, tracks: release.tracks.map((track) => ({ ...track, coded: track.coded || given.has(track.id) })) }));
+    // The release is not on the site: the code stays as a line, there is nothing to ask.
+    const matches: LegacyMatch[] = matched.map((match) =>
+      match.issue && !hasOpenRelease({ artist: match.block.artist, titles: [match.block.title] }, left) ? { ...match, issue: null } : match
+    );
     const single = new Map(sheet.rows.filter((row) => row.from === row.to).map((row) => [row.from, [row.artist, row.title]]));
 
     let added = 0;

@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import type { gut_codes } from "@prisma/client";
+
+import { describeGuts, legacyBlocks, matchLegacyBlocks, parseGut, parseGutRange, readLegacySheet, sharesArtist, type MatchRelease } from "@/lib/gut/codes";
+import { daysLeft, groupGuts } from "@/lib/gut/groups";
+import { isGutFree, settleGut, type GutListRow } from "@/lib/gut/registry";
+import { planSheetSync, siteCells } from "@/lib/gut/sheet";
+
+const release = (id: string, artist: string, title: string, tracks: string[] = [title]): MatchRelease => ({
+  id, artist, title, tracks: tracks.map((name, index) => ({ id: `${id}-${index + 1}`, title: name }))
+});
+const match = (rows: string[][], releases: MatchRelease[]) =>
+  matchLegacyBlocks(legacyBlocks(readLegacySheet([["GUT", "Исполнитель ", "Название релиза"], ...rows]).rows), releases);
+
+test("a code and a range are read however they were typed", () => {
+  assert.equal(parseGut(" gut 200418 "), 200418);
+  assert.equal(parseGut("200418"), null);
+  assert.deepEqual(parseGutRange("GUT200171 - GUT 200417"), { from: 200171, to: 200417 });
+  assert.equal(parseGutRange("GUT200006 - GUT300017"), null);
+  assert.equal(describeGuts([200661, 200658, 200659]), "GUT200658–200659, GUT200661");
+});
+
+test("a line that announces a range is a heading, a nameless code met nowhere else is taken", () => {
+  const sheet = readLegacySheet([["GUT"], ["GUT200001 - GUT200002", "", ""], ["GUT200001", "A", "One"], ["GUT200002", "B", "Two"], ["GUT200003", "", ""], ["GUT200001", "C", "Again"], ["ГУТ5", "", ""]]);
+  assert.deepEqual(sheet.rows.map((row) => row.from), [200001, 200002, 200001, 200003]);
+  assert.deepEqual(sheet.repeated, [200001]);
+  assert.deepEqual(sheet.unreadable, [{ line: 7, text: "ГУТ5" }]);
+});
+
+test("an album as a range or line by line takes its tracks in order", () => {
+  const album = release("r", "Лорис Манукян", "Песни", ["a", "b", "c"]);
+  for (const rows of [[["GUT200001 - GUT200003", "Лорис Манукян", "Песни "]], [1, 2, 3].map((n) => [`GUT20000${n}`, "Лорис  Манукян", "песни"])]) {
+    const [only, ...rest] = match(rows, [album]);
+    assert.equal(rest.length, 0);
+    assert.deepEqual(only!.tracks.map((track) => track.id), ["r-1", "r-2", "r-3"]);
+  }
+});
+
+test("names whose number Google counted up still find the release", () => {
+  assert.equal(sharesArtist("NABLOCKE 75", "NABLOCKE 69"), true);
+  assert.equal(sharesArtist("STANN, lil jimme", "lil jimme feat. X"), true);
+  assert.equal(sharesArtist("lil gyx", "lil jimme"), false);
+  assert.equal(match([["GUT200639", "NABLOCKE 75", "DEATH MY HEART"]], [release("n", "NABLOCKE 69", "DEATH MY HEART")])[0]!.release?.id, "n");
+});
+
+test("anything doubtful stays unlinked with a reason", () => {
+  const twice = match([["GUT200100", "T", "Марс"], ["GUT200101", "V", "Другое"], ["GUT200444", "T", "Марс"]], [release("m", "T", "Марс")]);
+  assert.match(twice[0]!.issue!, /GUT200444/u);
+  assert.match(twice[2]!.issue!, /GUT200100/u);
+  assert.equal(twice[1]!.issue, null);
+  assert.match(match([["GUT200001 - GUT200002", "T", "Марс"]], [release("m", "T", "Марс")])[0]!.issue!, /Кодов 2, а треков в релизе на сайте 1/u);
+  assert.match(match([["GUT200001", "T", "Марс"]], [release("m", "Other", "Марс")])[0]!.issue!, /другого артиста/u);
+  assert.match(match([["GUT200587", "", "Привычка"]], [])[0]!.issue!, /не указан артист/u);
+});
+
+const code = (number: number, over: Partial<gut_codes> = {}): gut_codes => ({
+  number, code: `GUT${number}`, source: "release", status: "moderation", user_id: null, release_id: null, track_id: null, transfer_id: null,
+  artist: "A", release_title: "R", track_title: "T", isrc: null, upc: null, in_zvonko: false, free_at: null, issue: null, note: null, history: [], sheet_row: null, sheet_keep: false,
+  created_at: new Date(0), updated_at: new Date(0), ...over
+});
+const header = ["GUT", "Исполнитель", "Название релиза"];
+
+test("a new code is added to the sheet, a known line follows the site", () => {
+  const old = code(200001);
+  const changed = code(200002, { sheet_row: siteCells(code(200002)), upc: "123" });
+  const plan = planSheetSync([old, changed], [header, ["GUT200002", ...siteCells(code(200002))]]);
+  assert.deepEqual(plan.append.map((item) => item.number), [200001]);
+  assert.deepEqual(plan.update.map((item) => [item.row, item.code.number]), [[2, 200002]]);
+  assert.equal(plan.differences.length, 0);
+});
+
+test("a line changed by hand is shown, not overwritten; so are deleted and strange lines", () => {
+  const seen = siteCells(code(1));
+  const plan = planSheetSync(
+    [code(200001, { sheet_row: seen, artist: "New" }), code(200002, { sheet_row: seen }), code(200003, { sheet_keep: true, sheet_row: ["X", "Y"] })],
+    [header, ["GUT200001", "By hand", "R", "T"], ["GUT200003", "X", "Y "], ["GUT200009", "Z", "Q"], ["GUT299999", "", ""]]
+  );
+  assert.deepEqual([plan.append.length, plan.update.length], [0, 0]);
+  assert.deepEqual(plan.differences.map((item) => [item.number, item.kind]), [[200001, "changed"], [200002, "missing"], [200009, "unknown"], [299999, "unknown"]]);
+  // A slip far ahead does not move the numbering.
+  assert.equal(plan.maxNumber, 200009);
+});
+
+test("a heading with a single code does not stand in for the line of that code", () => {
+  const plan = planSheetSync([code(200418, { sheet_keep: true, sheet_row: ["A", "R"] })], [header, ["GUT 200418", "", ""], ["GUT200418", "A", "R"]]);
+  assert.equal(plan.differences.length, 0);
+});
+
+const DAY = 86_400_000;
+const now = new Date("2027-01-10T12:00:00Z");
+const site = (over: Record<string, unknown> = {}) => ({ id: "r", userId: "u", title: "R", performer: "A", feat: null, upc: null, status: "rejected", confirmed: true, roles: {}, tracks: [], ...over });
+
+test("a release sent back keeps its number 30 days, one known to Zvonko for good", () => {
+  const first = settleGut(site(), code(200700), now);
+  assert.equal(first.status, "returned");
+  assert.equal(first.free_at!.getTime() - now.getTime(), 30 * DAY);
+  const waiting = code(200700, first);
+  assert.equal(settleGut(site(), waiting, new Date(now.getTime() + 5 * DAY)).free_at, first.free_at);
+  assert.equal(isGutFree(waiting, new Date(now.getTime() + 29 * DAY)), false);
+  assert.equal(isGutFree(waiting, new Date(now.getTime() + 30 * DAY)), true);
+  assert.equal(settleGut(site(), code(200700, { in_zvonko: true }), now).free_at, null);
+});
+
+test("a deleted release holds its number 180 days from the decision", () => {
+  const roles = { deletionRequest: { status: "deleted", decidedAt: "2027-01-01T00:00:00.000Z" } };
+  const settled = settleGut(site({ status: "approved", roles }), code(200700, { status: "shipped", in_zvonko: true }), now);
+  assert.equal(settled.status, "removed");
+  assert.equal(settled.free_at!.toISOString(), new Date(Date.parse("2027-01-01T00:00:00Z") + 180 * DAY).toISOString());
+  assert.equal(daysLeft(settled.free_at!.toISOString(), now.getTime()), 171);
+});
+
+test("the register shows one line per release, transfer and album", () => {
+  const row = (number: number, over: Partial<GutListRow>): GutListRow => ({ number, code: `GUT${number}`, source: "release", status: "moderation", releaseId: null, linked: false, freeAt: null, inZvonko: false, transferId: null, artist: "A", releaseTitle: "R", trackTitle: null, isrc: null, upc: null, issue: null, note: null, createdAt: "", history: [], ...over });
+  const groups = groupGuts([
+    ...[193, 194, 195, 196].map((n) => row(200000 + n, { source: "legacy", status: "legacy", releaseTitle: "Album" })),
+    row(200300, { source: "legacy", status: "legacy", releaseTitle: "Album" }),
+    row(200701, { linked: true, releaseId: "x" }), row(200703, { linked: true, releaseId: "x" }),
+    row(200702, { status: "free" }),
+    ...[1, 2, 3].map((n) => row(200800 + n, { source: "transfer", status: "transfer", transferId: "t", releaseTitle: `T${n}` }))
+  ]);
+  assert.deepEqual(groups.map((group) => group.codes), ["GUT200801–200803", "GUT200701, GUT200703", "GUT200702", "GUT200300", "GUT200193–200196"]);
+  assert.equal(groups[0]!.title, "T1 и ещё 2");
+});

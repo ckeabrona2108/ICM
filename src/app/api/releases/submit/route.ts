@@ -558,6 +558,7 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
         for (const update of syncPlan.updates) {
           const data: Prisma.trackUncheckedUpdateInput = { ...update.data };
           delete data.releaseId;
+          delete data.partner_code;
           await tx.track.update({
             where: { id: update.id },
             data

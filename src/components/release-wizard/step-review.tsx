@@ -460,7 +460,6 @@ export function StepReview({
                               <ReviewValue label="Название трека" value={track.meta.title} required onFix={() => setStep("tracks")} />
                               <ReviewValue label="Подзаголовок" value={track.meta.subtitle} optional />
                               <ReviewValue label="ISRC" value={track.meta.isrc} optional />
-                              <ReviewValue label="Код партнёра" value={track.meta.partnerCode} optional />
                               <ReviewValue label="Язык трека" value={languageLabel(track.meta.metadataLanguage)} required onFix={() => setStep("tracks")} />
                             </ReviewGroup>
 

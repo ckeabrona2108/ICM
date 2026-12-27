@@ -240,7 +240,7 @@ async function mergeResubmittedCopyIntoSource(params: {
         id: true,
         userId: true,
         roles: true,
-        track: { select: { id: true, isrc: true, title: true }, orderBy: { index: "asc" } }
+        track: { select: { id: true, isrc: true, title: true, partner_code: true }, orderBy: { index: "asc" } }
       }
     })
   ]);
@@ -327,7 +327,10 @@ async function mergeResubmittedCopyIntoSource(params: {
       const existingTrackId = pairedSourceIds[index];
       if (existingTrackId) {
         // A copy sent without ISRC must not wipe the code the original track already has.
-        const sourceIsrc = source.track.find((item) => item.id === existingTrackId)?.isrc ?? null;
+        const original = source.track.find((item) => item.id === existingTrackId);
+        const sourceIsrc = original?.isrc ?? null;
+        // The GUT code stays with the recording Zvonko already has.
+        data.partner_code = original?.partner_code ?? data.partner_code;
         if (!(track.isrc ?? "").trim() && sourceIsrc) data.isrc = sourceIsrc;
         await tx.track.update({ where: { id: existingTrackId }, data });
       } else {

@@ -340,6 +340,8 @@ export interface AdminTransferRequest extends CatalogTransferRequest {
   foreign: { upcs: Array<{ code: string; title: string }>; isrcs: Array<{ code: string; title: string }> };
   /** The same UPC in another artist's open request. */
   claimedByOthers: Array<{ code: string; artist: string }>;
+  /** «GUT200658–200697»: the codes taken for this request. */
+  guts?: string | null;
 }
 
 export async function listTransfersForAdmin(prisma: PrismaClient): Promise<AdminTransferRequest[]> {

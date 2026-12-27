@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import { buildFinanceImportOverview, periodSortKey } from "@/lib/finance-import-overview";
 import {
   buildGroupedFinancialPreviewInputs,
+  checkFinanceCode,
   detectSmartColumns,
   parseInputFile,
   pickFinancialTrackByTitleArtist
@@ -65,6 +66,13 @@ test("rows without UPC are grouped by distributor code with summed amounts", asy
   assert.equal(first.raw.SourceRowsData.length, 2);
 });
 
+test("a GUT code in the UPC column is a code, a real UPC stays", async () => {
+  const header = ["UPC", "Название", "Исполнитель", "Платформа", "Количество", "Вознаграждение"];
+  const raw = [["GUT 200193", "19", "OTALOE", "vk", "5", "0.08"], ["5063466998422", "20", "OTALOE", "vk", "5", "0.08"]].map((cells) => Object.fromEntries(header.map((title, index) => [title, cells[index]])));
+  const groups = buildGroupedFinancialPreviewInputs(raw, detectSmartColumns(header));
+  assert.deepEqual(groups.map((group) => [group.normalized.upc, group.normalized.internal_code]), [[undefined, "GUT200193"], ["5063466998422", undefined]]);
+});
+
 function candidate(id, title, performer, userId, extra = {}) {
   return { id, title, releaseId: `r-${id}`, release: { id: `r-${id}`, title, performer, userId, upc: "5063466998422", confirmed: true, ...extra } };
 }
@@ -77,6 +85,16 @@ test("title + artist match: same title and artist from one owner is matched", ()
   });
   assert.equal(picked.outcome, "match");
   assert.equal(picked.candidate.id, "a");
+});
+
+test("a code is paid only when the title or the UPC says the same", () => {
+  const track = candidate("a", "48 слëз", "Reiko", "u1");
+  const check = (over) => checkFinanceCode({ code: "GUT200018", title: "48", upc: "", candidate: track, ...over });
+  assert.equal(check({}), null);
+  assert.equal(check({ title: "", upc: "5063466998422" }), null);
+  assert.match(check({ title: "Другая песня" }), /48 слëз.*Другая песня/);
+  assert.match(check({ upc: "5063466990000" }), /другой UPC/);
+  assert.match(check({ title: "" }), /нет названия/);
 });
 
 test("title + artist match: a featured artist in the report still finds the main performer", () => {

@@ -7,6 +7,7 @@
 import * as XLSX from "xlsx";
 
 import {
+  TRANSFER_CODE_COLUMN,
   SHEET_ORDER,
   TRANSFER_HINTS,
   TRANSFER_IMPRINT,
@@ -52,11 +53,16 @@ function excelDate(iso: string): number | string {
 const DATE_COLUMNS = [7, 27];
 
 /** Track rows of the sheet, one or more requests together. */
-export function buildTransferSheetRows(requests: CatalogTransferRequest[]): Cell[][] {
+export function buildTransferSheetRows(requests: CatalogTransferRequest[], codes?: ReadonlyMap<string, string>): Cell[][] {
   return requests
-    .flatMap((request) => request.releases)
-    .flatMap((release, r) =>
-      release.tracks.map((track, t) => transferSheetRow(release, track, r, t).map((cell, col) => (DATE_COLUMNS.includes(col) ? excelDate(String(cell)) : cell)))
+    .flatMap((request) => request.releases.map((release) => ({ request, release })))
+    .flatMap(({ request, release }, r) =>
+      release.tracks.map((track, t) =>
+        transferSheetRow(release, track, r, t).map((cell, col) => {
+          if (col === TRANSFER_CODE_COLUMN) return codes?.get(`${request.id}:${track.isrc}`) ?? "";
+          return DATE_COLUMNS.includes(col) ? excelDate(String(cell)) : cell;
+        })
+      )
     );
 }
 
@@ -204,10 +210,10 @@ function buildWorkbook(head: string, rows: Cell[][], example?: Cell[][]): Buffer
   return Buffer.from(XLSX.CFB.write(zip, { type: "buffer", fileType: "zip", compression: true }) as Buffer);
 }
 
-/** The filled-in sheet for Zvonko. Admin only. */
-export function buildTransferSheet(requests: CatalogTransferRequest[]): Buffer {
+/** The filled-in sheet for Zvonko. Admin only. `codes`: «request id:ISRC» → GUT for the «ПО КОД» column. */
+export function buildTransferSheet(requests: CatalogTransferRequest[], codes?: ReadonlyMap<string, string>): Buffer {
   const links = requests.flatMap((request) => request.artistLinks ?? []);
-  return buildWorkbook(fillHead({ ...DISTRIBUTOR_LINES, ...artistLinkCells(links) }), buildTransferSheetRows(requests));
+  return buildWorkbook(fillHead({ ...DISTRIBUTOR_LINES, ...artistLinkCells(links) }), buildTransferSheetRows(requests, codes));
 }
 
 /** The same sheet, blank, with hints and a filled-in example, for the artist. */

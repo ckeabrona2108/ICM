@@ -489,7 +489,7 @@ export const TRANSFER_SHEET_COLUMNS = [
   "Начало действия прав"
 ] as const;
 
-/** «ПО КОД»: we write it in ourselves after the download, so it is always blank and never shown on the site. */
+/** «ПО КОД»: our GUT code. The admin's file gets it from the register; the artist's table never shows it. */
 export const TRANSFER_CODE_COLUMN = 15;
 
 /** One track as a row of the sheet, dates as YYYY-MM-DD: both the Excel file and the table on the screen are made of these. */

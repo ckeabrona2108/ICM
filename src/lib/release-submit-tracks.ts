@@ -103,7 +103,8 @@ export function buildTrackCreateManyInput(params: {
     title: asString(track.title) ?? asString(track.fileName) ?? `Трек ${index + 1}`,
     subtitle: asString(track.subtitle),
     isrc: asString(track.isrc),
-    partner_code: asString(track.partnerCode),
+    // The GUT code is ours: only the register (lib/gut) writes it, never the artist's form.
+    partner_code: null,
     roles: buildTrackRoles(track),
     preview_start: asString(track.previewStart) ?? "00:00",
     instant_gratification_date: track.instantGratification ? params.startDate : null,

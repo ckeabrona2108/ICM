@@ -279,7 +279,6 @@ function TrackView(props: ReleaseDetailsSheetProps) {
           <>
             <Section title="Идентификация">
               <InfoRow label="ISRC" value={track.identification.isrc} copy />
-              <InfoRow label="Код партнёра" value={track.identification.partnerCode} copy />
             </Section>
             <Section title="Персоны и роли">
               {roles.length === 0 ? (

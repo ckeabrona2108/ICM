@@ -107,6 +107,8 @@ type MatchOutcome = {
   release?: Record<string, unknown> | null;
   track?: Record<string, unknown> | null;
   ownerUserId?: string | null;
+  /** Who the row most likely belongs to, when only a person can tell. */
+  suggestion?: FinanceSuggestion;
 };
 
 type SmartMatchContext = {
@@ -715,7 +717,18 @@ function normalizeBoolean(value: string | undefined): string | undefined {
   return undefined;
 }
 
+/** A row whose code and names disagree: it waits for a person. */
+export const FINANCE_CHECK_RULE = "FINANCIAL_CODE_CHECK";
+
 const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i;
+
+function isGutInUpcColumn(upc: string | null | undefined): boolean {
+  return /^GUT\s*\d{4,6}$/iu.test(String(upc ?? "").trim());
+}
+
+function withGutFromUpcColumn(row: NormalizedRow): NormalizedRow {
+  return { ...row, internal_code: row.internal_code || String(row.upc).replace(/\s+/gu, "").toUpperCase(), upc: undefined };
+}
 
 function normalizeRow(
   raw: Record<string, string>,
@@ -745,6 +758,9 @@ function normalizeRow(
   if (normalized.internal_code && !normalized.isrc && ISRC_PATTERN.test(normalized.internal_code.replace(/[\s-]/g, ""))) {
     normalized.isrc = normalized.internal_code.replace(/[\s-]/g, "").toUpperCase();
   }
+
+  // The other way round: our GUT code standing in the UPC column.
+  if (isGutInUpcColumn(normalized.upc)) Object.assign(normalized, withGutFromUpcColumn(normalized));
 
   // "Код" may hold the UPC itself instead of a distributor code.
   if (!normalized.upc && normalized.internal_code) {
@@ -1470,6 +1486,8 @@ async function findFinancialMatchWithContext(
   normalized: NormalizedRow,
   context: SmartMatchContext
 ): Promise<MatchOutcome> {
+  // Rows kept from earlier imports still have the GUT code where the UPC should be.
+  if (isGutInUpcColumn(normalized.upc)) normalized = withGutFromUpcColumn(normalized);
   const upc = normalizeAnalyticsUpc(normalized.upc ?? "");
   const title = String(normalized.title ?? "").trim();
 
@@ -1532,13 +1550,27 @@ async function findFinancialMatchWithContext(
     }
   }
 
+  const byCode = await findTrackByPartnerCode(normalized, context);
   if (!matchedRelease) {
+    if (byCode) return financeCodeOutcome(byCode, normalized);
     return {
       action: "SKIP",
       confidence: 0,
       reason: "UPC was not found in catalog.",
       rule: "NOT_FOUND"
     };
+  }
+
+  // The UPC and the code must speak of one release; two different ones are for a person to settle.
+  if (byCode && byCode.releaseId !== matchedRelease.id && normalizeAnalyticsUpc(byCode.release.upc ?? "") !== upc) {
+    const suggested = matchedTrack ?? matchedRelease.track[0] ?? null;
+    return financeDoubt({
+      reason: `UPC ведёт на «${matchedRelease.title}», а код ${normalized.internal_code} на ${describeFinanceCandidate(byCode)}.`,
+      releaseId: matchedRelease.id,
+      trackId: matchedTrack?.id ?? null,
+      userId: matchedRelease.userId,
+      label: `«${suggested?.title ?? matchedRelease.title}» — ${matchedRelease.performer?.trim() || "без артиста"} (UPC ${matchedRelease.upc})`
+    });
   }
 
   return {
@@ -1641,6 +1673,54 @@ function describeFinanceCandidate(candidate: FinancialTrackCandidate): string {
   return `«${candidate.title}» — ${performer}${candidate.release.upc ? ` (UPC ${candidate.release.upc})` : ""}`;
 }
 
+export interface FinanceSuggestion {
+  releaseId: string;
+  trackId: string | null;
+  userId: string;
+  label: string;
+}
+
+/** Nothing is paid until an admin confirms the suggestion (confirmFinanceRow). */
+function financeDoubt(params: FinanceSuggestion & { reason: string }): MatchOutcome {
+  const { reason, ...suggestion } = params;
+  return { action: "SKIP", confidence: 0, reason, rule: FINANCE_CHECK_RULE, suggestion };
+}
+
+/**
+ * A code alone is not enough: a number may be mistyped, or given out again after its release was
+ * deleted. The UPC or the title of the row must say the same. Returns what is wrong, or null.
+ */
+export function checkFinanceCode(params: { code: string; title: string; upc: string; candidate: FinancialTrackCandidate }): string | null {
+  const { candidate } = params;
+  const upc = normalizeAnalyticsUpc(params.upc);
+  const ownUpc = normalizeAnalyticsUpc(candidate.release.upc ?? "");
+  if (upc && ownUpc) return upc === ownUpc ? null : `Код ${params.code} записан за ${describeFinanceCandidate(candidate)}, а в отчёте другой UPC: ${upc}.`;
+  if (!params.title.trim()) return `Код ${params.code} записан за ${describeFinanceCandidate(candidate)}, но в отчёте нет названия, сверить не с чем.`;
+  if (Math.max(titleSimilarity(params.title, candidate.title), titleSimilarity(params.title, candidate.release.title)) >= 0.6) return null;
+  return `Код ${params.code} записан за ${describeFinanceCandidate(candidate)}, а в отчёте название «${params.title.trim()}».`;
+}
+
+async function findTrackByPartnerCode(normalized: NormalizedRow, context: SmartMatchContext): Promise<FinancialTrackCandidate | null> {
+  const code = String(normalized.internal_code ?? "").trim();
+  if (!code) return null;
+  const found = (await getMemoized(context.isrcMatches, `finance-code::${code.toUpperCase()}`, () =>
+    prisma.track.findMany({ where: { partner_code: { equals: code, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 20 })
+  )) as FinancialTrackCandidate[];
+  const owners = new Set(found.map((candidate) => candidate.release.userId));
+  return found.length > 0 && owners.size === 1 ? (pickOpenFinanceTrack(found) ?? found[0]) : null;
+}
+
+function financeCodeOutcome(candidate: FinancialTrackCandidate, normalized: NormalizedRow): MatchOutcome {
+  const problem = checkFinanceCode({
+    code: String(normalized.internal_code ?? "").trim(),
+    title: String(normalized.title ?? ""),
+    upc: String(normalized.upc ?? ""),
+    candidate
+  });
+  if (!problem) return financeTrackOutcome(candidate, "FINANCIAL_CODE", 100, "Совпал код партнёра у трека");
+  return financeDoubt({ reason: problem, releaseId: candidate.releaseId, trackId: candidate.id, userId: candidate.release.userId, label: describeFinanceCandidate(candidate) });
+}
+
 /**
  * Reports keyed by a distributor code instead of UPC: code → ISRC → partner code → exact title + artist.
  * Only confident matches become MATCH; anything doubtful is SKIP with a hint, so money never lands on a guess.
@@ -1707,15 +1787,8 @@ async function findFinancialMatchWithoutUpc(
     }
   }
 
-  if (code) {
-    const byCode = (await getMemoized(context.isrcMatches, `finance-code::${code.toUpperCase()}`, () =>
-      prisma.track.findMany({ where: { partner_code: { equals: code, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 20 })
-    )) as FinancialTrackCandidate[];
-    const owners = new Set(byCode.map((candidate) => candidate.release.userId));
-    if (byCode.length > 0 && owners.size === 1) {
-      return financeTrackOutcome(pickOpenFinanceTrack(byCode) ?? byCode[0], "FINANCIAL_CODE", 100, "Совпал код партнёра у трека");
-    }
-  }
+  const byCode = await findTrackByPartnerCode(normalized, context);
+  if (byCode) return financeCodeOutcome(byCode, normalized);
 
   if (!title) {
     return { action: "SKIP", confidence: 0, reason: "Код не найден в каталоге, а названия в строке нет.", rule: "NOT_FOUND" };
@@ -1759,7 +1832,7 @@ function buildFinancialRowPreview(raw: Record<string, string>, normalizedInput: 
     normalized_data: rowPreviewPayload(normalized, match, getExistingComparableValues(match), {
       ...extractFinancialIncomingValues(normalized),
       gross_amount: grossAmount
-    }),
+    }, match.suggestion ? { suggestion: match.suggestion } : {}),
     detected_match_rule: match.rule ?? null,
     error_message: match.action === "ERROR" ? match.reason : null,
     matched_release_id: match.matchedReleaseId ?? null,
@@ -2033,6 +2106,53 @@ async function writeFinancialPreviewImport(params: {
     where: { id: created.id },
     include: FINANCIAL_IMPORT_INCLUDE
   });
+}
+
+/** «Да, это он»: the admin has compared the names, the row goes to the suggested release. */
+export async function confirmFinanceRow(params: { importId: string; rowId: string; adminId: string }) {
+  const row = await prisma.financial_import_rows.findFirst({
+    where: { id: params.rowId, import_id: params.importId },
+    select: { id: true, action: true, detected_match_rule: true, normalized_data: true, import: { select: { status: true } } }
+  });
+  if (!row) throw new Error("Строка не найдена.");
+  if (row.import.status !== "PREVIEW") throw new Error("Отчёт уже применён. Чтобы подтвердить строку, сначала откатите его.");
+  const normalized = (row.normalized_data ?? {}) as Record<string, unknown>;
+  const preview = (normalized.__preview ?? {}) as Record<string, unknown>;
+  const suggestion = preview.suggestion as FinanceSuggestion | undefined;
+  if (row.action !== "SKIP" || row.detected_match_rule !== FINANCE_CHECK_RULE || !suggestion) throw new Error("Эту строку уже подтвердили.");
+  const release = await prisma.release.findUnique({ where: { id: suggestion.releaseId }, select: { id: true, upc: true, userId: true } });
+  if (!release || release.userId !== suggestion.userId) throw new Error("Релиз с тех пор изменился. Загрузите отчёт заново.");
+  const { suggestion: _confirmed, ...rest } = preview;
+  await prisma.$transaction([
+    prisma.financial_import_rows.update({
+      where: { id: row.id },
+      data: {
+        action: "MATCH",
+        confidence_score: 100,
+        detected_match_rule: "FINANCIAL_CONFIRMED",
+        matched_release_id: release.id,
+        matched_track_id: suggestion.trackId,
+        user_id: release.userId,
+        normalized_data: {
+          ...normalized,
+          upc: normalized.upc || release.upc || null,
+          __preview: { ...rest, status: "MATCH", confidence: 100, reason: "Подтверждено вручную" }
+        } as Prisma.InputJsonValue
+      }
+    }),
+    prisma.financial_imports.update({ where: { id: params.importId }, data: { matched_rows: { increment: 1 }, skipped_rows: { decrement: 1 } } }),
+    prisma.import_history.create({
+      data: {
+        import_type: "finance",
+        import_id: params.importId,
+        action: "ROW_CONFIRMED",
+        actor_id: params.adminId,
+        description: `Строка подтверждена вручную: ${suggestion.label}`.slice(0, 500),
+        metadata: { rowId: row.id, releaseId: release.id, trackId: suggestion.trackId }
+      }
+    })
+  ]);
+  return recomputeFinancialPreviewSnapshot(params.importId);
 }
 
 async function recomputeFinancialPreviewSnapshot(importId: string) {

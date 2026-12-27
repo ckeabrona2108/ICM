@@ -12,7 +12,7 @@ import { MODERATOR_SECTIONS } from "@/lib/staff-role";
 const PAGES = "src/app/(admin)/admin";
 const API = "src/app/api/admin";
 /** What a moderator may call: the requests of their sections, and signing out. */
-const MODERATOR_API = ["releases", "video-shots", "partner-codes", "support/tickets", "verification", "playlists", "moderation-report/download"];
+const MODERATOR_API = ["releases", "gut", "video-shots", "partner-codes", "support/tickets", "verification", "playlists", "moderation-report/download"];
 
 function files(root: string, name: string): string[] {
   return readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) => path.basename(file) === name);

@@ -1,14 +1,21 @@
 import { notFound } from "next/navigation";
 
+import { ReleaseGutCard } from "@/components/admin/release-gut-card";
 import { AdminReleaseDetailsClient } from "@/components/admin/admin-release-details-client";
 import { ShipperSelect } from "@/components/admin/moderation-report-controls";
 import { getAdminReleaseDetailsById } from "@/lib/admin-release-details";
 import { requireStaffPage } from "@/lib/admin-page-guard";
+import { GutError, isGutTableMissing, readReleaseGuts } from "@/lib/gut/registry";
 import { listShippers, readReleaseShipper } from "@/lib/moderation-report";
 import { prisma } from "@/lib/prisma";
 
 export default async function AdminReleaseDetailsPage({ params }: { params: { id: string } }) {
   const session = await requireStaffPage();
+  // First: a release that has just come to moderation gets its codes here. It opens without them too.
+  const guts = await readReleaseGuts(prisma, params.id).catch((error) => {
+    if (!isGutTableMissing(error) && !(error instanceof GutError)) console.error("[admin/release] codes unavailable", error);
+    return null;
+  });
   const details = await getAdminReleaseDetailsById(params.id);
 
   if (!details) {
@@ -33,6 +40,9 @@ export default async function AdminReleaseDetailsPage({ params }: { params: { id
             <ShipperSelect people={shipping[0]} current={shipping[1]} releaseId={details.id} label="Кто отгрузил релиз" />
           </div>
         </div>
+      ) : null}
+      {guts && !details.hidden && (guts.hint || guts.tracks.some((track) => track.code) || ["moderation", "approved", "dsp_confirmed"].includes(details.status)) ? (
+        <ReleaseGutCard key={guts.tracks.map((track) => track.code).join()} releaseId={details.id} guts={guts} />
       ) : null}
       <AdminReleaseDetailsClient details={details} />
     </>

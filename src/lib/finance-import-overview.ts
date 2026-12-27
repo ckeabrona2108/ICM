@@ -68,6 +68,8 @@ export const FINANCE_RULE_LABELS: Record<string, string> = {
   FINANCIAL_UPC: "По UPC",
   FINANCIAL_ISRC: "По ISRC",
   FINANCIAL_CODE: "По коду партнёра",
+  FINANCIAL_CODE_CHECK: "Нужно подтвердить",
+  FINANCIAL_CONFIRMED: "Подтверждено вручную",
   FINANCIAL_TITLE_ARTIST: "По названию и артисту",
   NOT_FOUND: "Не найдено в каталоге",
   MISSING_UPC: "Нет идентификатора",

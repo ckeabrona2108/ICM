@@ -2058,6 +2058,43 @@ model moderation_shipments {
   @@schema("icecream")
 }
 
+/// Register of GUT codes (Zvonko's «ПО КОД»), one per track. No relations: a number stays taken after the release is gone.
+model gut_codes {
+  number         Int      @id
+  code           String   @unique @db.VarChar(16)
+  /// legacy | release | transfer | manual
+  source         String   @db.VarChar(16)
+  /// moderation | returned | shipped | transfer | transferred | reserved | legacy | removed | free | void
+  status         String   @db.VarChar(16)
+  user_id        String?  @db.Uuid
+  release_id     String?  @db.Uuid
+  track_id       String?  @unique @db.Uuid
+  transfer_id    String?  @db.Uuid
+  artist         String?
+  release_title  String?
+  track_title    String?
+  isrc           String?  @db.VarChar(20)
+  upc            String?  @db.VarChar(40)
+  /// Zvonko has seen the code: a release sent back for changes does not lose it.
+  in_zvonko      Boolean  @default(false)
+  /// When a returned or deleted release gives its number up.
+  free_at        DateTime? @db.Timestamptz(6)
+  /// What a person has to check; null when nothing.
+  issue          String?
+  note           String?
+  history        Json     @default("[]")
+  /// The cells after the code as they were last read or written in the Google sheet.
+  sheet_row      Json?
+  /// The sheet's own text stays: the site does not write this row.
+  sheet_keep     Boolean  @default(false)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([release_id])
+  @@index([transfer_id])
+  @@schema("icecream")
+}
+
 /// One row per campaign letter sent, so a campaign never reaches the same artist twice.
 model email_campaign_sends {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

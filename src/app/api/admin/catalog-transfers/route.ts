@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { canManageUsers } from "@/lib/admin-users-service";
 import { authOptions } from "@/lib/auth";
 import { CatalogTransferError, listTransfersForAdmin, setTransferStatus } from "@/lib/catalog-transfer";
+import { ensureTransferGuts, isGutTableMissing, transferGutRanges } from "@/lib/gut/registry";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,11 @@ async function admin() {
 export async function GET() {
   const access = await admin();
   if ("error" in access) return access.error;
-  return NextResponse.json({ requests: await listTransfersForAdmin(prisma) });
+  const [requests, guts] = await Promise.all([
+    listTransfersForAdmin(prisma),
+    transferGutRanges(prisma).catch(() => new Map<string, string>())
+  ]);
+  return NextResponse.json({ requests: requests.map((item) => ({ ...item, guts: guts.get(item.id) ?? null })) });
 }
 
 /** { userId, requestId, status, note, seenAt } — move a request on; the artist is told. */
@@ -35,6 +40,12 @@ export async function POST(request: Request) {
       note: body?.note,
       seenAt: body?.seenAt
     });
+    if (updated.status === "sent" || updated.status === "transferring") {
+      // The status is already saved; the timer gives the codes later if this fails.
+      await ensureTransferGuts(prisma, [updated]).catch((error) => {
+        if (!isGutTableMissing(error)) console.error("[admin-catalog-transfer] codes not given", error);
+      });
+    }
     return NextResponse.json({ request: updated });
   } catch (error) {
     if (error instanceof CatalogTransferError) return NextResponse.json({ error: error.message }, { status: 400 });

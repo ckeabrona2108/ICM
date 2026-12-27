@@ -1,0 +1,237 @@
+/**
+ * GUT is our partner code in Zvonko («ПО КОД»): GUT200658, one per track. This file holds the pure
+ * part: reading and writing codes, comparing names, reading the old Google sheet.
+ */
+
+/** Numbers of the current series; earlier ones (GUT12980) exist in old reports only. */
+export const GUT_SERIES_START = 200001;
+export const GUT_SERIES_END = 999999;
+
+export type GutSource = "legacy" | "release" | "transfer" | "manual";
+export type GutStatus = "moderation" | "returned" | "shipped" | "transfer" | "transferred" | "reserved" | "legacy" | "removed" | "free" | "void";
+
+/** A release sent back for changes keeps its number this long. */
+export const GUT_RETURN_DAYS = 30;
+/** A deleted release is still being taken down from the stores: its number waits this long. */
+export const GUT_REMOVED_DAYS = 180;
+
+export const GUT_STATUS_LABEL: Record<GutStatus, string> = {
+  moderation: "На модерации",
+  returned: "На доработке",
+  shipped: "Принят",
+  transfer: "Перенос идёт",
+  transferred: "Перенесён",
+  reserved: "Занят вручную",
+  legacy: "Из старой таблицы",
+  removed: "Удалён, номер ждёт",
+  free: "Свободен",
+  void: "Не используется"
+};
+
+export function formatGut(value: number): string {
+  return `GUT${value}`;
+}
+
+/** "gut 200 418" → 200418; null when it is not one code. */
+export function parseGut(value: unknown): number | null {
+  const match = /^GUT(\d{4,6})$/u.exec(String(value ?? "").replace(/\s+/gu, "").toUpperCase());
+  return match ? Number(match[1]) : null;
+}
+
+/** One code or a range «GUT200006 - GUT200017». */
+export function parseGutRange(value: unknown): { from: number; to: number } | null {
+  const parts = String(value ?? "").split(/\s*[-–—]\s*/u).filter(Boolean);
+  if (parts.length === 0 || parts.length > 2) return null;
+  const from = parseGut(parts[0]);
+  const to = parts.length === 2 ? parseGut(parts[1]) : from;
+  // A slip like GUT200006 - GUT300017 must not eat a hundred thousand numbers.
+  if (from === null || to === null || to < from || to - from > 500) return null;
+  return { from, to };
+}
+
+/** GUT200658, GUT200659, GUT200661 → «GUT200658–200659, GUT200661». */
+export function describeGuts(numbers: number[]): string {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let end = i;
+    while (sorted[end + 1] === sorted[end]! + 1) end += 1;
+    parts.push(end === i ? formatGut(sorted[i]!) : `${formatGut(sorted[i]!)}–${sorted[end]}`);
+    i = end + 1;
+  }
+  return parts.join(", ");
+}
+
+/** For comparing titles: case, spaces, punctuation, ё and Latin accents do not matter. */
+export function nameKey(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/ё/gu, "е")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function artistKeys(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split(/\s*[,;&/]\s*|\s+(?:feat|ft|prod|x|х)\.?\s+/iu)
+    .map(nameKey)
+    .filter(Boolean);
+}
+
+/** «NABLOCKE 70» → «nablocke»: the old sheet has names whose last number Google counted up by itself. */
+const withoutNumber = (key: string) => key.replace(/\d+$/u, "") || key;
+
+/** True when the two artist lines share at least one artist. */
+export function sharesArtist(a: string | null | undefined, b: string | null | undefined): boolean {
+  const left = artistKeys(a);
+  const right = new Set(artistKeys(b));
+  if (left.some((key) => right.has(key))) return true;
+  const bare = new Set([...right].map(withoutNumber).filter((key) => key.length >= 4));
+  return left.map(withoutNumber).some((key) => bare.has(key));
+}
+
+export interface LegacyRow {
+  from: number;
+  to: number;
+  artist: string;
+  title: string;
+}
+
+export interface LegacySheet {
+  rows: LegacyRow[];
+  /** Codes standing in the sheet twice: the first row wins. */
+  repeated: number[];
+  /** Lines with something in the code column that is not a code. */
+  unreadable: Array<{ line: number; text: string }>;
+}
+
+/** Reads the old sheet: code or range, artist, title. Lines that only announce a range are skipped. */
+export function readLegacySheet(matrix: unknown[][]): LegacySheet {
+  const cell = (row: unknown[], index: number) => String(row[index] ?? "").replace(/\s+/gu, " ").trim();
+  const rows: LegacyRow[] = [];
+  const empty: LegacyRow[] = [];
+  const repeated: number[] = [];
+  const unreadable: LegacySheet["unreadable"] = [];
+  const taken = new Set<number>();
+  matrix.forEach((row, index) => {
+    const first = cell(row, 0);
+    if (!first || (index === 0 && parseGutRange(first) === null)) return;
+    const range = parseGutRange(first);
+    if (!range) {
+      unreadable.push({ line: index + 1, text: first });
+      return;
+    }
+    const entry = { ...range, artist: cell(row, 1), title: cell(row, 2) };
+    if (!entry.artist && !entry.title) {
+      empty.push(entry);
+      return;
+    }
+    for (let number = entry.from; number <= entry.to; number += 1) {
+      if (taken.has(number)) repeated.push(number);
+      taken.add(number);
+    }
+    rows.push(entry);
+  });
+  // «GUT200001 - GUT200171» with nothing after it is a heading. A number met nowhere else is a taken code without a name.
+  for (const entry of empty) {
+    for (let number = entry.from; number <= entry.to; number += 1) {
+      if (taken.has(number)) continue;
+      taken.add(number);
+      rows.push({ from: number, to: number, artist: "", title: "" });
+    }
+  }
+  return { rows, repeated: [...new Set(repeated)], unreadable };
+}
+
+export interface LegacyBlock {
+  artist: string;
+  title: string;
+  numbers: number[];
+}
+
+/** An album may stand as a range or as many lines in a row: both become one block. */
+export function legacyBlocks(rows: LegacyRow[]): LegacyBlock[] {
+  const blocks: LegacyBlock[] = [];
+  const seen = new Set<number>();
+  for (const row of rows) {
+    const numbers: number[] = [];
+    for (let number = row.from; number <= row.to; number += 1) {
+      if (!seen.has(number)) numbers.push(number);
+      seen.add(number);
+    }
+    if (numbers.length === 0) continue;
+    const last = blocks[blocks.length - 1];
+    if (
+      last && row.title &&
+      nameKey(last.title) === nameKey(row.title) &&
+      nameKey(last.artist) === nameKey(row.artist) &&
+      last.numbers[last.numbers.length - 1] === numbers[0]! - 1
+    ) {
+      last.numbers.push(...numbers);
+    } else {
+      blocks.push({ artist: row.artist, title: row.title, numbers });
+    }
+  }
+  return blocks;
+}
+
+export interface MatchTrack {
+  id: string;
+  title: string;
+}
+export interface MatchRelease {
+  id: string;
+  title: string;
+  artist: string;
+  tracks: MatchTrack[];
+}
+export interface LegacyMatch {
+  block: LegacyBlock;
+  release: MatchRelease | null;
+  /** Track for each number of the block; empty when nothing is linked. */
+  tracks: MatchTrack[];
+  issue: string | null;
+}
+
+/** Finds our release for every block. Anything doubtful is left unlinked, with the reason in `issue`. */
+export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[]): LegacyMatch[] {
+  const byTitle = new Map<string, MatchRelease[]>();
+  for (const release of releases) {
+    const key = nameKey(release.title);
+    if (key) byTitle.set(key, [...(byTitle.get(key) ?? []), release]);
+  }
+  const sameBlock = (a: LegacyBlock, b: LegacyBlock) => a !== b && nameKey(a.title) !== "" && nameKey(a.title) === nameKey(b.title) && sharesArtist(a.artist, b.artist);
+  const usedTracks = new Set<string>();
+
+  const matches = blocks.map((block): LegacyMatch => {
+    const none = (issue: string | null): LegacyMatch => ({ block, release: null, tracks: [], issue });
+    if (!block.title || !block.artist) return none(block.title || block.artist ? "В таблице не указан артист или релиз" : "В таблице пустая строка");
+    const twins = blocks.filter((other) => sameBlock(block, other));
+    if (twins.length > 0) return none(`Этот релиз есть в таблице ещё раз: ${twins.map((twin) => describeGuts(twin.numbers)).join(", ")}`);
+    const titled = byTitle.get(nameKey(block.title)) ?? [];
+    const found = titled.filter((release) => sharesArtist(block.artist, release.artist));
+    if (found.length > 1) return none(`На сайте ${found.length} таких релиза, выберите нужный`);
+    if (found.length === 0) {
+      return none(titled.length > 0 ? `На сайте релиз с таким названием у другого артиста: ${titled[0]!.artist || "без имени"}` : null);
+    }
+    const release = found[0]!;
+    if (release.tracks.length !== block.numbers.length) {
+      return none(`Кодов ${block.numbers.length}, а треков в релизе на сайте ${release.tracks.length}`);
+    }
+    release.tracks.forEach((track) => usedTracks.add(track.id));
+    return { block, release, tracks: release.tracks, issue: null };
+  });
+
+  // Albums whose tracks stand line by line under their own names.
+  return matches.map((match) => {
+    if (match.release || match.issue || match.block.numbers.length !== 1) return match;
+    const hits = releases.flatMap((release) =>
+      release.tracks.length > 1 && sharesArtist(match.block.artist, release.artist)
+        ? release.tracks.filter((track) => !usedTracks.has(track.id) && nameKey(track.title) === nameKey(match.block.title)).map((track) => ({ release, track }))
+        : []
+    );
+    if (hits.length !== 1) return match;
+    usedTracks.add(hits[0]!.track.id);
+    return { ...match, release: hits[0]!.release, tracks: [hits[0]!.track] };
+  });
+}

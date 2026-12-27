@@ -1,4 +1,5 @@
 import { startAiStudioTimer } from "@/lib/ai-studio-timer";
+import { startGutTimer } from "@/lib/gut/timer";
 import { startLegacyTimer } from "@/lib/legacy/timer";
 import { startPlatformLinksDailyTimer } from "@/lib/platform-links-daily-timer";
 import { startReleasePaymentFollowupTimer } from "@/lib/release-payment-followup-timer";
@@ -31,6 +32,7 @@ export function startInAppSchedules() {
   startPlatformLinksDailyTimer();
   startAiStudioTimer();
   startLegacyTimer();
+  startGutTimer();
   startPartnerWebhookRetries();
   if ([process.env.PARTNER_CONNECT_TELEGRAM_ENABLED, process.env.PARTNER_CONNECT_VK_ENABLED].includes("true")) {
     let running = false;

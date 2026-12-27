@@ -1439,7 +1439,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                   title="Идентификация"
                   rows={[
                     ["ISRC", toDash(track.identification.isrc)],
-                    ["Код партнёра", toDash(track.identification.partner_code)]
+                    ["GUT (ПО КОД)", toDash(track.identification.partner_code)]
                   ]}
                 />
                 <InfoSection

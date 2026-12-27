@@ -253,6 +253,7 @@ export function AdminCatalogSyncClient() {
   const [financeNetEdits, setFinanceNetEdits] = React.useState<Record<string, string>>({});
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [actionBusy, setActionBusy] = React.useState<"apply" | "rollback" | null>(null);
+  const [confirming, setConfirming] = React.useState<string | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [previewRowLimit, setPreviewRowLimit] = React.useState<number>(500);
   const defaultQuarterYear = React.useMemo(() => resolveQuarterYear(), []);
@@ -267,6 +268,15 @@ export function AdminCatalogSyncClient() {
     }
     return rows.slice(0, previewRowLimit);
   }, [previewRowLimit, selectedImport?.rows]);
+
+  const doubtfulRows = React.useMemo(
+    () =>
+      (selectedImport?.rows ?? []).flatMap((row) => {
+        const preview = row.normalized_data?.__preview as { reason?: string; suggestion?: { label?: string } } | undefined;
+        return row.action === "SKIP" && preview?.suggestion?.label ? [{ row, reason: preview.reason ?? "", label: preview.suggestion.label }] : [];
+      }),
+    [selectedImport?.rows]
+  );
 
   const financeDistribution = React.useMemo(() => {
     if (selectedKind !== "finance" || !selectedImport?.rows?.length) {
@@ -516,6 +526,26 @@ export function AdminCatalogSyncClient() {
     }
   }
 
+  async function confirmRow(rowId: string) {
+    if (!selectedImport) return;
+    setConfirming(rowId);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/catalog-sync/imports/finance/${selectedImport.id}/confirm-row`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rowId })
+      });
+      const payload = await readJson<{ ok?: boolean; item?: ImportItem; error?: string }>(response);
+      if (!response.ok || !payload?.ok || !payload.item) throw new Error(payload?.error ?? "Не удалось подтвердить строку");
+      setSelectedImport(payload.item);
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : "Не удалось подтвердить строку");
+    } finally {
+      setConfirming(null);
+    }
+  }
+
   async function handleDelete(kind: SmartKind, id: string) {
     setDeletingId(id);
     setError(null);
@@ -760,7 +790,7 @@ export function AdminCatalogSyncClient() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161720] p-5">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#161720] p-5">
           {!selectedImport ? (
             <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center text-[13px] text-white/45">
               Выберите импорт слева, чтобы открыть preview, конфликты и действия.
@@ -872,6 +902,28 @@ export function AdminCatalogSyncClient() {
                   commissionAlreadyDeducted={selectedImport.summary?.commissionAlreadyDeducted === true}
                   status={selectedImport.status}
                 />
+              ) : null}
+
+              {selectedKind === "finance" && selectedImport.status === "PREVIEW" && doubtfulRows.length > 0 ? (
+                <div className="rounded-2xl border border-amber-400/25 bg-amber-500/[0.06] p-4">
+                  <div className="text-[15px] font-semibold text-white">Подтвердите вручную: {doubtfulRows.length}</div>
+                  <p className="mt-1 text-[13px] text-white/60">Код GUT не сошёлся с названием или UPC. Без подтверждения деньги останутся в «Нераспределённом».</p>
+                  <ul className="mt-2 divide-y divide-white/[0.07]">
+                    {doubtfulRows.map(({ row, reason, label }) => (
+                      <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div className="min-w-0 flex-1 basis-[320px] text-[13px] text-white/80">
+                          <p>
+                            В отчёте: {[row.normalized_data?.artist, row.normalized_data?.title].filter(Boolean).join(" — ") || "без названия"}, {formatNumber(row.gross_amount)} ₽
+                          </p>
+                          <p className="mt-0.5 text-amber-200">{reason}</p>
+                        </div>
+                        <button type="button" disabled={confirming !== null || actionBusy !== null} onClick={() => void confirmRow(row.id)} className="rounded-xl border border-white/[0.14] px-4 py-2 text-left text-[13px] text-white hover:bg-white/[0.05] disabled:opacity-50">
+                          {confirming === row.id ? "Сохраняем…" : `Начислить: ${label}`}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
 
               {selectedKind === "finance" && selectedImport.status === "CONFIRMED" ? (

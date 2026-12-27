@@ -222,7 +222,7 @@ async function mapTracks(
       audioUrl: null,
       subtitle: track.subtitle?.trim() || "",
       isrc: track.isrc?.trim() || null,
-      partnerCode: track.partnerCode?.trim() || null,
+      partnerCode: null,
       trackPersons: normalizeTrackPersons(track.trackPersons),
       copyrightPct: track.copyrightPct?.trim() || null,
       relatedRightsPct: track.relatedRightsPct?.trim() || null,
@@ -259,7 +259,8 @@ async function mapTracks(
         audioUrl: resolvedAudio.url,
         subtitle: track.subtitle?.trim() || "",
         isrc: track.isrc ?? null,
-        partnerCode: track.partner_code ?? null,
+        // Our code in Zvonko (GUT): internal, the artist does not see it.
+        partnerCode: null,
         trackPersons: normalizeTrackPersons(Array.isArray(track.roles) ? track.roles : asRecord(track.roles)?.trackPersons),
         copyrightPct: track.author_rights ?? null,
         relatedRightsPct: null,

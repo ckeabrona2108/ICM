@@ -188,6 +188,11 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
               Из {request.previousDistributor} · релизов {request.releases.length}, треков {tracks}
               {arrived > 0 ? <span className="text-emerald-200"> · в кабинете {arrived} из {request.releases.length}</span> : null}
             </p>
+            {request.guts ? (
+              <p className="mt-0.5 text-[13px] text-white/60">
+                Коды: <span className="font-mono text-white/85">{request.guts}</span>
+              </p>
+            ) : null}
             {request.contract ? (
               <p className="mt-0.5 text-[13px] text-emerald-200">
                 Договор на перенос № {request.contract.number} подписан {dateFormat.format(new Date(request.contract.signedAt))}{" "}

@@ -1082,7 +1082,7 @@ export function mapAdminReleaseDetails(releaseInput: unknown): AdminReleaseDetai
       subtitle: asString(submissionTrack.subtitle) ?? asString(dbTrack.subtitle) ?? "",
       identification: {
         isrc: asString(submissionTrack.isrc) ?? asString(dbTrack.isrc) ?? "",
-        partner_code: asString(submissionTrack.partnerCode) ?? asString(dbTrack.partner_code) ?? ""
+        partner_code: asString(dbTrack.partner_code) ?? ""
       },
       track_roles: {
         performers: unique(

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Download, FileText, Loader2 } from "lucide-react";
+import { AlertTriangle, Download, FileSignature, FileText, Loader2 } from "lucide-react";
 
 import { TransferSheetView } from "@/components/catalog-transfer/transfer-sheet-view";
 import type { AdminTransferRequest } from "@/lib/catalog-transfer";
@@ -74,7 +74,7 @@ export function AdminCatalogTransfersClient({ initialRequests }: { initialReques
       <div>
         <h1 className="text-[26px] font-semibold text-white">Переносы каталога</h1>
         <p className="mt-1 max-w-3xl text-[14px] text-white/55">
-          Проверьте заявку → «Скачать для Звонка» → отправьте файл Звонку и нажмите «Отправлено в Звонко». Когда перенос готов, загрузите каталог Звонка в{" "}
+          Проверьте заявку → скачайте таблицу и договор на перенос → отправьте оба файла Звонку и нажмите «Отправлено в Звонко». Когда перенос готов, загрузите каталог Звонка в{" "}
           <Link href="/admin/zvonko-catalog" className="text-[#a99bff] hover:text-white">
             «Каталог Звонко»
           </Link>{" "}
@@ -138,6 +138,7 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
   const [error, setError] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState(request.status === "review");
   const tracks = transferTrackCount(request);
+  const contractUrl = `/api/admin/catalog-transfers/contract?id=${encodeURIComponent(`${request.userId}:${request.id}`)}`;
   const arrived = request.releases.filter((release) => release.boundReleaseId).length;
   const foreignUpc = new Set(request.foreign.upcs.map((item) => item.code));
   const foreignIsrc = new Set(request.foreign.isrcs.map((item) => item.code));
@@ -187,6 +188,16 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
               Из {request.previousDistributor} · релизов {request.releases.length}, треков {tracks}
               {arrived > 0 ? <span className="text-emerald-200"> · в кабинете {arrived} из {request.releases.length}</span> : null}
             </p>
+            {request.contract ? (
+              <p className="mt-0.5 text-[13px] text-emerald-200">
+                Договор на перенос № {request.contract.number} подписан {dateFormat.format(new Date(request.contract.signedAt))}{" "}
+                <a href={`${contractUrl}&view=1`} target="_blank" rel="noreferrer" className="ml-1 text-[#a99bff] hover:text-white">
+                  Открыть
+                </a>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-[13px] text-amber-200">Договор на перенос не подписан: заявка отправлена до того, как он появился. У артиста в этой заявке есть кнопка «Прочитать и подписать».</p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -196,12 +207,20 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
           >
             <Download className="h-4 w-4" /> Скачать для Звонка
           </a>
+          {request.contract ? (
+            <a
+              href={contractUrl}
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-[#11131b] hover:brightness-95"
+            >
+              <FileSignature className="h-4 w-4" /> Договор на перенос
+            </a>
+          ) : null}
           {request.verificationId ? (
             <a
               href={`/api/admin/verification/${encodeURIComponent(request.verificationId)}/contract/download`}
               className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/[0.12] px-3.5 text-[13px] text-white/80 hover:text-white"
             >
-              <FileText className="h-4 w-4" /> Договор PDF
+              <FileText className="h-4 w-4" /> Основной договор
             </a>
           ) : (
             <span className="inline-flex h-9 items-center rounded-xl px-2 text-[12.5px] text-amber-200">Договора нет</span>

@@ -439,16 +439,17 @@ export async function notifyAdminExpenseNotReceived(payload: { artistName: strin
 }
 
 /** A new catalog transfer request in the admin queue, or one the artist corrected and sent again. */
-export async function notifyAdminCatalogTransferRequested(payload: { corrected?: boolean; artistName: string; previousDistributor: string; releases: number; tracks: number }): Promise<boolean> {
+export async function notifyAdminCatalogTransferRequested(payload: { event: "new" | "corrected" | "signed"; artistName: string; previousDistributor: string; releases: number; tracks: number; contractNumber?: string }): Promise<boolean> {
   return sendTelegramMessage(
     [
-      payload.corrected ? "Заявка на перенос каталога исправлена" : "Новая заявка на перенос каталога",
+      { new: "Новая заявка на перенос каталога", corrected: "Заявка на перенос каталога исправлена", signed: "Артист подписал договор на перенос" }[payload.event],
       "",
       `Артист: ${payload.artistName}`,
       `Откуда: ${payload.previousDistributor}`,
       `Релизов: ${payload.releases}, треков: ${payload.tracks}`,
+      ...(payload.contractNumber ? [`Договор на перенос № ${payload.contractNumber}: подписан артистом`] : []),
       "",
-      "Проверить и скачать таблицу для Звонка:",
+      "Проверить, скачать таблицу и договор для Звонка:",
       `${resolveAppUrl().replace(/\/$/, "")}/admin/catalog-transfers`
     ].join("\n")
   );

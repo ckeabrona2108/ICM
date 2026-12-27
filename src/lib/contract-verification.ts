@@ -1557,6 +1557,35 @@ export async function getUserContractStatus(params: {
   }
 }
 
+/**
+ * The artist's contract as signed at `signedAt` (now, when omitted): details, number and the signature
+ * itself. After signing again the earlier copy is found in the contract's history.
+ */
+export async function getContractSigner(params: { prisma: PrismaClient; userId: string; signedAt?: string }): Promise<
+  | (Pick<ContractSignatureListItem, "fullName" | "birthDate" | "passportNumber" | "passportIssuedBy" | "passportIssueDate" | "passportCode" | "address" | "ogrnip" | "inn" | "signedAt"> & {
+      verificationId: string;
+      email: string;
+      contractNumber: number;
+      signature: Buffer | null;
+    })
+  | null
+> {
+  const model = getModel(params.prisma);
+  if (!model) return null;
+  const rows = (await model.findMany({ where: { userId: params.userId }, include: { user: { select: { email: true, name: true } } } })) as ContractSignatureRecordLike[];
+  const latest = chooseLatestVerificationRow(rows);
+  const items = (params.signedAt ? rows : latest ? [latest] : []).map(toListItem);
+  const revisions = items.flatMap((item): ContractSignatureListItem[] => [
+    item,
+    ...item.contractHistory.map((old) => ({ ...item, ...old, fullName: old.fullName ?? item.fullName, signatureImageUrl: old.signatureImageUrl ?? "", contractNumber: old.contractNumber ?? item.contractNumber }) as ContractSignatureListItem)
+  ]);
+  const found = params.signedAt ? revisions.find((item) => item.signedAt === params.signedAt) : revisions[0];
+  if (!found?.contractNumber) return null;
+  const dataUrl = await resolveSignatureDataUrlForContract(found);
+  const signature = dataUrl && dataUrl !== LEGACY_SIGNATURE_PLACEHOLDER_DATA_URL ? Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64") : null;
+  return { ...found, verificationId: found.id, email: found.userEmail, contractNumber: found.contractNumber, signature: signature?.toString("latin1", 1, 4) === "PNG" ? signature : null };
+}
+
 export async function hasSignedContract(params: {
   prisma: PrismaClient;
   userId: string;

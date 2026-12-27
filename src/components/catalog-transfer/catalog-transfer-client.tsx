@@ -17,6 +17,7 @@ import {
 } from "@/lib/catalog-transfer-shared";
 import { cn } from "@/lib/utils";
 
+import { TransferContractDialog } from "./transfer-contract-dialog";
 import { plural } from "./transfer-draft";
 import { TransferProgress, TransferQuestions, arrivedText } from "./transfer-progress";
 import { TransferSheetView } from "./transfer-sheet-view";
@@ -42,18 +43,20 @@ export function CatalogTransferClient() {
   const [allowed, setAllowed] = React.useState(false);
   const [producer, setProducer] = React.useState("");
   const [ownImprint, setOwnImprint] = React.useState<string | null>(null);
+  const [contractNumber, setContractNumber] = React.useState<number | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<{ requestId: string | null } | null>(null);
 
   const load = React.useCallback(async () => {
     try {
       const response = await fetch("/api/catalog-transfers", { cache: "no-store" });
-      const payload = (await response.json().catch(() => null)) as { requests?: CatalogTransferRequest[]; allowed?: boolean; producer?: string; imprint?: string | null; error?: string } | null;
+      const payload = (await response.json().catch(() => null)) as { requests?: CatalogTransferRequest[]; allowed?: boolean; producer?: string; imprint?: string | null; contractNumber?: number | null; error?: string } | null;
       if (!response.ok || !payload?.requests) throw new Error(payload?.error ?? "Не удалось загрузить заявки.");
       setRequests(payload.requests);
       setAllowed(Boolean(payload.allowed));
       setProducer(payload.producer ?? "");
       setOwnImprint(payload.imprint ?? null);
+      setContractNumber(payload.contractNumber ?? null);
       setLoadError(null);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Не удалось загрузить заявки.");
@@ -116,6 +119,7 @@ export function CatalogTransferClient() {
           initial={editingRequest}
           producer={producer}
           ownImprint={ownImprint}
+          contractNumber={contractNumber}
           onCancel={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
@@ -205,7 +209,7 @@ function SectionTitle({ title, note }: { title: string; note?: string }) {
 }
 
 const STEPS = [
-  { icon: ListChecks, title: "Вы рассказываете о релизах", text: "Ответьте на вопросы здесь или заполните шаблон Excel. Файлы и обложки заново загружать не нужно." },
+  { icon: ListChecks, title: "Вы рассказываете о релизах", text: "Ответьте на вопросы здесь или заполните шаблон Excel и подпишите договор на перенос. Файлы и обложки заново загружать не нужно." },
   { icon: RefreshCw, title: "Мы проверяем и переносим", text: "Если что-то не так, вернём заявку с комментарием." },
   { icon: Disc3, title: "Релизы в вашем кабинете", text: "С теми же кодами UPC и ISRC, что и раньше." }
 ];
@@ -217,6 +221,16 @@ function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: 
   const [asking, setAsking] = React.useState(false);
   const editable = TRANSFER_EDITABLE.includes(request.status);
   const tracks = transferTrackCount(request);
+  const [contractOpen, setContractOpen] = React.useState(false);
+  const needsSign = !request.contract && canEdit && TRANSFER_OPEN.includes(request.status);
+
+  const sign = async () => {
+    const response = await fetch("/api/catalog-transfers/contract", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: request.id, sign: true }) });
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Не удалось подписать договор.");
+    setContractOpen(false);
+    await onChanged();
+  };
   const arrived = request.releases.filter((release) => release.boundReleaseId).length;
 
   const withdraw = async () => {
@@ -284,6 +298,32 @@ function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: 
         <p className={cn("mt-3 max-w-2xl whitespace-pre-line text-[14px] leading-[1.55]", request.status === "changes" ? "text-white/85" : "text-rose-100")}>{request.comment}</p>
       ) : null}
       {error ? <p className="mt-2 text-[13.5px] text-rose-300">{error}</p> : null}
+
+      {needsSign ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/60 bg-[#40300a] px-5 py-4">
+          <p className="max-w-xl text-[14px] leading-[1.55] text-white/85">
+            <span className="font-semibold text-white">Подпишите договор на перенос.</span> Он нужен, чтобы передать ваши релизы на площадки от нас.
+          </p>
+          <button type="button" onClick={() => setContractOpen(true)} className={ctaClass("primary", "sm", "!h-9 !rounded-xl")}>
+            Прочитать и подписать
+          </button>
+        </div>
+      ) : null}
+      {request.contract ? (
+        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-white/55">
+          <span>Договор на перенос № {request.contract.number}</span>
+          <a href={`/api/catalog-transfers/contract?requestId=${encodeURIComponent(request.id)}`} className={LINK}>
+            Скачать
+          </a>
+        </p>
+      ) : null}
+      {contractOpen ? (
+        <TransferContractDialog
+          load={() => fetch("/api/catalog-transfers/contract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: request.id, saved: true }) })}
+          onSign={sign}
+          onClose={() => setContractOpen(false)}
+        />
+      ) : null}
 
       <ul className="mt-4 divide-y divide-white/[0.07] border-t border-white/[0.07]">
         {request.releases.slice(0, 4).map((release, index) => (

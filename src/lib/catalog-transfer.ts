@@ -12,15 +12,20 @@ import {
   TRANSFER_OPEN,
   TRANSFER_STATUS_HINT,
   TRANSFER_STATUS_LABEL,
+  nextTransferContractNumber,
+  TRANSFER_CONTRACT_COUNTERSIGNED,
   releasesCount,
   upcForms,
   validateTransferDraft,
   type CatalogTransferRelease,
   type CatalogTransferRequest,
   type CatalogTransferStatus,
+  type TransferContractSigned,
   type TransferDraftInput
 } from "@/lib/catalog-transfer-shared";
-import { getUserContractStatus } from "@/lib/contract-verification";
+import { buildTransferContractDocx, buildTransferContractHtml, readOurSignature, transferContractFileName, type TransferContractInput } from "@/lib/catalog-transfer-contract";
+import { TRANSFER_CONTRACT_TEMPLATE_VERSION } from "@/lib/catalog-transfer-contract-template";
+import { getContractSigner, getUserContractStatus } from "@/lib/contract-verification";
 import { deliverUserNotificationSafely } from "@/lib/notification-delivery-service";
 
 const PREFIX = "catalog_transfer:";
@@ -114,7 +119,93 @@ async function checkDraft(db: Db, userId: string, input: TransferDraftInput) {
   return value;
 }
 
-export async function createTransferRequest(prisma: PrismaClient, params: { userId: string; input: TransferDraftInput }): Promise<CatalogTransferRequest> {
+/** What the artist signs with: his main contract, with the signature on it checked to be readable. */
+export interface TransferSigning {
+  mainNumber: number;
+  mainSignedAt: string;
+  email: string;
+  ip: string | null;
+}
+
+export async function prepareTransferSigning(prisma: PrismaClient, userId: string, ip: string | null): Promise<TransferSigning> {
+  const signer = await getContractSigner({ prisma, userId });
+  if (!signer?.signature) throw new CatalogTransferError("Не получилось взять вашу подпись из договора. Попробуйте ещё раз, а если не поможет, напишите в поддержку.");
+  return { mainNumber: signer.contractNumber, mainSignedAt: signer.signedAt, email: signer.email, ip };
+}
+
+/** Signing again (the releases changed) keeps the contract's number. */
+function signContract(list: CatalogTransferRequest[], signing: TransferSigning, now: Date, previous?: TransferContractSigned): TransferContractSigned {
+  return {
+    number: previous?.mainNumber === signing.mainNumber ? previous.number : nextTransferContractNumber(signing.mainNumber, list),
+    date: moscowDay(now),
+    signedAt: now.toISOString(),
+    template: TRANSFER_CONTRACT_TEMPLATE_VERSION,
+    ...signing
+  };
+}
+
+const moscowDay = (now: Date) => new Date(now.getTime() + 3 * 60 * 60_000).toISOString().slice(0, 10);
+
+/** A request sent before contracts were signed with it: the artist signs it now. */
+export async function signTransferRequest(prisma: PrismaClient, params: { userId: string; requestId: string; signing: TransferSigning }): Promise<{ request: CatalogTransferRequest; fresh: boolean }> {
+  return prisma.$transaction(async (tx) => {
+    const list = await lockList(tx, params.userId, params.userId);
+    const item = list.find((entry) => entry.id === params.requestId);
+    if (!item) throw new CatalogTransferError("Заявка не найдена.");
+    if (item.contract) return { request: item, fresh: false };
+    if (!TRANSFER_OPEN.includes(item.status)) throw new CatalogTransferError("Эта заявка уже закрыта.");
+    const now = new Date();
+    item.contract = signContract(list, params.signing, now);
+    item.updatedAt = now.toISOString();
+    await saveList(tx, params.userId, list, params.userId);
+    return { request: item, fresh: true };
+  });
+}
+
+async function contractInput(prisma: PrismaClient, userId: string, releases: CatalogTransferRelease[], contract: TransferContractSigned, signatures: { artist: boolean; ours: boolean }): Promise<TransferContractInput> {
+  const signer = await getContractSigner({ prisma, userId, signedAt: contract.mainSignedAt });
+  if (!signer) throw new CatalogTransferError("Не найден основной договор артиста.");
+  if (signatures.artist && !signer.signature) throw new CatalogTransferError("Не удалось загрузить подпись артиста. Попробуйте ещё раз.");
+  const ourSignature = signatures.ours ? await readOurSignature() : null;
+  if (signatures.ours && !ourSignature) throw new CatalogTransferError("Не удалось загрузить нашу подпись.");
+  return {
+    template: contract.template,
+    number: contract.number,
+    date: contract.date,
+    mainNumber: contract.mainNumber,
+    mainDate: contract.mainSignedAt,
+    party: { ...signer, email: contract.email },
+    releases,
+    artistSignature: signatures.artist ? signer.signature : null,
+    ourSignature
+  };
+}
+
+/** The contract as the artist will sign it, before he does: no signatures yet. */
+export async function previewTransferContract(prisma: PrismaClient, params: { userId: string; input: TransferDraftInput | null; requestId?: string }): Promise<string> {
+  const list = await listUserTransfers(prisma, params.userId);
+  const sent = list.find((item) => item.id === params.requestId);
+  const draft = params.input ? validateTransferDraft(params.input) : null;
+  const releases = draft ? draft.value?.releases : sent?.releases;
+  if (!releases) throw new CatalogTransferError(draft ? "Сначала исправьте отмеченные поля." : "Заявка не найдена.", draft?.errors);
+  const signer = await getContractSigner({ prisma, userId: params.userId });
+  if (!signer) throw new CatalogTransferError("Не найден ваш основной договор.");
+  const contract = signContract(list, { mainNumber: signer.contractNumber, mainSignedAt: signer.signedAt, email: signer.email, ip: null }, new Date(), sent?.contract);
+  return buildTransferContractHtml(await contractInput(prisma, params.userId, releases, contract, { artist: false, ours: false }));
+}
+
+/** The contract of a sent request. The admin's copy is signed by both sides at once, the artist's once we took the request on. */
+export async function loadTransferContract(prisma: PrismaClient, params: { userId: string; requestId: string; format: "docx" | "html"; forAdmin: boolean }): Promise<{ body: Buffer | string; fileName: string } | null> {
+  const item = (await listUserTransfers(prisma, params.userId)).find((entry) => entry.id === params.requestId);
+  if (!item?.contract) return null;
+  const input = await contractInput(prisma, params.userId, item.releases, item.contract, { artist: true, ours: params.forAdmin || TRANSFER_CONTRACT_COUNTERSIGNED.includes(item.status) });
+  return {
+    body: params.format === "docx" ? buildTransferContractDocx(input) : buildTransferContractHtml(input),
+    fileName: transferContractFileName(item.contract.number, input.party.fullName)
+  };
+}
+
+export async function createTransferRequest(prisma: PrismaClient, params: { userId: string; input: TransferDraftInput; signing: TransferSigning }): Promise<CatalogTransferRequest> {
   const value = await checkDraft(prisma, params.userId, params.input);
   return prisma.$transaction(async (tx) => {
     const list = await lockList(tx, params.userId, params.userId);
@@ -123,13 +214,15 @@ export async function createTransferRequest(prisma: PrismaClient, params: { user
       throw new CatalogTransferError(`На проверке уже ${MAX_WAITING} ваших заявок. Дополните одну из них или дождитесь ответа.`);
     }
     refuseTaken(list, value.releases);
-    const now = new Date().toISOString();
+    const signedAt = new Date();
+    const now = signedAt.toISOString();
     const created: CatalogTransferRequest = {
       id: randomUUID(),
       userId: params.userId,
       previousDistributor: value.previousDistributor,
       releases: value.releases,
       artistLinks: value.artistLinks,
+      contract: signContract(list, params.signing, signedAt),
       status: "review",
       comment: null,
       history: [{ status: "review", at: now, by: "artist", note: null }],
@@ -142,7 +235,7 @@ export async function createTransferRequest(prisma: PrismaClient, params: { user
 }
 
 /** The artist edits a request on review or sent back for changes; it goes back on review. */
-export async function updateTransferRequest(prisma: PrismaClient, params: { userId: string; requestId: string; input: TransferDraftInput }): Promise<CatalogTransferRequest> {
+export async function updateTransferRequest(prisma: PrismaClient, params: { userId: string; requestId: string; input: TransferDraftInput; signing: TransferSigning }): Promise<CatalogTransferRequest> {
   const value = await checkDraft(prisma, params.userId, params.input);
   return prisma.$transaction(async (tx) => {
     const list = await lockList(tx, params.userId, params.userId);
@@ -150,7 +243,9 @@ export async function updateTransferRequest(prisma: PrismaClient, params: { user
     if (!item) throw new CatalogTransferError("Заявка не найдена.");
     if (!TRANSFER_EDITABLE.includes(item.status)) throw new CatalogTransferError("Эту заявку уже нельзя изменить.");
     refuseTaken(list, value.releases, item.id);
-    const now = new Date().toISOString();
+    const signedAt = new Date();
+    const now = signedAt.toISOString();
+    item.contract = signContract(list, params.signing, signedAt, item.contract);
     item.previousDistributor = value.previousDistributor;
     item.releases = value.releases;
     item.artistLinks = value.artistLinks;

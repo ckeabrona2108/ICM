@@ -24,6 +24,7 @@ import {
 } from "@/lib/catalog-transfer-shared";
 import { cn } from "@/lib/utils";
 
+import { TransferContractDialog } from "./transfer-contract-dialog";
 import { TransferCell } from "./transfer-cell";
 import { CountriesQuestion } from "./transfer-countries";
 import { emptyRelease, emptyTrack, likeRelease, plural, restoreDraft, toDraft, withArtist, withDate, withTracks, type ReleaseDraft, type TrackDraft } from "./transfer-draft";
@@ -85,12 +86,14 @@ interface TransferWizardProps {
   initial: CatalogTransferRequest | null;
   producer: string;
   ownImprint: string | null;
+  /** The artist's main contract: its signature goes under the transfer contract. */
+  contractNumber: number | null;
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }
 
 /** The transfer request as a questionnaire: from where, how many releases, then release by release, one screen at a time. */
-export function TransferWizard({ initial, producer, ownImprint, onCancel, onSaved }: TransferWizardProps) {
+export function TransferWizard({ initial, producer, ownImprint, contractNumber, onCancel, onSaved }: TransferWizardProps) {
   const [saved] = React.useState(() => (initial ? null : readDraft(producer)));
   const knownDistributor = initial && (PREVIOUS_DISTRIBUTORS as readonly string[]).includes(initial.previousDistributor);
   const [distributor, setDistributor] = React.useState<string>(initial ? (knownDistributor ? initial.previousDistributor : "Другой") : saved?.distributor ?? "");
@@ -104,6 +107,8 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
   const [showErrors, setShowErrors] = React.useState(false);
   const [serverErrors, setServerErrors] = React.useState<Record<string, string>>({});
   const [consent, setConsent] = React.useState(false);
+  const [sign, setSign] = React.useState(false);
+  const [readingContract, setReadingContract] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [importNote, setImportNote] = React.useState<string | null>(null);
@@ -307,7 +312,7 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
       const response = await fetch("/api/catalog-transfers", {
         method: initial ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestId: initial?.id, previousDistributor: from, releases, artistLinks: links, consent })
+        body: JSON.stringify({ requestId: initial?.id, previousDistributor: from, releases, artistLinks: links, consent, sign })
       });
       const payload = (await response.json().catch(() => null)) as { error?: string; errors?: Record<string, string> } | null;
       if (!response.ok) {
@@ -449,13 +454,34 @@ export function TransferWizard({ initial, producer, ownImprint, onCancel, onSave
                 <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-[3px] h-[18px] w-[18px] shrink-0 accent-[#7b61ff]" />
                 <span>Права на эти релизы принадлежат мне, данные верные. Договор с прежним дистрибьютором я решаю сам и не сниму релизы у него, пока перенос не закончен.</span>
               </label>
+              <label className="mt-4 flex cursor-pointer items-start gap-3 text-[14px] leading-[1.55] text-white/60">
+                <input type="checkbox" checked={sign} onChange={(event) => setSign(event.target.checked)} className="mt-[3px] h-[18px] w-[18px] shrink-0 accent-[#7b61ff]" />
+                <span>
+                  Я прочитал(а) договор на перенос этих релизов и подписываю его своей подписью из договора № {contractNumber}. Он действует 5 лет и продлевается сам, если никто из нас не откажется.
+                </span>
+              </label>
+              <button type="button" onClick={() => setReadingContract(true)} disabled={Object.keys(errors).length > 0} className={ctaClass("outline", "sm", "ml-[30px] mt-3 !h-9 !rounded-xl")}>
+                Прочитать договор
+              </button>
+              {readingContract ? (
+                <TransferContractDialog
+                  load={() =>
+                    fetch("/api/catalog-transfers/contract", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ requestId: initial?.id, previousDistributor: from, releases, artistLinks: links })
+                    })
+                  }
+                  onClose={() => setReadingContract(false)}
+                />
+              ) : null}
               {formError ? (
                 <p role="alert" className="mt-4 text-[14px] text-rose-300">
                   {formError}
                 </p>
               ) : null}
-              <button type="button" onClick={() => void submit()} disabled={busy || !consent || Object.keys(errors).length > 0} className={ctaClass("primary", "lg", "mt-6 w-full !h-12 !rounded-xl")}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {initial ? "Отправить снова" : "Отправить заявку"}
+              <button type="button" onClick={() => void submit()} disabled={busy || !consent || !sign || Object.keys(errors).length > 0} className={ctaClass("primary", "lg", "mt-6 w-full !h-12 !rounded-xl")}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {initial ? "Подписать и отправить снова" : "Подписать и отправить"}
               </button>
             </Review>
           ) : (

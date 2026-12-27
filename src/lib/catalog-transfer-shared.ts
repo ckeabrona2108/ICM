@@ -136,18 +136,45 @@ export interface CatalogTransferEvent {
   note: string | null;
 }
 
+/** The licence contract the artist signed for the releases of this request. The document is built from it. */
+export interface TransferContractSigned {
+  /** «1538/2»: the main contract's number and the request's own. */
+  number: string;
+  /** Moscow day, YYYY-MM-DD. */
+  date: string;
+  signedAt: string;
+  mainNumber: number;
+  /** When the main contract was signed: finds the details and signature as they were then. */
+  mainSignedAt: string;
+  template: number;
+  /** For reports, as it was on the signing day. */
+  email: string;
+  ip: string | null;
+}
+
 export interface CatalogTransferRequest {
   id: string;
   userId: string;
   previousDistributor: string;
   releases: CatalogTransferRelease[];
   artistLinks?: TransferArtistLinks[];
+  /** Missing in requests sent before 2026-12-27, until the artist signs. */
+  contract?: TransferContractSigned;
   status: CatalogTransferStatus;
   /** The last comment for the artist (changes asked, rejection reason). */
   comment: string | null;
   history: CatalogTransferEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Taken on by us: from here the artist's copy of the contract carries our signature too. */
+export const TRANSFER_CONTRACT_COUNTERSIGNED: readonly CatalogTransferStatus[] = ["sent", "transferring", "done"];
+
+/** Number for the next contract: requests keep theirs for good, withdrawn ones too. */
+export function nextTransferContractNumber(mainNumber: number, requests: Array<Pick<CatalogTransferRequest, "contract">>): string {
+  const last = Math.max(0, ...requests.map((item) => Number(item.contract?.number.split("/")[1]) || 0));
+  return `${mainNumber}/${last + 1}`;
 }
 
 export interface TransferDraftInput {

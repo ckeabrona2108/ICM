@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 
-import { ReleaseGutCard } from "@/components/admin/release-gut-card";
 import { AdminReleaseDetailsClient } from "@/components/admin/admin-release-details-client";
 import { ShipperSelect } from "@/components/admin/moderation-report-controls";
 import { getAdminReleaseDetailsById } from "@/lib/admin-release-details";
@@ -41,10 +40,7 @@ export default async function AdminReleaseDetailsPage({ params }: { params: { id
           </div>
         </div>
       ) : null}
-      {guts && !details.hidden && (guts.hint || guts.tracks.some((track) => track.code) || ["moderation", "approved", "dsp_confirmed"].includes(details.status)) ? (
-        <ReleaseGutCard key={guts.tracks.map((track) => track.code).join()} releaseId={details.id} guts={guts} />
-      ) : null}
-      <AdminReleaseDetailsClient details={details} />
+      <AdminReleaseDetailsClient details={details} guts={details.hidden ? null : guts} />
     </>
   );
 }

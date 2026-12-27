@@ -26,6 +26,7 @@ import {
   findInvalidTrackIsrc,
   initialTrackIsrcs
 } from "@/components/admin/track-isrc-fields";
+import { CopyGut, GUT_ANSWER_NEEDED, NO_GUT_ANSWER, ReturnGutCheck, TrackGut, type GutAnswer } from "@/components/admin/release-gut";
 import { StatusBadge } from "@/components/releases/status-badge";
 import {
   AdminReleaseCopyChangesBlock,
@@ -33,6 +34,7 @@ import {
 } from "@/components/admin/admin-release-copy-changes";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 import { getSmartLinkPlatformLabel } from "@/lib/smart-link-platforms";
+import type { ReleaseGuts } from "@/lib/gut/registry";
 import type { DeliveryRow } from "@/lib/release-delivery";
 
 interface AdminZvonkoLink {
@@ -300,7 +302,9 @@ function formatDuration(value: number | null | undefined): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDetailsResponse }) {
+export function AdminReleaseDetailsClient({ details, guts = null }: { details: AdminReleaseDetailsResponse; guts?: ReleaseGuts | null }) {
+  const gutCodes = guts?.tracks.flatMap((track) => (track.code ? [track.code] : [])) ?? [];
+  const [gutAnswer, setGutAnswer] = React.useState<GutAnswer>(NO_GUT_ANSWER);
   const router = useRouter();
   const canApprove = !details.hidden && ["moderation", "changes_required", "approved", "rejected"].includes(
     details.status
@@ -493,13 +497,17 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       setError("Причина отклонения обязательна (минимум 3 символа).");
       return;
     }
+    if (gutAnswer.pending) {
+      setError(GUT_ANSWER_NEEDED);
+      return;
+    }
     setBusy("reject");
     setError(null);
     try {
       const response = await fetch(`/api/admin/releases/${details.id}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: normalized })
+        body: JSON.stringify({ reason: normalized, gutInZvonko: gutAnswer.inZvonko })
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Не удалось отклонить релиз.");
@@ -1246,10 +1254,15 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-[20px] font-semibold text-white">Список треков</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[20px] font-semibold text-white">Список треков</h2>
+          {gutCodes.length > 1 ? <CopyGut text={gutCodes.join("\n")} label="Скопировать все коды GUT столбцом">Все GUT столбцом</CopyGut> : null}
+        </div>
+        {guts?.hint ? <p className="text-[13px] text-amber-200">{guts.hint}</p> : null}
         {details.tracks.map((track, index) => {
           const trackDraft = trackDrafts[track.id] ?? buildTrackDraft(track);
           const trackEditing = editingTrackId === track.id;
+          const trackGut = guts?.tracks.find((item) => item.id === track.id);
           const hasAudioDownload = Boolean(track.files.audio.download_url);
           const audioUploadLabel = track.files.audio.available ? "Заменить аудио" : "Загрузить аудио";
           const lyricsText = track.raw_commentary.lyrics.trim();
@@ -1439,7 +1452,7 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
                   title="Идентификация"
                   rows={[
                     ["ISRC", toDash(track.identification.isrc)],
-                    ["GUT (ПО КОД)", toDash(track.identification.partner_code)]
+                    ["GUT (ПО КОД)", trackGut ? <TrackGut key={trackGut.code} releaseId={details.id} track={trackGut} /> : toDash(track.identification.partner_code)]
                   ]}
                 />
                 <InfoSection
@@ -1603,6 +1616,8 @@ export function AdminReleaseDetailsClient({ details }: { details: AdminReleaseDe
             className="w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
             placeholder="Нужно заменить обложку: плохое качество изображения."
           />
+          <ReturnGutCheck releaseId={details.id} answer={gutAnswer} onAnswer={setGutAnswer} />
+          {error ? <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p> : null}
         </ModalCard>
       ) : null}
 

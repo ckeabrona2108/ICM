@@ -6,6 +6,7 @@ import { Check, Loader2, Trash2, X } from "lucide-react";
 
 import { AdminUserLink } from "@/components/admin/staff-role-provider";
 import { cn } from "@/lib/utils";
+import { GUT_ANSWER_NEEDED, NO_GUT_ANSWER, ReturnGutCheck, type GutAnswer } from "@/components/admin/release-gut";
 import { StatusBadge } from "@/components/releases/status-badge";
 import type { AdminReleaseDetails } from "@/lib/admin-data";
 
@@ -62,6 +63,7 @@ export function AdminReleasesClient({
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [toast, setToast] = React.useState<string | null>(null);
 
+  const [gutAnswer, setGutAnswer] = React.useState<GutAnswer>(NO_GUT_ANSWER);
   const [rejectModal, setRejectModal] = React.useState<{
     open: boolean;
     release: AdminReleaseDetails | null;
@@ -190,6 +192,11 @@ export function AdminReleasesClient({
       return;
     }
 
+    if (gutAnswer.pending) {
+      setRejectModal((prev) => ({ ...prev, error: GUT_ANSWER_NEEDED }));
+      return;
+    }
+
     setBusyId(rejectModal.release.id);
     setRejectModal((prev) => ({ ...prev, error: null }));
     setError(null);
@@ -197,7 +204,7 @@ export function AdminReleasesClient({
       const response = await fetch(`/api/admin/releases/${rejectModal.release.id}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason })
+        body: JSON.stringify({ reason, gutInZvonko: gutAnswer.inZvonko })
       });
       const payload = (await response.json().catch(() => null)) as
         | { error?: string }
@@ -676,6 +683,7 @@ export function AdminReleasesClient({
               className="mt-3 w-full resize-none rounded-xl border border-white/[0.12] bg-black/25 px-3 py-2 text-[14px] text-white outline-none focus:border-[#7b61ff]/60"
               placeholder="Причина отклонения"
             />
+            <ReturnGutCheck releaseId={rejectModal.release.id} answer={gutAnswer} onAnswer={setGutAnswer} />
             {rejectModal.error ? (
               <p className="mt-2 text-[12.5px] text-rose-300">{rejectModal.error}</p>
             ) : null}

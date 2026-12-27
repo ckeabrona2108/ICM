@@ -4,8 +4,26 @@ import { NextResponse } from "next/server";
 import { createAdminLog } from "@/lib/admin-log-service";
 import { canManageReleasesSession } from "@/lib/admin-release-service";
 import { authOptions } from "@/lib/auth";
-import { GutError, readReleaseGuts, setReleaseGuts, setReleaseInZvonko } from "@/lib/gut/registry";
+import { GutError, isGutTableMissing, readReleaseGuts, setReleaseGuts, setReleaseInZvonko } from "@/lib/gut/registry";
 import { prisma } from "@/lib/prisma";
+
+/** The codes of the release and whether Zvonko has them: asked when it is sent back for changes. */
+export async function GET(_request: Request, context: { params: { id: string } }) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await canManageReleasesSession({ prisma, userId: session.user.id, role: session.user.role }))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const releaseId = context.params.id?.trim() ?? "";
+  if (!/^[0-9a-f-]{36}$/iu.test(releaseId)) return NextResponse.json({ error: "Релиз не найден." }, { status: 404 });
+  try {
+    return NextResponse.json({ guts: await readReleaseGuts(prisma, releaseId) });
+  } catch (error) {
+    if (error instanceof GutError) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (!isGutTableMissing(error)) console.error("[admin/release-gut] codes unavailable", error);
+    return NextResponse.json({ error: "Коды недоступны." }, { status: 500 });
+  }
+}
 
 /** GUT codes of a release's tracks: { codes: { trackId: "GUT200100" } } sets them, { issue: true } gives new ones, { inZvonko: true } keeps them for good. */
 export async function PUT(request: Request, context: { params: { id: string } }) {

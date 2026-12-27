@@ -383,6 +383,23 @@ function termText(group: GutGroup, now: number): string | null {
   return null;
 }
 
+/** Forgotten when the release was sent back: Zvonko has this code, so nobody else may get it. */
+function KeepButton({ releaseId }: { releaseId: string }) {
+  const { busy, error, run } = useAction();
+  const keep = () =>
+    void run(async () => {
+      const response = await fetch(`/api/admin/releases/${releaseId}/gut`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inZvonko: true }) });
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? "Не удалось сохранить.");
+    });
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={keep} className={plain}>Код уже в Звонко, оставить за релизом</button>
+      {error ? <p role="alert" className="w-full text-[13.5px] text-rose-300">{error}</p> : null}
+    </>
+  );
+}
+
 /** Numbers that no release on the site stands behind are given up by hand. */
 function DropButtons({ group }: { group: GutGroup }) {
   const { busy, error, run } = useAction();
@@ -451,6 +468,7 @@ function GroupRow({ group, cover, now, isAdmin, open, onToggle }: { group: GutGr
           </ul>
           <div className="flex flex-wrap items-center gap-2">
             {group.releaseId && group.rows.every((row) => row.linked) ? <Link href={`/admin/releases/${group.releaseId}`} className={plain}>Открыть релиз</Link> : null}
+            {group.releaseId && group.status === "returned" && group.freeAt ? <KeepButton releaseId={group.releaseId} /> : null}
             <DropButtons group={group} />
           </div>
         </div>

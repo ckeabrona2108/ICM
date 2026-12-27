@@ -2,9 +2,9 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
-import { canManageUsers } from "@/lib/admin-user-service";
 import { getContractDocumentDownloadAsset } from "@/lib/contract-verification";
 import { prisma } from "@/lib/prisma";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function GET(
   request: Request,
@@ -14,7 +14,7 @@ export async function GET(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!canManageUsers(session.user.role)) {
+  if (!isModerationStaff(session.user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

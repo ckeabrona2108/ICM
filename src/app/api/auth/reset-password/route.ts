@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { notifyPasswordChanged, resolveAppBaseUrl } from "@/lib/account-security";
+import { activateInvitedModerator } from "@/lib/moderator-access";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
@@ -75,6 +76,8 @@ export async function POST(request: Request) {
       }
     })
   ]);
+
+  await activateInvitedModerator(prisma, tokenRecord.user.id);
 
   await notifyPasswordChanged({
     user: tokenRecord.user,

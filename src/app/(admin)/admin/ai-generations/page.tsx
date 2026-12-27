@@ -1,7 +1,8 @@
 import Link from "next/link";
 
+import { AdminUserLink } from "@/components/admin/staff-role-provider";
 import { PageHeader } from "@/components/layout/page-header";
-import { requireAdminPage } from "@/lib/admin-page-guard";
+import { requireStaffPage } from "@/lib/admin-page-guard";
 import { buildAiResultFileUrl } from "@/lib/ai-result-storage";
 import { formatTokenRub } from "@/lib/ai-studio";
 import { findStudioModelSpec } from "@/lib/ai-studio-fal-models";
@@ -61,7 +62,7 @@ export default async function AdminAiGenerationsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  await requireAdminPage();
+  await requireStaffPage();
   const kind = readKind(searchParams.kind);
   const page = readPage(searchParams.page);
   const q = readQuery(searchParams.q);
@@ -173,9 +174,9 @@ export default async function AdminAiGenerationsPage({
                     {model} · {row.cost_tokens} ток. {formatTokenRub(row.cost_tokens)} · {dateFormat.format(row.created_at)}
                   </div>
                   <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                    <Link href={`/admin/users/${row.user.id}`} className="min-w-0 truncate text-[12px] text-[#c9b8ff] hover:underline">
+                    <AdminUserLink userId={row.user.id} className="min-w-0 truncate text-[12px] text-[#c9b8ff] hover:underline">
                       {row.user.name || row.user.email}
-                    </Link>
+                    </AdminUserLink>
                     <a
                       href={`${fileUrl}?download=1`}
                       className="shrink-0 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-white/[0.08]"

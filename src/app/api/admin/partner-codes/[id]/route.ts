@@ -8,11 +8,12 @@ import {
   updatePartnerCode
 } from "@/lib/partner-codes";
 import { prisma } from "@/lib/prisma";
+import { isModerationStaff } from "@/lib/staff-role";
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (session.user.role !== "ADMIN") {
+  if (!isModerationStaff(session.user.role)) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { session };

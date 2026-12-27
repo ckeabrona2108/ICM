@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 
+import { isActiveModerator } from "@/lib/moderator-access";
 import { prisma } from "@/lib/prisma";
 import { isAnyPrismaTableMissingError } from "@/lib/prisma-errors";
 import { bindReferralAfterSignUp } from "@/lib/referral-binding";
@@ -135,7 +136,11 @@ async function resolveOnce(
   options: { isAdminEmail: (email: string) => boolean }
 ): Promise<OAuthResolution> {
   const linked = await findLinkedUser(identity);
-  if (linked) return { ok: true, user: linked };
+  if (linked) {
+    // Moderators, like admins, sign in with email and password only.
+    if (await isActiveModerator(prisma, linked.id)) return { ok: false, error: "OAuthAdminAccount" };
+    return { ok: true, user: linked };
+  }
 
   const email = normalizeOAuthEmail(identity.email);
   const link = await linkData(identity);
@@ -148,6 +153,7 @@ async function resolveOnce(
     if (existing) {
       // Admin cabinets are never joined by email alone.
       if (existing.isAdmin || options.isAdminEmail(existing.email)) return { ok: false, error: "OAuthAdminAccount" };
+      if (await isActiveModerator(prisma, existing.id)) return { ok: false, error: "OAuthAdminAccount" };
       // Registration does not prove the address, so anyone could have taken it first. Only a
       // confirmed address (confirmation link, password reset, earlier OAuth sign-up) is joined.
       if (!existing.emailVerified) return { ok: false, error: "OAuthEmailUnverified" };
@@ -210,6 +216,7 @@ async function linkOnce(
   if (!user) return { ok: false, error: "unavailable" };
   // Admin cabinets sign in with email and password only, so they never get a provider link.
   if (user.isAdmin || options.isAdminEmail(user.email)) return { ok: false, error: "admin" };
+  if (await isActiveModerator(prisma, userId)) return { ok: false, error: "admin" };
 
   const linked = await findLinkedUser(identity);
   if (linked) return linked.id === userId ? { ok: true, created: false } : { ok: false, error: "taken" };

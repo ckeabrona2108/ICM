@@ -1246,6 +1246,7 @@ model user {
   social_reports_received      social_reports[]                @relation("social_reports_reported_user")
   social_feed_preferences      social_feed_preferences[]       @relation("social_feed_preferences_viewer")
   collaboration_responses_sent collaboration_responses[]
+  moderator_access moderator_access?
 
   @@schema("icecream")
 }
@@ -2024,6 +2025,36 @@ model marketing_email_optouts {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   user       user     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
+  @@schema("icecream")
+}
+
+/// A person invited to moderate: sees only the moderation sections of the admin panel.
+model moderator_access {
+  user_id      String    @id @db.Uuid
+  invited_by   String?   @db.Uuid
+  invited_at   DateTime  @default(now()) @db.Timestamptz(6)
+  activated_at DateTime? @db.Timestamptz(6)
+  user         user      @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@schema("icecream")
+}
+
+/// One row per release a moderator accepted (the monthly report). No relations: it outlives deleted releases.
+model moderation_shipments {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  release_id     String    @db.Uuid
+  moderator_id   String    @db.Uuid
+  moderator_name String?   @db.VarChar(160)
+  release_title  String
+  artist_name    String?
+  payment_type   String?   @db.VarChar(32)
+  payment_detail String?   @db.VarChar(120)
+  is_edit        Boolean   @default(false)
+  claimed_at     DateTime? @db.Timestamptz(6)
+  shipped_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([moderator_id, shipped_at])
+  @@index([shipped_at])
   @@schema("icecream")
 }
 

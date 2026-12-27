@@ -12,6 +12,7 @@ import type { OAuthConfig, Provider } from "next-auth/providers/index";
 import YandexProvider from "next-auth/providers/yandex";
 import { z } from "zod";
 
+import { isActiveModerator } from "@/lib/moderator-access";
 import { verifyPassword } from "@/lib/password";
 import { findLegacyUsersForLogin, isMissingCanonicalUserTable } from "@/lib/legacy-user-store";
 import { prisma } from "@/lib/prisma";
@@ -183,7 +184,12 @@ export async function authorizeUserCredentials(credentials: unknown, options: { 
   const isPasswordValid = await verifyPassword(parsed.data.password, user.password);
   if (!isPasswordValid) return null;
 
-  return toSessionUser(user);
+  const sessionUser = toSessionUser(user);
+  // Only a password sign-in opens the moderation sections, as with admins.
+  if (sessionUser.role === "USER" && (await isActiveModerator(prisma, user.id))) {
+    return { ...sessionUser, role: "MODERATOR" as const };
+  }
+  return sessionUser;
 }
 
 // VK ID is OAuth 2.1 with PKCE and wants the device_id from the callback in the token
@@ -411,7 +417,9 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.sub ?? "";
-        session.user.role = (token.role as "USER" | "ADMIN" | undefined) ?? "USER";
+        const role = token.role ?? "USER";
+        // Checked on every request, so taking the access away works at once.
+        session.user.role = role === "MODERATOR" && !(await isActiveModerator(prisma, token.sub)) ? "USER" : role;
         if (typeof token.name === "string") session.user.name = token.name;
         if (typeof token.picture === "string") {
           session.user.image = normalizeNextImageSrc(token.picture) ?? undefined;

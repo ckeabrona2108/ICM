@@ -18,6 +18,7 @@ import type { ModerationRemark } from "@/lib/cabinet-types";
 import { withReleaseDeletionApproved } from "@/lib/release-deletion-state";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
 import { createAdminLog } from "@/lib/admin-log-service";
+import { recordShipment } from "@/lib/moderation-report";
 import { isReleaseAwaitingPayment } from "@/lib/release-awaiting-payment";
 import {
   getActiveReleaseModerationClaim,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/release-resubmission";
 import { notifyAppBotReleaseApproved } from "@/lib/telegram-app-bot-notify";
 import { queueLegacySync } from "@/lib/legacy/sync";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export const upcSchema = z
   .string()
@@ -47,7 +49,7 @@ export const rejectReleaseSchema = z.object({
 });
 
 export function canManageReleases(role: string | null | undefined): boolean {
-  return role === "ADMIN";
+  return isModerationStaff(role);
 }
 
 export async function canManageReleasesSession(params: {
@@ -369,6 +371,7 @@ export async function approveReleaseByAdmin(params: {
     select: {
       id: true,
       title: true,
+      performer: true,
       labelName: true,
       date: true,
       status: true,
@@ -459,6 +462,7 @@ export async function approveReleaseByAdmin(params: {
       upc: normalizedUpc
     });
     if (merged) {
+      await recordShipment(params.prisma, { release, releaseId: sourceReleaseId, merged: true, approvedBy: params.adminId });
       await deliverUserNotificationSafely(params.prisma, {
         id: `release-resubmission-approved-${release.id}`,
         userId: release.userId,
@@ -489,6 +493,10 @@ export async function approveReleaseByAdmin(params: {
       roles: withReleaseTimelineStamp(resetNeedsChangesFlags(release.roles) ?? release.roles, "approvedAt") as Prisma.InputJsonValue
     }
   });
+  // Pressing "Принять" on an already accepted release (a new UPC) is not another release.
+  if (lifecycle === "moderation") {
+    await recordShipment(params.prisma, { release, releaseId: release.id, merged: false, approvedBy: params.adminId });
+  }
   await markFreeReleaseConsumed(params.prisma, params.releaseId);
 
   try {

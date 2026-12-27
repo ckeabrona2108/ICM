@@ -1,4 +1,7 @@
-export default function AdminStudiosPage() {
+import { requireAdminPage } from "@/lib/admin-page-guard";
+
+export default async function AdminStudiosPage() {
+  await requireAdminPage();
   return (
     <div className="pb-10">
       <h1 className="text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Студии</h1>

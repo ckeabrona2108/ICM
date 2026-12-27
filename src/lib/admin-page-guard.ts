@@ -2,6 +2,7 @@ import { getServerSession, type Session } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
+import { isModerationStaff, MODERATOR_HOME_PATH } from "@/lib/staff-role";
 
 export type AdminPageAccess = "ok" | "login" | "forbidden";
 
@@ -21,6 +22,14 @@ export async function requireAdminPage(): Promise<Session> {
   const session = await getServerSession(authOptions);
   const access = resolveAdminPageAccess(session);
   if (access === "login") redirect("/login");
-  if (access === "forbidden") redirect("/dashboard");
+  if (access === "forbidden") redirect(session?.user.role === "MODERATOR" ? MODERATOR_HOME_PATH : "/dashboard");
   return session as Session;
+}
+
+/** The same check for the sections moderators work in too (MODERATOR_SECTIONS). */
+export async function requireStaffPage(): Promise<Session> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) redirect("/login");
+  if (!isModerationStaff(session.user.role)) redirect("/dashboard");
+  return session;
 }

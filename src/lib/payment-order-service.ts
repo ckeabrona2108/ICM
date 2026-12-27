@@ -35,7 +35,8 @@ import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { withReleaseTimelineStamp } from "@/lib/release-timeline";
 import { readReleaseDelivery } from "@/lib/release-delivery";
-import { notifyAdminAiTokensWaiting, notifyAdminReleaseSubmitted, sendTelegramMessage } from "@/lib/telegram-notifier";
+import { notifyAdminAiTokensWaiting, sendTelegramMessage } from "@/lib/telegram-notifier";
+import { notifyReleaseSubmitted } from "@/lib/release-submitted-notice";
 import { normalizeSubscriptionBillingPeriod } from "@/lib/subscription-billing";
 import { grantSubscriptionFromConfirmedPayment } from "@/lib/subscription-payment-service";
 import { recordReferralPayment } from "@/lib/referrals";
@@ -518,7 +519,8 @@ async function applyConfirmedOrder(params: {
         });
         const lifecycle = getReleaseLifecycleStatus(release.status, release.roles);
         if (entered.count > 0 && lifecycle === "moderation") {
-          void notifyAdminReleaseSubmitted({
+          void notifyReleaseSubmitted({
+            releaseId: release.id,
             releaseTitle: release.title?.trim() || "Без названия",
             artistName: release.performer?.trim() || "Неизвестный исполнитель",
             paid: true,

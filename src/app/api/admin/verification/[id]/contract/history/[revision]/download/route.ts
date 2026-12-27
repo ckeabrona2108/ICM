@@ -1,15 +1,15 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
-import { canManageUsers } from "@/lib/admin-user-service";
 import { authOptions } from "@/lib/auth";
 import { getContractRevisionDocumentDownloadAsset } from "@/lib/contract-verification";
 import { prisma } from "@/lib/prisma";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function GET(request: Request, context: { params: { id: string; revision: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!canManageUsers(session.user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isModerationStaff(session.user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const revisionIndex = Number(context.params.revision);
   if (!context.params.id?.trim() || !Number.isInteger(revisionIndex) || revisionIndex < 0) {

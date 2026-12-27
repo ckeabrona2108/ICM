@@ -10,6 +10,7 @@ import {
   placementTrackKey
 } from "@/lib/playlist-import";
 import { prisma } from "@/lib/prisma";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    if (session.user.role !== "ADMIN") {
+    if (!isModerationStaff(session.user.role)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

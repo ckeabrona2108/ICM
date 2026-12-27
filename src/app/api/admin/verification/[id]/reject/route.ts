@@ -2,7 +2,6 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
-import { canManageUsers } from "@/lib/admin-user-service";
 import { rejectContractSignatureByAdmin } from "@/lib/contract-verification";
 import { prisma } from "@/lib/prisma";
 import {
@@ -11,6 +10,7 @@ import {
   notifyArtistContractReviewed,
   readVerificationOwner
 } from "@/lib/contract-notifications";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function POST(
   request: Request,
@@ -20,7 +20,7 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!canManageUsers(session.user.role)) {
+  if (!isModerationStaff(session.user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -95,7 +95,7 @@ import {
 } from "@/lib/release-submit-tracks";
 import { listNewArtists } from "@/lib/release-new-artists";
 import { withStoredIsrcs } from "@/lib/release-codes";
-import { notifyAdminReleaseSubmitted } from "@/lib/telegram-notifier";
+import { notifyReleaseSubmitted } from "@/lib/release-submitted-notice";
 import {
   changedReleaseAreas,
   diffReleaseSubmissions,
@@ -177,7 +177,8 @@ async function notifyReleaseSubmittedSafe(params: {
   releaseId: string;
 }): Promise<void> {
   try {
-    await notifyAdminReleaseSubmitted({
+    await notifyReleaseSubmitted({
+      releaseId: params.releaseId,
       releaseTitle: params.releaseTitle,
       artistName: params.artistName,
       newArtists: await listNewArtists(prisma, params.releaseId)

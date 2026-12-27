@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { MODERATOR_HOME_PATH, MODERATOR_SECTIONS } from "@/lib/staff-role";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -34,6 +35,7 @@ const items = [
   { href: "/admin/cabinet-notice", label: "Срочное уведомление", icon: Megaphone },
   { href: "/admin/appearance", label: "Оформление", icon: Sparkles },
   { href: "/admin/users", label: "Пользователи", icon: UserRound },
+  { href: "/admin/moderators", label: "Модераторы", icon: UserRound },
   { href: "/admin/releases", label: "Релизы", icon: Music2 },
   { href: "/admin/video-shots", label: "Видеошоты", icon: Clapperboard },
   { href: "/admin/ai-tokens", label: "AI-токены пользователей", icon: CreditCard },
@@ -60,10 +62,15 @@ const items = [
   { href: "/admin/reports", label: "Финансовые отчёты", icon: FileText, exact: true },
   { href: "/admin/reports/changes-requested", label: "Отчёты на доработке", icon: FileWarning },
   { href: "/admin/payout-schedule", label: "Периоды выплат", icon: CreditCard },
-  { href: "/admin/playlists", label: "Плейлисты", icon: Music2 }
+  { href: "/admin/playlists", label: "Плейлисты", icon: Music2 },
+  { href: "/admin/moderation-report", label: "Отчёт модераторов", icon: BarChart3 }
 ];
 
-export function AdminSidebar() {
+const moderatorItems = items
+  .filter((item) => (MODERATOR_SECTIONS as readonly string[]).includes(item.href))
+  .map((item) => (item.href === "/admin/moderation-report" ? { ...item, label: "Отчёт" } : item));
+
+export function AdminSidebar({ moderator = false }: { moderator?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -101,7 +108,7 @@ export function AdminSidebar() {
 
   const sidebarNavigation = (
     <>
-      <Link href="/admin" className="mb-10 flex items-center gap-2 px-1">
+      <Link href={moderator ? MODERATOR_HOME_PATH : "/admin"} className="mb-10 flex items-center gap-2 px-1">
         <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden">
           <Image
             src="/brand/logo.png"
@@ -118,7 +125,7 @@ export function AdminSidebar() {
       </Link>
 
       <nav className="space-y-1">
-        {items.map((item) => {
+        {(moderator ? moderatorItems : items).map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/admin" || item.exact

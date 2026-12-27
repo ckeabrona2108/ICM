@@ -26,6 +26,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { GlazePluginsBanner } from "@/components/plugins/glaze-plugins-banner";
 import { StatusBadge } from "@/components/releases/status-badge";
 import { authOptions } from "@/lib/auth";
+import { MODERATOR_HOME_PATH } from "@/lib/staff-role";
 import { readCabinetNotice, visibleCabinetNotice } from "@/lib/cabinet-notice";
 import { formatRubCurrency } from "@/lib/currency-format";
 import { getDashboardOverview } from "@/lib/dashboard-overview";
@@ -82,6 +83,7 @@ export default async function DashboardPage() {
   if (session.user.role === "ADMIN") {
     redirect("/admin");
   }
+  if (session.user.role === "MODERATOR") redirect(MODERATOR_HOME_PATH);
 
   const [overview, cabinetNotice, partner] = await Promise.all([
     getDashboardOverview(session.user.id),

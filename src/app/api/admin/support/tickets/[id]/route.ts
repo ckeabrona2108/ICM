@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { SupportTicketMutationResponse } from "@/lib/api/contracts";
 import { getAdminSupportTicket, SupportNotFoundError } from "@/lib/support-service";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function GET(
   _request: Request,
@@ -14,7 +15,7 @@ export async function GET(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.user.role !== "ADMIN") {
+  if (!isModerationStaff(session.user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

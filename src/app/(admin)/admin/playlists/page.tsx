@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle, ExternalLink, FileUp, Link2, Loader2, Trash2, Upload } from "lucide-react";
 
+import { AdminUserLink } from "@/components/admin/staff-role-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -347,9 +348,9 @@ export default function AdminPlaylistsPage() {
                     <td className="px-4 py-3">
                       {item.user ? (
                         <>
-                          <Link href={`/admin/users/${item.user.id}`} className="text-white/90 hover:text-indigo-300">
+                          <AdminUserLink userId={item.user.id} className="text-white/90 hover:text-indigo-300">
                             {item.user.name || "Без имени"}
-                          </Link>
+                          </AdminUserLink>
                           {item.release ? (
                             <Link
                               href={`/admin/releases/${item.release.id}`}

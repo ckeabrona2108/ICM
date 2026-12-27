@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Check, Loader2, Trash2, X } from "lucide-react";
 
+import { AdminUserLink } from "@/components/admin/staff-role-provider";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/releases/status-badge";
 import type { AdminReleaseDetails } from "@/lib/admin-data";
@@ -452,12 +453,12 @@ export function AdminReleasesClient({
                     {release.owner ? (
                       <p className="mt-2 truncate text-[13px] text-white/60">
                         Отправил:{" "}
-                        <Link
-                          href={`/admin/users/${release.owner.id}`}
+                        <AdminUserLink
+                          userId={release.owner.id}
                           className="font-medium text-white/90 underline-offset-2 hover:text-indigo-300 hover:underline"
                         >
                           {release.owner.name || "Без имени"}
-                        </Link>{" "}
+                        </AdminUserLink>{" "}
                         <span className="text-white/45">{release.owner.email}</span>
                       </p>
                     ) : null}

@@ -13,10 +13,8 @@ import {
   uploadObjectToStorage
 } from "@/lib/s3";
 import { isPrismaTableMissingError } from "@/lib/prisma-errors";
-import {
-  notifyAdminContractSigned,
-  notifyAdminReleaseSubmitted
-} from "@/lib/telegram-notifier";
+import { notifyReleaseSubmitted } from "@/lib/release-submitted-notice";
+import { notifyAdminContractSigned } from "@/lib/telegram-notifier";
 import {
   CONTRACT_FILE_NAME,
   CONTRACT_FILE_URL,
@@ -297,7 +295,8 @@ async function notifyMovedReleasesNowOnModeration(params: {
 
   for (const release of releases) {
     try {
-      await notifyAdminReleaseSubmitted({
+      await notifyReleaseSubmitted({
+        releaseId: release.id,
         releaseTitle: release.title?.trim() || "Без названия",
         artistName: deriveArtistNameFromSubmissionData(release.submissionData)
       });

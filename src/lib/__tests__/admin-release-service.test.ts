@@ -16,7 +16,7 @@ import { ReleaseStatus } from "@/lib/legacy-business-enums";
 
 test("non-admin cannot manage releases", () => {
   assert.equal(canManageReleases("USER"), false);
-  assert.equal(canManageReleases("MODERATOR"), false);
+  assert.equal(canManageReleases("MODERATOR"), true);
   assert.equal(canManageReleases("ADMIN"), true);
 });
 

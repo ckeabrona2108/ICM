@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PageHeader } from "@/components/layout/page-header";
+import { requireAdminPage } from "@/lib/admin-page-guard";
 
 const news = [
   {
@@ -22,7 +23,8 @@ const news = [
   }
 ];
 
-export default function AdminNewsPage() {
+export default async function AdminNewsPage() {
+  await requireAdminPage();
   return (
     <DashboardShell className="pb-10">
       <PageHeader

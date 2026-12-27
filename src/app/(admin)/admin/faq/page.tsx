@@ -1,3 +1,5 @@
+import { requireAdminPage } from "@/lib/admin-page-guard";
+
 const faq = [
   {
     q: "Почему релиз не появился в “Все релизы”?",
@@ -13,7 +15,8 @@ const faq = [
   }
 ];
 
-export default function AdminFaqPage() {
+export default async function AdminFaqPage() {
+  await requireAdminPage();
   return (
     <div className="pb-10">
       <h1 className="text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">FAQ</h1>

@@ -3,10 +3,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AdminSupportTicketsList } from "@/components/admin/admin-support-tickets-list";
 import { listAdminSupportTicketsWithPartners } from "@/lib/support-service";
 import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/admin-page-guard";
+import { requireStaffPage } from "@/lib/admin-page-guard";
 
 export default async function AdminSupportTicketsPage() {
-  await requireAdminPage();
+  await requireStaffPage();
   const tickets = await listAdminSupportTicketsWithPartners(prisma);
 
   return (

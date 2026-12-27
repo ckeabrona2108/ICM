@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { streamStoredObject } from "@/lib/s3";
 import { SUPPORT_IMAGE_CONTENT_TYPE, parseSupportImageKey } from "@/lib/support-attachments";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET(_request: Request, context: { params: { userId: string
   const key = `support/${context.params.userId}/${context.params.file}`;
   const parsed = parseSupportImageKey(key);
   if (!parsed) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (session.user.role !== "ADMIN" && session.user.id !== parsed.userId) {
+  if (!isModerationStaff(session.user.role) && session.user.id !== parsed.userId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

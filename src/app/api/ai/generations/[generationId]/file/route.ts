@@ -6,6 +6,7 @@ import { readStoredSongDetails } from "@/lib/ai-song-details";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { streamStoredObject } from "@/lib/s3";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function GET(request: Request, context: { params: { generationId: s
       // The owner, or an admin picking examples in /admin/ai-generations.
       where: {
         id: context.params.generationId,
-        ...(session.user.role === "ADMIN" ? {} : { user_id: session.user.id })
+        ...(isModerationStaff(session.user.role) ? {} : { user_id: session.user.id })
       },
       select: { section: true, model_code: true, result_url: true, parameters: true, created_at: true }
     })

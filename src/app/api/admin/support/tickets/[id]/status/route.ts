@@ -12,6 +12,7 @@ import {
   SupportNotFoundError,
   updateAdminSupportTicketStatus
 } from "@/lib/support-service";
+import { isModerationStaff } from "@/lib/staff-role";
 
 export async function PATCH(
   request: Request,
@@ -21,7 +22,7 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.user.role !== "ADMIN") {
+  if (!isModerationStaff(session.user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

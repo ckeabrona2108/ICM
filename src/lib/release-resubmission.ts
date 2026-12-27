@@ -150,7 +150,8 @@ export function describeReleaseCopySubmitBlock(params: {
   const pending = params.otherCopies.some((copy) => {
     const roles = asRecord(copy.roles);
     if (asString(roles?.mergedIntoReleaseId)) return false;
-    if (asString(asRecord(roles?.deletionRequest)?.status) === "deleted") return false;
+    // Asked to be deleted counts as gone too: "Редактировать" already starts a new copy past it.
+    if (isReleaseHiddenFromCabinet(roles)) return false;
     return copy.lifecycle === "moderation";
   });
   if (pending) {

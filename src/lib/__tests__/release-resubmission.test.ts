@@ -442,3 +442,16 @@ test("a new release (not an edit) still needs a UPC typed by the admin", async (
   const result = await approveReleaseByAdmin({ prisma, adminId: "admin", releaseId: "rel_new", upc: "" });
   assert.ok(result && "error" in result);
 });
+
+test("a copy the artist asked to delete does not block the next edit", async () => {
+  const { describeReleaseCopySubmitBlock } = await import("@/lib/release-resubmission");
+  const block = (status: string) =>
+    describeReleaseCopySubmitBlock({
+      copyRoles: {},
+      sourceRoles: {},
+      otherCopies: [{ lifecycle: "moderation", roles: { deletionRequest: { status } } }]
+    });
+  assert.equal(block("requested"), null);
+  assert.equal(block("deleted"), null);
+  assert.match(String(block("restored")), /уже на проверке/);
+});

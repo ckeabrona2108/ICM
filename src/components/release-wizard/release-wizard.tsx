@@ -1786,7 +1786,7 @@ function WizardInner({
                   }
             }
           />
-          <LegacyImprintNotice access={imprintAccess} />
+          <LegacyImprintNotice access={imprintAccess} publishedLabel={copyOriginal?.label} />
 
           {warningVisible && (step === "intro" || step === "tracks") ? (
             <div className="relative rounded-2xl border border-white/[0.09] bg-[#151516] px-4 py-3.5 pr-12 text-white sm:px-5">

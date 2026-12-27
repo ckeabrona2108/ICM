@@ -89,9 +89,12 @@ export function ImprintField({ access }: { access: Access }) {
 }
 
 /** A copy can skip the metadata step. Never silently rename an existing draft or published release. */
-export function LegacyImprintNotice({ access }: { access: Access }) {
+export function LegacyImprintNotice({ access, publishedLabel }: { access: Access; publishedLabel?: string | null }) {
   const { data, patch } = useWizard();
   if (access === undefined || data.label === DEFAULT_IMPRINT || data.label === access?.approvedName) return null;
+  // An edit keeps the label of its published release, as canKeepPublishedImprint does on the server.
+  const withdrawn = access?.name === data.label && !access.approvedName;
+  if (publishedLabel && data.label === publishedLabel.trim() && !withdrawn) return null;
   const request = data.changeRequest;
   return (
     <div role="status" className="rounded-2xl border border-white/[0.1] bg-white/[0.05] p-4 text-sm text-white/85">

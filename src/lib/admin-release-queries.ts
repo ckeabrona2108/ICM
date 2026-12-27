@@ -1,6 +1,7 @@
 import { describePendingExtrasSupplement } from "@/lib/release-extras-supplement";
 import { isReleaseAwaitingPayment } from "@/lib/release-awaiting-payment";
 import { getActiveReleaseModerationClaim, type ReleaseModerationClaim } from "@/lib/release-moderation-claim";
+import { describeGuts } from "@/lib/gut/codes";
 import { prisma } from "@/lib/prisma";
 import type { AdminReleaseDetails, AdminReleaseStatus } from "@/lib/admin-data";
 import { getReleasePriorityFromRoles } from "@/lib/release-priority";
@@ -55,7 +56,8 @@ export type AdminReleaseStatusFilter =
   | "deletion_requests"
   | "all"
   | "approved"
-  | "rejected";
+  | "rejected"
+  | "gut_waiting";
 
 function formatDate(value: Date): string {
   const dd = String(value.getUTCDate()).padStart(2, "0");
@@ -144,6 +146,8 @@ export function matchStatus(source: {
   // Sent but not paid yet: not a moderator's work until the payment arrives.
   const awaitingPayment = isReleaseAwaitingPayment(source);
   if (filter === "awaiting_payment") return awaitingPayment;
+  // Did not pass: sent back, rejected or withdrawn. That it holds a GUT code is checked in getAdminReleases.
+  if (filter === "gut_waiting") return !accepted && !awaitingPayment && !isActuallyOnModeration(source);
   return isActuallyOnModeration(source) && !awaitingPayment;
 }
 
@@ -191,8 +195,51 @@ function unique(values: string[]) {
   return [...new Set(values.filter((value) => value.trim().length > 0))];
 }
 
+type HeldGuts = NonNullable<AdminReleaseDetails["gut"]>;
+
+/** GUT codes by release, the ones still standing on its tracks. */
+async function loadHeldGuts(): Promise<Map<string, HeldGuts>> {
+  // The register itself asks this file for statuses, so it is loaded only when needed.
+  const { isGutTableMissing, listGutCodes, reconcileGutCodes } = await import("@/lib/gut/registry");
+  const held = new Map<string, HeldGuts>();
+  try {
+    await reconcileGutCodes(prisma, { full: true });
+  } catch (error) {
+    // The codes as they were a minute ago are still worth showing.
+    if (!isGutTableMissing(error)) console.error("[admin/releases] gut refresh failed", error);
+  }
+  try {
+    const numbers = new Map<string, number[]>();
+    for (const row of await listGutCodes(prisma)) {
+      if (!row.linked || !row.releaseId) continue;
+      numbers.set(row.releaseId, [...(numbers.get(row.releaseId) ?? []), row.number]);
+      const before = held.get(row.releaseId);
+      const terms = [before?.freeAt, row.freeAt].filter((value): value is string => Boolean(value)).sort();
+      held.set(row.releaseId, {
+        codes: "",
+        freeAt: terms[0] ?? null,
+        free: Boolean(before?.free) || row.status === "free",
+        inZvonko: (before?.inZvonko ?? true) && row.inZvonko
+      });
+    }
+    for (const [id, gut] of held) gut.codes = describeGuts(numbers.get(id) ?? []);
+  } catch (error) {
+    if (!isGutTableMissing(error)) throw error;
+  }
+  return held;
+}
+
+/** The number that is given away soonest comes first, the ones kept for good last. */
+export function sortByGutTerm<T extends { gut?: AdminReleaseDetails["gut"] }>(releases: T[]): T[] {
+  const term = (release: T) => (release.gut?.free ? "" : (release.gut?.freeAt ?? "9999"));
+  return [...releases].sort((left, right) => term(left).localeCompare(term(right)));
+}
+
 export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promise<AdminReleaseDetails[]> {
+  const heldGuts = filter === "gut_waiting" ? await loadHeldGuts() : null;
+  if (heldGuts?.size === 0) return [];
   const releases = await prisma.release.findMany({
+    ...(heldGuts ? { where: { id: { in: [...heldGuts.keys()] } } } : {}),
     select: {
       id: true,
       title: true,
@@ -405,6 +452,7 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
           ? paymentDisplay?.label ?? "Оплачен/Подтверждён"
           : supplementLabel ?? (onModeration ? "Ждёт оплаты" : "Не оплачен/Не подтверждён"),
         paymentUsage: null,
+        gut: heldGuts?.get(source.id),
         paymentPlan: paymentDisplay?.usage?.plan ?? null,
         metadataLanguage: source.language,
         releaseType: source.type,
@@ -418,6 +466,8 @@ export async function getAdminReleases(filter: AdminReleaseStatusFilter): Promis
       } satisfies AdminReleaseDetails;
     })
   );
+
+  if (heldGuts) return sortByGutTerm(mapped);
 
   // Partners have priority moderation: their releases are marked and lead the queue.
   const partnerBrands = await listActivePartnerBrands(prisma).catch(() => new Map<string, string>());

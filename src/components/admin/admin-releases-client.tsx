@@ -16,6 +16,8 @@ import {
   findInvalidTrackIsrc,
   useReleaseTrackIsrcs
 } from "@/components/admin/track-isrc-fields";
+import { GUT_RETURN_DAYS } from "@/lib/gut/codes";
+import { daysLeft, plural } from "@/lib/gut/groups";
 import { formatReleaseChangeAreas } from "@/lib/release-copy-changes";
 
 type AdminReleaseTab =
@@ -25,7 +27,8 @@ type AdminReleaseTab =
   | "deletion_requests"
   | "all"
   | "approved"
-  | "rejected";
+  | "rejected"
+  | "gut_waiting";
 
 const TAB_LABELS: Record<AdminReleaseTab, string> = {
   moderation: "На модерации",
@@ -34,8 +37,16 @@ const TAB_LABELS: Record<AdminReleaseTab, string> = {
   deletion_requests: "Запросы на удаление",
   all: "Все",
   approved: "Принятые",
-  rejected: "Отклонённые"
+  rejected: "Отклонённые",
+  gut_waiting: "Не прошли, есть GUT"
 };
+
+/** What happens to the number if the release does not come back. */
+function gutTerm(gut: NonNullable<AdminReleaseDetails["gut"]>): string {
+  if (gut.free) return "Срок вышел: номер уйдёт следующему релизу";
+  if (gut.freeAt) return `Освободится через ${plural(daysLeft(gut.freeAt, Date.now()), "день", "дня", "дней")}`;
+  return gut.inZvonko ? "Уже в Звонко, код остаётся за релизом" : "Код остаётся за релизом";
+}
 
 export function AdminReleasesClient({
   initialReleases,
@@ -348,6 +359,12 @@ export function AdminReleasesClient({
         ))}
       </div>
 
+      {tab === "gut_waiting" ? (
+        <p className="mt-4 max-w-3xl text-[14px] leading-relaxed text-white/65">
+          Код GUT уже выдан, но релиз отклонён, на доработке или отозван артистом. Если он не вернётся за {GUT_RETURN_DAYS} дней, номер получит другой релиз. Сверху те, чей срок ближе.
+        </p>
+      ) : null}
+
       {error ? (
         <div className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-200">
           {error}
@@ -361,7 +378,7 @@ export function AdminReleasesClient({
         </div>
       ) : releases.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#15161d]/90 px-5 py-6 text-[14px] text-white/65">
-          В этом разделе релизов нет.
+          {tab === "gut_waiting" ? "Таких релизов нет: все с кодом GUT приняты или на модерации." : "В этом разделе релизов нет."}
         </div>
       ) : (
         <div className="mt-6 space-y-4">
@@ -450,6 +467,12 @@ export function AdminReleasesClient({
                         </span>
                       ) : null}
                     </div>
+                    {release.gut ? (
+                      <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[14px]">
+                        <span className="break-words font-mono font-medium text-white">{release.gut.codes}</span>
+                        <span className={release.gut.free || (release.gut.freeAt && daysLeft(release.gut.freeAt, Date.now()) <= 7) ? "text-amber-200" : "text-white/60"}>{gutTerm(release.gut)}</span>
+                      </p>
+                    ) : null}
                     {release.owner ? (
                       <p className="mt-2 truncate text-[13px] text-white/60">
                         Отправил:{" "}

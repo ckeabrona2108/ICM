@@ -9,7 +9,8 @@ const ADMIN_RELEASE_TABS = new Set<AdminReleaseStatusFilter>([
   "deletion_requests",
   "all",
   "approved",
-  "rejected"
+  "rejected",
+  "gut_waiting"
 ]);
 
 function normalizeInitialTab(value: string | string[] | undefined): AdminReleaseStatusFilter {

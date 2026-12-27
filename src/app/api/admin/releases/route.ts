@@ -13,7 +13,8 @@ const allowedStatuses = new Set<AdminReleaseStatusFilter>([
   "deletion_requests",
   "all",
   "approved",
-  "rejected"
+  "rejected",
+  "gut_waiting"
 ]);
 
 export async function GET(request: Request) {

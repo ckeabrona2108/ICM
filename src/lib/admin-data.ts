@@ -71,6 +71,8 @@ export interface AdminReleaseDetails {
   priority?: boolean;
   /** Brand of the partner account that sent it: partner releases go first in moderation. */
   partnerBrand?: string | null;
+  /** GUT codes of a release that did not pass; filled on that tab only. */
+  gut?: { codes: string; freeAt: string | null; free: boolean; inZvonko: boolean };
   deletionStatus?: "requested" | "deleted" | "restored";
   deletionRequestedAt?: string;
   deletionComment?: string;

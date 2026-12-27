@@ -123,3 +123,14 @@ test("the register shows one line per release, transfer and album", () => {
   assert.deepEqual(groups.map((group) => group.codes), ["GUT200801–200803", "GUT200701, GUT200703", "GUT200702", "GUT200300", "GUT200193–200196"]);
   assert.equal(groups[0]!.title, "T1 и ещё 2");
 });
+
+test("the tab of releases that did not pass: only sent back ones, the nearest term first", async () => {
+  const { matchStatus, sortByGutTerm } = await import("@/lib/admin-release-queries");
+  const release = (status: string, confirmed = true) => ({ status, confirmed, upc: null, roles: {} });
+  assert.equal(matchStatus(release("rejected"), "gut_waiting"), true);
+  assert.equal(matchStatus(release("moderation"), "gut_waiting"), false);
+  assert.equal(matchStatus({ ...release("approved"), upc: "5063466998422" }, "gut_waiting"), false);
+  const gut = (freeAt: string | null, free = false) => ({ gut: { codes: "", freeAt, free, inZvonko: !freeAt } });
+  const kept = gut(null), late = gut("2027-01-20T00:00:00.000Z"), soon = gut("2027-01-02T00:00:00.000Z"), gone = gut("2026-12-01T00:00:00.000Z", true);
+  assert.deepEqual(sortByGutTerm([kept, late, gone, soon]), [gone, soon, late, kept]);
+});

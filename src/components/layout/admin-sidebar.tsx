@@ -53,7 +53,7 @@ const items = [
   { href: "/admin/zvonko-catalog", label: "Каталог Звонко", icon: Music2 },
   { href: "/admin/gut", label: "Реестр GUT", icon: Music2 },
   { href: "/admin/catalog-transfers", label: "Переносы каталога", icon: Music2 },
-  { href: "/admin/catalog-sync", label: "Smart Catalog Sync", icon: BarChart3 },
+  { href: "/admin/catalog-sync", label: "Загрузка отчётов", icon: BarChart3 },
   { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
   { href: "/admin/verification", label: "Верификация", icon: Verified },
   { href: "/admin/verification/updates", label: "Обновления договоров", icon: FileWarning },

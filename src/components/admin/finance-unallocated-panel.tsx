@@ -114,7 +114,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
       const payload = await readJson<{ item?: { net_amount_total?: string | number }; error?: string }>(response);
       if (!response.ok || !payload?.item) throw new Error(payload?.error ?? "Не удалось начислить");
       setDone(
-        `${candidate.userLabel}: доначислено ${rub.format(Number(payload.item.net_amount_total ?? 0))} отчётом за ${period.quarter} кв ${period.year}. Импорт-доначисление появился в истории — его можно откатить.`
+        `${candidate.userLabel}: доначислено ${rub.format(Number(payload.item.net_amount_total ?? 0))} отчётом за ${period.quarter} кв ${period.year}. Доначисление появилось в списке отчётов, его можно отменить.`
       );
       setCandidates((current) => current?.filter((item) => item.key !== candidate.key) ?? null);
       await loadOverview().catch(() => undefined);
@@ -129,19 +129,18 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
   const supplementedTotal = overview?.imports.reduce((sum, item) => sum + item.supplementedAmount, 0) ?? 0;
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#161720] p-5">
+    <section className="rounded-2xl border border-white/[0.08] bg-[#15161d]/90 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">Нераспределено всего</p>
+          <h2 className="text-[17px] font-semibold text-white">Нераспределённое</h2>
           <p className="mt-1 text-[26px] font-semibold text-white">{overview ? rub.format(overview.totalAmount) : "…"}</p>
           <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-white/55">
-            Деньги из применённых отчётов, которые не нашли артиста.
+            Деньги из начисленных отчётов, для которых не нашёлся артист.
             {overview && overview.imports.length
-              ? ` ${overview.totalRows} строк в ${overview.imports.length} импортах.`
+              ? ` Строк: ${overview.totalRows}, отчётов: ${overview.imports.length}.`
               : ""}
-            {supplementedTotal > 0 ? ` Уже доначислено позже: ${rub.format(supplementedTotal)}.` : ""} Кнопка ищет их
-            заново по UPC, ISRC и коду партнёра среди релизов, прошедших модерацию. Деньги начисляются только после вашего
-            подтверждения, отдельным отчётом-доначислением.
+            {supplementedTotal > 0 ? ` Уже доначислено позже: ${rub.format(supplementedTotal)}.` : ""} Поищем ещё раз по UPC,
+            ISRC и коду GUT среди принятых релизов. Начислим только то, что вы подтвердите.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -149,7 +148,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
             <button
               type="button"
               onClick={() => setShowDetails((value) => !value)}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] text-white/70 hover:text-white"
+              className="min-h-10 rounded-xl border border-white/[0.12] px-4 py-2 text-[14px] text-white/80 hover:text-white"
             >
               {showDetails ? "Скрыть, что внутри" : "Что внутри"}
             </button>
@@ -158,9 +157,9 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
             <button
               type="button"
               onClick={() => setShowImports((value) => !value)}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] text-white/70 hover:text-white"
+              className="min-h-10 rounded-xl border border-white/[0.12] px-4 py-2 text-[14px] text-white/80 hover:text-white"
             >
-              {showImports ? "Скрыть по импортам" : "По импортам"}
+              {showImports ? "Скрыть отчёты" : "По отчётам"}
             </button>
           ) : null}
           <button
@@ -169,9 +168,9 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
             onClick={() => {
               void scan();
             }}
-            className="rounded-full bg-[#7b61ff] px-5 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-10 rounded-xl bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {scanning ? "Проверяем…" : "Проверить нераспределённое"}
+            {scanning ? "Проверяем…" : "Поискать ещё раз"}
           </button>
         </div>
       </div>
@@ -181,7 +180,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
           <table className="min-w-full text-left text-[12.5px] text-white/75">
             <thead className="bg-white/[0.03] text-white/45">
               <tr>
-                <th className="px-3 py-2 font-medium">Импорт</th>
+                <th className="px-3 py-2 font-medium">Отчёт</th>
                 <th className="px-3 py-2 font-medium">Квартал</th>
                 <th className="px-3 py-2 font-medium">Было нераспределено</th>
                 <th className="px-3 py-2 font-medium">Доначислено позже</th>
@@ -266,7 +265,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
                         <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-sky-200">Первое начисление у артиста</span>
                       ) : null}
                       {candidate.releaseAddedAfterImport ? (
-                        <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-white/70">Релиз добавлен после импорта</span>
+                        <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-white/70">Релиз добавлен после отчёта</span>
                       ) : null}
                       {candidate.payoutDoneForQuarter ? (
                         <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-200">
@@ -303,7 +302,7 @@ export function FinanceUnallocatedPanel({ onApplied }: { onApplied?: () => void 
                       onClick={() => {
                         void apply(candidate);
                       }}
-                      className="rounded-full bg-emerald-500/90 px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+                      className="min-h-10 rounded-xl bg-[#7b61ff] px-4 py-2 text-[14px] font-semibold text-white disabled:opacity-50"
                     >
                       {applyingKey === candidate.key ? "Начисляем…" : "Начислить"}
                     </button>

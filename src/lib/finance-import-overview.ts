@@ -64,10 +64,13 @@ export type FinanceImportOverview = {
 
 const APPLIED_ACTIONS = new Set(["MATCH", "UPDATE", "NEEDS_REVIEW"]);
 
+/** A row whose code and names disagree: it waits for a person. */
+export const FINANCE_CHECK_RULE = "FINANCIAL_CODE_CHECK";
+
 export const FINANCE_RULE_LABELS: Record<string, string> = {
   FINANCIAL_UPC: "По UPC",
   FINANCIAL_ISRC: "По ISRC",
-  FINANCIAL_CODE: "По коду партнёра",
+  FINANCIAL_CODE: "По коду GUT",
   FINANCIAL_CODE_CHECK: "Нужно подтвердить",
   FINANCIAL_CONFIRMED: "Подтверждено вручную",
   FINANCIAL_TITLE_ARTIST: "По названию и артисту",

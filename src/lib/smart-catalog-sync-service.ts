@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { FINANCE_CHECK_RULE } from "@/lib/finance-import-overview";
 import { markLegacyStale } from "@/lib/legacy/stale";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -716,9 +717,6 @@ function normalizeBoolean(value: string | undefined): string | undefined {
   }
   return undefined;
 }
-
-/** A row whose code and names disagree: it waits for a person. */
-export const FINANCE_CHECK_RULE = "FINANCIAL_CODE_CHECK";
 
 const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i;
 

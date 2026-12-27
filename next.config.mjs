@@ -100,7 +100,9 @@ const nextConfig = {
     // pdfmake (beat licence PDFs) reads its font tables from files beside its code: it runs from node_modules.
     serverComponentsExternalPackages: ["pdfmake"],
     outputFileTracingIncludes: {
-      "/api/public/beat-orders/[token]/license": ["./node_modules/pdfmake/**/*", "./node_modules/@foliojs-fork/**/*"]
+      "/api/public/beat-orders/[token]/license": ["./node_modules/pdfmake/**/*", "./node_modules/@foliojs-fork/**/*"],
+      // sharp (small covers) loads its native library from files the tracer cannot see in the code.
+      "/api/uploads/thumb/[...key]": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"]
     },
     optimizePackageImports: ["lucide-react", "framer-motion", "recharts"]
   },

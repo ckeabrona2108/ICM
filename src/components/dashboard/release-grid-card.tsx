@@ -11,7 +11,7 @@ import type { CabinetRelease, CabinetReleaseStatus } from "@/lib/cabinet-types";
 import { getReleaseStatusDescriptor } from "@/lib/release-status-ui";
 import { getReleaseTimelineState } from "@/lib/release-timeline-state";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
-import { useBrokenCover } from "@/lib/use-broken-cover";
+import { useCoverThumb } from "@/lib/use-cover-thumb";
 
 const STATUS_TONE: Partial<Record<CabinetReleaseStatus, string>> = {
   approved: "text-emerald-300",
@@ -33,8 +33,8 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
     release.cover ||
     "";
   const coverHref = resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null });
-  const cover = useBrokenCover(coverHref);
-  const coverSrc = cover.broken ? null : coverHref;
+  const cover = useCoverThumb(coverHref, 640);
+  const coverSrc = cover.src;
   const status = getReleaseStatusDescriptor(release.status, release.paid);
   // Неоплаченный релиз на модерации: по клику открывается страница релиза с оплатой.
   const awaitingPayment = getReleaseTimelineState(release.status, release.paid).showPayButton;

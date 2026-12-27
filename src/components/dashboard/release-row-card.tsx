@@ -65,7 +65,7 @@ import { ReleaseModerationStepper } from "./release-moderation-stepper";
 import { ReleaseDetailsSheet } from "./release-details-sheet";
 import { readValidIsrc } from "@/lib/track-isrc";
 import { openPaymentPage } from "@/lib/telegram-mini-app-client";
-import { useBrokenCover } from "@/lib/use-broken-cover";
+import { useCoverThumb } from "@/lib/use-cover-thumb";
 
 interface ReleaseRowCardProps {
   release: CabinetRelease;
@@ -277,8 +277,9 @@ function ReleaseRowCardBase({
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
   const canRequestReleaseDeletion = release.status !== "draft" && !release.labelRelease;
   const coverHref = resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null });
-  const cover = useBrokenCover(coverHref);
-  const activeCoverSrc = cover.broken ? null : coverHref;
+  // The list tile loads a small copy; the details sheet keeps the original.
+  const cover = useCoverThumb(coverHref);
+  const activeCoverSrc = cover.src ? coverHref : null;
   const title = release.title?.trim() || "Без названия";
   const artist = release.artist?.trim() || "Исполнитель не указан";
   const releaseDate = readableDate(release.releaseDate);
@@ -736,7 +737,7 @@ function ReleaseRowCardBase({
                 // Keep release cards stable even when remote host is not configured in next/image.
                 <img
                   ref={cover.ref}
-                  src={activeCoverSrc ?? ""}
+                  src={cover.src ?? ""}
                   alt=""
                   className="h-full w-full object-cover"
                   loading="lazy"

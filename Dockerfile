@@ -17,7 +17,8 @@ RUN npm ci
 RUN npx prisma generate
 
 COPY . .
-RUN npm run build
+# Node allows itself about 2 GB on the 8 GB server; the type check no longer fits in that.
+RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 RUN npm prune --omit=dev
 
 FROM node:20-bookworm-slim AS runner

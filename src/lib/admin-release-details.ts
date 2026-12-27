@@ -25,6 +25,7 @@ import {
 import { resolveTrackAudioAsset } from "@/lib/release-media-asset";
 import { partnerReleaseMasterReleaseId } from "@/lib/partner-project-release";
 import { partnerReleaseMasterExists } from "@/lib/partner-project-storage";
+import { withStoredIsrcs } from "@/lib/release-codes";
 import { getReleaseDeletionState } from "@/lib/release-deletion-state";
 import {
   describeTrackPerformerMismatch,
@@ -1482,9 +1483,9 @@ export async function getAdminReleaseDetailsById(releaseId: string) {
       if (sourceId && (request || readReleaseCopySourceId(release.roles))) {
         const source = await prisma.release.findFirst({
           where: { id: sourceId, userId: release.userId },
-          select: { roles: true }
+          select: { roles: true, track: { select: { title: true, isrc: true }, orderBy: { index: "asc" } } }
         });
-        const sourceSubmission = asRecord(asRecord(source?.roles)?.submissionData);
+        const sourceSubmission = asRecord(withStoredIsrcs(asRecord(source?.roles)?.submissionData, source?.track ?? []));
         const changes = sourceSubmission ? diffReleaseSubmissions(sourceSubmission, copySubmission) : [];
         details.copy_changes = {
           request,

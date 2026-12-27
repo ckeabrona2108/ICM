@@ -34,6 +34,7 @@ import {
 } from "@/lib/tariff-commission";
 import { normalizeAnalyticsUpc } from "@/lib/analytics-upc";
 import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
+import { readReleaseCopySourceId } from "@/lib/release-resubmission";
 import { prisma } from "@/lib/prisma";
 import {
   SUPPLEMENT_FILE_FORMAT,
@@ -1139,13 +1140,13 @@ async function findCatalogMatchWithContext(
 
   return getMemoized(context.matchResults, resultKey, async () => {
     if (normalized.isrc) {
-      const candidates = await getMemoized(context.isrcMatches, String(normalized.isrc), () =>
+      const candidates = withoutReleaseCopies(await getMemoized(context.isrcMatches, String(normalized.isrc), () =>
         prisma.track.findMany({
           where: { isrc: normalized.isrc },
           include: { release: { include: { user: true } } },
-          take: 5
+          take: 20
         })
-      );
+      ));
 
       if (candidates.length === 1) {
         return {
@@ -1441,7 +1442,7 @@ export function pickFinancialReleaseMatchByNormalizedUpc(params: {
         track: bestTrack?.track ?? null,
         score: Math.max(releaseScore, bestTrack?.score ?? 0),
         // A hidden or merged copy never takes money from the live release with the same UPC.
-        openPriority: isReleaseCopyClosed(candidate.roles) ? 0 : 1,
+        openPriority: 2 - releaseMatchRank(candidate.roles),
         confirmedPriority: candidate.confirmed ? 1 : 0
       };
     })
@@ -1576,9 +1577,22 @@ type FinancialTrackCandidate = {
   };
 };
 
-/** The track of a live release before one of a hidden or merged copy (same ISRC or code). */
+/** The release itself first, then an edit of it still under way (it carries the same codes), then a closed copy. */
+function releaseMatchRank(roles: unknown): number {
+  if (isReleaseCopyClosed(roles)) return 2;
+  return readReleaseCopySourceId(roles) ? 1 : 0;
+}
+
+/** The track of the live release before one of its edits or of a hidden copy (same ISRC or code). */
 export function pickOpenFinanceTrack<T extends { release: { roles?: unknown } }>(candidates: readonly T[]): T | undefined {
-  return candidates.find((candidate) => !isReleaseCopyClosed(candidate.release.roles)) ?? candidates[0];
+  const rank = Math.min(...candidates.map((candidate) => releaseMatchRank(candidate.release.roles)));
+  return candidates.find((candidate) => releaseMatchRank(candidate.release.roles) === rank);
+}
+
+/** Tracks with one ISRC without the edits and hidden copies of the release that stands on its own. */
+export function withoutReleaseCopies<T extends { release: { roles?: unknown } }>(candidates: T[]): T[] {
+  const own = candidates.filter((candidate) => releaseMatchRank(candidate.release.roles) === 0);
+  return own.length > 0 ? own : candidates;
 }
 
 const FINANCE_TRACK_INCLUDE = {
@@ -1647,7 +1661,7 @@ export function pickFinancialTrackByTitleArtist(params: {
     .sort(
       (left, right) =>
         right.artistScore - left.artistScore ||
-        Number(!isReleaseCopyClosed(right.candidate.release.roles)) - Number(!isReleaseCopyClosed(left.candidate.release.roles)) ||
+        releaseMatchRank(left.candidate.release.roles) - releaseMatchRank(right.candidate.release.roles) ||
         Number(Boolean(right.candidate.release.confirmed)) - Number(Boolean(left.candidate.release.confirmed)) ||
         Number(Boolean(right.candidate.release.upc)) - Number(Boolean(left.candidate.release.upc))
     );
@@ -1685,7 +1699,7 @@ async function findFinancialMatchWithoutUpc(
 
   if (isrc) {
     const byIsrc = (await getMemoized(context.isrcMatches, `finance::${isrc}`, () =>
-      prisma.track.findMany({ where: { isrc: { equals: isrc, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 5 })
+      prisma.track.findMany({ where: { isrc: { equals: isrc, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 20 })
     )) as FinancialTrackCandidate[];
     const owners = new Set(byIsrc.map((candidate) => candidate.release.userId));
     if (byIsrc.length > 0 && owners.size === 1) {
@@ -1695,7 +1709,7 @@ async function findFinancialMatchWithoutUpc(
 
   if (code) {
     const byCode = (await getMemoized(context.isrcMatches, `finance-code::${code.toUpperCase()}`, () =>
-      prisma.track.findMany({ where: { partner_code: { equals: code, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 5 })
+      prisma.track.findMany({ where: { partner_code: { equals: code, mode: "insensitive" } }, include: FINANCE_TRACK_INCLUDE, take: 20 })
     )) as FinancialTrackCandidate[];
     const owners = new Set(byCode.map((candidate) => candidate.release.userId));
     if (byCode.length > 0 && owners.size === 1) {

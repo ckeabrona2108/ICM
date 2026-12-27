@@ -2,6 +2,7 @@ import { ITUNES_NOT_SOLD } from "@/lib/release-itunes";
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import type { WizardData } from "@/components/release-wizard/wizard-context";
 import { readSavedSubmission } from "@/lib/saved-submission";
+import { readUpc, storedIsrcs } from "@/lib/release-codes";
 import { readReleaseChangeRequest } from "@/lib/release-copy-changes";
 
 function resolveUploadedAudioUrl(input: {
@@ -120,7 +121,7 @@ export function restoreStrippedCopySeed(copy: Partial<WizardData>, original: Par
 
 /** Данные релиза из кабинета → черновик в мастере «Новый релиз» */
 export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<WizardData> {
-  // Accepted releases are edited as new moderation copies with a fresh product identity.
+  // Accepted releases are edited as moderation copies that are merged back into them.
   const createsCopy = r.status === "approved" || r.status === "distributed";
   const dash = (s: string) => (s === "—" ? "" : s);
   const releaseYear = String(new Date().getUTCFullYear());
@@ -128,6 +129,8 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
 
   if (submission) {
     const neverSent = r.status === "draft" && !submission.changeRequest;
+    // The codes given at acceptance stand in the release rows, not in the form the artist once sent.
+    const acceptedIsrcs = createsCopy ? storedIsrcs(submission.tracks, r.tracks) : [];
     return {
       cover: submission.cover,
       coverUpload: submission.coverUpload ?? null,
@@ -147,7 +150,8 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
         ...(person.platformProfiles?.length ? { platformProfiles: person.platformProfiles } : {}),
         ...(person.isNewArtist ? { isNewArtist: true } : {})
       })),
-      upc: createsCopy ? "" : submission.upc?.trim() || "",
+      // An edit keeps the codes of the release: it goes back into the same one.
+      upc: createsCopy ? readUpc(r.upc) || readUpc(submission.upc) : submission.upc?.trim() || "",
       transfer: createsCopy ? null : submission.transfer ?? null,
       partnerCode: submission.partnerCode?.trim() || "",
       rightsYear: submission.rightsYear?.trim() || releaseYear,
@@ -180,12 +184,14 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
         meta: {
           title: track.title,
           subtitle: track.subtitle ?? "",
-          isrc: track.isrc ?? "",
+          isrc: acceptedIsrcs[index] || (track.isrc ?? ""),
           partnerCode: track.partnerCode ?? "",
           trackPersons: track.trackPersons.map((person) => ({
             id: crypto.randomUUID(),
             name: person.name,
-            role: person.role
+            role: person.role,
+            ...(person.platformProfiles?.length ? { platformProfiles: person.platformProfiles } : {}),
+            ...(person.isNewArtist ? { isNewArtist: true } : {})
           })),
           copyrightPct: track.copyrightPct ?? "",
           relatedRightsPct: track.relatedRightsPct ?? "100",
@@ -250,7 +256,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
     persons: r.artist
       ? [{ id: "seed-artist", name: r.artist, role: "Исполнитель" }]
       : [],
-    upc: createsCopy ? "" : r.upc?.trim() || "",
+    upc: createsCopy ? readUpc(r.upc) : r.upc?.trim() || "",
     partnerCode: "",
     rightsYear: releaseYear,
     preorderDate: dash(r.preorderDate),

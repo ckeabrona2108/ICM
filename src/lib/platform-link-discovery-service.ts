@@ -16,6 +16,7 @@ import {
   listPlatformDiscography,
   MANUAL_PROFILE_PLATFORMS,
   parseArtistProfileUrl,
+  getAppleArtistPhoto,
   searchPlatformArtists,
   UPC_LOOKUP_PLATFORMS,
   type PlatformArtist
@@ -633,7 +634,8 @@ export function mergeArtistCandidates(
       best.entry.profiles.push(artist);
       own.forEach((title) => best!.titles.add(title));
       best.entry.imageUrl ??= artist.imageUrl;
-      best.entry.hint ??= artist.hint;
+      // Apple names the genre, the others the listeners: together they tell the known artist from a namesake.
+      best.entry.hint = [...new Set([best.entry.hint, artist.hint].filter(Boolean))].join(" · ") || null;
       best.entry.latestRelease ??= artist.latestRelease;
       continue;
     }
@@ -666,7 +668,8 @@ export async function searchArtistForWizard(userId: string, name: string): Promi
       console.error("[platform-links] saved profiles unavailable", error);
       return [];
     });
-  const known = saved.filter((row) => row.status === "confirmed").map(mapProfile);
+  const order = (platform: string) => (WIZARD_PLATFORMS.indexOf(platform) + 1 || WIZARD_PLATFORMS.length + 1);
+  const confirmed = saved.filter((row) => row.status === "confirmed").map(mapProfile).sort((left, right) => order(left.platform) - order(right.platform));
   const rejected = new Set(saved.filter((row) => row.status === "rejected").map((row) => `${row.platform}:${row.external_id}`));
 
   const perPlatform = await Promise.all(
@@ -680,8 +683,11 @@ export async function searchArtistForWizard(userId: string, name: string): Promi
         .slice(0, 3);
       return Promise.all(
         matches.map(async (artist) => {
-          const albums = platform === "youtube_music" ? [] : await listPlatformDiscography(platform, artist.externalId, artist.name);
-          return { artist: { ...artist, latestRelease: latestTitle(albums) }, titles: albums.map((album) => album.title) };
+          const [albums, photo] = await Promise.all([
+            platform === "youtube_music" ? [] : listPlatformDiscography(platform, artist.externalId, artist.name),
+            platform === "apple_music" ? getAppleArtistPhoto(artist.externalId) : artist.imageUrl
+          ]);
+          return { artist: { ...artist, imageUrl: photo, latestRelease: latestTitle(albums) }, titles: albums.map((album) => album.title) };
         })
       );
     })
@@ -693,6 +699,9 @@ export async function searchArtistForWizard(userId: string, name: string): Promi
       return exact || right.profiles.length - left.profiles.length;
     })
     .slice(0, 6);
+  // Saved photos grow old: the ones found just now replace them.
+  const photos = new Map(perPlatform.flat().map(({ artist }) => [`${artist.platform}:${artist.externalId}`, artist.imageUrl]));
+  const known = confirmed.map((profile) => ({ ...profile, imageUrl: photos.get(`${profile.platform}:${profile.externalId}`) ?? profile.imageUrl }));
   return { known, artists };
 }
 

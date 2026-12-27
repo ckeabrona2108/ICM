@@ -98,3 +98,29 @@ test("mergeArtistCandidates glues one artist across platforms by shared releases
   assert.deepEqual(entries[0].profiles.map((p) => p.externalId).sort(), ["1", "10"]);
   assert.deepEqual(entries.find((e) => e.key === "yandex_music:2")?.profiles.map((p) => p.externalId), ["2", "20"]);
 });
+
+test("the Apple artist photo is read from the public page, square; anything else is refused", async () => {
+  const { applePhotoFromPage } = await import("../platform-catalog-providers");
+  const base = "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/66/c9/cover.jpg";
+  assert.equal(applePhotoFromPage(`<meta property="og:image" content="${base}/1200x630cw.png">`), `${base}/400x400cc.jpg`);
+  assert.equal(applePhotoFromPage(`<meta property="og:image" content="https://evil.example/image/thumb/a/1200x630cw.png">`), null);
+  assert.equal(applePhotoFromPage("<html></html>"), null);
+});
+
+test("saved artist photos give way to the current ones, and nothing changes the second time", async () => {
+  const { withCurrentPhotos } = await import("../artist-photo");
+  const saved = [
+    { platform: "deezer", externalId: "1", imageUrl: "old" },
+    { platform: "apple_music", externalId: "2", imageUrl: null }
+  ];
+  const found = [
+    { platform: "deezer", externalId: "1", imageUrl: "new" },
+    { platform: "apple_music", externalId: "2", imageUrl: "apple" },
+    { platform: "deezer", externalId: "9", imageUrl: "namesake" }
+  ];
+  const next = withCurrentPhotos(saved, found);
+  assert.deepEqual(next.map((item) => item.imageUrl), ["apple", "new"]);
+  assert.equal(withCurrentPhotos(next, found), next);
+  // The platforms did not answer: the saved photo stays.
+  assert.deepEqual(withCurrentPhotos(next, []), next);
+});

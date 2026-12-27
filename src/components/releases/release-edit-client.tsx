@@ -13,6 +13,7 @@ import { QuickReleaseDialog } from "@/components/releases/quick-release-dialog";
 import { buildReleaseSubmissionData } from "@/components/release-wizard/release-submission";
 import { normalizeWizardSeed } from "@/components/release-wizard/wizard-context";
 import type { CabinetRelease } from "@/lib/cabinet-types";
+import { fillCodesFromOriginal } from "@/lib/release-codes";
 import { mapCabinetReleaseToWizardSeed, restoreStrippedCopySeed } from "@/lib/map-cabinet-to-wizard-seed";
 import { canEditRelease } from "@/lib/release-policy";
 import { shouldResubmitEditedRelease } from "@/lib/release-wizard-mode";
@@ -65,7 +66,8 @@ export function ReleaseEditClient({
   const submissionMode = createsModerationCopy ? "new" : "edit";
   const seed = React.useMemo(() => {
     const own = mapCabinetReleaseToWizardSeed(release);
-    const mapped = copySource && isDraftRelease ? restoreStrippedCopySeed(own, mapCabinetReleaseToWizardSeed(copySource)) : own;
+    const original = copySource ? mapCabinetReleaseToWizardSeed(copySource) : null;
+    const mapped = original ? fillCodesFromOriginal(isDraftRelease ? restoreStrippedCopySeed(own, original) : own, original) : own;
     // Every edit of an approved release starts by asking what the artist wants to change.
     if (!createsModerationCopy) {
       // «＋ Видеошот» on a copy already in drafts: its reason gains the video shot too.

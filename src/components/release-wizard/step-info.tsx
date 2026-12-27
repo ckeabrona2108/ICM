@@ -19,6 +19,7 @@ import { groupPersonRows, patchPersonGroup, removePersonGroup, setPersonGroupRol
 import { releasePersonRoleOptions } from "@/lib/person-roles";
 
 import { ImprintField, type useImprintAccess } from "./imprint-field";
+import { CodeInput } from "./accepted-codes";
 import { RoleMultiSelect } from "./role-multi-select";
 import { ArtistPlatformPicker } from "./artist-platform-picker";
 import { CoverConfirmModal } from "./cover-confirm-modal";
@@ -418,6 +419,7 @@ export function StepInfo({
                         onChange={(genre) => patch({ genre, subgenre: "" })}
                         options={withSaved(GENRES, data.genre)}
                         placeholder="Выберите жанр"
+                        label="Жанр"
                       />
                     </div>
                     <div className="min-w-0">
@@ -428,6 +430,7 @@ export function StepInfo({
                           onChange={(v) => set("subgenre", v)}
                           options={withSaved(subgenres, data.subgenre)}
                           placeholder="Выберите поджанр"
+                          label="Поджанр"
                         />
                       ) : (
                         <TextInput disabled aria-label="Поджанр" value="" className="cursor-not-allowed opacity-50" />
@@ -449,6 +452,7 @@ export function StepInfo({
                         onChange={(v) => set("language", v)}
                         options={RELEASE_LANGUAGE_OPTIONS}
                         placeholder="Выберите язык"
+                        label="Язык метаданных"
                       />
                     </div>
                     <ImprintField access={imprintAccess} />
@@ -494,7 +498,7 @@ export function StepInfo({
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <ArtistPlatformPicker person={person.lead} onChange={(next) => updatePersonProfiles(person.key, next)} />
+                    <ArtistPlatformPicker person={person.lead} roles={person.roles} onChange={(next) => updatePersonProfiles(person.key, next)} />
                     </div>
                   ))}
                 </div>
@@ -580,12 +584,7 @@ export function StepInfo({
                       >
                         UPC
                       </FieldLabel>
-                    <TextInput
-                      value={data.upc}
-                      onChange={(e) => set("upc", e.target.value)}
-                      placeholder="12-14 цифр"
-                      className="w-full"
-                    />
+                    <CodeInput label="UPC" value={data.upc} onChange={(upc) => set("upc", upc)} placeholder="12-14 цифр" />
                   </div>
                   <div className="min-w-0">
                     <FieldLabel

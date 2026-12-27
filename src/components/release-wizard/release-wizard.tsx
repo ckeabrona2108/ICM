@@ -25,6 +25,7 @@ import { WizardStepsBar } from "./wizard-steps-bar";
 import { PaidTwinNotice, ServerBusyNotice, ServerCheckSummary, type ServerCheckState } from "./server-check";
 import { LegacyImprintNotice, useImprintAccess } from "./imprint-field";
 import { StepInfo } from "./step-info";
+import { AcceptedCodesProvider } from "./accepted-codes";
 import { StepTracks } from "./step-tracks";
 import { StepExtras } from "./step-extras";
 import { StepReview } from "./step-review";
@@ -502,6 +503,7 @@ export function ReleaseWizard({
 }) {
   return (
     <WizardProvider seed={seed} submissionMode={submissionMode} initialStep={initialStep}>
+      <AcceptedCodesProvider original={copyOriginal}>
       <WizardInner
         pageTitle={pageTitle ?? (submissionMode === "edit" ? "Редактирование релиза" : "Новый релиз")}
         sourceReleaseId={sourceReleaseId}
@@ -511,6 +513,7 @@ export function ReleaseWizard({
         moderationStarted={moderationStarted}
         unpaidResubmit={unpaidResubmit}
       />
+      </AcceptedCodesProvider>
     </WizardProvider>
   );
 }

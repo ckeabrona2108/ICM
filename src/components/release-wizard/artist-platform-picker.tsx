@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check, Loader2, X } from "lucide-react";
 
+import { withCurrentPhotos } from "@/lib/artist-photo";
+
 import { PersonAvatar } from "./release-art";
 import type { PersonPlatformProfile, PersonRole } from "./wizard-context";
 
@@ -63,15 +65,34 @@ function toPicked(profile: PlatformProfile): PersonPlatformProfile {
   };
 }
 
+const searches = new Map<string, Promise<SearchResult>>();
+
+/** The same artist stands in many tracks: one search per name while the page is open. */
+function searchArtist(name: string): Promise<SearchResult> {
+  const key = name.toLocaleLowerCase("ru-RU");
+  const running = searches.get(key);
+  if (running) return running;
+  const search = fetch(`/api/platform-links/artist-search?name=${encodeURIComponent(name)}`, { cache: "no-store" }).then(async (response) => {
+    if (!response.ok) throw new Error("search failed");
+    return (await response.json()) as SearchResult;
+  });
+  searches.set(key, search);
+  search.catch(() => searches.delete(key));
+  return search;
+}
+
 /**
  * Under a performer name in the wizard: the artist found on platforms as one card, "Это он" picks all of
  * its profiles at once. They go with the release, so links are found by this artist and not a namesake.
  */
 export function ArtistPlatformPicker({
   person,
+  roles = [person.role],
   onChange
 }: {
   person: PersonRole;
+  /** All roles of this person: one performing role is enough to look for the artist. */
+  roles?: string[];
   onChange: (patch: Pick<PersonRole, "platformProfiles" | "isNewArtist">) => void;
 }) {
   const name = person.name.trim();
@@ -80,31 +101,29 @@ export function ArtistPlatformPicker({
   const [loading, setLoading] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [showOthers, setShowOthers] = React.useState(false);
+  // While no role is ticked the artist is looked up too: the name is usually typed first.
+  const searched = roles.every((role) => !role.trim()) || roles.some(isPerformerRole);
   const autoAppliedFor = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     setResult(null);
     setFailed(false);
     setShowOthers(false);
-    if (name.length < 2 || !isPerformerRole(person.role)) return;
-    const controller = new AbortController();
+    if (name.length < 2 || !searched) return;
+    let current = true;
+    setLoading(true);
     const timer = window.setTimeout(() => {
-      setLoading(true);
-      fetch(`/api/platform-links/artist-search?name=${encodeURIComponent(name)}`, { signal: controller.signal, cache: "no-store" })
-        .then(async (response) => {
-          if (!response.ok) throw new Error();
-          setResult((await response.json()) as SearchResult);
-        })
-        .catch((error: unknown) => {
-          if ((error as { name?: string })?.name !== "AbortError") setFailed(true);
-        })
-        .finally(() => setLoading(false));
+      searchArtist(name)
+        .then((found) => current && setResult(found))
+        .catch(() => current && setFailed(true))
+        .finally(() => current && setLoading(false));
     }, 700);
     return () => {
+      current = false;
       window.clearTimeout(timer);
-      controller.abort();
+      setLoading(false);
     };
-  }, [name, person.role]);
+  }, [name, searched]);
 
   // The cabinet already knows this artist from earlier releases: use those profiles right away.
   React.useEffect(() => {
@@ -114,7 +133,14 @@ export function ArtistPlatformPicker({
     onChange({ platformProfiles: result.known.map(toPicked), isNewArtist: false });
   }, [result, picked.length, person.isNewArtist, name, onChange]);
 
-  if (!isPerformerRole(person.role) || name.length < 2) return null;
+  // The saved photo grows old: the one the artist has on the platforms now takes its place by itself.
+  React.useEffect(() => {
+    if (!result || picked.length === 0) return;
+    const now = withCurrentPhotos(picked, [...result.known, ...result.artists.flatMap((artist) => artist.profiles)]);
+    if (now !== picked) onChange({ platformProfiles: now, isNewArtist: false });
+  }, [result, picked, onChange]);
+
+  if (!searched || name.length < 2) return null;
 
   if (person.isNewArtist) {
     return (

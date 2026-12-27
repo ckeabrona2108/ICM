@@ -14,10 +14,12 @@ import { hasTrackRole, TRACK_COPY_ROLES, type TrackCopyItem } from "@/lib/track-
 import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
 
 import { LyricsCheckPanel } from "./lyrics-check-panel";
+import { ArtistPlatformPicker } from "./artist-platform-picker";
+import { CodeInput } from "./accepted-codes";
 import { RoleMultiSelect } from "./role-multi-select";
 import { SyncedLyricsCard } from "./synced-lyrics-card";
 import { TrackCopyButton } from "./track-copy-button";
-import { PersonAvatar, personPhoto } from "./release-art";
+import { artistWithReleaseChoice, PersonAvatar, personPhoto } from "./release-art";
 import { useWizard, type TrackMeta } from "./wizard-context";
 import { Checkbox, FieldLabel, InfoTooltip, Select, TextArea, TextInput } from "./wizard-ui";
 
@@ -113,7 +115,11 @@ export function TrackMetaForm({
     });
 
   const people = groupPersonRows(meta.trackPersons);
-  const setPersonName = (key: string, name: string) => onPatch({ trackPersons: patchPersonGroup(meta.trackPersons, key, { name }) });
+  // Another name is another artist: the card picked for the old one no longer applies.
+  const setPersonName = (key: string, before: string, name: string) =>
+    onPatch({
+      trackPersons: patchPersonGroup(meta.trackPersons, key, name.trim() !== before.trim() ? { name, platformProfiles: [], isNewArtist: false } : { name })
+    });
   const setPersonRoles = (key: string, roles: string[]) =>
     onPatch({ trackPersons: setPersonGroupRoles(meta.trackPersons, key, roles, () => crypto.randomUUID()) });
   const removePerson = (key: string) => onPatch({ trackPersons: removePersonGroup(meta.trackPersons, key) });
@@ -180,11 +186,7 @@ export function TrackMetaForm({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel>ISRC</FieldLabel>
-                    <TextInput
-                      value={meta.isrc}
-                      onChange={(e) => onPatch({ isrc: e.target.value })}
-                      placeholder="CCXXXYYNNNNN"
-                    />
+                    <CodeInput label="ISRC" value={meta.isrc} onChange={(isrc) => onPatch({ isrc })} placeholder="CCXXXYYNNNNN" />
                   </div>
                 </div>
               </div>
@@ -202,7 +204,7 @@ export function TrackMetaForm({
                         <TextInput
                           placeholder="Псевдоним / имя"
                           value={person.name}
-                          onChange={(e) => setPersonName(person.key, e.target.value)}
+                          onChange={(e) => setPersonName(person.key, person.name, e.target.value)}
                         />
                         <div className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto">
                           <RoleMultiSelect roles={person.roles} onChange={(roles) => setPersonRoles(person.key, roles)} options={trackPersonRoleOptions} personName={person.name} />
@@ -215,6 +217,13 @@ export function TrackMetaForm({
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                      </div>
+                      <div className="mt-2 empty:hidden">
+                        <ArtistPlatformPicker
+                          person={artistWithReleaseChoice(person.lead, wizardData.persons)}
+                          roles={person.roles}
+                          onChange={(next) => onPatch({ trackPersons: patchPersonGroup(meta.trackPersons, person.key, next) })}
+                        />
                       </div>
                       {authorNeedsLegalName(person) ? (
                         <p className="mt-1.5 text-[12px] text-[#f5ddbc]">Для автора нужны настоящие имя и фамилия. Псевдоним артиста добавьте отдельной строкой.</p>
@@ -459,6 +468,7 @@ export function TrackMetaForm({
                     onChange={(v) => onPatch({ metadataLanguage: v })}
                     options={TRACK_LANGUAGE_OPTIONS}
                     placeholder="Выберите язык"
+                    label="Язык трека"
                   />
                   {onCopy ? (
                     <TrackCopyButton

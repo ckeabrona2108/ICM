@@ -147,3 +147,11 @@ test("the moderator sees who is a new artist and who already has a card", () => 
   // An admin's edit keeps the marks of those who stayed.
   assert.deepEqual(keepArtistChoice([{ name: "A", role: "feat." }, { name: "D", role: "feat." }], persons), [{ name: "A", role: "feat.", isNewArtist: true }, { name: "D", role: "feat." }]);
 });
+
+test("a guest marked only in a track reaches the moderator, an unmarked one does not make noise", () => {
+  const data = {
+    persons: [{ name: "A", role: "Исполнитель" }],
+    tracks: [{ trackPersons: [{ name: "a", role: "Исполнитель", isNewArtist: true }, { name: "G", role: "feat.", isNewArtist: true }, { name: "H", role: "feat." }] }, null]
+  };
+  assert.deepEqual(readReleaseDelivery(data).artistCards.map((card) => [card.name, card.state]), [["a", "new"], ["G", "new"]]);
+});

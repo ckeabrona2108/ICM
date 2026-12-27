@@ -7,6 +7,7 @@
  * Яндекс answers only from Russian addresses and can be turned off with YANDEX_MUSIC_LOOKUP=off.
  */
 import type { PlatformAlbum } from "@/lib/platform-link-matching";
+import { plural } from "@/lib/release-delivery";
 
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -60,6 +61,10 @@ function formatListeners(count: number | null, word: string): string | null {
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(".0", "")} млн ${word}`;
   if (count >= 1000) return `${(count / 1000).toFixed(1).replace(".0", "")} тыс. ${word}`;
   return `${count} ${word}`;
+}
+
+function releaseCount(count: number | null): string {
+  return `${count ?? 0} ${plural(count ?? 0, "релиз", "релиза", "релизов")}`;
 }
 
 function joinHint(parts: Array<string | null | undefined>): string | null {
@@ -203,6 +208,29 @@ async function searchAppleArtists(name: string): Promise<PlatformArtist[]> {
   });
 }
 
+/**
+ * Apple's search gives no picture, the artist's public page does: the photo the artist uploaded,
+ * or the cover Apple itself picked for them. Null when the page does not answer.
+ */
+export async function getAppleArtistPhoto(artistId: string): Promise<string | null> {
+  if (!/^\d+$/u.test(artistId)) return null;
+  try {
+    const response = await fetch(`https://music.apple.com/ru/artist/${artistId}`, {
+      headers: { "user-agent": "Mozilla/5.0" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000)
+    });
+    return response.ok ? applePhotoFromPage(await response.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function applePhotoFromPage(html: string): string | null {
+  const image = /<meta property="og:image" content="(https:\/\/[a-z0-9-]+\.mzstatic\.com\/image\/thumb\/[^"\s]+)\/[^"/\s]+"/u.exec(html)?.[1];
+  return image ? `${image}/400x400cc.jpg` : null;
+}
+
 async function listAppleAlbums(artistId: string): Promise<PlatformAlbum[]> {
   const json = await fetchJson(
     `https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}&entity=album&country=ru&limit=200`
@@ -261,8 +289,8 @@ async function searchDeezerArtists(name: string): Promise<PlatformArtist[]> {
       externalId: id,
       name: asText(artist.name) ?? "",
       url,
-      imageUrl: asText(artist.picture_medium),
-      hint: joinHint([formatListeners(asCount(artist.nb_fan), "фанатов"), `${asCount(artist.nb_album) ?? 0} релизов`])
+      imageUrl: asText(artist.picture_big) ?? asText(artist.picture_medium),
+      hint: joinHint([formatListeners(asCount(artist.nb_fan), "фанатов"), releaseCount(asCount(artist.nb_album) ?? 0)])
     }];
   });
 }
@@ -334,7 +362,7 @@ function isYandexEnabled(): boolean {
   return (process.env.YANDEX_MUSIC_LOOKUP ?? "").trim().toLowerCase() !== "off";
 }
 
-function yandexImage(uri: unknown, size = "200x200"): string | null {
+function yandexImage(uri: unknown, size = "400x400"): string | null {
   const text = asText(uri);
   return text ? `https://${text.replace("%%", size)}` : null;
 }
@@ -359,7 +387,7 @@ async function searchYandexArtists(name: string): Promise<PlatformArtist[]> {
       url: `https://music.yandex.ru/artist/${id}`,
       imageUrl: yandexImage(asRecord(artist.cover)?.uri),
       hint: joinHint([
-        `${asCount(counts?.directAlbums) ?? 0} релизов`,
+        releaseCount(asCount(counts?.directAlbums) ?? 0),
         asText(asArray(artist.genres)[0])
       ])
     }];
@@ -529,7 +557,7 @@ export async function getPlatformArtistById(platform: string, id: string): Promi
       const artist = await fetchJson(`https://api.deezer.com/artist/${encodeURIComponent(id)}`);
       const name = asText(artist?.name);
       return name && !artist?.error
-        ? { platform, externalId: id, name, url: asText(artist?.link) ?? `https://www.deezer.com/artist/${id}`, imageUrl: asText(artist?.picture_medium), hint: null }
+        ? { platform, externalId: id, name, url: asText(artist?.link) ?? `https://www.deezer.com/artist/${id}`, imageUrl: asText(artist?.picture_big) ?? asText(artist?.picture_medium), hint: null }
         : null;
     }
     case "yandex_music": {

@@ -94,6 +94,7 @@ import {
   readReleaseTypeFromSubmissionData
 } from "@/lib/release-submit-tracks";
 import { listNewArtists } from "@/lib/release-new-artists";
+import { withStoredIsrcs } from "@/lib/release-codes";
 import { notifyAdminReleaseSubmitted } from "@/lib/telegram-notifier";
 import {
   changedReleaseAreas,
@@ -668,13 +669,13 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     if (editedCopySourceId) {
       const source = await db.release.findFirst({
         where: { id: editedCopySourceId, userId: session.user.id },
-        select: { roles: true }
+        select: { roles: true, track: { select: { title: true, isrc: true }, orderBy: { index: "asc" } } }
       });
       const copyBlock = await copySubmitBlock(editedCopySourceId, source?.roles);
       if (copyBlock) return copyBlock;
       // A copy returned for changes and sent again: the moderator sees what differs now, not the
       // list from the first round.
-      const sourceSubmission = asRecord(source?.roles)?.submissionData;
+      const sourceSubmission = withStoredIsrcs(asRecord(source?.roles)?.submissionData, source?.track ?? []);
       if (sourceSubmission) {
         const changes = diffReleaseSubmissions(sourceSubmission, submissionData);
         existing.roles = {
@@ -764,11 +765,11 @@ async function executeSubmission(request: Request, db: Prisma.TransactionClient,
     }
     const source = await db.release.findFirst({
       where: { id: copySourceId, userId: session.user.id },
-      select: { roles: true }
+      select: { roles: true, track: { select: { title: true, isrc: true }, orderBy: { index: "asc" } } }
     });
     const copyBlock = await copySubmitBlock(copySourceId, source?.roles);
     if (copyBlock) return copyBlock;
-    const sourceSubmission = asRecord(source?.roles)?.submissionData;
+    const sourceSubmission = withStoredIsrcs(asRecord(source?.roles)?.submissionData, source?.track ?? []);
     if (sourceSubmission) {
       const changes = diffReleaseSubmissions(sourceSubmission, submissionData);
       existing.roles = {

@@ -6,7 +6,6 @@ import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { useReleaseCoverSrc } from "./release-art";
 import { TransferBlock } from "./step-transfer";
 import { usePartnerUpload } from "./use-extras-included";
 import { useWizard, type ReleaseKind, type ReleaseType } from "./wizard-context";
@@ -28,9 +27,9 @@ const PLATFORMS = [
 
 /**
  * Example covers of the format: a tight stack that fans out once the format is chosen (or pointed at).
- * The artist's own cover takes the front place as soon as it is there.
+ * Always the same pictures: the artist's own cover is not shown here.
  */
-function Sleeves({ covers, own, active }: { covers: string[]; own: ReturnType<typeof useReleaseCoverSrc>; active: boolean }) {
+function Sleeves({ covers, active }: { covers: string[]; active: boolean }) {
   return (
     <span
       aria-hidden
@@ -49,13 +48,8 @@ function Sleeves({ covers, own, active }: { covers: string[]; own: ReturnType<ty
             transitionDelay: active ? `${depth * 25}ms` : "0ms"
           }}
         >
-          {depth === 0 && own.src ? (
-            // eslint-disable-next-line @next/next/no-img-element -- blob: and data: previews of the artist's cover
-            <img ref={own.ref} src={own.src} onError={own.onError} alt="" width={84} height={84} className="h-full w-full object-cover" />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- a small ready-made picture
-            <img src={`/wizard/covers/${name}.webp`} alt="" width={84} height={84} className="h-full w-full object-cover" />
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small ready-made picture */}
+          <img src={`/wizard/covers/${name}.webp`} alt="" width={84} height={84} className="h-full w-full object-cover" />
         </span>
       ))}
     </span>
@@ -66,7 +60,6 @@ export function StepIntro() {
   const { data, set } = useWizard();
   const partnerUpload = usePartnerUpload();
   const labelBrand = partnerUpload?.label ? partnerUpload.brandName : null;
-  const cover = useReleaseCoverSrc(data.cover);
 
   React.useEffect(() => {
     if (data.releaseKind === "single_maxi") {
@@ -96,7 +89,7 @@ export function StepIntro() {
               )}
             >
               <span className="w-[132px] shrink-0 sm:w-full">
-                <Sleeves covers={option.covers} own={cover} active={active} />
+                <Sleeves covers={option.covers} active={active} />
               </span>
               <span className="min-w-0">
                 <span className="block text-[18px] font-semibold tracking-[-0.02em] text-white">{option.label}</span>

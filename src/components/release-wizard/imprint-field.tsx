@@ -64,6 +64,7 @@ export function ImprintField({ access }: { access: Access }) {
       {approved ? (
         <Select
           value={data.label}
+          label="Музыкальный лейбл"
           options={[DEFAULT_IMPRINT, approved]}
           onChange={label => patch({ label, customLabel: label !== DEFAULT_IMPRINT })}
         />

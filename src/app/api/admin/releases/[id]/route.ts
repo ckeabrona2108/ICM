@@ -242,7 +242,7 @@ export async function PATCH(
     const nextTrackRoles = asRecord(trackRow.roles) ? structuredClone(trackRow.roles as Record<string, unknown>) : {};
     nextTrackRoles.persons = trackGroups;
     if (Array.isArray(nextTrackRoles.trackPersons)) {
-      nextTrackRoles.trackPersons = toWizardPersons(trackGroups);
+      nextTrackRoles.trackPersons = keepArtistChoice(toWizardPersons(trackGroups), nextTrackRoles.trackPersons);
     }
 
     const trackIndex = Math.max(0, trackRow.index - 1);
@@ -254,7 +254,7 @@ export async function PATCH(
       subtitle: subtitleValue || null,
       roles: trackGroups,
       ...(Array.isArray(prevSubmissionTrack.persons) ? { persons: toWizardPersons(trackGroups) } : {}),
-      ...(Array.isArray(prevSubmissionTrack.trackPersons) ? { trackPersons: toWizardPersons(trackGroups) } : {})
+      ...(Array.isArray(prevSubmissionTrack.trackPersons) ? { trackPersons: keepArtistChoice(toWizardPersons(trackGroups), prevSubmissionTrack.trackPersons) } : {})
     };
 
     trackUpdates.push(

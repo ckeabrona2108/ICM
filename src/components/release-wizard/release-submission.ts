@@ -66,7 +66,9 @@ export function buildReleaseSubmissionData(data: WizardData): ReleaseSubmissionD
       metadataLanguage: track.meta.metadataLanguage,
       trackPersons: track.meta.trackPersons.map((person) => ({
         name: person.name,
-        role: person.role
+        role: person.role,
+        ...(person.platformProfiles?.length ? { platformProfiles: person.platformProfiles } : {}),
+        ...(person.isNewArtist ? { isNewArtist: true } : {})
       })),
       copyrightPct: track.meta.copyrightPct,
       relatedRightsPct: track.meta.relatedRightsPct,

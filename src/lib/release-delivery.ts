@@ -91,6 +91,19 @@ function readArtistCards(persons: unknown): ArtistCard[] {
   return [...cards.values()];
 }
 
+/** Performers of the release, then guests of single tracks the artist said something about. */
+function readAllArtistCards(data: Record<string, unknown>): ArtistCard[] {
+  const release = readArtistCards(data.persons);
+  const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+  const inTracks = readArtistCards(tracks.flatMap((track: { trackPersons?: unknown } | null) => (Array.isArray(track?.trackPersons) ? track.trackPersons : [])))
+    .filter((card) => card.state !== "unknown");
+  const same = (left: ArtistCard, right: ArtistCard) => left.name.toLowerCase() === right.name.toLowerCase();
+  return [
+    ...release.map((card) => (card.state === "unknown" ? inTracks.find((item) => same(item, card)) ?? card : card)),
+    ...inTracks.filter((card) => !release.some((item) => same(item, card)))
+  ];
+}
+
 /** An admin's edit of the people keeps what the artist said about those who stayed. */
 export function keepArtistChoice<T extends { name: string }>(next: T[], previous: unknown): T[] {
   const known = new Map<string, Record<string, unknown>>();
@@ -130,7 +143,7 @@ export function readReleaseDelivery(value: unknown): ReleaseDelivery {
           : `${mode === "exclude" ? "Все, кроме" : "Только"}: ${names}`;
 
   return {
-    artistCards: readArtistCards(data.persons),
+    artistCards: readAllArtistCards(data),
     genre: typeof data.genre === "string" ? data.genre.trim() : "",
     subgenre: typeof data.subgenre === "string" ? data.subgenre.trim() : "",
     platforms: {

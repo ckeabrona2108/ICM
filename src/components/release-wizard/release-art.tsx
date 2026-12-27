@@ -50,11 +50,17 @@ type PersonLike = Pick<PersonRole, "name" | "role" | "platformProfiles">;
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("ru-RU") === b.trim().toLocaleLowerCase("ru-RU");
 
-/** The photo from the chosen platform profile; Yandex Music first. A track author with the same name shares it. */
+/** In a track: the card chosen for this artist on the release, until the track has its own choice. */
+export function artistWithReleaseChoice(person: PersonRole, releasePersons: PersonRole[]): PersonRole {
+  if (person.platformProfiles?.length || person.isNewArtist || !person.name.trim()) return person;
+  const same = releasePersons.find((other) => sameName(other.name, person.name) && (other.platformProfiles?.length || other.isNewArtist));
+  return same ? { ...person, platformProfiles: same.platformProfiles, isNewArtist: same.isNewArtist } : person;
+}
+
+/** The photo from the chosen platform profiles, the first one that has it. */
 export function personPhoto(person: PersonLike, others: PersonLike[] = []): string | null {
   const own = [person, ...others.filter((other) => person.name.trim() && sameName(other.name, person.name))];
-  const profiles = own.flatMap((item) => item.platformProfiles ?? []).filter((profile) => profile.imageUrl);
-  return (profiles.find((profile) => profile.platform.toLowerCase().includes("yandex")) ?? profiles[0])?.imageUrl ?? null;
+  return own.flatMap((item) => item.platformProfiles ?? []).find((profile) => profile.imageUrl)?.imageUrl ?? null;
 }
 
 export function PersonAvatar({ src, className }: { src: string | null; className?: string }) {

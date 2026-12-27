@@ -258,12 +258,14 @@ export function ItunesCard() {
                         onChange={(trackPrice) => change({ trackPrice })}
                         options={ITUNES_TRACK_PRICES.map((item) => ({ value: item.id, label: `${item.rub} ₽ · ${item.name}` }))}
                         placeholder="Выберите цену"
+                        label="Цена трека"
                       />
                     </div>
                     {releasePrices.length > 0 ? (
                       <div>
                         <FieldLabel>Цена релиза целиком</FieldLabel>
                         <Select
+                          label="Цена релиза целиком"
                           value={settings.releasePrice || NO_PRICE}
                           onChange={(value) => change({ releasePrice: value === NO_PRICE ? "" : value })}
                           options={[
@@ -308,6 +310,7 @@ export function ItunesCard() {
                       <div className="mt-2 max-w-[280px] pl-8">
                         <Select
                           value={settings.lowPrice}
+                          label="Сниженная цена трека"
                           onChange={(lowPrice) => change({ lowPrice })}
                           options={ITUNES_LOW_PRICES.map((item) => ({ value: item.id, label: `${item.price} · ${item.name}` }))}
                         />

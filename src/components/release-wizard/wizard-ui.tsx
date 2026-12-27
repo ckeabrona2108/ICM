@@ -309,76 +309,7 @@ export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   );
 }
 
-interface SelectOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
-  /** Neighbours with the same group stand under its heading. */
-  group?: string;
-}
-
-function groupOptions(options: (SelectOption | string)[]) {
-  const parts: Array<{ group?: string; options: SelectOption[] }> = [];
-  for (const item of options) {
-    const option = typeof item === "string" ? { value: item, label: item } : item;
-    const last = parts[parts.length - 1];
-    if (last && last.group === option.group) last.options.push(option);
-    else parts.push({ group: option.group, options: [option] });
-  }
-  return parts;
-}
-
-const renderOption = (option: SelectOption) => (
-  <option key={option.value} value={option.value} disabled={option.disabled} className="bg-[#151516] text-white">
-    {option.label}
-  </option>
-);
-
-export function Select({
-  value,
-  onChange,
-  options,
-  placeholder
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: (SelectOption | string)[];
-  placeholder?: string;
-}) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          CONTROL_BASE,
-          "h-12 appearance-none px-4 pr-11",
-          !value && "text-white/50"
-        )}
-      >
-        <option value="" disabled>
-          {placeholder ?? "Выберите"}
-        </option>
-        {groupOptions(options).map((part) =>
-          part.group ? (
-            <optgroup key={part.group} label={part.group} className="bg-[#151516] text-white">
-              {part.options.map(renderOption)}
-            </optgroup>
-          ) : (
-            part.options.map(renderOption)
-          )
-        )}
-      </select>
-      <svg
-        className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
-        viewBox="0 0 16 16"
-        fill="none"
-      >
-        <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </div>
-  );
-}
+export { WizardSelect as Select } from "./wizard-select";
 
 export function Checkbox({
   checked,

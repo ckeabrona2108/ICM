@@ -717,7 +717,7 @@ export function StepTracks() {
               return (
                 <div
                   key={t.id}
-                  className="overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.02]"
+                  className="rounded-2xl border border-white/[0.09] bg-white/[0.02]"
                 >
                   <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="flex min-w-[220px] flex-1 items-center gap-3 sm:gap-4">

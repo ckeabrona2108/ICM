@@ -93,7 +93,7 @@ test(`mapCabinetReleaseToWizardSeed restores submissionData for ${status} with c
     }
   });
 
-  assert.equal(seed.upc, status === "changes_required" ? "123456789012" : "");
+  assert.equal(seed.upc, "123456789012", "an edit keeps the UPC of the release");
   assert.equal(seed.tracks?.[0]?.meta.isrc, "USRC17607839");
   assert.equal(seed.title, "Submission Title");
   assert.equal(seed.releaseKind, "standard");
@@ -146,7 +146,7 @@ test("mapCabinetReleaseToWizardSeed restores track audio from cabinet tracks whe
     ]
   });
 
-  assert.equal(seed.upc, status === "changes_required" ? "123456789012" : "");
+  assert.equal(seed.upc, "123456789012", "an edit keeps the UPC of the release");
   assert.equal(seed.tracks?.[0]?.meta.isrc, "USRC17607839");
   assert.equal(seed.tracks?.length, 1);
   assert.equal(seed.tracks?.[0]?.audioUrl, "/api/uploads/object/uploads/release-2/track.wav");

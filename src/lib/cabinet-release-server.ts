@@ -10,7 +10,7 @@ import type {
   ModerationRemark
 } from "@/lib/cabinet-types";
 import { getReleasePriorityFromRoles } from "@/lib/release-priority";
-import { listOpenVideoShotRejections } from "@/lib/video-shot-shared";
+import { listOpenVideoShotRejections, readTrackVideoShotFile } from "@/lib/video-shot-shared";
 import { getReleasePaymentDisplayFromRoles } from "@/lib/release-quota";
 import {
   getReleaseLifecycleStatus,
@@ -472,6 +472,15 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
       const rejections = listOpenVideoShotRejections(release.roles, release.track);
       return rejections.length > 0 ? rejections : undefined;
     })(),
+    videoShotTracks: release.track
+      .slice()
+      .sort((a, b) => a.index - b.index)
+      .map((track, position) => ({
+        trackId: track.id,
+        num: mappedTracks[position]?.num ?? position + 1,
+        title: track.title?.trim() || `Трек ${position + 1}`,
+        hasShot: readTrackVideoShotFile(track) !== null
+      })),
     sceneShowcase: getSceneShowcaseState(release.roles)
   };
 }

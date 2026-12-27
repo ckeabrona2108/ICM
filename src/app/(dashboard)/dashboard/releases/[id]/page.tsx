@@ -33,7 +33,7 @@ export default async function ReleaseDetailsPage({
   searchParams
 }: {
   params: { id: string };
-  searchParams?: { pay_order?: string; submitted?: string; pay?: string };
+  searchParams?: { pay_order?: string; video_shot?: string; submitted?: string; pay?: string };
 }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
@@ -118,7 +118,21 @@ export default async function ReleaseDetailsPage({
 
       <Card className="mb-4 mt-5">
         <CardContent className="grid gap-4 text-sm">
-            {paymentResult?.applied ? (
+            {payOrderId && searchParams?.video_shot === "1" ? (
+              paymentResult?.applied || paymentResult?.status === "already_confirmed" ? (
+                <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-emerald-100">
+                  Оплата прошла, видеошот отправлен. Мы проверим видео и отправим его на площадку. Сам релиз повторно проверять не нужно.
+                </p>
+              ) : paymentResult?.status === "canceled" ? (
+                <p className="rounded-xl border border-white/[0.12] bg-white/[0.05] px-3 py-2 text-white/85">
+                  Видеошот не добавлен. {describeYooKassaCancellation(paymentResult.cancellationReason)} Добавьте его ещё раз в разделе «Релизы».
+                </p>
+              ) : (
+                <p className="rounded-xl border border-white/[0.12] bg-white/[0.05] px-3 py-2 text-white/85">
+                  Оплата пока не подтверждена. Если вы оплатили, видеошот добавится сам в течение нескольких минут. Если нет, добавьте его ещё раз в разделе «Релизы».
+                </p>
+              )
+            ) : paymentResult?.applied ? (
               <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-emerald-100">
                 Оплата подтверждена. Релиз отправлен на модерацию.
               </p>

@@ -94,5 +94,7 @@ export interface CabinetRelease {
   submissionData?: unknown;
   /** Video shots an admin rejected that the artist still has to replace. */
   videoShotRejections?: Array<{ trackId: string; trackNumber: number; trackTitle: string; message: string }>;
+  /** Tracks with their database ids, for adding a video shot to a released one. */
+  videoShotTracks?: Array<{ trackId: string; num: number; title: string; hasShot: boolean }>;
   sceneShowcase?: import("@/lib/scene-showcase-state").SceneShowcaseState;
 }

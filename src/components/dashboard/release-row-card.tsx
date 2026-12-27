@@ -59,6 +59,7 @@ import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 import { PaymentStatusBadge } from "@/components/releases/payment-status-badge";
 import { StatusBadge } from "@/components/releases/status-badge";
 import { ReleaseChangesNotice } from "./release-changes-notice";
+import { AddVideoShotDialog } from "./add-video-shot-dialog";
 import { VideoShotRejectionNotice } from "./video-shot-rejection-notice";
 import { ModerationTimingNotice } from "./moderation-timing-notice";
 import { ReleaseModerationStepper } from "./release-moderation-stepper";
@@ -273,7 +274,17 @@ function ReleaseRowCardBase({
   const editLocked = (release.status === "moderation" && moderationClaimed) || Boolean(release.labelRelease);
   const isReleasedToStores =
     release.status === "approved" || release.status === "distributed" || release.status === "dsp_confirmed";
-  const videoShotHref = isReleasedToStores && !release.labelRelease ? `/dashboard/releases/${release.id}/edit?add=video-shot` : null;
+  // A video shot is added right here, with no edited copy and no second moderation of the release.
+  const canAddVideoShot = isReleasedToStores && !release.labelRelease;
+  const tracksWithoutShot = canAddVideoShot ? (release.videoShotTracks ?? []).filter((track) => !track.hasShot) : [];
+  const [videoShotDialog, setVideoShotDialog] = React.useState<{ open: boolean; trackId: string | null }>({ open: false, trackId: null });
+  // Kept while the window is open: once a shot is sent its track leaves the list above.
+  const [videoShotOptions, setVideoShotOptions] = React.useState(tracksWithoutShot);
+  const openVideoShotDialog = (trackId: string | null) => {
+    setVideoShotOptions(trackId ? tracksWithoutShot.filter((track) => track.trackId === trackId) : tracksWithoutShot);
+    setVideoShotDialog({ open: true, trackId });
+  };
+  const closeVideoShotDialog = React.useCallback(() => setVideoShotDialog((state) => ({ ...state, open: false })), []);
   const isDraftCardClickable = allowDraftDelete && release.status === "draft";
   const canRequestReleaseDeletion = release.status !== "draft" && !release.labelRelease;
   const coverHref = resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null });
@@ -341,7 +352,8 @@ function ReleaseRowCardBase({
         const hasVideo =
           hasTrackFile(submissionTrack?.videoFile) ||
           hasTrackFile(submissionTrack?.videoClipFile);
-        const hasVideoShot = hasOwnVideoShot(submissionTrack);
+        const hasVideoShot =
+          hasOwnVideoShot(submissionTrack) || Boolean(release.videoShotTracks?.some((item) => item.num === track.num && item.hasShot));
         const audioUrl = resolveFileRefUrl(submissionTrack?.audioFile);
 
         return {
@@ -367,7 +379,7 @@ function ReleaseRowCardBase({
           }
         };
       }),
-    [artist, displayTracks]
+    [artist, displayTracks, release.videoShotTracks]
   );
 
   // Smart Link создаётся только для принятых релизов с UPC — у остальных кнопка вела бы в никуда.
@@ -870,8 +882,18 @@ function ReleaseRowCardBase({
           <VideoShotRejectionNotice key={rejection.trackId} releaseId={release.id} rejection={rejection} />
         ))}
 
-        {videoShotHref && !release.videoShotRejections?.length && !trackServices.some((track) => track.services.videoShot) ? (
-          <VideoShotHint href={videoShotHref} />
+        {tracksWithoutShot.length > 0 && tracksWithoutShot.length === release.videoShotTracks?.length ? (
+          <VideoShotHint onAdd={() => openVideoShotDialog(null)} />
+        ) : null}
+
+        {canAddVideoShot ? (
+          <AddVideoShotDialog
+            open={videoShotDialog.open}
+            releaseId={release.id}
+            tracks={videoShotOptions}
+            initialTrackId={videoShotDialog.trackId}
+            onClose={closeVideoShotDialog}
+          />
         ) : null}
 
         {/* tracklist */}
@@ -923,6 +945,7 @@ function ReleaseRowCardBase({
                     </div>
                     {displayTracks.map((t) => {
                       const extra = trackServices.find((item) => item.trackNum === t.num);
+                      const addShotTrack = tracksWithoutShot.find((item) => item.num === t.num);
                       return (
                         <TrackRow
                           key={t.num}
@@ -936,7 +959,7 @@ function ReleaseRowCardBase({
                           audioUrl={extra?.audioUrl}
                           explicit={extra?.explicit}
                           services={extra?.services}
-                          addVideoShotHref={videoShotHref}
+                          onAddVideoShot={addShotTrack ? () => openVideoShotDialog(addShotTrack.trackId) : undefined}
                           selected={isQuickPreviewOpen && quickPreviewTrackNum === t.num}
                           onOpen={(event) => openTrackQuickPreview(t.num, event)}
                         />
@@ -1504,7 +1527,7 @@ const TRACK_GRID = "xl:grid xl:grid-cols-[76px_minmax(0,2.2fr)_minmax(0,1.3fr)_9
 const VIDEO_SHOT_HINT_KEY = "icm:video-shot-hint:dismissed";
 
 /** Quiet one-line offer above the track list of a released release without a video shot. */
-function VideoShotHint({ href }: { href: string }) {
+function VideoShotHint({ onAdd }: { onAdd: () => void }) {
   const [hidden, setHidden] = React.useState(true);
   React.useEffect(() => {
     try {
@@ -1522,13 +1545,14 @@ function VideoShotHint({ href }: { href: string }) {
       <p className="min-w-0 flex-1 basis-[calc(100%-44px)] text-[13px] leading-[1.45] text-white/60 sm:basis-auto">
         <span className="font-semibold text-white/85">Добавьте видеошот</span> — он крутится в Яндекс Музыке и Spotify вместо обложки.
       </p>
-      <Link
-        href={href}
+      <button
+        type="button"
+        onClick={onAdd}
         className="ml-11 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border sm:ml-0 border-white/[0.12] px-3 text-[12.5px] font-semibold text-white/85 transition-[transform,border-color,color] duration-150 hover:border-white/25 hover:text-white active:scale-[0.97]"
       >
         <Plus className="h-3.5 w-3.5" />
         Видеошот
-      </Link>
+      </button>
       <button
         type="button"
         aria-label="Скрыть подсказку"
@@ -1548,18 +1572,21 @@ function VideoShotHint({ href }: { href: string }) {
   );
 }
 
-/** «＋ Видеошот» on a released track: opens an edited copy on the tracks step. */
-function AddVideoShotButton({ href }: { href: string }) {
+/** «＋ Видеошот» on a released track: opens the upload window. */
+function AddVideoShotButton({ onAdd }: { onAdd: () => void }) {
   return (
     <span className="group/svc relative inline-flex">
-      <Link
-        href={href}
-        onClick={(event) => event.stopPropagation()}
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onAdd();
+        }}
         aria-label="Добавить видеошот"
         className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-dashed border-white/[0.16] text-white/45 transition-[transform,color,border-color] duration-150 hover:border-white/[0.3] hover:text-white active:scale-[0.94]"
       >
         <Plus className="h-4 w-4" />
-      </Link>
+      </button>
       <span
         role="tooltip"
         className="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-20 translate-y-[2px] whitespace-nowrap rounded-[10px] bg-[#272728] px-3 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] transition-[opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover/svc:translate-y-0 group-hover/svc:opacity-100"
@@ -1616,7 +1643,7 @@ function TrackRow({
   audioUrl,
   explicit,
   services,
-  addVideoShotHref,
+  onAddVideoShot,
   selected,
   onOpen
 }: {
@@ -1631,7 +1658,7 @@ function TrackRow({
   explicit?: boolean;
   services?: { ringtone: boolean; plainText: boolean; syncedText: boolean; video: boolean; videoShot: boolean };
   /** Released track without a video shot: the last icon becomes «＋ Видеошот». */
-  addVideoShotHref?: string | null;
+  onAddVideoShot?: () => void;
   selected: boolean;
   onOpen: (event: React.MouseEvent | React.KeyboardEvent) => void;
 }) {
@@ -1738,8 +1765,8 @@ function TrackRow({
         <TrackServiceIndicator label="Текст трека" enabled={Boolean(services?.plainText)} icon={<Type className="h-4 w-4" />} />
         <TrackServiceIndicator label="Синхронизированный текст" enabled={Boolean(services?.syncedText)} icon={<ScrollText className="h-4 w-4" />} />
         <TrackServiceIndicator label="Клип" enabled={Boolean(services?.video)} icon={<Video className="h-4 w-4" />} />
-        {addVideoShotHref && !services?.videoShot ? (
-          <AddVideoShotButton href={addVideoShotHref} />
+        {onAddVideoShot ? (
+          <AddVideoShotButton onAdd={onAddVideoShot} />
         ) : (
           <TrackServiceIndicator label="Видеошот" enabled={Boolean(services?.videoShot)} icon={<Clapperboard className="h-4 w-4" />} />
         )}

@@ -5,6 +5,7 @@ import { deliverUserNotificationSafely } from "@/lib/notification-delivery-servi
 import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { buildReleaseCoverCandidateUrls } from "@/lib/release-cover";
 import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
+import { notifyVideoShotWaiting, withSubmissionVideoShot } from "@/lib/video-shot-attach";
 import {
   describeVideoShotRejection,
   isOwnVideoShotUpload,
@@ -223,28 +224,13 @@ export async function replaceRejectedVideoShot(params: {
     return { ok: false, status: 409, error: "Этот видеошот сейчас не нужно заменять." };
   }
 
-  // The cabinet and the admin card read the wizard form first, so the file is replaced there too.
-  const root = { ...(asRecord(release.roles) ?? {}) };
-  const submission = asRecord(root.submissionData);
   const position = release.track.findIndex((item) => item.id === track.id);
-  if (submission && Array.isArray(submission.tracks) && asRecord(submission.tracks[position])) {
-    const tracks = [...submission.tracks];
-    tracks[position] = {
-      ...(asRecord(tracks[position]) ?? {}),
-      videoShotFile: {
-        storageKey,
-        url: params.file.url ?? "",
-        fileName: params.file.fileName ?? storageKey.split("/").pop(),
-        contentType: params.file.contentType ?? "video/mp4",
-        sizeBytes: params.file.sizeBytes
-      }
-    };
-    root.submissionData = { ...submission, tracks };
-  }
+  const root = withSubmissionVideoShot(asRecord(release.roles) ?? {}, position, { ...params.file, storageKey });
 
   await params.prisma.$transaction([
     params.prisma.track.update({ where: { id: track.id }, data: { video_shot: storageKey } }),
     params.prisma.release.update({ where: { id: release.id }, data: { roles: root as Prisma.InputJsonValue } })
   ]);
+  await notifyVideoShotWaiting(params.prisma, { releaseId: release.id, trackId: track.id, replaced: true });
   return { ok: true };
 }

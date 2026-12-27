@@ -4,21 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Loader2, Upload } from "lucide-react";
 
-import { uploadBrowserBlobToStorage } from "@/lib/browser-storage-upload";
-import { checkVideoShotFileLength, VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
-
-const MAX_BYTES = 200 * 1024 * 1024;
-
-function contentTypeFor(file: File): string | null {
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".mp4")) return "video/mp4";
-  if (name.endsWith(".mov")) return "video/quicktime";
-  return null;
-}
-
-function safeFileName(name: string): string {
-  return name.trim().replace(/[^a-zA-Z0-9._-]+/gu, "_").replace(/_+/gu, "_").slice(0, 120) || "video.mp4";
-}
+import { VIDEO_SHOT_LENGTH_HINT } from "@/lib/video-shot-duration";
+import { checkVideoShotFile, sendVideoShot, VIDEO_SHOT_ACCEPT } from "@/lib/video-shot-upload";
 
 /**
  * A video shot an admin rejected: the reason and a button to upload a new file. The new file goes
@@ -38,46 +25,15 @@ export function VideoShotRejectionNotice({
   const [done, setDone] = React.useState(false);
 
   const upload = async (file: File) => {
-    const contentType = contentTypeFor(file);
-    if (!contentType) {
-      setError("Подойдёт видео в формате MP4 или MOV.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError("Файл больше 200 МБ.");
-      return;
-    }
-    const lengthProblem = await checkVideoShotFileLength(file);
-    if (lengthProblem) {
-      setError(lengthProblem);
+    const problem = await checkVideoShotFile(file);
+    if (problem) {
+      setError(problem);
       return;
     }
     setError(null);
     setProgress(0);
     try {
-      const uploaded = await uploadBrowserBlobToStorage({
-        fileName: safeFileName(file.name),
-        contentType,
-        kind: "audio",
-        blob: file,
-        onProgress: (loaded, total) => setProgress(total > 0 ? Math.round((loaded / total) * 100) : 0)
-      });
-      const response = await fetch(`/api/releases/${releaseId}/video-shot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          trackId: rejection.trackId,
-          file: {
-            storageKey: uploaded.key,
-            url: uploaded.publicUrl ?? "",
-            fileName: file.name,
-            contentType,
-            sizeBytes: file.size
-          }
-        })
-      });
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? "Не удалось сохранить видеошот.");
+      await sendVideoShot({ releaseId, trackId: rejection.trackId, file, onProgress: setProgress });
       setDone(true);
       router.refresh();
     } catch (uploadError) {
@@ -110,7 +66,7 @@ export function VideoShotRejectionNotice({
           <input
             ref={inputRef}
             type="file"
-            accept=".mp4,.mov,video/mp4,video/quicktime"
+            accept={VIDEO_SHOT_ACCEPT}
             className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0];

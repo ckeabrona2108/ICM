@@ -46,6 +46,7 @@ import {
   describeSurplusCoverage,
   ORDER_SURPLUS_KEY
 } from "@/lib/release-order-surplus";
+import { attachVideoShot, notifyVideoShotWaiting, readVideoShotUpload, VIDEO_SHOT_ORDER_PURPOSE } from "@/lib/video-shot-attach";
 import { sendAiTokensCreditedEmail, sendAiTokensPendingEmail } from "@/lib/user-event-email";
 import {
   getYooKassaPayment,
@@ -291,6 +292,59 @@ async function notifyAdminsSurplusReleasePayment(
   }
 }
 
+/** 150 ₽ for a video shot of a released track: the file waiting on the order goes on the track. */
+async function applyVideoShotOrder(
+  prisma: PrismaClient,
+  order: { id: string; userId: string; type: OrderType; metadata: unknown }
+): Promise<void> {
+  const applied = await prisma.$transaction(async (tx) => {
+    // The webhook, the return page and the timer may bring the same payment: only one applies it.
+    // The file is read here: the artist may have picked another one while the invoice was open.
+    await tx.$executeRaw`SELECT id FROM icecream.orders WHERE id = ${order.id}::uuid FOR UPDATE`;
+    const fresh = await tx.orders.findUnique({ where: { id: order.id }, select: { confirmed: true, metadata: true } });
+    if (!fresh || fresh.confirmed) return null;
+    const metadata = readMetadata(fresh.metadata);
+    const releaseId = typeof metadata.releaseId === "string" ? metadata.releaseId : "";
+    const trackId = typeof metadata.trackId === "string" ? metadata.trackId : "";
+    const file = readVideoShotUpload(metadata.file);
+    const outcome = file && releaseId && trackId
+      ? await attachVideoShot(tx, { userId: order.userId, releaseId, trackId, file })
+      : ("no_track" as const);
+    const surplus = outcome === "occupied" || outcome === "no_track";
+    await tx.orders.update({
+      where: { id: order.id },
+      data: {
+        confirmed: true,
+        ...(surplus
+          ? {
+              metadata: {
+                ...metadata,
+                [ORDER_SURPLUS_KEY]: { coveredBy: "no_supplement_due", detectedAt: new Date().toISOString() }
+              } as Prisma.InputJsonValue
+            }
+          : {})
+      }
+    });
+    return { outcome, surplus, releaseId, trackId, metadata };
+  });
+  await setOrderPaymentStatus({ prisma, orderId: order.id, status: "completed", completedAt: new Date() });
+  if (!applied) return;
+  if (applied.surplus) {
+    const release = await prisma.release.findUnique({ where: { id: applied.releaseId }, select: { title: true } }).catch(() => null);
+    await notifyAdminsSurplusReleasePayment(prisma, {
+      orderId: order.id,
+      releaseId: applied.releaseId,
+      releaseTitle: release?.title?.trim() || "Без названия",
+      amountRub: readExpectedAmountRub(applied.metadata),
+      providerPaymentId: readProviderPaymentId(applied.metadata),
+      coveredBy: "no_supplement_due"
+    });
+    return;
+  }
+  await notifyVideoShotWaiting(prisma, { releaseId: applied.releaseId, trackId: applied.trackId });
+  await recordReferralPaymentSafely(prisma, order);
+}
+
 async function applyConfirmedOrder(params: {
   prisma: PrismaClient;
   order: {
@@ -434,6 +488,11 @@ async function applyConfirmedOrder(params: {
       status: "completed",
       completedAt: new Date()
     });
+    return;
+  }
+
+  if (params.order.type === "release" && purpose === VIDEO_SHOT_ORDER_PURPOSE) {
+    await applyVideoShotOrder(params.prisma, params.order);
     return;
   }
 

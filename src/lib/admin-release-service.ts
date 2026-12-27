@@ -16,7 +16,8 @@ import { deliverUserNotificationSafely } from "@/lib/notification-delivery-servi
 import { buildReleaseApprovedVkMessage, buildSnippetStudioHref } from "@/lib/vk-messages";
 import type { ModerationRemark } from "@/lib/cabinet-types";
 import { withReleaseDeletionApproved } from "@/lib/release-deletion-state";
-import { withReleaseTimelineStamp } from "@/lib/release-timeline";
+import { readReleaseTimeline, withReleaseTimelineStamp } from "@/lib/release-timeline";
+import { directVideoShotToKeep, withSubmissionVideoShot } from "@/lib/video-shot-attach";
 import { createAdminLog } from "@/lib/admin-log-service";
 import { recordShipment } from "@/lib/moderation-report";
 import { isReleaseAwaitingPayment } from "@/lib/release-awaiting-payment";
@@ -240,7 +241,10 @@ async function mergeResubmittedCopyIntoSource(params: {
         id: true,
         userId: true,
         roles: true,
-        track: { select: { id: true, isrc: true, title: true, partner_code: true }, orderBy: { index: "asc" } }
+        track: {
+          select: { id: true, isrc: true, title: true, partner_code: true, video_shot: true, video: true },
+          orderBy: { index: "asc" }
+        }
       }
     })
   ]);
@@ -255,7 +259,22 @@ async function mergeResubmittedCopyIntoSource(params: {
     sourceRoles.submissionData = submission;
   }
   delete sourceRoles.resubmission;
-  const mergedRoles = resetNeedsChangesFlags(sourceRoles);
+  const pairedSourceIds = pairCopyTracksWithSource(copy.track, source.track);
+  // A video shot added directly while this edit was open is not in the copy: it stays.
+  const copyCreatedAt = readReleaseTimeline(copy.roles, { moderationStartedAt: null }).createdAt;
+  const keptVideoShots = copy.track.map((track, index) =>
+    directVideoShotToKeep({
+      sourceRoles: source.roles,
+      sourceTrack: source.track.find((item) => item.id === pairedSourceIds[index]),
+      copyVideoShot: track.video_shot,
+      copyCreatedAt
+    })
+  );
+  const rolesWithShots = keptVideoShots.reduce<Record<string, unknown>>(
+    (roles, file, index) => (file ? withSubmissionVideoShot(roles, index, file) : roles),
+    sourceRoles
+  );
+  const mergedRoles = resetNeedsChangesFlags(rolesWithShots);
 
   const copyRoles = withReleaseDeletionApproved(withoutReleaseModerationClaim(copy.roles), {
     adminId: params.adminId
@@ -293,12 +312,11 @@ async function mergeResubmittedCopyIntoSource(params: {
         upc: params.upc,
         rejectReason: null,
         moderatorComment: null,
-        roles: withReleaseTimelineStamp(mergedRoles ?? sourceRoles, "approvedAt") as Prisma.InputJsonValue
+        roles: withReleaseTimelineStamp(mergedRoles ?? rolesWithShots, "approvedAt") as Prisma.InputJsonValue
       }
     });
 
     // Tracks are updated in place to keep ids that reports and royalties point to.
-    const pairedSourceIds = pairCopyTracksWithSource(copy.track, source.track);
     for (const [index, track] of copy.track.entries()) {
       const data = {
         title: track.title,
@@ -321,7 +339,7 @@ async function mergeResubmittedCopyIntoSource(params: {
         ringtone: track.ringtone,
         video: track.video,
         author_rights: track.author_rights,
-        video_shot: track.video_shot,
+        video_shot: keptVideoShots[index]?.storageKey ?? track.video_shot,
         index: track.index
       };
       const existingTrackId = pairedSourceIds[index];

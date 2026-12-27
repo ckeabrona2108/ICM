@@ -134,3 +134,22 @@ test("the tab of releases that did not pass: only sent back ones, the nearest te
   const kept = gut(null), late = gut("2027-01-20T00:00:00.000Z"), soon = gut("2027-01-02T00:00:00.000Z"), gone = gut("2026-12-01T00:00:00.000Z", true);
   assert.deepEqual(sortByGutTerm([kept, late, gone, soon]), [gone, soon, late, kept]);
 });
+
+test("names with the legal name in brackets or with a bar are the same artist", () => {
+  assert.equal(sharesArtist("NICK'", "NICK' (Фамилия Имя Отчество, Другая Фамилия)"), true);
+  assert.equal(sharesArtist("ONE$, Two", "ONE$(Фамилия Имя Отчество), Two(Фамилия Имя"), true);
+  assert.equal(sharesArtist("Three (1234567890)", "Three (Фамилия Имя)"), true);
+  assert.equal(sharesArtist("AB, CD", "AB | CD"), true);
+});
+
+test("a release without an artist is recognised by the cabinet, never by one title", () => {
+  const nameless = (id: string, title: string, owner: string, name = ""): MatchRelease => ({ ...release(id, "", title), owner: { id: owner, name } });
+  const rows = [["GUT200098", "Артист А", "Сленг"], ["GUT200188", "Артист А", "Время"], ["GUT200287", "Артист Б", "Время"], ["GUT200030", "Артист В", "Никогда"]];
+  const out = match(rows, [nameless("a", "Сленг", "u1"), nameless("b", "Время", "u1"), nameless("c", "Время", "u2", "Артист Б"), nameless("d", "Никогда", "u3", "Кабинет 3")]);
+  assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", "c", null]);
+  assert.equal(out[0]!.byOwner, true);
+  assert.match(out[3]!.issue!, /артист в нём не записан. Кабинет: Кабинет 3/u);
+  // Two artists of one cabinet with the same title: nobody gets it by luck twice.
+  const both = match([...rows.slice(0, 2), ["GUT200500", "Артист А, X", "Другое"]], [nameless("a", "Сленг", "u1"), nameless("b", "Время", "u1"), nameless("b2", "Время", "u1")]);
+  assert.match(both[1]!.issue!, /2 таких релиза/u);
+});

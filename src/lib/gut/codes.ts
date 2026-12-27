@@ -73,7 +73,8 @@ export function nameKey(value: string | null | undefined): string {
 
 function artistKeys(value: string | null | undefined): string[] {
   return (value ?? "")
-    .split(/\s*[,;&/]\s*|\s+(?:feat|ft|prod|x|х)\.?\s+/iu)
+    // «NICK (Фамилия Имя)», «Фамилия Имя (NICK)»: either part may be the stage name.
+    .split(/\s*[,;&/|()]\s*|\s+(?:feat|ft|prod|x|х)\.?\s+/iu)
     .map(nameKey)
     .filter(Boolean);
 }
@@ -184,6 +185,8 @@ export interface MatchRelease {
   title: string;
   artist: string;
   tracks: MatchTrack[];
+  /** The cabinet: old releases may have no artist written at all. */
+  owner?: { id: string; name: string };
 }
 export interface LegacyMatch {
   block: LegacyBlock;
@@ -191,6 +194,28 @@ export interface LegacyMatch {
   /** Track for each number of the block; empty when nothing is linked. */
   tracks: MatchTrack[];
   issue: string | null;
+  /** The release has no artist; it was recognised by the cabinet. */
+  byOwner?: boolean;
+}
+
+/**
+ * Which cabinet an artist of the sheet belongs to, told by titles: two different titles of one
+ * artist found in one cabinet are not a coincidence, a single «Время» may well be.
+ */
+function artistCabinets(blocks: LegacyBlock[], byTitle: Map<string, MatchRelease[]>) {
+  const titles = new Map<string, Set<string>>();
+  for (const block of blocks) {
+    const title = nameKey(block.title);
+    for (const release of byTitle.get(title) ?? []) {
+      if (!release.owner || (release.artist && !sharesArtist(block.artist, release.artist))) continue;
+      for (const artist of artistKeys(block.artist)) {
+        const key = `${artist} ${release.owner.id}`;
+        titles.set(key, (titles.get(key) ?? new Set()).add(title));
+      }
+    }
+  }
+  return (block: LegacyBlock, release: MatchRelease) =>
+    Boolean(release.owner) && artistKeys(block.artist).some((artist) => (titles.get(`${artist} ${release.owner!.id}`)?.size ?? 0) >= 2);
 }
 
 /** Finds our release for every block. Anything doubtful is left unlinked, with the reason in `issue`. */
@@ -202,6 +227,7 @@ export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[
   }
   const sameBlock = (a: LegacyBlock, b: LegacyBlock) => a !== b && nameKey(a.title) !== "" && nameKey(a.title) === nameKey(b.title) && sharesArtist(a.artist, b.artist);
   const usedTracks = new Set<string>();
+  const inCabinet = artistCabinets(blocks, byTitle);
 
   const matches = blocks.map((block): LegacyMatch => {
     const none = (issue: string | null): LegacyMatch => ({ block, release: null, tracks: [], issue });
@@ -209,17 +235,22 @@ export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[
     const twins = blocks.filter((other) => sameBlock(block, other));
     if (twins.length > 0) return none(`Этот релиз есть в таблице ещё раз: ${twins.map((twin) => describeGuts(twin.numbers)).join(", ")}`);
     const titled = byTitle.get(nameKey(block.title)) ?? [];
-    const found = titled.filter((release) => sharesArtist(block.artist, release.artist));
+    const named = titled.filter((release) => sharesArtist(block.artist, release.artist));
+    const nameless = titled.filter((release) => !release.artist);
+    const found = named.length > 0 ? named : nameless.filter((release) => sharesArtist(block.artist, release.owner?.name) || inCabinet(block, release));
+    const byOwner = named.length === 0;
     if (found.length > 1) return none(`На сайте ${found.length} таких релиза, выберите нужный`);
     if (found.length === 0) {
-      return none(titled.length > 0 ? `На сайте релиз с таким названием у другого артиста: ${titled[0]!.artist || "без имени"}` : null);
+      if (nameless.length > 0) return none(`На сайте есть такой релиз, но артист в нём не записан. Кабинет: ${nameless.map((release) => release.owner?.name || "без имени").join(", ")}`);
+      return none(titled.length > 0 ? `На сайте релиз с таким названием у другого артиста: ${titled[0]!.artist}` : null);
     }
     const release = found[0]!;
     if (release.tracks.length !== block.numbers.length) {
       return none(`Кодов ${block.numbers.length}, а треков в релизе на сайте ${release.tracks.length}`);
     }
+    if (release.tracks.some((track) => usedTracks.has(track.id))) return none("Этот релиз на сайте подходит сразу к двум строкам таблицы");
     release.tracks.forEach((track) => usedTracks.add(track.id));
-    return { block, release, tracks: release.tracks, issue: null };
+    return { block, release, tracks: release.tracks, issue: null, ...(byOwner ? { byOwner } : {}) };
   });
 
   // Albums whose tracks stand line by line under their own names.

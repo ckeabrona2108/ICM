@@ -115,7 +115,7 @@ function ImportPanel({ first, onDone }: { first: boolean; onDone: () => void }) 
       {report ? (
         <div className="mt-4 space-y-3 text-[13.5px] text-white/80">
           <p>
-            В файле кодов: {report.codes}, последний {report.last}. Новых для реестра: {report.added}.
+            В файле кодов: {report.codes}, последний {report.last}. Новых для реестра: {report.added}.{report.relinked > 0 ? ` Уже записанных, которым нашли релиз: ${report.relinked}.` : ""}
           </p>
           <p>
             Привяжем к релизам на сайте: {report.linkedCodes} (релизов {report.linkedReleases}). Нет на сайте, останутся строками: {report.notOnSite}. Проверить вручную: {report.issues.length}.
@@ -132,7 +132,20 @@ function ImportPanel({ first, onDone }: { first: boolean; onDone: () => void }) 
               ))}
             </ul>
           ) : null}
-          {file && report.added > 0 ? (
+          {report.byOwner.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-white/70">Артист в релизе не записан, узнали по кабинету: {report.byOwner.length}. Просмотрите список</summary>
+              <ul className="mt-2 max-h-[260px] space-y-1.5 overflow-y-auto rounded-xl bg-black/20 p-3">
+                {report.byOwner.map((item) => (
+                  <li key={item.codes}>
+                    <span className="font-mono text-white">{item.codes}</span> {item.artist} — {item.title}
+                    <span className="block text-[13px] text-white/55">Кабинет: {item.owner || "без имени"}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {file && report.added + report.relinked > 0 ? (
             <button type="button" disabled={busy} onClick={() => void send(file, true)} className={primary}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Записать в реестр
             </button>

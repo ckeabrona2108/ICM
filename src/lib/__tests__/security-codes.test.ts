@@ -96,7 +96,8 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, condition]) => {
     const value = row[key as keyof Row];
     if (condition && typeof condition === "object" && !(condition instanceof Date)) {
-      const ops = condition as { gt?: Date | number; lt?: number; not?: unknown };
+      const ops = condition as { gt?: Date | number; lt?: number; not?: unknown; in?: unknown[] };
+      if (ops.in) return ops.in.includes(value);
       if ("gt" in ops) return value !== null && (value as Date | number) > (ops.gt as Date | number);
       if ("lt" in ops) return (value as number) < (ops.lt as number);
       if ("not" in ops) return value !== ops.not;

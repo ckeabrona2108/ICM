@@ -272,7 +272,7 @@ export async function issueSecurityCode(
   if (!allowed) return { ok: false, error: "channel_unavailable" };
 
   const recent = await db.security_codes.findMany({
-    where: { user_id: params.userId, created_at: { gt: new Date(now.getTime() - 60 * 60_000) } },
+    where: { user_id: params.userId, action: { in: [...SECURITY_ACTIONS] }, created_at: { gt: new Date(now.getTime() - 60 * 60_000) } },
     orderBy: { created_at: "desc" },
     select: { created_at: true, action: true, channel: true }
   });

@@ -11,6 +11,7 @@ import { PARTNER_RELEASE_MASTER_PREFIX, readPartnerReleaseMaster } from "@/lib/p
 import { PartnerProjectStorageError, signPartnerReleaseMasterDownload } from "@/lib/partner-project-storage";
 import { prisma } from "@/lib/prisma";
 import { isPublicStreamableStorageKey } from "@/lib/storage-object-access";
+import { safeStoredContentType } from "@/lib/stored-content-type";
 import {
   authorizeStorageReadRequest,
   handleAuthorizedStorageUpload
@@ -38,25 +39,6 @@ function resolveObjectPaths(segments: string[]) {
   const filePath = path.join(LOCAL_STORAGE_ROOT, relativePath);
   const metaPath = `${filePath}.meta.json`;
   return { filePath, metaPath };
-}
-
-function inferContentType(filePath: string): string {
-  const extension = path.extname(filePath).toLowerCase();
-  if (extension === ".png") return "image/png";
-  if (extension === ".jpg" || extension === ".jpeg" || extension === ".jpe" || extension === ".jfif") return "image/jpeg";
-  if (extension === ".webp") return "image/webp";
-  if (extension === ".wav") return "audio/wav";
-  if (extension === ".mp3") return "audio/mpeg";
-  if (extension === ".flac") return "audio/flac";
-  if (extension === ".pdf") return "application/pdf";
-  return "application/octet-stream";
-}
-
-function resolveStreamContentType(key: string, contentType: string | null): string {
-  if (contentType && contentType !== "application/octet-stream" && contentType !== "binary/octet-stream") {
-    return contentType;
-  }
-  return inferContentType(key);
 }
 
 async function probeHttpHeadStatus(url: string): Promise<number | null> {
@@ -168,7 +150,8 @@ export async function GET(
           headers: {
             "Accept-Ranges": "bytes",
             "Cache-Control": "private, max-age=60",
-            "Content-Type": resolveStreamContentType(resolvedStorageKey, storedObject.contentType),
+            "Content-Type": safeStoredContentType(resolvedStorageKey, storedObject.contentType),
+            "X-Content-Type-Options": "nosniff",
             ...(storedObject.contentLength !== null
               ? { "Content-Length": String(storedObject.contentLength) }
               : {}),
@@ -213,7 +196,8 @@ export async function GET(
           headers: {
             // File names carry the upload time, so the same address keeps the same picture.
             "Cache-Control": resolvedStorageKey === requestedKey ? "private, max-age=3600, stale-while-revalidate=86400" : "private, max-age=60",
-            "Content-Type": resolveStreamContentType(resolvedStorageKey, storedObject.contentType),
+            "Content-Type": safeStoredContentType(resolvedStorageKey, storedObject.contentType),
+            "X-Content-Type-Options": "nosniff",
             ...(storedObject.contentLength !== null
               ? { "Content-Length": String(storedObject.contentLength) }
               : {}),
@@ -296,7 +280,8 @@ export async function GET(
   if (resolvedStorageKey) {
     const signed = await createPresignedDownload({
       key: resolvedStorageKey,
-      expiresIn: 600
+      expiresIn: 600,
+      responseContentType: safeStoredContentType(resolvedStorageKey)
     });
     const signedUrl = new URL(signed.url, request.url);
     const requestUrl = new URL(request.url);
@@ -330,13 +315,13 @@ export async function GET(
   }
 
   const body = await readFile(resolvedFilePath);
-  let contentType = inferContentType(resolvedFilePath);
+  let storedType: string | null = null;
 
   try {
     const metaRaw = await readFile(resolvedMetaPath, "utf8");
     const meta = JSON.parse(metaRaw) as { contentType?: string };
     if (typeof meta.contentType === "string" && meta.contentType.trim()) {
-      contentType = meta.contentType.trim();
+      storedType = meta.contentType;
     }
   } catch {
     // Metadata is optional for local debug storage.
@@ -358,7 +343,8 @@ export async function GET(
   const response = new NextResponse(responseBody, {
     status: byteRange ? 206 : 200,
     headers: {
-      "Content-Type": url.searchParams.get("contentType") || contentType,
+      "Content-Type": safeStoredContentType(resolvedFilePath, storedType),
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=60",
       "Accept-Ranges": "bytes",
       "Content-Length": String(responseBody.byteLength),

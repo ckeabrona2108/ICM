@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { listUserExpenseRequests } from "@/lib/expense-requests";
 import { prisma } from "@/lib/prisma";
 import { streamStoredObject } from "@/lib/s3";
+import { safeStoredContentType } from "@/lib/stored-content-type";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
   if (!stored) return NextResponse.json({ error: "Чек не найден." }, { status: 404 });
   return new NextResponse(stored.body, {
     headers: {
-      "Content-Type": found.payment.receiptType || stored.contentType || "application/octet-stream",
+      "Content-Type": safeStoredContentType(found.payment.receiptKey, found.payment.receiptType || stored.contentType),
       "Content-Disposition": "inline",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff"

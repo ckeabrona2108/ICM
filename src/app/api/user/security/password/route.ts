@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { requireSecurityCode } from "@/lib/security-code-route";
 import { notifySecurityEvent } from "@/lib/security-codes";
+import { signOutMark } from "@/lib/sign-in-revocation";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,12 @@ export async function POST(request: Request) {
   const securityCode = await requireSecurityCode(userId, "password");
   if (!securityCode.ok) return securityCode.response;
 
-  await prisma.user.update({ where: { id: userId }, data: { password: await hashPassword(parsed.data.newPassword) } });
+  const password = await hashPassword(parsed.data.newPassword);
+  // Every other device signs in again; the one changing the password stays.
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { password }, select: { id: true } }),
+    prisma.security_codes.create({ data: signOutMark(userId, session.signInId), select: { id: true } })
+  ]);
   await notifyPasswordChanged({ user, kind: "changed", baseUrl: resolveAppBaseUrl(request) });
   await notifySecurityEvent(prisma, {
     userId,
@@ -60,5 +66,6 @@ export async function POST(request: Request) {
     message: "Пароль для входа в ICECREAMMUSIC только что сменили.",
     skip: ["email"]
   });
-  return NextResponse.json({ ok: true });
+  // A sign-in from before sign-ins had names cannot be kept apart from the others.
+  return NextResponse.json({ ok: true, signInAgain: !session.signInId });
 }

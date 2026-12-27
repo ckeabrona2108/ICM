@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { signOut } from "next-auth/react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -49,7 +50,8 @@ export function AccountSecurityCard() {
   const securityCode = useSecurityCode();
   const [state, setState] = React.useState<SecurityState | null>(null);
   const [notice, setNotice] = React.useState<Notice>(null);
-  const [busy, setBusy] = React.useState<"email" | "verify" | "password" | "link" | null>(null);
+  const [busy, setBusy] = React.useState<"email" | "verify" | "password" | "link" | "devices" | null>(null);
+  const [confirmingDevices, setConfirmingDevices] = React.useState(false);
   const [emailFormOpen, setEmailFormOpen] = React.useState(false);
   const [emailForm, setEmailForm] = React.useState({ email: "", currentPassword: "" });
   const [passwordForm, setPasswordForm] = React.useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -83,8 +85,22 @@ export function AccountSecurityCard() {
     }
   }
 
-  if (!state) return null;
+  async function signOutEverywhere() {
+    setBusy("devices");
+    setNotice(null);
+    try {
+      const response = await fetch("/api/user/security/sessions", { method: "DELETE" });
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok && response.status !== 401) throw new Error(payload?.error ?? "Не получилось выйти. Попробуйте ещё раз.");
+      await signOut({ callbackUrl: "/login" });
+    } catch (error) {
+      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Не получилось выйти. Попробуйте ещё раз." });
+      setConfirmingDevices(false);
+      setBusy(null);
+    }
+  }
 
+  if (!state) return null;
 
   return (
     <Card id="security" className="scroll-mt-28">
@@ -204,7 +220,7 @@ export function AccountSecurityCard() {
             <h3 className="text-[15px] font-medium text-white">Пароль</h3>
             <p className="text-[14px] leading-6 text-white/[0.56]">
               {state.hasPassword
-                ? "После смены пароля мы пришлём уведомление на email."
+                ? "После смены пароля на других устройствах нужно будет войти заново. Мы пришлём уведомление на email."
                 : "Сейчас вы входите только через Яндекс, VK или Telegram. Установите пароль, чтобы входить и по email."}
             </p>
           </div>
@@ -215,9 +231,10 @@ export function AccountSecurityCard() {
               onSubmit={(event) => {
                 event.preventDefault();
                 void run("password", async () => {
-                  await postJson("/api/user/security/password", passwordForm, securityCode.guard);
+                  const result = await postJson("/api/user/security/password", passwordForm, securityCode.guard);
+                  if (result.signInAgain) await signOut({ callbackUrl: "/login" });
                   setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-                  return "Пароль изменён.";
+                  return "Пароль изменён. На других устройствах нужно войти заново.";
                 });
               }}
             >
@@ -294,6 +311,39 @@ export function AccountSecurityCard() {
               </button>
             </div>
           )}
+        </section>
+
+        <section className="flex flex-col gap-3 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <h3 className="text-[15px] font-medium text-white">Вход на устройствах</h3>
+            <p className="text-[14px] leading-6 text-white/[0.56]">
+              {confirmingDevices
+                ? "Вы выйдете везде, и на этом устройстве тоже. Потом войдите заново."
+                : "Если входили на чужом телефоне или компьютере, завершите все входы сразу."}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {confirmingDevices ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10 rounded-xl px-4 text-[13px] font-semibold"
+                disabled={busy !== null}
+                onClick={() => setConfirmingDevices(false)}
+              >
+                Отмена
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-xl px-4 text-[13px] font-semibold"
+              disabled={busy !== null}
+              onClick={() => (confirmingDevices ? void signOutEverywhere() : setConfirmingDevices(true))}
+            >
+              {busy === "devices" ? "Выходим..." : confirmingDevices ? "Да, выйти везде" : "Выйти со всех устройств"}
+            </Button>
+          </div>
         </section>
       </CardContent>
     </Card>

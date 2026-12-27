@@ -5,6 +5,7 @@ import { notifyPasswordChanged, resolveAppBaseUrl } from "@/lib/account-security
 import { activateInvitedModerator } from "@/lib/moderator-access";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { signOutMark } from "@/lib/sign-in-revocation";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +67,8 @@ export async function POST(request: Request) {
       // The link arrived by email, so the address is proven as well.
       data: { password: passwordHash, emailVerified: new Date() }
     }),
-    prisma.sessions.deleteMany({
-      where: { user_id: tokenRecord.user.id }
-    }),
+    // Whoever was signed in with the old password is out.
+    prisma.security_codes.create({ data: signOutMark(tokenRecord.user.id), select: { id: true } }),
     prisma.verification_tokens.deleteMany({
       where: {
         user_id: tokenRecord.user.id,

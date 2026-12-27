@@ -1737,7 +1737,9 @@ export async function createPresignedUpload(input: {
   });
 
   const url = await getSignedUrl(client, command, {
-    expiresIn: input.expiresIn ?? 600
+    expiresIn: input.expiresIn ?? 600,
+    // Without this the uploader may send any type, a web page included, under a link for a picture.
+    signableHeaders: new Set(["content-type"])
   });
 
   return {

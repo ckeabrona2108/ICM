@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { requireSecurityCode } from "@/lib/security-code-route";
 import { notifySecurityEvent } from "@/lib/security-codes";
+import { endSignIns } from "@/lib/sign-in-revocation";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,10 @@ export async function DELETE(request: Request) {
       },
       { status: 409 }
     );
+  }
+  // Whoever came in this way is out too. The way itself is already closed, so a failure is only logged.
+  if (session.signInId) {
+    await endSignIns(prisma, userId, session.signInId).catch((error) => console.error("[linked-accounts] sign-out failed", error));
   }
   await notifySecurityEvent(prisma, {
     userId,

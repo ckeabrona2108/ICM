@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
+
 import type { NextAuthOptions } from "next-auth";
-import { decode } from "next-auth/jwt";
+import { decode, type JWTDecodeParams } from "next-auth/jwt";
 import { cookies } from "next/headers";
 import CredentialsProvider from "next-auth/providers/credentials";
 import {
@@ -15,6 +17,7 @@ import { z } from "zod";
 import { checkAdminLoginCode, isAdminLoginCodeRequired, sendAdminLoginCode } from "@/lib/admin-login-code";
 import { isActiveModerator } from "@/lib/moderator-access";
 import { verifyPassword } from "@/lib/password";
+import { isSignInEnded } from "@/lib/sign-in-revocation";
 import { findLegacyUsersForLogin, isMissingCanonicalUserTable } from "@/lib/legacy-user-store";
 import { prisma } from "@/lib/prisma";
 import { isAnyPrismaColumnMissingError } from "@/lib/prisma-errors";
@@ -311,6 +314,33 @@ function TelegramMiniAppProvider(config: TelegramAppBotConfig): Provider {
 
 const SESSION_COOKIES = [SHARED_SESSION_COOKIE, "__Secure-next-auth.session-token", "next-auth.session-token"];
 
+/**
+ * Reads the session cookie and drops it when the sign-in is over: the password was changed or reset,
+ * "sign out on all devices" was pressed, or the account is gone. Runs on every request.
+ */
+export async function decodeLiveSession(params: JWTDecodeParams) {
+  const token = await decode(params);
+  if (!token?.sub) return token;
+  const isStaff = token.role === "ADMIN" || token.role === "MODERATOR";
+  // Staff sign-ins from before this check carry no time: they sign in once more.
+  if (isStaff && !token.signedInAt) return null;
+  try {
+    const [user, ended] = await Promise.all([
+      prisma.user.findUnique({ where: { id: token.sub }, select: { email: true, isAdmin: true } }),
+      isSignInEnded(prisma, { userId: token.sub, signedInAt: token.signedInAt, signInId: token.signInId })
+    ]);
+    if (ended || !user) return null;
+    if (token.role === "ADMIN") {
+      token.email = user.email;
+      if (!user.isAdmin && !isAdminEmail(user.email)) token.role = "USER";
+    }
+  } catch (error) {
+    // Refusing here would erase everybody's cookie on a short database break.
+    console.error("[auth] sign-in check failed", error);
+  }
+  return token;
+}
+
 // Reads the "connect this provider to my cabinet" intent set by /api/user/linked-accounts/link.
 // It only counts while the same cabinet is still signed in in this browser.
 async function readOAuthLinkIntent(provider: OAuthProviderId): Promise<{ userId: string } | "invalid" | null> {
@@ -332,7 +362,7 @@ async function readOAuthLinkIntent(provider: OAuthProviderId): Promise<{ userId:
   if (!intent || intent.provider !== provider) return "invalid";
 
   const sessionToken = SESSION_COOKIES.map((name) => store.get(name)?.value).find(Boolean);
-  const session = sessionToken ? await decode({ token: sessionToken, secret: nextAuthSecret }).catch(() => null) : null;
+  const session = sessionToken ? await decodeLiveSession({ token: sessionToken, secret: nextAuthSecret }).catch(() => null) : null;
   return session?.sub === intent.userId ? { userId: intent.userId } : "invalid";
 }
 
@@ -360,7 +390,8 @@ export const authOptions: NextAuthOptions = {
     updateAge: 60 * 60 * 24
   },
   jwt: {
-    maxAge: sessionMaxAgeSeconds
+    maxAge: sessionMaxAgeSeconds,
+    decode: decodeLiveSession
   },
   pages: {
     signIn: "/login",
@@ -418,6 +449,8 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.sub = user.id;
+        token.signInId = randomUUID();
+        token.signedInAt = Date.now();
         token.role = user.role;
         token.email = limitSessionText(user.email, maxSessionEmailLength) ?? undefined;
         token.name = limitSessionText(user.name, maxSessionNameLength) ?? undefined;
@@ -434,6 +467,7 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      session.signInId = token.signInId;
       if (session.user) {
         session.user.id = token.sub ?? "";
         const role = token.role ?? "USER";

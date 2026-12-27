@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { streamStoredObject, uploadObjectToStorage } from "@/lib/s3";
+import { safeStoredContentType } from "@/lib/stored-content-type";
 
 const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const ALLOWED_DOCUMENT_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
   if (!stored) return NextResponse.json({ error: "Документ не найден." }, { status: 404 });
   return new NextResponse(stored.body, {
     headers: {
-      "Content-Type": stored.contentType ?? "application/octet-stream",
+      "Content-Type": safeStoredContentType(key, stored.contentType),
       "Content-Disposition": download ? "attachment; filename=payment-document" : "inline",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff"

@@ -128,18 +128,23 @@ function ImportPanel({ first, onDone }: { first: boolean; onDone: () => void }) 
                 <li key={item.codes}>
                   <span className="font-mono text-white">{item.codes}</span> {[item.artist, item.title].filter(Boolean).join(" — ")}
                   <span className="block text-[13px] text-amber-200/90">{item.issue}</span>
+                  {item.releases.map((release) => (
+                    <a key={release.id} href={`/admin/releases/${release.id}`} target="_blank" rel="noreferrer" className="block text-[13px] text-indigo-200 underline decoration-white/25 underline-offset-4 hover:text-white">
+                      Открыть на сайте: {release.details}
+                    </a>
+                  ))}
                 </li>
               ))}
             </ul>
           ) : null}
           {report.byOwner.length > 0 ? (
             <details>
-              <summary className="cursor-pointer text-white/70">Псевдоним в релизе не записан, узнали по кабинету: {report.byOwner.length}. Просмотрите список</summary>
+              <summary className="cursor-pointer text-white/70">Вместо псевдонима ФИО или пусто, узнали по названию и кабинету: {report.byOwner.length}. Просмотрите список</summary>
               <ul className="mt-2 max-h-[260px] space-y-1.5 overflow-y-auto rounded-xl bg-black/20 p-3">
                 {report.byOwner.map((item) => (
                   <li key={item.codes}>
                     <span className="font-mono text-white">{item.codes}</span> {item.artist} — {item.title}
-                    <span className="block text-[13px] text-white/55">Кабинет: {item.owner || "без имени"}</span>
+                    <span className="block text-[13px] text-white/55">В релизе записано: {item.recorded || "пусто"}. Кабинет: {item.owner || "без имени"}</span>
                   </li>
                 ))}
               </ul>

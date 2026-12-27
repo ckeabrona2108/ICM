@@ -65,6 +65,7 @@ interface GutRelease {
   upc: string | null;
   status: string;
   confirmed: boolean;
+  startDate?: Date;
   roles: unknown;
   /** Artists from the form, for old releases with an empty `performer`. */
   credited?: string;
@@ -85,7 +86,7 @@ const withSubtitle = (title: string, subtitle: string | null | undefined) => (cl
 /** Releases without the heavy part of the form (lyrics, tracks). */
 async function loadReleases(tx: Tx, where: Prisma.Sql): Promise<Map<string, GutRelease>> {
   const releases = await tx.$queryRaw<Array<Omit<GutRelease, "tracks" | "credited">>>(Prisma.sql`
-    SELECT r.id::text AS id, r."userId"::text AS "userId", r.title, r.performer, r.feat, r.upc, r.status::text AS status, r.confirmed,
+    SELECT r.id::text AS id, r."userId"::text AS "userId", r.title, r.performer, r.feat, r.upc, r.status::text AS status, r.confirmed, r."startDate" AS "startDate",
       CASE WHEN jsonb_typeof(r.roles::jsonb) = 'object' THEN r.roles::jsonb #- '{submissionData,tracks}' ELSE '{}'::jsonb END AS roles
     FROM "icecream"."release" r WHERE ${where}
   `);
@@ -696,13 +697,13 @@ export interface LegacyImportReport {
   linkedReleases: number;
   /** No such release on the site. */
   notOnSite: number;
-  issues: Array<{ codes: string; artist: string; title: string; issue: string }>;
+  issues: Array<{ codes: string; artist: string; title: string; issue: string; releases: Array<{ id: string; details: string }> }>;
   /** Codes already in the register that now find their release. */
   relinked: number;
   /** Accepted releases of the site that no line of the sheet matched. */
   uncoded: Array<{ artist: string; title: string }>;
-  /** Releases without a stage name, recognised by the cabinet. */
-  byOwner: Array<{ codes: string; artist: string; title: string; owner: string }>;
+  /** Releases without a stage name, recognised by the title or the cabinet: worth putting right in the release. */
+  byOwner: Array<{ codes: string; artist: string; title: string; owner: string; recorded: string }>;
   repeated: string[];
   unreadable: Array<{ line: number; text: string }>;
 }
@@ -716,7 +717,14 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
     const owners = new Map((await tx.user.findMany({ where: { id: { in: [...new Set([...releases.values()].map((release) => release.userId))] } }, select: { id: true, name: true } })).map((user) => [user.id, clean(user.name)]));
     const candidates: MatchRelease[] = [...releases.values()]
       .filter((release) => !isReleaseCopyClosed(release.roles) && !sourceIdOf(release) && (matchStatus(release, "approved") || isQueued(release)) && (release.tracks.length === 0 || release.tracks.some((track) => !register.ofTrack(track.id))))
-      .map((release) => ({ id: release.id, title: release.title, artist: releaseArtist(release), tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), coded: Boolean(register.ofTrack(track.id)) })), owner: { id: release.userId, name: owners.get(release.userId) ?? "" } }));
+      .map((release) => ({ id: release.id, title: release.title, artist: releaseArtist(release), tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), coded: Boolean(register.ofTrack(track.id)) })), owner: { id: release.userId, name: owners.get(release.userId) ?? "" },
+        details: [
+          release.upc ? `UPC ${clean(release.upc)}` : "без UPC",
+          release.startDate ? `выход ${release.startDate.toISOString().slice(0, 10).split("-").reverse().join(".")}` : "",
+          `треков: ${release.tracks.length}`,
+          matchStatus(release, "approved") ? "принят" : "на модерации"
+        ].filter(Boolean).join(", ")
+      }));
     const known = new Map(register.rows.map((row) => [row.number, row]));
     // Untouched since the first load, or still marked for a check: a person's decision is not redone.
     const waiting = (row: Row) => row.source === "legacy" && row.status === "legacy" && !row.track_id && !row.release_id && (row.issue !== null || (Array.isArray(row.history) ? row.history.length : 0) <= 1);
@@ -775,9 +783,9 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
         .filter((candidate) => matchStatus(releases.get(candidate.id)!, "approved") && !candidate.tracks.some((track) => track.coded) && !linkedReleases.has(candidate))
         .map(({ artist, title }) => ({ artist, title: clean(title) }))
         .sort((a, b) => a.title.localeCompare(b.title, "ru")),
-      byOwner: linked.flatMap((match) => (match.byOwner ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, owner: match.release!.owner?.name ?? "" }] : [])),
+      byOwner: linked.flatMap((match) => (match.byOwner ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, owner: match.release!.owner?.name ?? "", recorded: match.release!.artist }] : [])),
       notOnSite: open.filter((match) => !match.release && !match.issue).reduce((sum, match) => sum + match.block.numbers.length, 0),
-      issues: open.flatMap((match) => (match.issue ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, issue: match.issue }] : [])),
+      issues: open.flatMap((match) => (match.issue ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, issue: match.issue, releases: (match.options ?? []).slice(0, 5).map((option) => ({ id: option.id, details: option.details ?? option.title })) }] : [])),
       repeated: sheet.repeated.map(formatGut),
       unreadable: sheet.unreadable.slice(0, 50)
     };

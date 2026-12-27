@@ -142,11 +142,11 @@ test("names with the legal name in brackets or with a bar are the same artist", 
   assert.equal(sharesArtist("AB, CD", "AB | CD"), true);
 });
 
-test("a release without an artist is recognised by the cabinet, never by one title", () => {
+test("a release without an artist is recognised by the cabinet when its title is met twice", () => {
   const nameless = (id: string, title: string, owner: string, name = ""): MatchRelease => ({ ...release(id, "", title), owner: { id: owner, name } });
-  const rows = [["GUT200098", "Артист А", "Сленг"], ["GUT200188", "Артист А", "Время"], ["GUT200287", "Артист Б", "Время"], ["GUT200030", "Артист В", "Никогда"]];
+  const rows = [["GUT200098", "Артист А", "Сленг"], ["GUT200188", "Артист А", "Время"], ["GUT200287", "Артист Б", "Время"], ["GUT200030", "Артист В", "Никогда"], ["GUT200421", "Артист Г", "Никогда"]];
   const out = match(rows, [nameless("a", "Сленг", "u1"), nameless("b", "Время", "u1"), nameless("c", "Время", "u2", "Артист Б"), nameless("d", "Никогда", "u3", "Кабинет 3")]);
-  assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", "c", null]);
+  assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", "c", null, null]);
   assert.equal(out[0]!.byOwner, true);
   assert.match(out[3]!.issue!, /псевдоним в нём не записан. Кабинет: Кабинет 3/u);
   // Two artists of one cabinet with the same title: nobody gets it by luck twice.
@@ -180,4 +180,34 @@ test("a release written track by track gives each track its own code", () => {
   // Two tracks of the same name: nobody can tell which.
   const same: MatchRelease = { ...single, tracks: [{ id: "x1", title: "Лето" }, { id: "x2", title: "Лето" }] };
   assert.match(match(rows, [same])[0]!.issue!, /Кодов 1, а треков в релизе на сайте 2/u);
+});
+
+test("an album track and a separate release of the same name are two releases, not a repeat", () => {
+  const album = release("album", "NICK 69", "Альбом", ["Уровень", "Блики", "Пинта"]);
+  const single = release("single", "NICK 69", "Блики");
+  const rows = [["GUT200641", "NICK 77", "Уровень"], ["GUT200642", "NICK 78", "Блики"], ["GUT200643", "NICK 79", "Пинта"], ["GUT200645", "NICK 69", "Блики"]];
+  assert.deepEqual(match(rows, [album, single]).map((item) => item.tracks[0]?.id), ["album-1", "album-2", "album-3", "single-1"]);
+  // The separate one is not on the site: its code waits, the album has its own.
+  const alone = match(rows, [album]);
+  assert.equal(alone[1]!.tracks[0]?.id, "album-2");
+  assert.match(alone[3]!.issue!, /ещё раз/u);
+  // An album written twice: nothing tells which codes are in use.
+  const twice = match([...rows.slice(0, 3), ["GUT200700", "NICK", "Уровень"], ["GUT200701", "NICK", "Блики"]], [album]);
+  assert.match(twice[1]!.issue!, /ещё раз/u);
+});
+
+test("mixed up columns are put right, two releases on the site are shown to choose from", () => {
+  const rows = [["GUT200647", "Лорис", "Танец"], ["GUT200648", "Париж", "Лорис"], ["GUT200650", "Лорис", "Огонь"], ["GUT200651", "Лорис", "Мост"]];
+  const out = match(rows, [release("p", "Лорис", "Париж"), release("m1", "Лорис", "Мост"), release("m2", "Лорис", "Мост")]);
+  assert.equal(out[1]!.release?.id, "p");
+  assert.deepEqual([out[1]!.block.artist, out[1]!.block.title], ["Лорис", "Париж"]);
+  assert.deepEqual(out[3]!.options?.map((option) => option.id), ["m1", "m2"]);
+});
+
+test("a title met once in the sheet and once on the site is enough for a passport name", () => {
+  const passport = release("p", "Примеров Иван Иванович", "Песок");
+  assert.deepEqual(match([["GUT200384", "NICK", "Песок"]], [passport]).map((item) => [item.release?.id, item.byOwner]), [["p", true]]);
+  // Two lines with this title, or somebody's real stage name: a person decides.
+  assert.equal(match([["GUT200384", "NICK", "Песок"], ["GUT200390", "OTHER", "Песок"]], [passport])[0]!.release, null);
+  assert.equal(match([["GUT200384", "NICK", "Песок"]], [release("s", "Tripo", "Песок")])[0]!.release, null);
 });

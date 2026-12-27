@@ -20,6 +20,7 @@ import {
   GUT_SERIES_START,
   describeGuts,
   formatGut,
+  isNotStageName,
   legacyBlocks,
   matchLegacyBlocks,
   nameKey,
@@ -299,8 +300,8 @@ class Register {
 
   async link(row: Row, release: GutRelease, track: GutTrack, event?: { text: string; by?: GutActor }): Promise<void> {
     const names = this.describe(release, track);
-    // An old release without an artist: the name from the sheet stays.
-    await this.patch(row, { ...names, artist: names.artist ?? row.artist, ...settleGut(release, row, this.now), issue: null }, event);
+    // An old release without a stage name: the one from the sheet stays.
+    await this.patch(row, { ...names, artist: row.artist && (!names.artist || (row.source === "legacy" && isNotStageName(names.artist))) ? row.artist : names.artist, ...settleGut(release, row, this.now), issue: null }, event);
     await this.mirror(track, row.code);
   }
 
@@ -698,7 +699,9 @@ export interface LegacyImportReport {
   issues: Array<{ codes: string; artist: string; title: string; issue: string }>;
   /** Codes already in the register that now find their release. */
   relinked: number;
-  /** Releases without an artist, recognised by the cabinet. */
+  /** Accepted releases of the site that no line of the sheet matched. */
+  uncoded: Array<{ artist: string; title: string }>;
+  /** Releases without a stage name, recognised by the cabinet. */
   byOwner: Array<{ codes: string; artist: string; title: string; owner: string }>;
   repeated: string[];
   unreadable: Array<{ line: number; text: string }>;
@@ -767,6 +770,10 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
       linkedCodes: linked.reduce((sum, match) => sum + match.block.numbers.length, 0),
       linkedReleases: new Set(linked.map((match) => match.release!.id)).size,
       relinked,
+      uncoded: candidates
+        .filter((candidate) => matchStatus(releases.get(candidate.id)!, "approved") && !linked.some((match) => match.release === candidate))
+        .map(({ artist, title }) => ({ artist, title: clean(title) }))
+        .sort((a, b) => a.title.localeCompare(b.title, "ru")),
       byOwner: linked.flatMap((match) => (match.byOwner ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, owner: match.release!.owner?.name ?? "" }] : [])),
       notOnSite: open.filter((match) => !match.release && !match.issue).reduce((sum, match) => sum + match.block.numbers.length, 0),
       issues: open.flatMap((match) => (match.issue ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, issue: match.issue }] : [])),

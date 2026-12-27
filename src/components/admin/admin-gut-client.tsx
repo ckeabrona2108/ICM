@@ -134,13 +134,23 @@ function ImportPanel({ first, onDone }: { first: boolean; onDone: () => void }) 
           ) : null}
           {report.byOwner.length > 0 ? (
             <details>
-              <summary className="cursor-pointer text-white/70">Артист в релизе не записан, узнали по кабинету: {report.byOwner.length}. Просмотрите список</summary>
+              <summary className="cursor-pointer text-white/70">Псевдоним в релизе не записан, узнали по кабинету: {report.byOwner.length}. Просмотрите список</summary>
               <ul className="mt-2 max-h-[260px] space-y-1.5 overflow-y-auto rounded-xl bg-black/20 p-3">
                 {report.byOwner.map((item) => (
                   <li key={item.codes}>
                     <span className="font-mono text-white">{item.codes}</span> {item.artist} — {item.title}
                     <span className="block text-[13px] text-white/55">Кабинет: {item.owner || "без имени"}</span>
                   </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {report.uncoded.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-white/70">Приняты на сайте, но в таблице не нашлись: {report.uncoded.length}</summary>
+              <ul className="mt-2 max-h-[260px] space-y-1 overflow-y-auto rounded-xl bg-black/20 p-3">
+                {report.uncoded.map((item, index) => (
+                  <li key={index}>{[item.artist || "без артиста", item.title].join(" — ")}</li>
                 ))}
               </ul>
             </details>

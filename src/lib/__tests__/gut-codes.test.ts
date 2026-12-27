@@ -148,8 +148,21 @@ test("a release without an artist is recognised by the cabinet, never by one tit
   const out = match(rows, [nameless("a", "Сленг", "u1"), nameless("b", "Время", "u1"), nameless("c", "Время", "u2", "Артист Б"), nameless("d", "Никогда", "u3", "Кабинет 3")]);
   assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", "c", null]);
   assert.equal(out[0]!.byOwner, true);
-  assert.match(out[3]!.issue!, /артист в нём не записан. Кабинет: Кабинет 3/u);
+  assert.match(out[3]!.issue!, /псевдоним в нём не записан. Кабинет: Кабинет 3/u);
   // Two artists of one cabinet with the same title: nobody gets it by luck twice.
   const both = match([...rows.slice(0, 2), ["GUT200500", "Артист А, X", "Другое"]], [nameless("a", "Сленг", "u1"), nameless("b", "Время", "u1"), nameless("b2", "Время", "u1")]);
   assert.match(both[1]!.issue!, /2 таких релиза/u);
+});
+
+test("a passport name in place of the stage name", () => {
+  assert.equal(sharesArtist("Мария Примерова", "Примерова Мария Петровна, Другов Иван Иванович"), true);
+  assert.equal(sharesArtist("Maria Primerova", "Мария Примерова"), true);
+  assert.equal(sharesArtist("PRIMEROV", "Примеров Иван Иванович"), true);
+  assert.equal(sharesArtist("PRIMEROV", "Примеров Иван"), false);
+  const own = (id: string, artist: string, title: string, owner: string): MatchRelease => ({ ...release(id, artist, title), owner: { id: owner, name: "" } });
+  const rows = [["GUT200001", "NICK", "Зима"], ["GUT200002", "NICK", "Лето"], ["GUT200003", "OTHER", "Лето"], ["GUT200004", "Лорис Примеров", "Осень"], ["GUT200005", "OTHER", "Весна"]];
+  const site = [own("a", "Примеров Иван Иванович", "Зима", "u1"), own("b", "1", "Лето", "u1"), own("c", "Лорис Примеров", "Весна", "u2"), own("d", "Лорис Примеров", "Осень", "u2")];
+  const out = match(rows, site);
+  assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", null, "d", null]);
+  assert.match(out[4]!.issue!, /у другого артиста/u);
 });

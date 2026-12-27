@@ -205,6 +205,8 @@ export function legacyBlocks(rows: LegacyRow[]): LegacyBlock[] {
 export interface MatchTrack {
   id: string;
   title: string;
+  /** Has its code already. */
+  coded?: boolean;
 }
 export interface MatchRelease {
   id: string;
@@ -247,16 +249,22 @@ function artistCabinets(blocks: LegacyBlock[], byTitle: Map<string, MatchRelease
 /** Finds our release for every block. Anything doubtful is left unlinked, with the reason in `issue`. */
 export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[]): LegacyMatch[] {
   const byTitle = new Map<string, MatchRelease[]>();
+  const withTrack = new Map<string, MatchRelease[]>();
+  const add = (map: Map<string, MatchRelease[]>, key: string, release: MatchRelease) => void (key && map.set(key, [...(map.get(key) ?? []), release]));
   for (const release of releases) {
-    const key = nameKey(release.title);
-    if (key) byTitle.set(key, [...(byTitle.get(key) ?? []), release]);
+    add(byTitle, nameKey(release.title), release);
+    for (const key of new Set([release.title, ...release.tracks.map((track) => track.title)].map(nameKey))) add(withTrack, key, release);
   }
   const sameBlock = (a: LegacyBlock, b: LegacyBlock) => a !== b && nameKey(a.title) !== "" && nameKey(a.title) === nameKey(b.title) && sharesArtist(a.artist, b.artist);
-  const usedTracks = new Set<string>();
+  const usedTracks = new Set(releases.flatMap((release) => release.tracks.filter((track) => track.coded).map((track) => track.id)));
+  /** One code for a release of several tracks: it may be the code of one of them. */
+  const byTrack = new Set<LegacyMatch>();
   // A name that the sheet itself uses is a stage name, however much it looks like a passport one.
   const isNameless = (release: MatchRelease) => !release.artist || (isNotStageName(release.artist) && !blocks.some((block) => sharesArtist(block.artist, release.artist)));
   const nameless = new Set(releases.filter(isNameless));
-  const inCabinet = artistCabinets(blocks, byTitle, (release) => nameless.has(release));
+  const inCabinet = artistCabinets(blocks, withTrack, (release) => nameless.has(release));
+  const isOf = (block: LegacyBlock, release: MatchRelease) =>
+    sharesArtist(block.artist, release.artist) || (nameless.has(release) && (sharesArtist(block.artist, release.owner?.name) || inCabinet(block, release)));
 
   const matches = blocks.map((block): LegacyMatch => {
     const none = (issue: string | null): LegacyMatch => ({ block, release: null, tracks: [], issue });
@@ -266,7 +274,7 @@ export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[
     const titled = byTitle.get(nameKey(block.title)) ?? [];
     const named = titled.filter((release) => sharesArtist(block.artist, release.artist));
     const unnamed = titled.filter((release) => nameless.has(release));
-    const found = named.length > 0 ? named : unnamed.filter((release) => sharesArtist(block.artist, release.owner?.name) || inCabinet(block, release));
+    const found = named.length > 0 ? named : unnamed.filter((release) => isOf(block, release));
     const byOwner = named.length === 0;
     if (found.length > 1) return none(`На сайте ${found.length} таких релиза, выберите нужный`);
     if (found.length === 0) {
@@ -275,23 +283,27 @@ export function matchLegacyBlocks(blocks: LegacyBlock[], releases: MatchRelease[
     }
     const release = found[0]!;
     if (release.tracks.length !== block.numbers.length) {
-      return none(`Кодов ${block.numbers.length}, а треков в релизе на сайте ${release.tracks.length}`);
+      const uneven = none(`Кодов ${block.numbers.length}, а треков в релизе на сайте ${release.tracks.length}`);
+      if (block.numbers.length === 1) byTrack.add(uneven);
+      return uneven;
     }
-    if (release.tracks.some((track) => usedTracks.has(track.id))) return none("Этот релиз на сайте подходит сразу к двум строкам таблицы");
+    if (release.tracks.some((track) => usedTracks.has(track.id))) return none("Код этого релиза на сайте уже занят другой строкой");
     release.tracks.forEach((track) => usedTracks.add(track.id));
     return { block, release, tracks: release.tracks, issue: null, ...(byOwner ? { byOwner } : {}) };
   });
 
-  // Albums whose tracks stand line by line under their own names.
+  // Albums and singles with a second version, whose tracks stand line by line under their own names.
   return matches.map((match) => {
-    if (match.release || match.issue || match.block.numbers.length !== 1) return match;
-    const hits = releases.flatMap((release) =>
-      release.tracks.length > 1 && sharesArtist(match.block.artist, release.artist)
-        ? release.tracks.filter((track) => !usedTracks.has(track.id) && nameKey(track.title) === nameKey(match.block.title)).map((track) => ({ release, track }))
-        : []
-    );
+    if (match.release || (match.issue && !byTrack.has(match)) || match.block.numbers.length !== 1) return match;
+    const title = nameKey(match.block.title);
+    const all = (withTrack.get(title) ?? [])
+      .filter((release) => release.tracks.length > 1 && isOf(match.block, release))
+      .flatMap((release) => release.tracks.filter((track) => !usedTracks.has(track.id) && nameKey(track.title) === title).map((track) => ({ release, track })));
+    const titled = all.filter((hit) => nameKey(hit.release.title) === title);
+    const hits = titled.length > 0 ? titled : all;
     if (hits.length !== 1) return match;
-    usedTracks.add(hits[0]!.track.id);
-    return { ...match, release: hits[0]!.release, tracks: [hits[0]!.track] };
+    const { release, track } = hits[0]!;
+    usedTracks.add(track.id);
+    return { block: match.block, release, tracks: [track], issue: null, ...(sharesArtist(match.block.artist, release.artist) ? {} : { byOwner: true }) };
   });
 }

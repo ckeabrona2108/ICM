@@ -715,8 +715,8 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
     const releases = await loadReleases(tx, Prisma.sql`r.status::text IN ('approved', 'moderating')`);
     const owners = new Map((await tx.user.findMany({ where: { id: { in: [...new Set([...releases.values()].map((release) => release.userId))] } }, select: { id: true, name: true } })).map((user) => [user.id, clean(user.name)]));
     const candidates: MatchRelease[] = [...releases.values()]
-      .filter((release) => !isReleaseCopyClosed(release.roles) && !sourceIdOf(release) && (matchStatus(release, "approved") || isQueued(release)) && release.tracks.every((track) => !register.ofTrack(track.id)))
-      .map((release) => ({ id: release.id, title: release.title, artist: releaseArtist(release), tracks: release.tracks, owner: { id: release.userId, name: owners.get(release.userId) ?? "" } }));
+      .filter((release) => !isReleaseCopyClosed(release.roles) && !sourceIdOf(release) && (matchStatus(release, "approved") || isQueued(release)) && (release.tracks.length === 0 || release.tracks.some((track) => !register.ofTrack(track.id))))
+      .map((release) => ({ id: release.id, title: release.title, artist: releaseArtist(release), tracks: release.tracks.map((track) => ({ id: track.id, title: withSubtitle(track.title, track.subtitle), coded: Boolean(register.ofTrack(track.id)) })), owner: { id: release.userId, name: owners.get(release.userId) ?? "" } }));
     const known = new Map(register.rows.map((row) => [row.number, row]));
     // Untouched since the first load, or still marked for a check: a person's decision is not redone.
     const waiting = (row: Row) => row.source === "legacy" && row.status === "legacy" && !row.track_id && !row.release_id && (row.issue !== null || (Array.isArray(row.history) ? row.history.length : 0) <= 1);
@@ -761,6 +761,7 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
       }
     }
     const linked = matches.filter((match) => match.release);
+    const linkedReleases = new Set(linked.map((match) => match.release));
     const open = matches.filter((match) => !match.block.numbers.every(settled));
     const numbers = matches.flatMap((match) => match.block.numbers);
     return {
@@ -771,7 +772,7 @@ export async function importLegacyGuts(prisma: PrismaClient, params: { matrix: u
       linkedReleases: new Set(linked.map((match) => match.release!.id)).size,
       relinked,
       uncoded: candidates
-        .filter((candidate) => matchStatus(releases.get(candidate.id)!, "approved") && !linked.some((match) => match.release === candidate))
+        .filter((candidate) => matchStatus(releases.get(candidate.id)!, "approved") && !candidate.tracks.some((track) => track.coded) && !linkedReleases.has(candidate))
         .map(({ artist, title }) => ({ artist, title: clean(title) }))
         .sort((a, b) => a.title.localeCompare(b.title, "ru")),
       byOwner: linked.flatMap((match) => (match.byOwner ? [{ codes: describeGuts(match.block.numbers), artist: match.block.artist, title: match.block.title, owner: match.release!.owner?.name ?? "" }] : [])),

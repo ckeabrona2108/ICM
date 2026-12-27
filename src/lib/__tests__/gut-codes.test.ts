@@ -166,3 +166,18 @@ test("a passport name in place of the stage name", () => {
   assert.deepEqual(out.map((item) => item.release?.id ?? null), ["a", "b", null, "d", null]);
   assert.match(out[4]!.issue!, /у другого артиста/u);
 });
+
+test("a release written track by track gives each track its own code", () => {
+  const single: MatchRelease = { id: "s", artist: "NICK", title: "Лето", tracks: [{ id: "s1", title: "Лето" }, { id: "s2", title: "Лето (Slowed)" }] };
+  const rows = [["GUT200312", "NICK", "Лето"], ["GUT200313", "NICK", "Лето(Slowed)"]];
+  assert.deepEqual(match(rows, [single]).map((item) => item.tracks[0]?.id), ["s1", "s2"]);
+  // Passport name: the two lines are the two titles that tell the cabinet.
+  const passport: MatchRelease = { ...single, artist: "Примеров Иван Иванович", owner: { id: "u", name: "" } };
+  assert.deepEqual(match(rows, [passport]).map((item) => [item.tracks[0]?.id, item.byOwner]), [["s1", true], ["s2", true]]);
+  // Loaded again after the first track got its code.
+  const half: MatchRelease = { ...single, tracks: [{ ...single.tracks[0]!, coded: true }, single.tracks[1]!] };
+  assert.deepEqual(match(rows, [half]).map((item) => item.tracks[0]?.id), [undefined, "s2"]);
+  // Two tracks of the same name: nobody can tell which.
+  const same: MatchRelease = { ...single, tracks: [{ id: "x1", title: "Лето" }, { id: "x2", title: "Лето" }] };
+  assert.match(match(rows, [same])[0]!.issue!, /Кодов 1, а треков в релизе на сайте 2/u);
+});

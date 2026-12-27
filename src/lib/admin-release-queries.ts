@@ -121,7 +121,8 @@ function isActuallyOnModeration(source: {
   return lifecycle === "moderation" || lifecycle === "pending_verification";
 }
 
-function matchStatus(source: {
+/** Whether a release belongs to a tab of the admin releases page. */
+export function matchStatus(source: {
   status: string;
   confirmed: boolean;
   upc: string | null;

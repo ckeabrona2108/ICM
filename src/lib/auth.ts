@@ -12,6 +12,7 @@ import type { OAuthConfig, Provider } from "next-auth/providers/index";
 import YandexProvider from "next-auth/providers/yandex";
 import { z } from "zod";
 
+import { checkAdminLoginCode, isAdminLoginCodeRequired, sendAdminLoginCode } from "@/lib/admin-login-code";
 import { isActiveModerator } from "@/lib/moderator-access";
 import { verifyPassword } from "@/lib/password";
 import { findLegacyUsersForLogin, isMissingCanonicalUserTable } from "@/lib/legacy-user-store";
@@ -41,7 +42,9 @@ const maxSessionImageLength = 2_048;
 
 const loginSchema = z.object({
   email: z.string().trim().min(1),
-  password: z.string().min(4)
+  password: z.string().min(4),
+  /** The code from the letter: the second step of an admin's sign-in. */
+  code: z.string().max(32).optional()
 });
 
 function normalizeLoginIdentifier(value: string) {
@@ -124,6 +127,15 @@ export function readLoginRequestIp(req: { headers?: unknown } | null | undefined
   return getRequestIp(new Request("http://localhost/", { headers: source }));
 }
 
+async function confirmAdminLogin(admin: { id: string; email: string }, code: string | undefined): Promise<string | null> {
+  try {
+    return code?.trim() ? await checkAdminLoginCode(prisma, { adminId: admin.id, code }) : await sendAdminLoginCode(prisma, admin);
+  } catch (error) {
+    console.error("[admin-login] code check failed", error);
+    return "AdminCodeMail";
+  }
+}
+
 export async function authorizeUserCredentials(credentials: unknown, options: { ip?: string | null } = {}) {
   const parsed = loginSchema.safeParse(credentials);
   if (!parsed.success) return null;
@@ -131,7 +143,8 @@ export async function authorizeUserCredentials(credentials: unknown, options: { 
 
   const identifier = normalizeLoginIdentifier(parsed.data.email);
   const rateLimit = consumeRateLimit({
-    key: `auth:login:${identifier}`,
+    // The step with a code has its own count, or an admin's sign-in would use up two attempts at a time.
+    key: parsed.data.code?.trim() ? `auth:login-code:${identifier}` : `auth:login:${identifier}`,
     limit: 10,
     windowMs: LOGIN_WINDOW_MS
   });
@@ -185,6 +198,11 @@ export async function authorizeUserCredentials(credentials: unknown, options: { 
   if (!isPasswordValid) return null;
 
   const sessionUser = toSessionUser(user);
+  if (sessionUser.role === "ADMIN" && isAdminLoginCodeRequired()) {
+    // A thrown code reaches the login page as `result.error`; only a right code goes further.
+    const refusal = await confirmAdminLogin({ id: user.id, email: user.email }, parsed.data.code);
+    if (refusal) throw new Error(refusal);
+  }
   // Only a password sign-in opens the moderation sections, as with admins.
   if (sessionUser.role === "USER" && (await isActiveModerator(prisma, user.id))) {
     return { ...sessionUser, role: "MODERATOR" as const };
@@ -357,7 +375,8 @@ export const authOptions: NextAuthOptions = {
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
+        code: { label: "Code", type: "text" }
       },
       async authorize(credentials, req) {
         return authorizeUserCredentials(credentials, { ip: readLoginRequestIp(req) });

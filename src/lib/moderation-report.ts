@@ -136,14 +136,14 @@ export const MONTHS = ["Январь", "Февраль", "Март", "Апрел
 const inMoscow = (date: Date) => new Date(date.getTime() + MOSCOW_OFFSET_MS);
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
-function dayAndMonth(date: Date): string {
+export function dayAndMonth(date: Date): string {
   const at = inMoscow(date);
   return `${twoDigits(at.getUTCDate())}.${twoDigits(at.getUTCMonth() + 1)}`;
 }
 
 const WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 const isoDay = (date: Date) => inMoscow(date).toISOString().slice(0, 10);
-const clock = (date: Date) => inMoscow(date).toISOString().slice(11, 16);
+export const clock = (date: Date) => inMoscow(date).toISOString().slice(11, 16);
 
 export function moscowMonth(now: Date = new Date()): number {
   return inMoscow(now).getUTCMonth() + 1;

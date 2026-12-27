@@ -22,6 +22,16 @@ function readSafeCallbackUrl() {
   return isTrustedCallbackUrl(callbackUrl) ? callbackUrl : null;
 }
 
+/** The second step of an admin's sign-in (admin-login-code.ts). */
+const ADMIN_CODE_MESSAGES: Record<string, { text: string; failed: boolean }> = {
+  AdminCodeSent: { text: "Мы отправили код на почту администратора. Он действует 10 минут.", failed: false },
+  AdminCodeWait: { text: "Код уже отправлен на почту администратора. Новый можно запросить через минуту.", failed: false },
+  AdminCodeLimit: { text: "Отправлено слишком много кодов. Введите последний код из почты или попробуйте через час.", failed: true },
+  AdminCodeMail: { text: "Не удалось отправить код на почту. Попробуйте ещё раз через минуту.", failed: true },
+  AdminCodeWrong: { text: "Неверный код. Проверьте последнее письмо.", failed: true },
+  AdminCodeExpired: { text: "Код больше не действует. Запросите новый.", failed: true }
+};
+
 export default function LoginPage() {
   // On a partner subdomain: the partner's brand; social sign-in runs on www and comes back here.
   const partner = usePartnerLoginBrand();
@@ -31,6 +41,9 @@ export default function LoginPage() {
   const [error, setError] = React.useState("");
   const [remember, setRemember] = React.useState(true);
   const [form, setForm] = React.useState({ email: "", password: "" });
+  const [codeStep, setCodeStep] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const [notice, setNotice] = React.useState("");
 
   // NextAuth sends failed Yandex/VK sign-ins back here with ?error=<code>.
   React.useEffect(() => {
@@ -38,23 +51,37 @@ export default function LoginPage() {
     if (code) setError(SOCIAL_LOGIN_ERRORS[code] ?? "Не удалось войти. Попробуйте снова");
   }, []);
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void enter(codeStep ? code : "");
+  }
+
+  /** Without a code an admin gets a letter with one; everybody else is signed in at once. */
+  async function enter(typedCode: string) {
     if (loading) return;
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       const safeCallbackUrl = readSafeCallbackUrl();
       const fallbackTarget = safeCallbackUrl ?? "/dashboard";
       const result = await signIn("credentials", {
         email: form.email,
         password: form.password,
+        ...(typedCode ? { code: typedCode } : {}),
         callbackUrl: fallbackTarget,
         redirect: false
       });
 
+      const adminCode = result?.error ? ADMIN_CODE_MESSAGES[result.error] : undefined;
+      if (adminCode) {
+        setCodeStep(true);
+        if (!typedCode) setCode("");
+        (adminCode.failed ? setError : setNotice)(adminCode.text);
+        return;
+      }
       if (result?.error) {
-        setError("Неверный email или пароль");
+        setError(codeStep ? "Не удалось войти. Вернитесь назад и введите пароль ещё раз." : "Неверный email или пароль");
         return;
       }
 
@@ -107,15 +134,62 @@ export default function LoginPage() {
       </div>
 
       <h1 className="text-center text-[40px] font-semibold leading-[1.05] tracking-tight text-white sm:text-[48px]">
-        {partner ? partner.loginTitle || "Вход в кабинет" : "С возвращением"}
+        {codeStep ? "Код из письма" : partner ? partner.loginTitle || "Вход в кабинет" : "С возвращением"}
       </h1>
       <p className="mx-auto mt-4 max-w-[420px] text-center text-[15px] leading-relaxed text-white/55">
-        {partner
+        {codeStep
+          ? "Для входа в админку подтвердите, что это вы"
+          : partner
           ? partner.loginText || partner.tagline || (partner.registerOpen ? `Кабинет артиста ${partner.brandName}` : `Партнёрский кабинет ${partner.brandName} на ICECREAMMUSIC`)
           : "Войдите в аккаунт, чтобы продолжить работу с релизами и аналитикой"}
       </p>
 
       <form className="mt-10 space-y-5" onSubmit={onSubmit} noValidate>
+        {codeStep ? (
+          <div className="space-y-2">
+            <Label htmlFor="code" className="text-[12px] font-medium uppercase tracking-[0.16em] text-white/45">
+              Код
+            </Label>
+            <Input
+              id="code"
+              key="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={7}
+              placeholder="6 цифр"
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/[^\d ]/gu, ""))}
+              className={`${inputClassName} tracking-[0.3em]`}
+              aria-invalid={error ? true : undefined}
+            />
+            {notice ? (
+              <p role="status" className="pt-1 text-[13.5px] leading-relaxed text-white/70">
+                {notice}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[13.5px]">
+              <button type="button" disabled={loading} onClick={() => void enter("")} className="py-1 text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-60">
+                Отправить код ещё раз
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setCodeStep(false);
+                  setCode("");
+                  setError("");
+                  setNotice("");
+                }}
+                className="py-1 text-white/55 hover:text-white disabled:opacity-60"
+              >
+                Назад
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="space-y-2">
           <Label
             htmlFor="email"
@@ -184,21 +258,26 @@ export default function LoginPage() {
           </Link>
         </div>
 
+          </>
+        )}
+
         {error ? (
-          <div className="rounded-xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-[13px] text-red-200">
+          <div role="alert" className="rounded-xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-[13px] text-red-200">
             <p>{error}</p>
-            <Link
-              href="/forgot-password"
-              className="mt-2 inline-block font-medium text-white underline underline-offset-4"
-            >
-              Восстановить пароль
-            </Link>
+            {codeStep ? null : (
+              <Link
+                href="/forgot-password"
+                className="mt-2 inline-block font-medium text-white underline underline-offset-4"
+              >
+                Восстановить пароль
+              </Link>
+            )}
           </div>
         ) : null}
 
         <Button
           type="submit"
-          disabled={loading}
+          disabled={loading || (codeStep && code.replace(/\D/gu, "").length !== 6)}
           className="group mt-2 h-14 w-full rounded-2xl bg-white text-[15px] font-semibold text-black shadow-[0_8px_24px_-8px_rgba(255,255,255,0.4)] transition-all hover:bg-white/95 disabled:opacity-60"
         >
           <span className="inline-flex items-center justify-center gap-2">
@@ -219,7 +298,7 @@ export default function LoginPage() {
 
       {/* A partner platform signs artists up by email on its own address: sign-in through VK/Yandex
           would go through www and create an ordinary ICECREAMMUSIC account instead. */}
-      {partner?.registerOpen ? null : (
+      {partner?.registerOpen || codeStep ? null : (
         <SocialLoginButtons callbackUrl={callbackUrl} handoffOrigin={partner ? "https://www.icecreammusic.net" : null} />
       )}
 

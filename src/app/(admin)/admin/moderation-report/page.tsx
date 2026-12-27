@@ -6,6 +6,7 @@ import { ShipperSelect, UnmarkedReleases } from "@/components/admin/moderation-r
 import { PAYMENT_TONES, PaymentBadge } from "@/components/admin/shipment-payment-badge";
 import { requireStaffPage } from "@/lib/admin-page-guard";
 import { listShippers, listUnmarkedReleases, loadModerationReport, MONTHS, moscowMonth, moscowYear, type ReportMonth } from "@/lib/moderation-report";
+import { listModerationQueue } from "@/lib/moderation-report-queue";
 import { prisma } from "@/lib/prisma";
 import { plural } from "@/lib/release-delivery";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,7 @@ export default async function ModerationReportPage({
 
   const report = await loadModerationReport(prisma, { moderatorId: person, year, withPeople: isAdmin });
   const [people, unmarked] = report && isAdmin ? await Promise.all([listShippers(prisma), listUnmarkedReleases(prisma, year, month)]) : [[], []];
+  const queue = report && year === thisYear && month === moscowMonth() ? await listModerationQueue(prisma, person) : [];
   const current: ReportMonth | null = report?.months.find((item) => item.month === month) ?? null;
   const monthTitle = `${MONTHS[month - 1]} ${year}`;
   const linkPerson = isAdmin ? person : null;
@@ -153,6 +155,54 @@ export default async function ModerationReportPage({
               );
             })}
           </nav>
+
+          {queue.length > 0 ? (
+            <section className="mt-8 max-w-5xl">
+              <h2 className="text-[18px] font-semibold text-white">
+                {person ? "Сейчас в работе" : "Сейчас на модерации"}: {queue.length}
+              </h2>
+              <p className="mt-1 text-[13px] text-white/55">Засчитается модератору, когда он сам примет релиз, который взял в работу.</p>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-[#7b61ff]/30 bg-[#0d0f16]">
+                <table className="block w-full text-left md:table md:table-fixed">
+                  <thead className="hidden bg-white/[0.04] text-[12px] text-white/55 md:table-header-group">
+                    <tr>
+                      <th className="w-32 px-4 py-3 font-semibold">Пришёл</th>
+                      <th className="px-4 py-3 font-semibold">Релиз</th>
+                      <th className="px-4 py-3 font-semibold">Артист</th>
+                      <th className="w-52 px-4 py-3 font-semibold">Как оплачен</th>
+                      <th className="w-52 px-4 py-3 font-semibold">Кто взял в работу</th>
+                    </tr>
+                  </thead>
+                  <tbody className="block divide-y divide-white/[0.06] md:table-row-group">
+                    {queue.map((row) => (
+                      <tr key={row.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 px-4 py-3.5 transition-colors hover:bg-white/[0.02] md:table-row md:p-0">
+                        <td className="row-span-4 text-[13px] leading-5 tabular-nums text-white/60 md:table-cell md:px-4 md:py-3">{row.sentAt ?? "—"}</td>
+                        <td className="break-words text-[14px] font-medium leading-5 md:table-cell md:px-4 md:py-3">
+                          <Link href={`/admin/releases/${row.id}`} className="text-white hover:text-indigo-300">
+                            {row.title}
+                          </Link>
+                        </td>
+                        <td className="break-words text-[13px] leading-5 text-white/65 md:table-cell md:px-4 md:py-3">{row.artist ?? "—"}</td>
+                        <td className="min-w-0 md:table-cell md:px-4 md:py-3">
+                          <PaymentBadge group={row.group} label={row.payment} />
+                        </td>
+                        <td className="break-words text-[13px] leading-5 md:table-cell md:px-4 md:py-3">
+                          {row.taken ? (
+                            <>
+                              <span className="block font-semibold text-white">{row.taken.by}</span>
+                              <span className="block text-[12px] tabular-nums text-white/50">с {row.taken.at}</span>
+                            </>
+                          ) : (
+                            <span className="text-amber-200">Пока никто не взял</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
 
           <section className="mt-8 max-w-5xl">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">

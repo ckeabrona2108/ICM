@@ -79,10 +79,10 @@ export function ShipperSelect({
       >
         {!current ? (
           <option value="" disabled>
-            Не засчитан никому
+            ICM
           </option>
         ) : (
-          <option value={NOBODY}>Никому не засчитывать</option>
+          <option value={NOBODY}>ICM (без модератора)</option>
         )}
         {options.map((person) => (
           <option key={person.id} value={person.id}>
@@ -116,9 +116,9 @@ export function UnmarkedReleases({ releases, people, monthTitle }: { releases: U
 
   return (
     <section className="mt-8 max-w-5xl">
-      <h2 className="text-[18px] font-semibold text-white">Никому не засчитано: {releases.length}</h2>
+      <h2 className="text-[18px] font-semibold text-white">Отгружено под ICM: {releases.length}</h2>
       <p className="mt-1 text-[13px] text-white/55">
-        {monthTitle}: релиз принял администратор, его не брали в работу или приняли до запуска отчёта.{" "}
+        {monthTitle}: релизы, принятые без модератора. Ему они не засчитываются.{" "}
         {people.length > 0 ? "Если отгрузил модератор, отметьте релизы и выберите его." : "Чтобы засчитать их модератору, сначала пригласите его в разделе «Модераторы»."}
       </p>
       <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0d0f16]">
@@ -174,7 +174,10 @@ export function UnmarkedReleases({ releases, people, monthTitle }: { releases: U
                     <span className="block break-words text-[14px] font-medium leading-5 text-white">{release.title}</span>
                     {release.artist ? <span className="block break-words text-[13px] leading-5 text-white/55">{release.artist}</span> : null}
                   </span>
-                  <PaymentBadge group={release.group} label={release.payment} />
+                  <span className="flex shrink-0 items-center gap-3">
+                    <PaymentBadge group={release.group} label={release.payment} />
+                    <span className="text-[13px] font-semibold text-white/80">ICM</span>
+                  </span>
                 </span>
               </label>
             </li>

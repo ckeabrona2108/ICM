@@ -137,7 +137,9 @@ async function resolveOnce(
 ): Promise<OAuthResolution> {
   const linked = await findLinkedUser(identity);
   if (linked) {
-    // Moderators, like admins, sign in with email and password only.
+    // Admins and moderators sign in with email and password only: an admin also types the code from
+    // the letter, and a linked Yandex, VK or Telegram must not be a way around it.
+    if (linked.isAdmin || options.isAdminEmail(linked.email)) return { ok: false, error: "OAuthAdminAccount" };
     if (await isActiveModerator(prisma, linked.id)) return { ok: false, error: "OAuthAdminAccount" };
     return { ok: true, user: linked };
   }

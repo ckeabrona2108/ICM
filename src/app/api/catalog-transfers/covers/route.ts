@@ -15,6 +15,8 @@ const LOOKUP_LIMIT = 24;
 const PARALLEL = 4;
 const cache = new Map<string, { url: string | null; until: number }>();
 
+const isKnown = (upc: string) => (cache.get(upc)?.until ?? 0) > Date.now();
+
 async function findCover(upc: string): Promise<string | null> {
   const known = cache.get(upc);
   if (known && known.until > Date.now()) return known.url;
@@ -43,7 +45,8 @@ export async function GET() {
     new Set(requests.flatMap((request) => request.releases.filter((release) => !release.boundReleaseId).map((release) => release.upc.trim())))
   )
     .filter((upc) => /^\d{12,14}$/u.test(upc))
-    .slice(0, LOOKUP_LIMIT);
+    // Known covers cost nothing: a big catalog fills in over a few visits instead of stopping at the limit.
+    .filter((upc, _index, list) => isKnown(upc) || list.filter((item) => !isKnown(item)).indexOf(upc) < LOOKUP_LIMIT);
 
   const covers: Record<string, string> = {};
   const queue = [...upcs];

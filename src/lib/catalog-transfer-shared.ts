@@ -712,3 +712,41 @@ export function pastedTextToRows(value: string): string[][] {
     .filter((line) => line.trim())
     .map((line) => line.split("\t"));
 }
+
+/** A release on its way to us, for the artist's «Все релизы»: a view of the request, not a release. */
+export interface TransferringRelease {
+  requestId: string;
+  upc: string;
+  title: string;
+  artist: string;
+  releaseDate: string;
+  tracks: Array<{ title: string; artist: string; isrc: string }>;
+}
+
+const bareCode = (upc: string) => upc.replace(/\D/gu, "").replace(/^0+/u, "");
+
+/**
+ * Releases the admin already handed over and that did not arrive yet. No real release is created for
+ * them: the binding from Zvonko's catalog skips a UPC that is already in the cabinet.
+ */
+export function listTransferringReleases(requests: CatalogTransferRequest[], cabinetUpcs: Array<string | null | undefined> = []): TransferringRelease[] {
+  const seen = new Set(cabinetUpcs.map((upc) => bareCode(upc ?? "")).filter(Boolean));
+  const list: TransferringRelease[] = [];
+  for (const request of requests) {
+    if (request.status !== "sent" && request.status !== "transferring") continue;
+    for (const release of request.releases) {
+      const code = bareCode(release.upc);
+      if (release.boundReleaseId || (code && seen.has(code))) continue;
+      if (code) seen.add(code);
+      list.push({
+        requestId: request.id,
+        upc: release.upc.trim(),
+        title: release.title,
+        artist: release.artist,
+        releaseDate: release.releaseDate,
+        tracks: release.tracks.map((track) => ({ title: track.title, artist: track.artist, isrc: track.isrc }))
+      });
+    }
+  }
+  return list;
+}

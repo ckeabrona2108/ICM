@@ -27,6 +27,8 @@ import {
 import { plural, readReleaseDelivery } from "@/lib/release-delivery";
 import { ReleaseGridCard } from "./release-grid-card";
 import { ReleaseRowCard } from "./release-row-card";
+import { TransferringReleases } from "./transferring-releases";
+import type { TransferringRelease } from "@/lib/catalog-transfer-shared";
 import { DateField } from "@/components/ui/date-field";
 
 type ReleasesView = "list" | "grid";
@@ -50,6 +52,8 @@ interface ReleasesListShellProps {
   releases: CabinetRelease[];
   /** Releases with a date ahead, nearest first; given only where the list has the «Предстоящие» tab. */
   upcoming?: CabinetRelease[];
+  /** Releases on their way from another distributor, shown grey above the list. */
+  transferring?: TransferringRelease[];
   emptyTitle?: string;
   emptyDescription?: string;
   showNumber?: boolean;
@@ -65,6 +69,7 @@ export function ReleasesListShell({
   description,
   releases,
   upcoming,
+  transferring,
   emptyTitle = "Релизы не найдены",
   emptyDescription = "Здесь пока пусто. Создайте новый релиз, чтобы он появился в этой ленте.",
   showNumber = false,
@@ -159,6 +164,16 @@ export function ReleasesListShell({
     });
     return list;
   }, [visibleReleases, upcoming, showUpcoming, query, platform, startDate, createdDate, sort]);
+
+  const shownTransfers = React.useMemo(() => {
+    // They have no platforms, start or creation date with us yet: such a filter leaves them out.
+    if (!transferring?.length || showUpcoming || platform || startDate || createdDate) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return transferring;
+    return transferring.filter((release) =>
+      [release.title, release.artist, release.upc, ...release.tracks.flatMap((track) => [track.title, track.isrc])].some((field) => field.toLowerCase().includes(q))
+    );
+  }, [transferring, showUpcoming, platform, startDate, createdDate, query]);
 
   const total = filtered.length;
   const paging = normalizePagination({ total, page, perPage });
@@ -366,8 +381,10 @@ export function ReleasesListShell({
         </div>
       </div>
 
+      {shownTransfers.length > 0 ? <TransferringReleases releases={shownTransfers} view={view} /> : null}
+
       {/* list */}
-      {total === 0 ? (
+      {total === 0 && shownTransfers.length > 0 ? null : total === 0 ? (
         <DashboardEmptyState
           title={showUpcoming && !filtersActive ? "Предстоящих релизов нет" : emptyTitle}
           description={showUpcoming && !filtersActive ? "Здесь появятся релизы, у которых дата выхода ещё впереди." : emptyDescription}

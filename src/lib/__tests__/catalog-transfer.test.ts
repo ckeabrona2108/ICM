@@ -7,6 +7,7 @@ import { buildArtistTemplate, buildTransferSheet, buildTransferSheetRows, readSh
 import {
   cleanLanguage,
   cleanReleaseDate,
+  listTransferringReleases,
   pastedTextToRows,
   releasesCount,
   rowsToTransferReleases,
@@ -201,4 +202,16 @@ test("releases are counted in Russian", () => {
 
 test("the progress bar: «Нужны правки» stays on the first step, a withdrawn or rejected request has none", () => {
   assert.deepEqual((["review", "changes", "sent", "transferring", "done", "rejected", "withdrawn"] as const).map(transferStep), [0, 0, 1, 2, 3, null, null]);
+});
+
+test("«Все релизы» shows only handed-over releases that did not arrive yet", () => {
+  const release = (upc: string, over = {}) => ({ upc, title: `R${upc}`, artist: "Testy", releaseDate: "2025-10-03", tracks: [{ title: "T", artist: "Testy", isrc: "RUA1H2565940", producer: "secret" }], ...over });
+  const requests = [
+    request({ id: "sent", status: "sent", releases: [release("5063827183566"), release("5063673430036", { boundReleaseId: "r1" }), release("0123456789012")] as never }),
+    request({ id: "moving", status: "transferring", releases: [release("5060000000017"), release("5063827183566")] as never }),
+    ...(["review", "changes", "rejected", "withdrawn", "done"] as const).map((status) => request({ id: status, status, releases: [release("5069999999999")] as never }))
+  ];
+  const shown = listTransferringReleases(requests, ["123456789012", null]);
+  assert.deepEqual(shown.map((item) => [item.requestId, item.upc]), [["sent", "5063827183566"], ["moving", "5060000000017"]]);
+  assert.deepEqual(shown[0].tracks, [{ title: "T", artist: "Testy", isrc: "RUA1H2565940" }]);
 });

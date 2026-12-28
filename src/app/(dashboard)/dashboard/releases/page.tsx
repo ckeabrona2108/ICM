@@ -7,6 +7,8 @@ import { ReleasesListShell } from "@/components/dashboard/releases-list-shell";
 import { ctaClass } from "@/components/ui/cta";
 import { authOptions } from "@/lib/auth";
 import { getCabinetReleasesByUser } from "@/lib/cabinet-release-queries";
+import { listUserTransfers } from "@/lib/catalog-transfer";
+import { listTransferringReleases } from "@/lib/catalog-transfer-shared";
 import { getPartnerPlatformMember } from "@/lib/partner-platform";
 import { prisma } from "@/lib/prisma";
 
@@ -14,9 +16,13 @@ export default async function ReleasesPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const [cabinetReleases, platformMember] = await Promise.all([
+  const [cabinetReleases, platformMember, transfers] = await Promise.all([
     getCabinetReleasesByUser(session.user.id),
-    getPartnerPlatformMember(prisma, session.user.id).catch(() => null)
+    getPartnerPlatformMember(prisma, session.user.id).catch(() => null),
+    listUserTransfers(prisma, session.user.id).catch((error) => {
+      console.error("[releases] transfers failed to load", error);
+      return [];
+    })
   ]);
   const approvedReleases = cabinetReleases.filter((release) => release.status === "approved");
 
@@ -32,6 +38,7 @@ export default async function ReleasesPage() {
       description="Каталог принятых и опубликованных релизов"
       releases={approvedReleases}
       upcoming={upcoming}
+      transferring={listTransferringReleases(transfers, cabinetReleases.map((release) => release.upc))}
       actions={
         // Label-platform artists work under their label's contract: no transfer to us from their cabinet.
         <>

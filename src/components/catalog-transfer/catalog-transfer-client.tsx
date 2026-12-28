@@ -84,6 +84,13 @@ export function CatalogTransferClient() {
     };
   }, [waitingUpcs]);
 
+  // «Все релизы» links to one request: the list loads after the page, so the browser can't scroll itself.
+  const loaded = requests !== null;
+  React.useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (loaded && id) document.getElementById(id)?.scrollIntoView({ block: "center" });
+  }, [loaded]);
+
   const [showWithdrawn, setShowWithdrawn] = React.useState(false);
   const active = requests?.filter((item) => item.status !== "withdrawn") ?? [];
   const withdrawn = requests?.filter((item) => item.status === "withdrawn") ?? [];
@@ -172,7 +179,9 @@ export function CatalogTransferClient() {
           <SectionTitle title="Мои заявки" note={active.length ? String(active.length) : undefined} />
           <div className="mt-4 space-y-4">
             {(showWithdrawn ? [...active, ...withdrawn] : active).map((item) => (
-              <RequestCard key={item.id} covers={covers} request={item} canEdit={allowed} onEdit={() => setEditing({ requestId: item.id })} onChanged={load} />
+              <div key={item.id} id={item.id}>
+                <RequestCard covers={covers} request={item} canEdit={allowed} onEdit={() => setEditing({ requestId: item.id })} onChanged={load} />
+              </div>
             ))}
           </div>
           {withdrawn.length > 0 ? (

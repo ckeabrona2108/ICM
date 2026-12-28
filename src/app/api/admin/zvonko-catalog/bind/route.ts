@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       upcs: upcs.map(String),
       sourceFileName: file.name
     });
-    const finished = await markTransferredReleases(prisma, {
+    const complete = await markTransferredReleases(prisma, {
       userId,
       adminId: session.user.id,
       bound: result.created.map((item) => ({ upc: item.upc, releaseId: item.releaseId }))
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       console.error("[zvonko-catalog] transfer marking failed", error);
       return [];
     });
-    return NextResponse.json({ ok: true, ...result, transfersDone: finished.length }, { status: 200 });
+    return NextResponse.json({ ok: true, ...result, transfersComplete: complete.length }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Не удалось привязать релизы.";
     return NextResponse.json({ error: message }, { status: 400 });

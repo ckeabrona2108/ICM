@@ -4,6 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { Download, FileSpreadsheet, Link2, Loader2, Search, Upload, X } from "lucide-react";
 
+import { AdminAudioBatch } from "@/components/admin/admin-audio-batch";
+import { AdminTransferGuesses } from "@/components/admin/admin-transfer-guesses";
+import type { TransferGuess } from "@/lib/catalog-transfer";
 import { cn } from "@/lib/utils";
 import type { ZvonkoCatalogReport } from "@/lib/zvonko-catalog";
 import type { CatalogBindingResult } from "@/lib/zvonko-catalog-binding";
@@ -93,7 +96,7 @@ function BindPanel({ file, report, onBound }: {
     [report, filterKey]
   );
   const allVisibleSelected = visible.length > 0 && visible.every((row) => selected.has(row.upc));
-  const [transfersDone, setTransfersDone] = React.useState(0);
+  const [transfersComplete, setTransfersComplete] = React.useState(0);
   // Releases an artist asked to transfer to us, grouped by his request.
   const transferGroups = React.useMemo(() => {
     const groups = new Map<string, { requestId: string; userId: string; userName: string; upcs: string[] }>();
@@ -142,7 +145,7 @@ function BindPanel({ file, report, onBound }: {
       // In parts: covers are looked up one by one, and a big catalogue would outlast one request.
       const upcs = [...selected];
       const total: CatalogBindingResult = { created: [], skipped: [], isrcSkipped: [] };
-      let closed = 0;
+      let complete = 0;
       for (let from = 0; from < upcs.length; from += BIND_PART) {
         setProgress(upcs.length > BIND_PART ? `${from} из ${upcs.length}` : "");
         const part = upcs.slice(from, from + BIND_PART);
@@ -151,14 +154,14 @@ function BindPanel({ file, report, onBound }: {
         body.append("userId", user.id);
         body.append("upcs", JSON.stringify(part));
         const response = await fetch("/api/admin/zvonko-catalog/bind", { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as ({ error?: string; transfersDone?: number } & Partial<CatalogBindingResult>) | null;
+        const payload = (await response.json().catch(() => null)) as ({ error?: string; transfersComplete?: number } & Partial<CatalogBindingResult>) | null;
         if (!response.ok || !payload?.created) throw new Error(`${payload?.error ?? "Не удалось привязать релизы."}${from > 0 ? ` Первые ${from} обработаны, остальные выбраны: нажмите ещё раз.` : ""}`);
         total.created.push(...payload.created);
         total.skipped.push(...(payload.skipped ?? []));
         total.isrcSkipped.push(...(payload.isrcSkipped ?? []));
-        closed += Number(payload.transfersDone ?? 0);
+        complete += Number(payload.transfersComplete ?? 0);
         setResult({ ...total });
-        setTransfersDone(closed);
+        setTransfersComplete(complete);
         setSelected(new Set(upcs.slice(from + BIND_PART)));
       }
       await onBound();
@@ -194,14 +197,14 @@ function BindPanel({ file, report, onBound }: {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-white/50">После привязки заявка закроется сама, артисту придёт уведомление.</p>
+          <p className="mt-2 text-[12px] text-white/50">После привязки релизы появятся в кабинете артиста. «Готово» в заявке нажмите сами, когда они выйдут на площадках.</p>
         </div>
       ) : null}
       <div className="rounded-xl border border-[#7b61ff]/30 bg-[#7b61ff]/[0.07] p-4">
         <p className="text-[14px] font-semibold text-white">Привязать к кабинету артиста</p>
         <p className="mt-1 text-[12px] text-white/55">
           Релизы появятся у артиста как «на площадках»: название, треки, UPC и ISRC из файла, обложка с Apple Music или
-          Deezer. Ничего заново не отгружается, оплата и лимит тарифа не тратятся. Аудио можно дозагрузить позже.
+          Deezer. Ничего заново не отгружается, оплата и лимит тарифа не тратятся. Аудио загрузите после привязки: скачайте релизы из Звонко и перетащите их сюда.
         </p>
         <div className="mt-3 flex flex-wrap items-start gap-3">
           {user ? (
@@ -264,7 +267,16 @@ function BindPanel({ file, report, onBound }: {
               {result.created.some((item) => !item.cover)
                 ? `, без обложки: ${result.created.filter((item) => !item.cover).length}`
                 : ""}
-              .{transfersDone > 0 ? ` Заявок на перенос закрыто: ${transfersDone}.` : ""}
+              .{transfersComplete > 0 ? (
+                <>
+                  {" "}
+                  Заявок на перенос, где пришли все релизы: {transfersComplete}. Проверьте, что релизы вышли на площадках, и нажмите «Готово» в{" "}
+                  <Link href="/admin/catalog-transfers" className="underline hover:text-white">
+                    «Переносах каталога»
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
             {result.created.map((item) => (
               <p key={item.releaseId}>
@@ -275,6 +287,12 @@ function BindPanel({ file, report, onBound }: {
                 </span>
               </p>
             ))}
+            {result.created.length > 0 && !binding ? (
+              <details className="pt-1">
+                <summary className="cursor-pointer text-[#a99bff] hover:text-white">Загрузить аудио этих релизов</summary>
+                <AdminAudioBatch releaseIds={result.created.map((item) => item.releaseId)} />
+              </details>
+            ) : null}
             {result.skipped.map((item) => (
               <p key={item.upc} className="text-amber-200">
                 Пропущен UPC {item.upc}: {item.reason}
@@ -380,6 +398,7 @@ function ReleaseLink({ id, children }: { id: string; children: React.ReactNode }
 export function AdminZvonkoCatalogClient() {
   const [file, setFile] = React.useState<File | null>(null);
   const [report, setReport] = React.useState<ZvonkoCatalogReport | null>(null);
+  const [guesses, setGuesses] = React.useState<TransferGuess[]>([]);
   const [fileName, setFileName] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [applying, setApplying] = React.useState(false);
@@ -397,10 +416,11 @@ export function AdminZvonkoCatalogClient() {
       body.append("file", source);
       const response = await fetch("/api/admin/zvonko-catalog/preview", { method: "POST", body });
       const payload = (await response.json().catch(() => null)) as
-        | { error?: string; report?: ZvonkoCatalogReport; fileName?: string }
+        | { error?: string; report?: ZvonkoCatalogReport; guesses?: TransferGuess[]; fileName?: string }
         | null;
       if (!response.ok || !payload?.report) throw new Error(payload?.error ?? "Не удалось прочитать файл.");
       setReport(payload.report);
+      setGuesses(payload.guesses ?? []);
       setFileName(payload.fileName ?? source.name);
       setExcluded(new Set());
       setReplace(new Set());
@@ -499,6 +519,7 @@ export function AdminZvonkoCatalogClient() {
 
       {report && totals ? (
         <>
+          {file ? <AdminTransferGuesses guesses={guesses} onChanged={() => check(file)} /> : null}
           <section className={cardClass}>
             <p className="text-[14px] text-white/70">
               В файле {report.fileRows.toLocaleString("ru-RU")} треков в {report.fileReleases.toLocaleString("ru-RU")} релизах.

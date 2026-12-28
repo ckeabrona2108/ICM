@@ -215,11 +215,11 @@ export default async function DashboardPage() {
                       <span className="block truncate text-[15px] font-semibold text-white">{release.title}</span>
                       <span className="block truncate text-[13px] text-white/60">{release.artist}</span>
                       <span className="mt-1.5 block sm:hidden">
-                        <StatusBadge status={release.status} paid={release.paid} />
+                        <StatusBadge status={release.status} paid={release.paid} transferred={release.transferred} />
                       </span>
                     </span>
                     <span className="hidden shrink-0 sm:block">
-                      <StatusBadge status={release.status} paid={release.paid} />
+                      <StatusBadge status={release.status} paid={release.paid} transferred={release.transferred} />
                     </span>
                   </Link>
                 </li>

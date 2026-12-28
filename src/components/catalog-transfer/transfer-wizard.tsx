@@ -15,6 +15,7 @@ import {
   cleanReleaseDate,
   pastedTextToRows,
   rowsToTransferReleases,
+  isTransferPending,
   validateTransferDraft,
   type CatalogTransferRelease,
   type CatalogTransferRequest,
@@ -98,7 +99,7 @@ export function TransferWizard({ initial, producer, ownImprint, contractNumber, 
   const knownDistributor = initial && (PREVIOUS_DISTRIBUTORS as readonly string[]).includes(initial.previousDistributor);
   const [distributor, setDistributor] = React.useState<string>(initial ? (knownDistributor ? initial.previousDistributor : "Другой") : saved?.distributor ?? "");
   const [otherDistributor, setOtherDistributor] = React.useState(initial && !knownDistributor ? initial.previousDistributor : saved?.otherDistributor ?? "");
-  const [releases, setReleases] = React.useState<ReleaseDraft[]>(() => (initial ? initial.releases.map((release) => toDraft(release, producer)) : saved?.releases ?? [emptyRelease(producer)]));
+  const [releases, setReleases] = React.useState<ReleaseDraft[]>(() => (initial ? initial.releases.filter(isTransferPending).map((release) => toDraft(release, producer)) : saved?.releases ?? [emptyRelease(producer)]));
   const [links, setLinks] = React.useState<TransferArtistLinks[]>(initial?.artistLinks ?? saved?.links ?? []);
   const [screen, setScreen] = React.useState<Screen>(initial ? { kind: "review" } : saved?.screen ?? { kind: "from" });
   /** The screen was opened from the last one: «Дальше» ends there again. */

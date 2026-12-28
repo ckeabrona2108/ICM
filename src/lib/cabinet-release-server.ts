@@ -33,6 +33,7 @@ export interface CabinetReleaseSource {
   date: Date;
   startDate: Date;
   preorderDate: Date;
+  type?: "single" | "ep" | "album";
   genre: string;
   status: verification_status;
   confirmed: boolean;
@@ -250,13 +251,14 @@ async function mapTracks(
         audio: submissionTrack?.audio ?? trackData.audio,
         track: submissionTrack?.track ?? track.track
       });
-      const resolvedDurationSec = typeof submissionTrack?.durationSec === "number" ? submissionTrack.durationSec : null;
+      const resolvedDurationSec = [submissionTrack?.durationSec, trackData.durationSec].find((value): value is number => typeof value === "number") ?? null;
 
       return {
         num: track.index > 0 ? track.index : index + 1,
         title: track.title,
         duration: normalizeDuration(track.track),
         audioUrl: resolvedAudio.url,
+        storedAudioUrl: asString(asRecord(trackData.audioFile)?.storageKey) ? resolvedAudio.url : null,
         subtitle: track.subtitle?.trim() || "",
         isrc: track.isrc ?? null,
         // Our code in Zvonko (GUT): internal, the artist does not see it.
@@ -425,6 +427,7 @@ export async function mapReleaseToCabinetRelease(release: CabinetReleaseSource, 
     coverUrl: cover.url ?? "",
     coverUrlCandidates: cover.candidateUrls,
     title: release.title || "Без названия",
+    type: release.type,
     artist: resolveReleaseArtist({ performer: release.performer, roles: release.roles }) || "Не указан",
     upc: resolvedUpc || "",
     isrc: firstDbTrack?.isrc || firstSubmissionTrack?.isrc?.trim() || "",

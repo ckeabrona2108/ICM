@@ -429,16 +429,19 @@ class Register {
   async syncTransfer(request: CatalogTransferRequest, issue: boolean): Promise<void> {
     const rows = this.rows.filter((row) => row.transfer_id === request.id);
     const seen = new Set<Row>();
-    const closed = request.status === "rejected" || request.status === "withdrawn";
+    const ended = request.status === "rejected" || request.status === "withdrawn";
+    const asked = new Set(request.releases.flatMap((release) => release.tracks.map((track) => track.isrc)));
     const sent = ["sent", "transferring", "done"].includes(request.status);
     // A cancelled request frees its block at once, unless Zvonko has already got these codes.
-    const settle = (row: Row | null): Pick<Row, "status" | "in_zvonko" | "free_at"> => {
+    const settle = (row: Row | null, closed: boolean): Pick<Row, "status" | "in_zvonko" | "free_at"> => {
       const inZvonko = sent || Boolean(row?.in_zvonko);
       const status: GutStatus = closed ? (inZvonko ? "void" : "free") : request.status === "done" ? "transferred" : "transfer";
       return { status, in_zvonko: inZvonko, free_at: null };
     };
     for (const release of request.releases) {
       let bound: GutRelease | null | undefined;
+      // A release taken out of the transfer gives its codes up like a closed request.
+      const closed = ended || Boolean(release.skipped);
       for (const track of release.tracks) {
         const names: Patch = {
           user_id: request.userId,
@@ -448,8 +451,11 @@ class Register {
           isrc: track.isrc,
           upc: release.upc.slice(0, 40)
         };
-        let row = rows.find((item) => item.isrc === track.isrc && !seen.has(item));
-        if (!row && issue && !closed && this.ready) row = await this.create({ source: "transfer", ...settle(null), transfer_id: request.id, ...names }, { text: "Код выдан для переноса" });
+        let row =
+          rows.find((item) => item.isrc === track.isrc && !seen.has(item)) ??
+          // Its ISRC was corrected: the track keeps the code it was given.
+          rows.find((item) => !seen.has(item) && !asked.has(item.isrc ?? "") && item.release_title === names.release_title && item.track_title === names.track_title);
+        if (!row && issue && !closed && this.ready) row = await this.create({ source: "transfer", ...settle(null, closed), transfer_id: request.id, ...names }, { text: "Код выдан для переноса" });
         if (!row) continue;
         seen.add(row);
         if (row.track_id) continue;
@@ -461,8 +467,8 @@ class Register {
             continue;
           }
         }
-        const settled = settle(row);
-        await this.patch(row, { ...names, ...settled }, row.status !== settled.status && (closed || UNUSED.has(row.status)) ? { text: closed ? "Заявка на перенос закрыта" : "Заявка снова открыта" } : undefined);
+        const settled = settle(row, closed);
+        await this.patch(row, { ...names, ...settled }, row.status !== settled.status && (closed || UNUSED.has(row.status)) ? { text: ended ? "Заявка на перенос закрыта" : closed ? "Релиз не переносим" : "Заявка снова открыта" } : undefined);
       }
     }
     for (const row of rows) {

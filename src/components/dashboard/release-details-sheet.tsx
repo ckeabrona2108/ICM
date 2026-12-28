@@ -185,7 +185,7 @@ function ReleaseView(props: ReleaseDetailsSheetProps) {
           </Link>
         ) : null}
 
-        <div>{stepper}</div>
+        {stepper ? <div>{stepper}</div> : null}
 
         <Section title="Релиз">
           {rows.map((row) => (

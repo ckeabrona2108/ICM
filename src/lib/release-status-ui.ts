@@ -20,6 +20,9 @@ interface ReleaseStatusDescriptor {
   variant: BadgeVariant;
 }
 
+/** Instead of «Принят» and «Оплачен» on a release that came by a catalogue transfer. */
+export const TRANSFERRED_LABEL = "Перенесён";
+
 const releaseStatusDescriptorMap: Record<UiReleaseStatus, ReleaseStatusDescriptor> = {
   draft: { label: "Черновик", variant: "default" },
   pending_verification: { label: "Ожидает верификацию", variant: "warning" },

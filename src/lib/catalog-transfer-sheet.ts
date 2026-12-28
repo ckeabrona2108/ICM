@@ -16,6 +16,7 @@ import {
   TRANSFER_NO_CLIP,
   TRANSFER_SHEET_COLUMNS,
   TRANSFER_TERRITORIES,
+  isTransferPending,
   transferSheetRow,
   type CatalogTransferRelease,
   type CatalogTransferRequest,
@@ -52,10 +53,16 @@ function excelDate(iso: string): number | string {
 
 const DATE_COLUMNS = [7, 27];
 
+/** What Zvonko still has to move: nothing taken out, and nothing that arrived while others are awaited. */
+function releasesToSend(request: CatalogTransferRequest) {
+  const pending = request.releases.filter(isTransferPending);
+  return pending.length > 0 ? pending : request.releases.filter((release) => !release.skipped);
+}
+
 /** Track rows of the sheet, one or more requests together. */
 export function buildTransferSheetRows(requests: CatalogTransferRequest[], codes?: ReadonlyMap<string, string>): Cell[][] {
   return requests
-    .flatMap((request) => request.releases.map((release) => ({ request, release })))
+    .flatMap((request) => releasesToSend(request).map((release) => ({ request, release })))
     .flatMap(({ request, release }, r) =>
       release.tracks.map((track, t) =>
         transferSheetRow(release, track, r, t).map((cell, col) => {

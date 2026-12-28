@@ -8,7 +8,7 @@ import { ReleaseShareBadge } from "@/components/releases/release-share-badge";
 import { readableDate } from "@/lib/readable-date";
 import { cn } from "@/lib/utils";
 import type { CabinetRelease, CabinetReleaseStatus } from "@/lib/cabinet-types";
-import { getReleaseStatusDescriptor } from "@/lib/release-status-ui";
+import { getReleaseStatusDescriptor, TRANSFERRED_LABEL } from "@/lib/release-status-ui";
 import { getReleaseTimelineState } from "@/lib/release-timeline-state";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 import { useCoverThumb } from "@/lib/use-cover-thumb";
@@ -72,7 +72,7 @@ export function ReleaseGridCard({ release }: { release: CabinetRelease }) {
             )}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {status.label}
+            {release.transferred ? TRANSFERRED_LABEL : status.label}
           </span>
         ) : null}
         {awaitingPayment ? (

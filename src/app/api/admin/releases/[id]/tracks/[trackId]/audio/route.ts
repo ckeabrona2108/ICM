@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 
+import { resolveAudioContentType } from "@/lib/audio-content-type";
+import { readAudioDurationSec } from "@/lib/audio-file-duration";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageReleasesSession } from "@/lib/admin-release-service";
@@ -104,53 +106,50 @@ export async function POST(
       storageKey: uploaded.key,
       url: uploaded.fileUrl,
       fileName: fileValue.name,
-      contentType: fileValue.type,
+      contentType: resolveAudioContentType(fileValue.name, fileValue.type),
       sizeBytes: fileValue.size
     };
-    const nextRoles = cloneJson(release.roles);
-    const nextSubmission = cloneJson(nextRoles.submissionData);
-    const nextTracks = Array.isArray(nextSubmission.tracks) ? [...nextSubmission.tracks] : [];
-    const submissionTrackIndex = resolveAdminAudioSubmissionTrackIndex({
-      trackId,
-      databaseTracks: release.track,
-      submissionTracks: nextTracks
-    });
-    if (submissionTrackIndex < 0) {
-      return NextResponse.json({ error: "Track not found in submission data" }, { status: 404 });
-    }
-
-    const currentTrack = asRecord(nextTracks[submissionTrackIndex]) ?? {};
-    nextTracks[submissionTrackIndex] = {
-      ...currentTrack,
-      id: asString(currentTrack.id) ?? trackId,
-      title: asString(currentTrack.title) ?? trackRow.title ?? "",
-      fileName: asString(currentTrack.fileName) ?? fileValue.name,
-      hasAudio: true,
-      durationSec: currentTrack.durationSec ?? null,
-      audioFile
-    };
-    nextSubmission.tracks = nextTracks;
-    nextRoles.submissionData = nextSubmission;
-    const nextTrackRoles = cloneJson(trackRow.roles);
+    // An edit cannot be sent without the length, and the artist has nothing to measure it from.
+    const durationSec = await readAudioDurationSec(fileValue).catch(() => null);
+    // Older tracks keep only the list of people there.
+    const nextTrackRoles = Array.isArray(trackRow.roles) ? cloneJson({ trackPersons: trackRow.roles }) : cloneJson(trackRow.roles);
     nextTrackRoles.audioFile = audioFile;
     nextTrackRoles.fileName = fileValue.name;
     nextTrackRoles.hasAudio = true;
+    nextTrackRoles.durationSec = durationSec;
 
-    await prisma.$transaction([
-      prisma.track.update({
-        where: { id: trackId },
-        data: {
-          track: extension,
-          roles: nextTrackRoles as Prisma.InputJsonValue
-        }
-      }),
-      prisma.release.update({
-        where: { id: releaseId },
-        data: {
-          roles: nextRoles as Prisma.InputJsonValue
-        }
-      })
-    ]);
+    const found = await prisma.$transaction(async (tx) => {
+      // The upload takes a while: the release is read again so nothing saved meanwhile is lost.
+      await tx.$queryRaw`SELECT id FROM "icecream"."release" WHERE id::text = ${releaseId} FOR UPDATE`;
+      const current = await tx.release.findUnique({ where: { id: releaseId }, select: { roles: true } });
+      const nextRoles = cloneJson(current?.roles);
+      const submission = asRecord(nextRoles.submissionData);
+      // A release bound from the catalogue has no saved form: a form made of files alone would hide its title and dates.
+      if (submission && (Array.isArray(submission.persons) || typeof submission.title === "string")) {
+        const nextTracks = Array.isArray(submission.tracks) ? [...submission.tracks] : [];
+        const submissionTrackIndex = resolveAdminAudioSubmissionTrackIndex({
+          trackId,
+          databaseTracks: release.track,
+          submissionTracks: nextTracks
+        });
+        if (submissionTrackIndex < 0) return false;
+        const currentTrack = asRecord(nextTracks[submissionTrackIndex]) ?? {};
+        nextTracks[submissionTrackIndex] = {
+          ...currentTrack,
+          id: asString(currentTrack.id) ?? trackId,
+          title: asString(currentTrack.title) ?? trackRow.title ?? "",
+          fileName: asString(currentTrack.fileName) ?? fileValue.name,
+          hasAudio: true,
+          durationSec: durationSec ?? currentTrack.durationSec ?? null,
+          audioFile
+        };
+        nextRoles.submissionData = { ...submission, tracks: nextTracks };
+        await tx.release.update({ where: { id: releaseId }, data: { roles: nextRoles as Prisma.InputJsonValue } });
+      }
+      await tx.track.update({ where: { id: trackId }, data: { track: extension, roles: nextTrackRoles as Prisma.InputJsonValue } });
+      return true;
+    });
+    if (!found) return NextResponse.json({ error: "Track not found in submission data" }, { status: 404 });
 
     return NextResponse.json(
       {

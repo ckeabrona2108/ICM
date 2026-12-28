@@ -15,6 +15,7 @@ export type DashboardOverviewRelease = {
   artist: string;
   status: CabinetReleaseStatus;
   paid: boolean;
+  transferred?: boolean;
   coverSrc: string | null;
   releaseDate: string;
 };
@@ -85,6 +86,7 @@ export async function getDashboardOverview(userId: string): Promise<DashboardOve
                 artist: release.artist?.trim() || "Исполнитель не указан",
                 status: release.status,
                 paid: release.paid,
+                transferred: release.transferred,
                 coverSrc: coverSource ? resolveRenderableStoredFileUrl({ url: coverSource, storageKey: null }) : null,
                 releaseDate: release.releaseDate?.trim() || ""
               };

@@ -1,12 +1,15 @@
 import type { CabinetRelease } from "@/lib/cabinet-types";
 import { mapReleaseToCabinetRelease } from "@/lib/cabinet-release-server";
+import { listUserTransfers } from "@/lib/catalog-transfer";
 import { isReleaseDraftExpired } from "@/lib/draft-retention";
 import { removeDraftMasters } from "@/lib/release-masters";
 import { prisma } from "@/lib/prisma";
 import { isReleaseVisibleOnScene } from "@/lib/scene-policy";
 import { isReleaseHiddenFromCabinet } from "@/lib/release-deletion-state";
 import { resolveReleaseSharesForUser } from "@/lib/release-share-server";
+import { TRANSFERRED_LABEL } from "@/lib/release-status-ui";
 import { ownOrSentReleaseWhere } from "@/lib/partner-platform-release";
+import { readCatalogBinding } from "@/lib/zvonko-catalog-binding";
 
 const cabinetReleaseSelect = {
   id: true,
@@ -15,6 +18,7 @@ const cabinetReleaseSelect = {
   date: true,
   startDate: true,
   preorderDate: true,
+  type: true,
   genre: true,
   status: true,
   confirmed: true,
@@ -52,13 +56,31 @@ function asLabelRelease(release: CabinetRelease): CabinetRelease {
   return { ...release, share: null, paymentKind: "paid", paymentLabel: "Через лейбл", paymentUsage: null, paymentPlan: null, labelRelease: true };
 }
 
+/** Releases that came by a catalogue transfer: created here by the binding and named in one of the artist's requests. */
+async function readTransferredIds(userId: string, rows: CabinetReleaseRow[]): Promise<Set<string>> {
+  const bound = new Set(rows.filter((row) => readCatalogBinding(row.roles)).map((row) => row.id));
+  if (bound.size === 0) return bound;
+  const asked = (await listUserTransfers(prisma, userId)).flatMap((request) => request.releases.map((release) => release.boundReleaseId));
+  return new Set(asked.filter((id): id is string => typeof id === "string" && bound.has(id)));
+}
+
 async function mapWithShares(userId: string, rows: CabinetReleaseRow[], mapped: CabinetRelease[]): Promise<CabinetRelease[]> {
   // The share is extra: if it cannot be resolved, the releases still show, just without it.
   const shares = await resolveReleaseSharesForUser(prisma, userId, rows).catch((error) => {
     console.error("[cabinet-releases] release shares failed", error);
     return new Map();
   });
-  return mapped.map((release) => ({ ...release, share: shares.get(release.id) ?? null }));
+  const transferred = await readTransferredIds(userId, rows).catch((error) => {
+    console.error("[cabinet-releases] transferred releases failed", error);
+    return new Set<string>();
+  });
+  return mapped.map((release) => ({
+    ...release,
+    share: shares.get(release.id) ?? null,
+    ...(transferred.has(release.id) && (release.status === "approved" || release.status === "distributed" || release.status === "dsp_confirmed")
+      ? { transferred: true, paymentLabel: TRANSFERRED_LABEL }
+      : {})
+  }));
 }
 
 async function deleteExpiredDraftsForUser(userId: string, now = new Date()) {

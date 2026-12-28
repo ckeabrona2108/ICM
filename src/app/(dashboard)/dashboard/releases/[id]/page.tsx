@@ -153,7 +153,11 @@ export default async function ReleaseDetailsPage({
               </p>
             ) : null}
             <div className="pt-2">
-              <ReleaseModerationStepper steps={timeline.steps} activeIndex={timeline.activeIndex} />
+              {release.transferred ? (
+                <p className="text-white/70">Релиз перенесён от прежнего дистрибьютора. Оплачивать и отправлять его на модерацию не нужно.</p>
+              ) : (
+                <ReleaseModerationStepper steps={timeline.steps} activeIndex={timeline.activeIndex} />
+              )}
               {release.status === "moderation" && release.moderationStarted ? (
                 <ModerationTimingNotice sentAt={release.moderationSentAt} />
               ) : null}
@@ -167,8 +171,8 @@ export default async function ReleaseDetailsPage({
             <CardTitle>Информация о релизе</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
-            <Row label="Статус" value={<StatusBadge status={release.status} paid={release.paid} />} />
-            <Row label="Оплата" value={release.paymentLabel || (release.paid ? "Оплачен" : "Не оплачен")} />
+            <Row label="Статус" value={<StatusBadge status={release.status} paid={release.paid} transferred={release.transferred} />} />
+            {release.transferred ? null : <Row label="Оплата" value={release.paymentLabel || (release.paid ? "Оплачен" : "Не оплачен")} />}
             {release.status !== "draft" && release.share ? (
               <div className="border-b border-white/[0.07] py-3">
                 <div className="flex items-center justify-between gap-3">

@@ -85,6 +85,7 @@ export interface CatalogForeignRelease {
   title: string;
   artist: string;
   tracks: number;
+  isrcs: string[];
   releaseDate: string | null;
   /** Our release with the same title under another UPC, worth a look. */
   similar: Array<{ releaseId: string; upc: string | null; title: string }>;
@@ -95,6 +96,8 @@ export interface CatalogForeignRelease {
 export interface ZvonkoCatalogReport {
   fileRows: number;
   fileReleases: number;
+  /** Every UPC of the file, without leading zeros. */
+  fileUpcs: string[];
   tracks: CatalogTrackMatch[];
   unmatchedTracks: CatalogUnmatchedTrack[];
   /** Our approved releases with a UPC that Zvonko's catalog does not list. */
@@ -329,6 +332,7 @@ export function buildZvonkoCatalogReport(params: {
         title: first.albumTitle || first.trackTitle,
         artist: first.artist,
         tracks: upcRows.length,
+        isrcs: upcRows.map((row) => row.isrc).filter(Boolean),
         releaseDate: first.releaseDate,
         similar: (releasesByTitle.get(catalogTitleKey(first.albumTitle || first.trackTitle)) ?? []).map((item) => ({
           releaseId: item.id,
@@ -420,6 +424,7 @@ export function buildZvonkoCatalogReport(params: {
   return {
     fileRows: rows.length,
     fileReleases: rowsByUpc.size,
+    fileUpcs: [...rowsByUpc.keys()],
     tracks,
     unmatchedTracks,
     notInZvonko,

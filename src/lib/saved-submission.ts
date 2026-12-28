@@ -37,6 +37,8 @@ export function readSavedSubmission(value: unknown): ReleaseSubmissionData | nul
   const data = structuredClone(value) as Record<string, unknown>;
   // Nothing of the form in it: the caller builds the release from its columns instead.
   if (!Array.isArray(data.tracks) && !Array.isArray(data.persons)) return null;
+  // Only track files, left by an admin's audio upload to a release that never had a form.
+  if (!Array.isArray(data.persons) && typeof data.title !== "string") return null;
   const tried = new Set<string>();
   for (let round = 0; round < 12; round += 1) {
     const parsed = releaseSubmissionDataSchema.safeParse(data);

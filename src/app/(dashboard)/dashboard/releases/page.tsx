@@ -38,7 +38,7 @@ export default async function ReleasesPage() {
       description="Каталог принятых и опубликованных релизов"
       releases={approvedReleases}
       upcoming={upcoming}
-      transferring={listTransferringReleases(transfers, cabinetReleases.map((release) => release.upc))}
+      transferring={listTransferringReleases(transfers, approvedReleases.map((release) => release.upc))}
       actions={
         // Label-platform artists work under their label's contract: no transfer to us from their cabinet.
         <>

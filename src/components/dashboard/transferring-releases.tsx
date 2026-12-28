@@ -70,11 +70,14 @@ export function TransferringReleases({ releases, view }: { releases: Transferrin
   );
 }
 
-function Pill({ className }: { className?: string }) {
+/** A request sent back on its way keeps its cards and says what it waits for. */
+const LABEL: Partial<Record<TransferringRelease["status"], string>> = { changes: "Нужны правки", review: "На проверке" };
+
+function Pill({ status, className }: { status: TransferringRelease["status"]; className?: string }) {
   return (
     <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-2.5 text-[12px] font-medium text-white/70", className)}>
       <ArrowRightLeft aria-hidden className="h-3 w-3" />
-      Переносится
+      {LABEL[status] ?? "Переносится"}
     </span>
   );
 }
@@ -88,7 +91,7 @@ function RowCard({ release, cover }: { release: TransferringRelease; cover?: str
       <div className="flex items-center gap-4 p-4">
         <CoverThumb src={cover} className="h-[72px] w-[72px] rounded-[14px] opacity-55 grayscale" />
         <div className="min-w-0 flex-1">
-          <Pill />
+          <Pill status={release.status} />
           <h3 className="mt-1.5 truncate text-[17px] font-semibold leading-tight text-white/75">{title}</h3>
           <p className="mt-0.5 truncate text-[13px] text-white/55">{release.artist}</p>
           <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] tabular-nums text-white/55">
@@ -139,7 +142,7 @@ function GridCard({ release, cover }: { release: TransferringRelease; cover?: st
     <Link href={requestHref(release)} className="block rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-colors hover:border-white/[0.16]">
       <div className="relative">
         <CoverThumb src={cover} className="aspect-square w-full rounded-xl opacity-55 grayscale" />
-        <Pill className="absolute left-2 top-2 border-transparent bg-black/70 text-white/85" />
+        <Pill status={release.status} className="absolute left-2 top-2 border-transparent bg-black/70 text-white/85" />
       </div>
       <div className="px-1 pb-0.5 pt-2.5">
         <p className="truncate text-[14px] font-semibold text-white/75">{release.title.trim() || "Без названия"}</p>

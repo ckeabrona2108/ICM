@@ -53,10 +53,27 @@ export const TRANSFER_STATUS_HINT: Record<CatalogTransferStatus, string> = {
   changes: "Исправьте то, что указано в комментарии, и отправьте заявку снова.",
   sent: "Заявка передана на перенос. Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен.",
   transferring: "Релизы переносятся, обычно это занимает от 1 до 3 месяцев. Не снимайте релизы у прежнего дистрибьютора, пока перенос не закончен.",
-  done: "Релизы перенесены и появились в разделе «Все релизы».",
+  done: "Релизы перенесены: они в разделе «Все релизы» и на площадках. Теперь их можно снять у прежнего дистрибьютора.",
   rejected: "Заявку отклонили, причина указана ниже.",
   withdrawn: "Вы отозвали заявку."
 };
+
+/** The hint for this very request: what has arrived and what stays where it was. */
+export function transferHint(request: Pick<CatalogTransferRequest, "status" | "releases">): string {
+  const moving = request.status === "sent" || request.status === "transferring";
+  const hint = moving && isTransferArrived(request)
+    ? "Релизы уже в вашем кабинете. Проверяем, что они вышли на площадках. Пока не снимайте их у прежнего дистрибьютора."
+    : TRANSFER_STATUS_HINT[request.status];
+  const staying = request.status === "done" ? request.releases.filter((release) => release.skipped).map((release) => `«${release.title}»`) : [];
+  if (staying.length === 0) return hint;
+  const names = staying.length > 5 ? `${staying.slice(0, 5).join(", ")} и ещё ${staying.length - 5}` : staying.join(", ");
+  return `${hint} Кроме ${names}: их перенести не получилось, не снимайте их.`;
+}
+
+/** The releases the contract covers: one taken out before it was signed is not in it, one taken out later stays. */
+export function transferContractReleases(request: Pick<CatalogTransferRequest, "releases" | "contract">): CatalogTransferRelease[] {
+  return request.releases.filter((release) => !release.skipped || (request.contract !== undefined && release.skipped.at > request.contract.signedAt));
+}
 
 /** The path every request goes, as the artist sees it. */
 export const TRANSFER_STEPS: Array<{ status: CatalogTransferStatus; label: string }> = [
@@ -119,7 +136,16 @@ export interface CatalogTransferRelease {
   tracks: CatalogTransferTrack[];
   /** Our release created when the admin bound it from Zvonko's catalog. */
   boundReleaseId?: string | null;
+  /** «Не переносим»: this one stays with the previous distributor, the rest go on. */
+  skipped?: { at: string; reason: string } | null;
 }
+
+/** Still expected: neither in the cabinet nor taken out of the transfer. */
+export const isTransferPending = (release: Pick<CatalogTransferRelease, "boundReleaseId" | "skipped">) => !release.boundReleaseId && !release.skipped;
+
+/** Nothing is awaited any more and something did arrive: only the admin's check of the stores is left. */
+export const isTransferArrived = (request: { releases: Array<Pick<CatalogTransferRelease, "boundReleaseId" | "skipped">> }) =>
+  request.releases.some((release) => release.boundReleaseId) && !request.releases.some(isTransferPending);
 
 /** The artist's existing pages, so the releases stay on them. */
 export interface TransferArtistLinks {
@@ -164,6 +190,8 @@ export interface CatalogTransferRequest {
   /** The last comment for the artist (changes asked, rejection reason). */
   comment: string | null;
   history: CatalogTransferEvent[];
+  /** Codes the admin corrected and releases he took out, newest last. */
+  edits?: Array<{ at: string; text: string }>;
   createdAt: string;
   updatedAt: string;
 }
@@ -716,6 +744,8 @@ export function pastedTextToRows(value: string): string[][] {
 /** A release on its way to us, for the artist's «Все релизы»: a view of the request, not a release. */
 export interface TransferringRelease {
   requestId: string;
+  /** «review» and «changes» only for a request that was on its way already. */
+  status: CatalogTransferStatus;
   upc: string;
   title: string;
   artist: string;
@@ -726,20 +756,25 @@ export interface TransferringRelease {
 const bareCode = (upc: string) => upc.replace(/\D/gu, "").replace(/^0+/u, "");
 
 /**
- * Releases the admin already handed over and that did not arrive yet. No real release is created for
- * them: the binding from Zvonko's catalog skips a UPC that is already in the cabinet.
+ * Releases handed over to the transfer that did not arrive yet. No real release is created for them:
+ * the binding from Zvonko's catalog skips a UPC that is already in the cabinet. A request sent back
+ * for corrections on its way keeps its cards. `cabinetUpcs` are the codes of accepted releases only:
+ * a draft with the same code is not the release that arrived.
  */
 export function listTransferringReleases(requests: CatalogTransferRequest[], cabinetUpcs: Array<string | null | undefined> = []): TransferringRelease[] {
   const seen = new Set(cabinetUpcs.map((upc) => bareCode(upc ?? "")).filter(Boolean));
   const list: TransferringRelease[] = [];
   for (const request of requests) {
-    if (request.status !== "sent" && request.status !== "transferring") continue;
+    const moving = request.status === "sent" || request.status === "transferring";
+    const returned = (request.status === "changes" || request.status === "review") && request.history.some((event) => event.status === "sent" || event.status === "transferring");
+    if (!moving && !returned) continue;
     for (const release of request.releases) {
       const code = bareCode(release.upc);
-      if (release.boundReleaseId || (code && seen.has(code))) continue;
+      if (!isTransferPending(release) || (code && seen.has(code))) continue;
       if (code) seen.add(code);
       list.push({
         requestId: request.id,
+        status: request.status,
         upc: release.upc.trim(),
         title: release.title,
         artist: release.artist,
@@ -749,4 +784,38 @@ export function listTransferringReleases(requests: CatalogTransferRequest[], cab
     }
   }
   return list;
+}
+
+/** A release that may be the one from a request under another UPC: a line of Zvonko's file or a release of the cabinet. */
+export interface TransferLookalike {
+  upc: string;
+  title: string;
+  artist: string;
+  isrcs: string[];
+  /** Set when it is already in the artist's cabinet. */
+  releaseId?: string | null;
+}
+
+/** A title or a name without case, spaces and signs. */
+export const titleKey = (value: string) => value.normalize("NFKC").toLowerCase().replace(/ё/gu, "е").replace(/[^\p{L}\p{N}]+/gu, "");
+const artistKeys = (value: string) => value.split(/,|&|;|\bfeat\.?|\bft\.?/iu).map(titleKey).filter(Boolean);
+
+/**
+ * The likely matches for a release whose UPC was not found. The title must agree together with a
+ * recording or the artist; with another title every recording must agree. A single shares its ISRC
+ * with the album it is on, so one common recording alone says nothing.
+ */
+export function findTransferLookalikes(release: CatalogTransferRelease, candidates: TransferLookalike[]): TransferLookalike[] {
+  const isrcs = new Set(release.tracks.map((track) => track.isrc).filter(Boolean));
+  const artists = new Set(artistKeys(release.artist));
+  const scored = candidates.flatMap((item) => {
+    if (bareCode(item.upc) === bareCode(release.upc)) return [];
+    const common = item.isrcs.filter((isrc) => isrcs.has(isrc)).length;
+    const allSame = common > 0 && common === isrcs.size && common === new Set(item.isrcs).size;
+    const sameTitle = titleKey(release.title) !== "" && titleKey(item.title) === titleKey(release.title);
+    const sameArtist = artistKeys(item.artist).some((name) => artists.has(name));
+    if (!allSame && !(sameTitle && (common > 0 || sameArtist))) return [];
+    return [{ item, score: Number(allSame) * 4 + Number(sameTitle) * 2 + Number(common > 0) }];
+  });
+  return scored.sort((a, b) => b.score - a.score).slice(0, 3).map(({ item }) => item);
 }

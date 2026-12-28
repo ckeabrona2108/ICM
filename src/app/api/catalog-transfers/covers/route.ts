@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { listUserTransfers } from "@/lib/catalog-transfer";
+import { isTransferPending } from "@/lib/catalog-transfer-shared";
 import { findPlatformAlbumByUpc } from "@/lib/platform-catalog-providers";
 import { prisma } from "@/lib/prisma";
 
@@ -42,7 +43,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const requests = await listUserTransfers(prisma, session.user.id);
   const upcs = Array.from(
-    new Set(requests.flatMap((request) => request.releases.filter((release) => !release.boundReleaseId).map((release) => release.upc.trim())))
+    new Set(requests.flatMap((request) => request.releases.filter(isTransferPending).map((release) => release.upc.trim())))
   )
     .filter((upc) => /^\d{12,14}$/u.test(upc))
     // Known covers cost nothing: a big catalog fills in over a few visits instead of stopping at the limit.

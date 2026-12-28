@@ -249,7 +249,7 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
     subtitle: "",
     genre: r.genre,
     subgenre: "",
-    type: null,
+    type: r.type ?? null,
     releaseKind: "standard",
     label: r.label,
     customLabel: r.label !== "ICECREAMMUSIC",
@@ -258,7 +258,8 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
       : [],
     upc: createsCopy ? readUpc(r.upc) : r.upc?.trim() || "",
     partnerCode: "",
-    rightsYear: releaseYear,
+    // No saved form (a transferred release): the rights are as old as the release, not from this year.
+    rightsYear: /^\d{4}(?=-)/u.exec(r.releaseDate)?.[0] ?? releaseYear,
     preorderDate: dash(r.preorderDate),
     releaseDate: dash(r.releaseDate),
     startDate: dash(r.startDate),
@@ -304,7 +305,8 @@ export function mapCabinetReleaseToWizardSeed(r: CabinetRelease): Partial<Wizard
         aiGeneratedMusicOnly: false,
         aiGeneratedLyricsOnly: false,
         aiProcessedTrackOnly: false,
-        metadataLanguage: track.metadataLanguage ?? "Русский",
+        // Releases bound from the catalogue keep «rus».
+        metadataLanguage: !track.metadataLanguage || track.metadataLanguage === "rus" ? "Русский" : track.metadataLanguage,
         lyrics: "",
         ringtoneDurationSec: "",
         syncedLyricsFile: null,

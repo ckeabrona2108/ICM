@@ -12,7 +12,7 @@ import {
 type RightsField = "copyrightShare" | "relatedShare" | "copyrightTotal" | "relatedTotal" | "year" | "rightsStart";
 /** Form state keeps every value as text so half-typed numbers don't jump. */
 export type TrackDraft = Omit<CatalogTransferTrack, RightsField> & Record<RightsField, string>;
-export type ReleaseDraft = Omit<CatalogTransferRelease, "tracks" | "boundReleaseId"> & { key: string; tracks: Array<TrackDraft & { key: string }> };
+export type ReleaseDraft = Omit<CatalogTransferRelease, "tracks" | "boundReleaseId" | "skipped"> & { key: string; tracks: Array<TrackDraft & { key: string }> };
 
 let seq = 0;
 export const nextKey = () => `k${(seq += 1)}`;

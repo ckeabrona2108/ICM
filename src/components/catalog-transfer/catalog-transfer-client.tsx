@@ -9,8 +9,9 @@ import {
   TRANSFER_EDITABLE,
   TRANSFER_MAX_RELEASES,
   TRANSFER_OPEN,
-  TRANSFER_STATUS_HINT,
   TRANSFER_STATUS_LABEL,
+  isTransferPending,
+  transferHint,
   transferTrackCount,
   type CatalogTransferRequest,
   type CatalogTransferStatus
@@ -69,7 +70,7 @@ export function CatalogTransferClient() {
 
   // Releases on their way are not in the cabinet yet: their covers come from the platforms by UPC.
   const [covers, setCovers] = React.useState<Record<string, string>>({});
-  const waitingUpcs = requests?.flatMap((item) => item.releases.filter((release) => !release.boundReleaseId && release.upc).map((release) => release.upc)).join() ?? "";
+  const waitingUpcs = requests?.flatMap((item) => item.releases.filter((release) => isTransferPending(release) && release.upc).map((release) => release.upc)).join() ?? "";
   React.useEffect(() => {
     if (!waitingUpcs) return;
     let alive = true;
@@ -241,6 +242,8 @@ function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: 
     await onChanged();
   };
   const arrived = request.releases.filter((release) => release.boundReleaseId).length;
+  // Those we could not move go first: the artist must not take them down.
+  const firstReleases = [...request.releases].sort((a, b) => Number(Boolean(b.skipped)) - Number(Boolean(a.skipped))).slice(0, Math.max(4, request.releases.filter((release) => release.skipped).length));
 
   const withdraw = async () => {
     setBusy(true);
@@ -297,10 +300,10 @@ function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: 
         ) : null}
       </div>
       <TransferProgress request={request} />
-      {request.status !== "withdrawn" ? <p className="mt-4 max-w-2xl text-[14px] leading-[1.55] text-white/55">{TRANSFER_STATUS_HINT[request.status]}</p> : null}
+      {request.status !== "withdrawn" ? <p className="mt-4 max-w-2xl text-[14px] leading-[1.55] text-white/55">{transferHint(request)}</p> : null}
       {arrived > 0 && request.status !== "done" ? (
         <p className="mt-1 text-[14px] text-emerald-300">
-          {arrivedText(arrived, request.releases.length)}
+          {arrivedText(arrived, request.releases.filter((release) => !release.skipped).length)}
         </p>
       ) : null}
       {request.comment && (request.status === "changes" || request.status === "rejected") ? (
@@ -335,11 +338,12 @@ function RequestCard({ request, covers, canEdit, onEdit, onChanged }: { covers: 
       ) : null}
 
       <ul className="mt-4 divide-y divide-white/[0.07] border-t border-white/[0.07]">
-        {request.releases.slice(0, 4).map((release, index) => (
+        {firstReleases.map((release, index) => (
           <li key={index} className="flex items-center gap-3 py-3">
             <ReleaseCover id={release.boundReleaseId} upc={release.upc} fallback={covers[release.upc.trim()]} className="size-11 rounded-lg" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-medium text-white">{release.title || `Релиз ${index + 1}`}</span>
+              {release.skipped ? <span className="block text-[12.5px] text-[#eab0a8]">Не переносим: {release.skipped.reason}</span> : null}
               <span className="block truncate text-[12.5px] text-white/55">{release.upc ? `UPC ${release.upc}` : `${release.tracks.length} ${plural(release.tracks.length, "трек", "трека", "треков")}`}</span>
             </span>
           </li>

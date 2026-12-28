@@ -4,9 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, Download, FileSignature, FileText, Loader2 } from "lucide-react";
 
+import { AdminAudioBatch } from "@/components/admin/admin-audio-batch";
+import { AdminTransferReleases } from "@/components/admin/admin-transfer-releases";
 import { TransferSheetView } from "@/components/catalog-transfer/transfer-sheet-view";
 import type { AdminTransferRequest } from "@/lib/catalog-transfer";
-import { TRANSFER_IMPRINT, TRANSFER_MAX_ARTIST_LINKS, TRANSFER_SHEET_COLUMNS, TRANSFER_STATUS_LABEL, transferTrackCount, type CatalogTransferStatus } from "@/lib/catalog-transfer-shared";
+import { TRANSFER_IMPRINT, TRANSFER_MAX_ARTIST_LINKS, TRANSFER_SHEET_COLUMNS, TRANSFER_STATUS_LABEL, isTransferArrived, isTransferPending, transferTrackCount, type CatalogTransferStatus } from "@/lib/catalog-transfer-shared";
 import { cn } from "@/lib/utils";
 
 const STATUS_TONE: Record<CatalogTransferStatus, string> = {
@@ -37,6 +39,7 @@ const MOVES: Record<CatalogTransferStatus, Array<{ to: CatalogTransferStatus; la
   ],
   transferring: [
     { to: "done", label: "Готово", primary: true },
+    { to: "changes", label: "Вернуть на правки", needsNote: true },
     { to: "rejected", label: "Отклонить", needsNote: true }
   ],
   done: [{ to: "transferring", label: "Открыть снова" }],
@@ -78,7 +81,7 @@ export function AdminCatalogTransfersClient({ initialRequests }: { initialReques
           <Link href="/admin/zvonko-catalog" className="text-[#a99bff] hover:text-white">
             «Каталог Звонко»
           </Link>{" "}
-          и привяжите релизы: заявка закроется сама.
+          и привяжите релизы. «Готово» нажмите сами, когда проверите, что они вышли на площадках от нас: после этого артист снимет их у прежнего дистрибьютора.
         </p>
       </div>
 
@@ -137,12 +140,18 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState(request.status === "review");
+  const [listed, setListed] = React.useState(false);
+  const [audioOpen, setAudioOpen] = React.useState(false);
   const tracks = transferTrackCount(request);
   const contractUrl = `/api/admin/catalog-transfers/contract?id=${encodeURIComponent(`${request.userId}:${request.id}`)}`;
   const arrived = request.releases.filter((release) => release.boundReleaseId).length;
   const foreignUpc = new Set(request.foreign.upcs.map((item) => item.code));
   const foreignIsrc = new Set(request.foreign.isrcs.map((item) => item.code));
-  const chosen = MOVES[request.status].find((item) => item.to === move);
+  const skipped = request.releases.filter((release) => release.skipped).length;
+  const allHere = isTransferArrived(request);
+  // Nothing to correct in a request whose releases are all here.
+  const moves = MOVES[request.status].filter((item) => item.to !== "changes" || request.releases.some(isTransferPending));
+  const chosen = moves.find((item) => item.to === move);
 
   const apply = async (to: CatalogTransferStatus) => {
     setBusy(true);
@@ -186,7 +195,8 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
             </p>
             <p className="mt-0.5 text-[13px] text-white/60">
               Из {request.previousDistributor} · релизов {request.releases.length}, треков {tracks}
-              {arrived > 0 ? <span className="text-emerald-200"> · в кабинете {arrived} из {request.releases.length}</span> : null}
+              {arrived > 0 ? <span className="text-emerald-200"> · в кабинете {arrived} из {request.releases.length - skipped}</span> : null}
+              {skipped > 0 ? <span className="text-amber-200"> · не переносим {skipped}</span> : null}
             </p>
             {request.guts ? (
               <p className="mt-0.5 text-[13px] text-white/60">
@@ -268,9 +278,21 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
 
       {request.comment ? <p className="mt-3 text-[13px] text-white/55">Комментарий артисту: {request.comment}</p> : null}
 
-      <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-3 text-[13px] text-[#a99bff] hover:text-white">
-        {expanded ? "Скрыть таблицу" : "Показать таблицу"}
-      </button>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[#a99bff]">
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className="hover:text-white">
+          {expanded ? "Скрыть таблицу" : "Показать таблицу"}
+        </button>
+        <button type="button" aria-expanded={listed} onClick={() => setListed((value) => !value)} className="hover:text-white">
+          {listed ? "Скрыть коды и релизы" : "Коды и релизы"}
+        </button>
+        {arrived > 0 ? (
+          <button type="button" aria-expanded={audioOpen} onClick={() => setAudioOpen((value) => !value)} className="hover:text-white">
+            {audioOpen ? "Скрыть аудио" : request.withoutAudio > 0 ? `Загрузить аудио: нет у ${request.withoutAudio}` : "Аудио"}
+          </button>
+        ) : null}
+      </div>
+      {audioOpen ? <AdminAudioBatch releaseIds={request.releases.flatMap((release) => release.boundReleaseId ?? [])} onDone={() => void onChanged()} /> : null}
+      {listed ? <AdminTransferReleases request={request} onChanged={onChanged} /> : null}
       {expanded ? (
         <div className="mt-3 space-y-3">
           {(request.artistLinks ?? []).length > 0 ? (
@@ -305,14 +327,17 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
         </div>
       ) : null}
 
-      {MOVES[request.status].length > 0 ? (
+      {allHere && request.status === "transferring" ? (
+        <p className="mt-4 text-[13px] text-emerald-200">Все релизы в кабинете. Уточните у Звонко, что они вышли на площадках от нас, и нажмите «Готово»: артисту придёт, что релизы можно снять у прежнего дистрибьютора.</p>
+      ) : null}
+      {moves.length > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {MOVES[request.status].map((item) => (
+          {moves.map((item) => (
             <button
               key={item.to}
               type="button"
               disabled={busy}
-              onClick={() => (item.needsNote || (item.to === "done" && arrived < request.releases.length) ? setMove(move === item.to ? null : item.to) : void apply(item.to))}
+              onClick={() => (item.needsNote || (item.to === "done" && !allHere) ? setMove(move === item.to ? null : item.to) : void apply(item.to))}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-[13px] disabled:opacity-50",
                 item.primary ? "bg-[#7b61ff] font-semibold text-white hover:bg-[#8a52ff]" : "border border-white/[0.12] text-white/75 hover:text-white",
@@ -328,11 +353,8 @@ function TransferCard({ request, picked, onPick, onChanged }: { request: AdminTr
       {chosen?.to === "done" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-amber-200/90">
           <span>
-            В кабинете {arrived} из {request.releases.length}, а артисту придёт, что релизы уже там. Обычно заявка закрывается сама после привязки в «Каталоге Звонко».
+            В кабинете {arrived} из {request.releases.length - skipped}. Сначала привяжите остальные в «Каталоге Звонко» или отметьте «Не переносим» в «Коды и релизы».
           </span>
-          <button type="button" disabled={busy} onClick={() => void apply("done")} className="h-9 rounded-xl bg-white px-4 font-semibold text-[#11131b] disabled:opacity-50">
-            Всё равно закрыть
-          </button>
         </div>
       ) : null}
       {chosen?.needsNote ? (

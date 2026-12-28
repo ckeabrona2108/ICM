@@ -323,6 +323,8 @@ function ReleaseRowCardBase({
         duration: track.duration,
         // The ISRC Zvonko assigned (written by the admin) wins over what the artist typed in the wizard.
         isrc: readValidIsrc(track.isrc) ?? undefined,
+        storedAudioUrl: track.storedAudioUrl ?? null,
+        durationSec: track.durationSec ?? undefined,
         submissionTrack: submissionTracks[Math.max(0, track.num - 1)]
       }));
     }
@@ -335,6 +337,8 @@ function ReleaseRowCardBase({
         durationSec: track.durationSec
       }),
       isrc: undefined as string | undefined,
+      storedAudioUrl: null as string | null,
+      durationSec: undefined as number | undefined,
       submissionTrack: track
     }));
   }, [release.tracks, submissionTracks]);
@@ -354,7 +358,8 @@ function ReleaseRowCardBase({
           hasTrackFile(submissionTrack?.videoClipFile);
         const hasVideoShot =
           hasOwnVideoShot(submissionTrack) || Boolean(release.videoShotTracks?.some((item) => item.num === track.num && item.hasShot));
-        const audioUrl = resolveFileRefUrl(submissionTrack?.audioFile);
+        // A transferred release has no submitted form: its audio was uploaded by the admin straight to the track.
+        const audioUrl = resolveFileRefUrl(submissionTrack?.audioFile) ?? track.storedAudioUrl;
 
         return {
           trackNum: track.num,
@@ -362,7 +367,7 @@ function ReleaseRowCardBase({
           artists: resolveTrackArtists(submissionTrack?.trackPersons, artist),
           duration: resolveTrackDuration({
             fallback: track.duration,
-            durationSec: submissionTrack?.durationSec
+            durationSec: submissionTrack?.durationSec ?? track.durationSec
           }),
           rightsShare: formatRightsShareCombined({
             copyrightPct: submissionTrack?.copyrightPct,
@@ -839,10 +844,8 @@ function ReleaseRowCardBase({
           </div>
         ) : null}
 
-        <ReleaseModerationStepper
-          steps={timelineState.steps}
-          activeIndex={timelineState.activeIndex}
-        />
+        {/* A transferred release never went through these steps. */}
+        {release.transferred ? null : <ReleaseModerationStepper steps={timelineState.steps} activeIndex={timelineState.activeIndex} />}
         {inModerationQueue ? (
           <p
             className={cn(
@@ -1019,7 +1022,7 @@ function ReleaseRowCardBase({
             {release.status !== "draft" && release.share ? <ReleaseShareBadge share={release.share} align="left" /> : null}
           </>
         }
-        stepper={<ReleaseModerationStepper steps={timelineState.steps} activeIndex={timelineState.activeIndex} />}
+        stepper={release.transferred ? null : <ReleaseModerationStepper steps={timelineState.steps} activeIndex={timelineState.activeIndex} />}
         rows={[
           { label: "Дата релиза", value: release.releaseDate?.trim() || "" },
           { label: "Старт продаж", value: release.startDate?.trim() || "" },
@@ -1062,6 +1065,7 @@ export const ReleaseRowCard = React.memo(ReleaseRowCardBase);
 ReleaseRowCard.displayName = "ReleaseRowCard";
 
 function StatusFieldValue({ release }: { release: CabinetRelease }) {
+  if (release.transferred) return <StatusBadge status={release.status} transferred />;
   const showPaymentBadge =
     release.paymentKind === "paid" ||
     release.paymentKind === "subscription" ||

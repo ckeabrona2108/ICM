@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { HeadBucketCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
+import { canonicalAudioContentType, resolveAudioContentType } from "@/lib/audio-content-type";
 import { resolveRenderableStoredFileUrl } from "@/lib/s3";
 
 const CONTRACTS_BUCKET = "contracts";
@@ -125,7 +126,8 @@ export function validateAdminReleaseAudioFile(file: File): { extension: string }
     throw new Error("Разрешены только .wav и .flac.");
   }
 
-  const contentType = file.type.trim().toLowerCase();
+  // FLAC comes as audio/x-flac from some browsers, and a file dropped with its folder may have no type at all.
+  const contentType = file.type.trim() ? canonicalAudioContentType(file.type) : resolveAudioContentType(file.name);
   if (!ALLOWED_CONTENT_TYPES.has(contentType)) {
     throw new Error("Неверный формат аудиофайла.");
   }
@@ -152,7 +154,7 @@ export async function uploadAdminReleaseAudio(input: {
       Bucket: CONTRACTS_BUCKET,
       Key: key,
       Body: body,
-      ContentType: input.file.type
+      ContentType: resolveAudioContentType(input.file.name, input.file.type)
     })
   );
 

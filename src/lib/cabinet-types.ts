@@ -20,6 +20,8 @@ export interface CabinetTrack {
   duration: string;
   subtitle?: string;
   audioUrl?: string | null;
+  /** Set only when a file is really attached to the track itself (`audioUrl` may be a guess for old releases). */
+  storedAudioUrl?: string | null;
   isrc?: string | null;
   partnerCode?: string | null;
   trackPersons?: CabinetTrackPerson[];
@@ -56,6 +58,7 @@ export interface CabinetRelease {
   preorderDate: string;
   releaseDate: string;
   startDate: string;
+  type?: "single" | "ep" | "album";
   territories: string;
   territoriesCount?: number;
   platforms: string;
@@ -69,6 +72,8 @@ export interface CabinetRelease {
   paymentPlan?: "STANDARD" | "PRO" | "ENTERPRISE" | null;
   /** "Ваша доля 90 / 95 / 100%"; absent for contract, individual and label rates. */
   share?: import("@/lib/release-share").ReleaseShare | null;
+  /** Came to us by a catalogue transfer: never paid or moderated here, so it says «Перенесён» instead. */
+  transferred?: boolean;
   /** Sent on by the artist's label: his to look at, the label's to change or remove. */
   labelRelease?: boolean;
   tracks: CabinetTrack[];

@@ -7,6 +7,8 @@ import { buildArtistTemplate, buildTransferSheet, buildTransferSheetRows, readSh
 import {
   cleanLanguage,
   cleanReleaseDate,
+  findTransferLookalikes,
+  isTransferArrived,
   listTransferringReleases,
   pastedTextToRows,
   releasesCount,
@@ -14,6 +16,8 @@ import {
   TRANSFER_HINTS,
   TRANSFER_CODE_COLUMN,
   TRANSFER_SHEET_COLUMNS,
+  transferContractReleases,
+  transferHint,
   transferStep,
   upcForms,
   upcLooksValid,
@@ -209,9 +213,45 @@ test("«Все релизы» shows only handed-over releases that did not arriv
   const requests = [
     request({ id: "sent", status: "sent", releases: [release("5063827183566"), release("5063673430036", { boundReleaseId: "r1" }), release("0123456789012")] as never }),
     request({ id: "moving", status: "transferring", releases: [release("5060000000017"), release("5063827183566")] as never }),
+    request({ id: "back", status: "changes", history: [{ status: "sent", at: "", by: "admin", note: null }], releases: [release("5061111111118"), release("5062222222225", { skipped: { at: "", reason: "нет прав" } })] as never }),
     ...(["review", "changes", "rejected", "withdrawn", "done"] as const).map((status) => request({ id: status, status, releases: [release("5069999999999")] as never }))
   ];
   const shown = listTransferringReleases(requests, ["123456789012", null]);
-  assert.deepEqual(shown.map((item) => [item.requestId, item.upc]), [["sent", "5063827183566"], ["moving", "5060000000017"]]);
+  assert.deepEqual(shown.map((item) => [item.requestId, item.upc, item.status]), [["sent", "5063827183566", "sent"], ["moving", "5060000000017", "transferring"], ["back", "5061111111118", "changes"]]);
   assert.deepEqual(shown[0].tracks, [{ title: "T", artist: "Testy", isrc: "RUA1H2565940" }]);
+});
+
+test("«Не переносим»: out of Zvonko's file, not awaited, and the artist is told to leave it where it is", () => {
+  const { releases } = rowsToTransferReleases(SHEET);
+  const [first, second] = releases;
+  const skipped = { at: "2026-12-28T10:00:00.000Z", reason: "нет прав" };
+  assert.deepEqual(new Set(buildTransferSheetRows([request({ releases: [first, { ...second, skipped }] })]).map((row) => row[1])), new Set(["Ночь"]));
+  // Sent again after a part arrived: only the rest goes to Zvonko.
+  assert.deepEqual(buildTransferSheetRows([request({ releases: [{ ...first, boundReleaseId: "r1" }, second] })]).map((row) => row[1]), ["loseaway"]);
+
+  assert.equal(isTransferArrived({ releases: [{ ...first, boundReleaseId: "r1" }, second] }), false);
+  assert.equal(isTransferArrived({ releases: [{ ...first, skipped }] }), false);
+  const here = request({ status: "transferring", releases: [{ ...first, boundReleaseId: "r1" }, { ...second, skipped }] });
+  assert.equal(isTransferArrived(here), true);
+  assert.match(transferHint(here), /Пока не снимайте/u);
+  assert.match(transferHint({ ...here, status: "done" }), /можно снять.*Кроме «loseaway»/u);
+
+  const contract = { signedAt: "2026-12-28T09:00:00.000Z" } as never;
+  assert.equal(transferContractReleases({ releases: here.releases, contract }).length, 2);
+  assert.equal(transferContractReleases({ releases: here.releases, contract: { signedAt: "2026-12-28T11:00:00.000Z" } as never }).length, 1);
+});
+
+test("«Это он?» asks only about a likely release", () => {
+  const { releases } = rowsToTransferReleases(SHEET);
+  const single = releases[1];
+  const other = { upc: "5099999999999", title: "Loseaway!", artist: "TESTY, Гость", isrcs: [] as string[] };
+  const upcs = (candidates: Array<typeof other>, release = single) => findTransferLookalikes(release, candidates).map((item) => item.upc);
+  assert.deepEqual(upcs([other]), ["5099999999999"]);
+  assert.deepEqual(upcs([{ ...other, artist: "Чужой" }]), []);
+  assert.deepEqual(upcs([{ ...other, artist: "Чужой", isrcs: ["RUA1H2509237"] }]), ["5099999999999"]);
+  assert.deepEqual(upcs([{ ...other, title: "Другое имя", isrcs: ["RUA1H2509237"] }]), ["5099999999999"]);
+  // An album with the same recording is not the single.
+  assert.deepEqual(upcs([{ ...other, title: "Альбом", isrcs: ["RUA1H2509237", "RUA1H2500001"] }]), []);
+  assert.deepEqual(upcs([{ ...other, upc: "05063673430036" }]), []);
+  assert.deepEqual(upcs([other, { ...other, upc: "5098888888888", isrcs: ["RUA1H2509237"] }]), ["5098888888888", "5099999999999"]);
 });

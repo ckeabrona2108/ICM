@@ -379,7 +379,8 @@ export function StepTracks() {
       setError(null);
       setUploadingAsset({ trackId, kind });
       try {
-        const contentType = file.type || inferContentTypeFromName(file.name);
+        // Browsers name a .ttml differently (or not at all), and the storage takes only one name.
+        const contentType = fileExt(file.name) === ".ttml" ? inferContentTypeFromName(file.name) : file.type || inferContentTypeFromName(file.name);
         const uploaded = await uploadBrowserBlobToStorage({
           fileName: sanitizeFileName(file.name),
           contentType,

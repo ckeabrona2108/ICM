@@ -6,6 +6,7 @@ import { getReleaseLifecycleStatus } from "@/lib/release-counts";
 import { buildReleaseCoverCandidateUrls } from "@/lib/release-cover";
 import { isReleaseCopyClosed } from "@/lib/release-deletion-state";
 import { notifyVideoShotWaiting, withSubmissionVideoShot } from "@/lib/video-shot-attach";
+import { buildVideoShotPublicUrl } from "@/lib/video-shot-link";
 import {
   describeVideoShotRejection,
   isOwnVideoShotUpload,
@@ -49,6 +50,8 @@ export interface VideoShotQueueItem {
   coverUrls: string[];
   file: string;
   downloadUrl: string;
+  /** Link for the letter to Yandex, opens without signing in; null when the server has no secret. */
+  publicUrl: string | null;
   status: VideoShotStatus;
   review: VideoShotReview | null;
 }
@@ -111,6 +114,7 @@ export async function listVideoShotQueue(prisma: PrismaClient): Promise<VideoSho
         }),
         file,
         downloadUrl: videoShotDownloadUrl(release.id, track.id),
+        publicUrl: buildVideoShotPublicUrl(track.id, file),
         status,
         review: status === "pending" ? null : review ?? null
       });

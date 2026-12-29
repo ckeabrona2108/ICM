@@ -6,6 +6,7 @@ import { Check, Copy, Download, Loader2 } from "lucide-react";
 
 import {
   VIDEO_SHOT_REJECT_REASONS,
+  buildVideoShotLetter,
   describeVideoShotRejection,
   type VideoShotRejectReason,
   type VideoShotStatus
@@ -24,16 +25,6 @@ function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("ru-RU");
-}
-
-function buildLetterText(item: VideoShotQueueItem): string {
-  return [
-    `Видеошот для трека «${item.trackTitle}» — ${item.artist}`,
-    `Релиз: «${item.releaseTitle}»`,
-    `UPC: ${item.upc || "—"}`,
-    `ISRC: ${item.isrc || "—"}`,
-    `Дата релиза: ${formatDate(item.releaseDate)}`
-  ].join("\n");
 }
 
 function Cover({ urls }: { urls: string[] }) {
@@ -231,7 +222,7 @@ export function AdminVideoShotsClient({ initialItems }: { initialItems: VideoSho
                     <Download className="h-3.5 w-3.5" /> Скачать
                   </a>
                   {item.status === "pending" || item.status === "sent" ? (
-                    <CopyLetterButton text={buildLetterText(item)} />
+                    <CopyLetterButton text={buildVideoShotLetter(item)} />
                   ) : null}
                   {item.status === "pending" ? (
                     <>

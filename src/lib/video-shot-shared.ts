@@ -156,3 +156,19 @@ export function isOwnVideoShotUpload(storageKey: string, userId: string): boolea
   const extension = storageKey.split(".").pop()?.toLowerCase() ?? "";
   return VIDEO_SHOT_EXTENSIONS.has(extension);
 }
+
+/** The letter to Yandex, in the owner's own wording. The link opens the video without signing in. */
+export function buildVideoShotLetter(item: {
+  trackTitle: string;
+  artist: string;
+  upc: string | null;
+  isrc: string | null;
+  publicUrl: string | null;
+}): string {
+  return [
+    `Просьба добавить видеошот${item.publicUrl ? ` - ${item.publicUrl}` : ""}`,
+    `Трек ${item.trackTitle} — ${item.artist}`,
+    `UPC ${item.upc || "—"}`,
+    `ISRC ${item.isrc || "—"}`
+  ].join("\n");
+}

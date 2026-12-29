@@ -5,6 +5,7 @@ import { priceWithReferralDiscount } from "@/lib/referrals";
 import { resolveReleaseAmountDue } from "@/lib/release-extras-supplement";
 import { settleOpenReleaseOrders } from "@/lib/release-payment-guard";
 import { RELEASE_PRICING_TRACK_SELECT } from "@/lib/release-pricing";
+import { isReturnedUnpaidDraft } from "@/lib/release-unpaid-return";
 import { createYooKassaPayment } from "@/lib/yookassa";
 
 export type StartReleasePaymentResult =
@@ -33,11 +34,14 @@ export async function startReleasePayment(params: {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`release-pay:${releaseId}`}, 0))`;
       const release = await tx.release.findFirst({
         where: { id: releaseId, userId },
-        select: { id: true, title: true, confirmed: true, roles: true, track: { select: RELEASE_PRICING_TRACK_SELECT } }
+        select: { id: true, title: true, status: true, confirmed: true, roles: true, track: { select: RELEASE_PRICING_TRACK_SELECT } }
       });
       if (!release) return { kind: "error", status: 404, body: { error: "Релиз не найден" } } as const;
       // A paid release (including one sent back for changes or repeat moderation) is never charged again.
       if (release.confirmed) return { kind: "already_paid" } as const;
+      if (isReturnedUnpaidDraft(release)) {
+        return { kind: "error", status: 409, body: { error: "Релиз вернулся в черновики. Проверьте его и отправьте снова, тогда его можно будет оплатить." } } as const;
+      }
 
       const openPayment = await settleOpenReleaseOrders({ prisma, userId, releaseId });
       if (openPayment.state === "paid") return { kind: "already_paid" } as const;

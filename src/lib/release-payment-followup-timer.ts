@@ -2,6 +2,7 @@ import { runAccountReminders } from "@/lib/account-lifecycle-notifications";
 import { runLuckyWheelReminders } from "@/lib/lucky-wheel";
 import { prisma } from "@/lib/prisma";
 import { runReleasePaymentFollowup } from "@/lib/release-payment-followup";
+import { returnUnpaidReleases } from "@/lib/release-unpaid-return";
 
 const INTERVAL_MS = 10 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 60 * 1000;
@@ -24,6 +25,13 @@ async function runOnce() {
     }
   } catch (error) {
     console.error("[release-payment-followup] run failed", error);
+  }
+  // After the payments above are settled: releases nobody paid for in two weeks go back to drafts.
+  try {
+    const { returned, errors } = await returnUnpaidReleases({ prisma });
+    if (returned.length || errors.length) console.info("[unpaid-return]", { returned, errors });
+  } catch (error) {
+    console.error("[unpaid-return] pass failed", error);
   }
   // Delayed account reminders (signup, draft, release out, next release, subscription end):
   // the same 10-minute beat, daytime in Moscow only, each reminder claimed once.

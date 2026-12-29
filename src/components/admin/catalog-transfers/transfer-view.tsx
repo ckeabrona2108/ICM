@@ -7,16 +7,27 @@ import { ArrowLeft, ArrowRight, Check, Download, Loader2, TriangleAlert } from "
 import { AdminAudioBatch } from "@/components/admin/admin-audio-batch";
 import { AdminTransferReleases } from "@/components/admin/admin-transfer-releases";
 import { TransferArrival } from "@/components/admin/catalog-transfers/transfer-arrival";
+import { StatusNote } from "@/components/admin/catalog-transfers/transfer-status-note";
 import { Stepper, card, plain, plural, primary, type Step } from "@/components/admin/report-import/shared";
 import { TransferSheetView } from "@/components/catalog-transfer/transfer-sheet-view";
 import type { AdminTransferRequest } from "@/lib/catalog-transfer";
-import { TRANSFER_IMPRINT, TRANSFER_SHEET_COLUMNS, isTransferArrived, isTransferPending, transferTrackCount, type CatalogTransferStatus } from "@/lib/catalog-transfer-shared";
+import { TRANSFER_IMPRINT, TRANSFER_SHEET_COLUMNS, TRANSFER_STATUS_LABEL, isTransferArrived, isTransferPending, transferTrackCount, type CatalogTransferStatus } from "@/lib/catalog-transfer-shared";
 import { TRANSFER_STEPS, transferProgress, type TransferStep } from "@/lib/catalog-transfer-steps";
 import { cn } from "@/lib/utils";
 
 export const LINK = "text-[#b9adff] hover:text-white";
 const HINT = "max-w-[70ch] text-[14px] leading-relaxed text-white/60";
 const STEP_LABEL: Record<TransferStep, string> = { check: "Проверить", send: "Отправить", arrive: "Принять релизы", audio: "Аудио", finish: "Закончить" };
+
+const STATUS_TONE: Record<CatalogTransferStatus, string> = {
+  review: "bg-white/[0.1] text-white",
+  changes: "bg-amber-400/[0.14] text-amber-200",
+  sent: "bg-[#7b61ff]/25 text-[#d8d0ff]",
+  transferring: "bg-[#7b61ff]/25 text-[#d8d0ff]",
+  done: "bg-emerald-400/[0.14] text-emerald-200",
+  rejected: "bg-rose-400/[0.14] text-rose-200",
+  withdrawn: "bg-white/[0.1] text-white/70"
+};
 
 const dayFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" });
 export const transferDay = (iso: string) => dayFormat.format(new Date(iso));
@@ -91,6 +102,10 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
         <p className="mt-1 text-[14px] text-white/60">
           {plural(request.releases.length, "релиз", "релиза", "релизов")}, {plural(transferTrackCount(request), "трек", "трека", "треков")}. Переходит от {request.previousDistributor}. Заявка от {transferDay(request.createdAt)}.
         </p>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-white/60">
+          Артист видит статус:
+          <span className={cn("rounded-md px-2.5 py-1 text-[14px] font-medium", STATUS_TONE[status])}>{TRANSFER_STATUS_LABEL[status]}</span>
+        </p>
       </div>
 
       {status === "changes" ? (
@@ -106,6 +121,7 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
           <button type="button" disabled={busy !== null} onClick={() => void move("review")} className={cn(plain, "mt-4")}>
             {busy === "review" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Вернуть на проверку
           </button>
+          <StatusNote to="review" />
         </section>
       ) : (
         <section className={cn(card, "px-3 py-5 sm:px-5")}>
@@ -120,7 +136,7 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
         <>
           {status === "review" || status === "sent" || status === "transferring" ? (
             <CheckList request={request} contractUrl={contractUrl} title={status !== "review" ? "Что мы проверили" : progress.doubts > 0 ? "Сначала разберитесь с жёлтым" : "Всё в порядке, можно отправлять"}>
-              {status === "review" ? <div className="mt-4">{goNext(progress.doubts > 0 ? "Разобрался, дальше" : "Дальше: отправить")}</div> : null}
+              {status === "review" ? <div className="mt-4">{goNext(progress.doubts > 0 ? "Разобрался, дальше" : "Дальше: отправить")}<p className="mt-2 text-[13.5px] text-white/55">Статус пока не поменяется, просто откроется следующий шаг.</p></div> : null}
             </CheckList>
           ) : null}
           <Releases request={request} onChanged={onChanged} />
@@ -150,6 +166,7 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
               {busy === "sent" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Я отправил файлы
             </button>
           ) : null}
+          {status === "review" ? <StatusNote to="sent" /> : null}
         </section>
       ) : null}
 
@@ -207,6 +224,7 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
             <button type="button" disabled={busy !== null} onClick={() => void move("transferring")} className={cn(plain, "mt-4")}>
               {busy === "transferring" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Открыть снова
             </button>
+            <StatusNote to="transferring" />
           </section>
         ) : !allHere ? (
           <Early text={sent ? `Рано: в кабинете ${arrived} из ${moving}. Релиз, который не переезжает, отметьте «Не переносить».` : "Рано: файлы ещё не отправлены Звонко."} label={sent ? "К релизам" : "Отправить"} onGo={() => setOpened(sent ? "arrive" : "send")} />
@@ -218,6 +236,7 @@ export function TransferView({ request, onBack, onChanged }: { request: AdminTra
             <button type="button" disabled={busy !== null} onClick={() => void move("done")} className={cn(primary, "mt-5")}>
               {busy === "done" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Да, вышли. Сообщить артисту
             </button>
+            <StatusNote to="done" />
           </section>
         )
       ) : null}
@@ -381,6 +400,7 @@ function Trouble({ request, busy, onMove }: { request: AdminTransferRequest; bus
           <button type="submit" disabled={busy !== null || note.trim().length < 3} className={plain}>
             {busy === form ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {form === "changes" ? "Вернуть на правки" : "Отклонить"}
           </button>
+          <StatusNote to={form} />
         </form>
       ) : null}
     </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 
 import { AdminTransferGuesses } from "@/components/admin/admin-transfer-guesses";
+import { StatusNote } from "@/components/admin/catalog-transfers/transfer-status-note";
 import { FileDrop, card, plain, plural, primary } from "@/components/admin/report-import/shared";
 import type { AdminTransferRequest, TransferGuess } from "@/lib/catalog-transfer";
 import { isTransferPending } from "@/lib/catalog-transfer-shared";
@@ -94,13 +95,19 @@ export function TransferArrival({ request, busy, onAccepted, onChanged }: { requ
                 {binding !== null ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {binding !== null ? `Добавляем${binding}` : `Добавить в кабинет: ${found.length}`}
               </button>
+              <p className="mt-2 text-[13.5px] text-white/55">
+                {request.status === "sent" && found.length === waiting ? "Статус сам станет «Переносится», сообщение артисту не уйдёт." : "Статус не поменяется."}
+              </p>
             </div>
           ) : null}
           {found?.length === 0 && guesses.length === 0 ? <p className="mt-4 text-[14px] text-amber-200">Релизов из этой заявки в файле пока нет. Звонко их ещё не перенёс или файл старый.</p> : null}
           {request.status === "sent" && !file ? (
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-white/[0.07] pt-4">
-              <p className="text-[14px] text-white/60">Звонко ответил, что взял релизы в работу?</p>
-              <button type="button" disabled={busy} onClick={onAccepted} className={plain}>Да, взял</button>
+            <div className="mt-5 border-t border-white/[0.07] pt-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-[14px] text-white/60">Звонко ответил, что взял релизы в работу?</p>
+                <button type="button" disabled={busy} onClick={onAccepted} className={plain}>Да, взял</button>
+              </div>
+              <StatusNote to="transferring" />
             </div>
           ) : null}
         </section>

@@ -48,7 +48,7 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
   };
 
   return (
-    <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/20">
+    <div className="mt-3">
       <ul className="divide-y divide-white/[0.06]">
         {shown.map((release) => {
           const open = active?.upc === release.upc ? active.form : null;
@@ -58,7 +58,7 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
             setActive(open === form ? null : { upc: release.upc, form });
           };
           return (
-            <li key={release.upc} className="px-4 py-3">
+            <li key={release.upc} className="py-3">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <div className="min-w-0">
                   <p className={cn("truncate text-[14px]", release.skipped ? "text-white/50" : "text-white")}>
@@ -73,6 +73,8 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
                           в кабинете
                         </Link>
                       </>
+                    ) : atZvonko && !release.skipped ? (
+                      " · ждём от Звонко"
                     ) : null}
                     {release.skipped ? <span className="text-amber-200"> · не переносим: {release.skipped.reason}</span> : null}
                   </p>
@@ -84,14 +86,9 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
                         Вернуть в перенос
                       </button>
                     ) : (
-                      <>
-                        <button type="button" aria-expanded={open === "codes"} onClick={() => toggle("codes")} className={QUIET}>
-                          Исправить коды
-                        </button>
-                        <button type="button" aria-expanded={open === "skip"} onClick={() => toggle("skip")} className={QUIET}>
-                          Не переносим
-                        </button>
-                      </>
+                      <button type="button" aria-expanded={open !== null} onClick={() => toggle(open ?? "codes")} className={QUIET}>
+                        {open ? "Закрыть" : "Изменить"}
+                      </button>
                     )}
                   </div>
                 ) : null}
@@ -101,6 +98,7 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
                   release={release}
                   busy={busy}
                   atZvonko={atZvonko}
+                  onSkip={() => setActive({ upc: release.upc, form: "skip" })}
                   onSave={(upc, isrcs) => void save(release, { action: "codes", newUpc: upc, isrcs }, atZvonko ? "Коды исправлены. Напишите об этом Звонко: в их файле остался старый код." : "Коды исправлены.")}
                 />
               ) : null}
@@ -110,14 +108,14 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
         })}
       </ul>
       {request.releases.length > FIRST_SHOWN ? (
-        <button type="button" onClick={() => setAll((value) => !value)} className={cn(QUIET, "px-4 py-3")}>
+        <button type="button" onClick={() => setAll((value) => !value)} className={cn(QUIET, "py-3")}>
           {all ? "Свернуть" : `Показать все (${request.releases.length})`}
         </button>
       ) : null}
-      {error ? <p role="alert" className="border-t border-white/[0.06] px-4 py-3 text-[13px] text-rose-300">{error}</p> : null}
-      {notice ? <p role="status" className="border-t border-white/[0.06] px-4 py-3 text-[13px] text-emerald-200">{notice}</p> : null}
+      {error ? <p role="alert" className="border-t border-white/[0.06] py-3 text-[13px] text-rose-300">{error}</p> : null}
+      {notice ? <p role="status" className="border-t border-white/[0.06] py-3 text-[13px] text-emerald-200">{notice}</p> : null}
       {(request.edits ?? []).length > 0 ? (
-        <div className="border-t border-white/[0.06] px-4 py-3 text-[12.5px] text-white/50">
+        <div className="border-t border-white/[0.06] py-3 text-[12.5px] text-white/50">
           <p className="text-white/70">Что меняли</p>
           {[...(request.edits ?? [])].reverse().slice(0, 10).map((edit, index) => (
             <p key={`${edit.at}:${index}`} className="mt-1 break-words">
@@ -130,7 +128,7 @@ export function AdminTransferReleases({ request, onChanged }: { request: AdminTr
   );
 }
 
-function CodesForm({ release, busy, atZvonko, onSave }: { release: CatalogTransferRelease; busy: boolean; atZvonko: boolean; onSave: (upc: string, isrcs: string[]) => void }) {
+function CodesForm({ release, busy, atZvonko, onSkip, onSave }: { release: CatalogTransferRelease; busy: boolean; atZvonko: boolean; onSkip: () => void; onSave: (upc: string, isrcs: string[]) => void }) {
   const [upc, setUpc] = React.useState(release.upc);
   const [isrcs, setIsrcs] = React.useState(() => release.tracks.map((track) => track.isrc));
   const changed = upc.trim() !== release.upc || isrcs.some((isrc, index) => isrc.trim() !== release.tracks[index].isrc);
@@ -155,9 +153,14 @@ function CodesForm({ release, busy, atZvonko, onSave }: { release: CatalogTransf
       <p className="text-[12.5px] text-white/50">
         Договор переподписывать не нужно: этих кодов в нём нет.{atZvonko ? " Звонко уже получил файл со старым кодом, напишите им отдельно." : ""}
       </p>
-      <SaveButton busy={busy} disabled={!changed}>
-        Сохранить коды
-      </SaveButton>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <SaveButton busy={busy} disabled={!changed}>
+          Сохранить коды
+        </SaveButton>
+        <button type="button" onClick={onSkip} className="text-[13px] text-white/60 hover:text-white">
+          Не переносить этот релиз
+        </button>
+      </div>
     </form>
   );
 }

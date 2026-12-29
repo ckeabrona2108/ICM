@@ -152,18 +152,18 @@ export function Stepper({ steps, current, onSelect }: { steps: Step[]; current: 
 const ACCEPT = [".csv", ".tsv", ".xlsx", ".xls", ".ods", ".pdf"];
 
 /** Drop area with stacked sheets, after extend-hq's File Upload on 21st.dev. */
-export function FileDrop({ title, file, disabled, onFile }: { title: string; file: File | null; disabled: boolean; onFile: (file: File | null) => void }) {
+export function FileDrop({ title, file, disabled, onFile, accept = ACCEPT, kinds = "Excel, CSV, ODS или PDF" }: { title: string; file: File | null; disabled: boolean; onFile: (file: File | null) => void; accept?: string[]; kinds?: string }) {
   const input = React.useRef<HTMLInputElement>(null);
   const [over, setOver] = React.useState(false);
   const [wrong, setWrong] = React.useState(false);
   const take = (next: File | null | undefined) => {
     if (!next || disabled) return;
-    const fits = ACCEPT.some((end) => next.name.toLowerCase().endsWith(end));
+    const fits = accept.some((end) => next.name.toLowerCase().endsWith(end));
     setWrong(!fits);
     if (fits) onFile(next);
   };
   const picker = (
-    <input ref={input} type="file" accept={ACCEPT.join(",")} className="hidden" aria-hidden tabIndex={-1} onChange={(event) => { take(event.target.files?.[0]); event.target.value = ""; }} />
+    <input ref={input} type="file" accept={accept.join(",")} className="hidden" aria-hidden tabIndex={-1} onChange={(event) => { take(event.target.files?.[0]); event.target.value = ""; }} />
   );
 
   if (file) {
@@ -199,9 +199,9 @@ export function FileDrop({ title, file, disabled, onFile }: { title: string; fil
           <span className="absolute left-1/2 top-0 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-xl border border-white/[0.16] bg-[#2a2c38] text-white"><Upload className="h-5 w-5" /></span>
         </span>
         <span className="text-[16px] font-semibold text-white">{over ? "Отпускайте" : title}</span>
-        <span className="mt-1 text-[13.5px] text-white/55">Excel, CSV, ODS или PDF</span>
+        <span className="mt-1 text-[13.5px] text-white/55">{kinds}</span>
       </button>
-      {wrong ? <p role="alert" className="mt-2 text-[13.5px] text-rose-300">Такой файл не подойдёт: нужен Excel, CSV, ODS или PDF.</p> : null}
+      {wrong ? <p role="alert" className="mt-2 text-[13.5px] text-rose-300">Такой файл не подойдёт: нужен {kinds}.</p> : null}
     </div>
   );
 }

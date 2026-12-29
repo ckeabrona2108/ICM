@@ -9,6 +9,7 @@ import { AdminTransferGuesses } from "@/components/admin/admin-transfer-guesses"
 import type { TransferGuess } from "@/lib/catalog-transfer";
 import { cn } from "@/lib/utils";
 import type { ZvonkoCatalogReport } from "@/lib/zvonko-catalog";
+import { BIND_PART, bindInParts } from "@/lib/zvonko-catalog-bind-client";
 import type { CatalogBindingResult } from "@/lib/zvonko-catalog-binding";
 
 type TabKey = "fill" | "conflict" | "unmatched" | "notInZvonko" | "notInOurs";
@@ -65,9 +66,6 @@ function Stat({ label, value, tone, active, onClick }: {
     </button>
   );
 }
-
-/** Releases bound by one request. */
-const BIND_PART = 20;
 
 type BindUser = { id: string; name: string; email: string; releaseCount: number };
 
@@ -142,28 +140,18 @@ function BindPanel({ file, report, onBound }: {
     setError(null);
     setResult(null);
     try {
-      // In parts: covers are looked up one by one, and a big catalogue would outlast one request.
       const upcs = [...selected];
-      const total: CatalogBindingResult = { created: [], skipped: [], isrcSkipped: [] };
-      let complete = 0;
-      for (let from = 0; from < upcs.length; from += BIND_PART) {
-        setProgress(upcs.length > BIND_PART ? `${from} из ${upcs.length}` : "");
-        const part = upcs.slice(from, from + BIND_PART);
-        const body = new FormData();
-        body.append("file", file);
-        body.append("userId", user.id);
-        body.append("upcs", JSON.stringify(part));
-        const response = await fetch("/api/admin/zvonko-catalog/bind", { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as ({ error?: string; transfersComplete?: number } & Partial<CatalogBindingResult>) | null;
-        if (!response.ok || !payload?.created) throw new Error(`${payload?.error ?? "Не удалось привязать релизы."}${from > 0 ? ` Первые ${from} обработаны, остальные выбраны: нажмите ещё раз.` : ""}`);
-        total.created.push(...payload.created);
-        total.skipped.push(...(payload.skipped ?? []));
-        total.isrcSkipped.push(...(payload.isrcSkipped ?? []));
-        complete += Number(payload.transfersComplete ?? 0);
-        setResult({ ...total });
-        setTransfersComplete(complete);
-        setSelected(new Set(upcs.slice(from + BIND_PART)));
-      }
+      await bindInParts({
+        file,
+        userId: user.id,
+        upcs,
+        onStart: (from) => setProgress(upcs.length > BIND_PART ? `${from} из ${upcs.length}` : ""),
+        onPart: (total, complete, done) => {
+          setResult(total);
+          setTransfersComplete(complete);
+          setSelected(new Set(upcs.slice(done)));
+        }
+      });
       await onBound();
     } catch (bindError) {
       setError(bindError instanceof Error ? bindError.message : "Не удалось привязать релизы.");
